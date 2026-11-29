@@ -1,0 +1,102 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import fastifyStatic from '@fastify/static';
+import type { DB } from './db.js';
+import { CoverStore } from './covers.js';
+import { HttpError } from './errors.js';
+import { registerGameRoutes } from './routes/games.js';
+import { registerMetadataRoutes } from './routes/metadata.js';
+import { GameRepository } from './games.js';
+import { MetadataError, type MetadataProvider } from './rawg.js';
+
+export interface AppOptions {
+  db: DB;
+  dataDir: string;
+  /** Built SPA directory. Skipped (API-only) when missing. */
+  staticDir?: string;
+  /** Undefined when RAWG_API_KEY is not configured. */
+  metadata?: MetadataProvider;
+  covers?: CoverStore;
+  logger?: FastifyServerOptions['logger'];
+}
+
+export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: opts.logger ?? false,
+    ajv: { customOptions: { coerceTypes: 'array', removeAdditional: true, allErrors: false } },
+    schemaErrorFormatter: (errors, dataVar) => {
+      const e = errors[0];
+      const field = `${dataVar}${e.instancePath}`;
+      const allowed = (e.params as { allowedValues?: unknown[] }).allowedValues;
+      const message = allowed ? `must be one of: ${allowed.join(', ')}` : e.message;
+      return new Error(`${field} ${message}`);
+    },
+  });
+
+  const repo = new GameRepository(opts.db);
+  const covers = opts.covers ?? new CoverStore(opts.dataDir);
+  await covers.init();
+
+  // Accept an empty body on JSON requests (e.g. bodyless POST with a JSON content-type).
+  app.removeContentTypeParser('application/json');
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+    const text = typeof body === 'string' ? body : body.toString('utf8');
+    if (text.trim() === '') return done(null, undefined);
+    try {
+      done(null, JSON.parse(text));
+    } catch {
+      done(new HttpError(400, 'Invalid JSON body'), undefined);
+    }
+  });
+
+  app.setErrorHandler((err: Error & { statusCode?: number; validation?: unknown }, req, reply) => {
+    const status = err.statusCode && err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 500;
+    if (status >= 500) req.log.error({ err }, 'request failed');
+    const message = status >= 500 && !(err instanceof HttpError) && !(err instanceof MetadataError)
+      ? 'Internal server error'
+      : err.message;
+    reply.status(status).send({ error: message });
+  });
+
+  app.get('/api/health', async () => ({ ok: true, metadataEnabled: !!opts.metadata }));
+
+  registerGameRoutes(app, { repo, covers, metadata: opts.metadata });
+  registerMetadataRoutes(app, { metadata: opts.metadata });
+
+  await app.register(fastifyStatic, {
+    root: covers.dir,
+    prefix: '/covers/',
+    decorateReply: false,
+    index: false,
+    dotfiles: 'deny',
+    maxAge: '30d',
+    immutable: true,
+  });
+
+  const staticDir = opts.staticDir;
+  const indexHtml = staticDir ? path.join(staticDir, 'index.html') : undefined;
+  const hasSpa = !!indexHtml && fs.existsSync(indexHtml);
+  if (staticDir && hasSpa) {
+    await app.register(fastifyStatic, {
+      root: staticDir,
+      prefix: '/',
+      wildcard: true,
+      index: ['index.html'],
+    });
+  } else {
+    app.log.warn({ staticDir }, 'SPA build not found; serving API only');
+  }
+
+  app.setNotFoundHandler((req, reply) => {
+    const url = req.url.split('?')[0];
+    const isApi = url === '/api' || url.startsWith('/api/');
+    const isCover = url.startsWith('/covers/');
+    if (hasSpa && !isApi && !isCover && (req.method === 'GET' || req.method === 'HEAD')) {
+      return reply.type('text/html').header('Cache-Control', 'no-cache').sendFile('index.html', staticDir!);
+    }
+    return reply.status(404).send({ error: 'Not found' });
+  });
+
+  return app;
+}

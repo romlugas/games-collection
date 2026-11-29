@@ -1,0 +1,192 @@
+// Dependency-free mock of the v1 API contract (ARCHITECTURE.md) for frontend development.
+// Usage: node mock-server.mjs [--no-metadata]   → http://localhost:8080 (also serves ./dist)
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PORT = Number(process.env.MOCK_PORT ?? 8080);
+const METADATA = !process.argv.includes('--no-metadata');
+const DIST = join(fileURLToPath(new URL('.', import.meta.url)), 'dist');
+const STATUSES = ['owned', 'wishlist', 'playing', 'completed'];
+const SORTS = ['title', 'platform', 'status', 'rating', 'releaseDate', 'createdAt', 'updatedAt'];
+
+const CATALOG = [
+  { rawgId: 3498, title: 'Grand Theft Auto V', releaseDate: '2013-09-17', platforms: ['PC', 'PS5', 'Xbox Series S/X', 'PS4'], genres: ['Action', 'Adventure'] },
+  { rawgId: 22511, title: 'The Legend of Zelda: Breath of the Wild', releaseDate: '2017-03-03', platforms: ['Switch', 'Wii U'], genres: ['Action', 'Adventure', 'RPG'] },
+  { rawgId: 3328, title: 'The Witcher 3: Wild Hunt', releaseDate: '2015-05-18', platforms: ['PC', 'PS4', 'PS5', 'Switch'], genres: ['Action', 'RPG'] },
+  { rawgId: 58175, title: 'God of War', releaseDate: '2018-04-20', platforms: ['PS4', 'PC'], genres: ['Action'] },
+  { rawgId: 4200, title: 'Portal 2', releaseDate: '2011-04-18', platforms: ['PC', 'PS3', 'Xbox 360'], genres: ['Puzzle', 'Shooter'] },
+  { rawgId: 326243, title: 'Elden Ring', releaseDate: '2022-02-25', platforms: ['PC', 'PS5', 'Xbox Series S/X'], genres: ['Action', 'RPG'] },
+  { rawgId: 422, title: 'Terraria', releaseDate: '2011-05-16', platforms: ['PC', 'Switch', 'iOS'], genres: ['Action', 'Indie', 'Platformer'] },
+];
+
+const svgCover = (title, hue) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="hsl(${hue} 55% 35%)"/><text x="150" y="200" font-size="22" text-anchor="middle" fill="#fff" font-family="sans-serif">${title.replace(/[<&]/g, '')}</text></svg>`;
+
+const now = () => new Date().toISOString();
+let nextId = 1;
+const games = new Map();
+const covers = new Map();
+
+function addFromCatalog(entry, extra) {
+  const id = nextId++;
+  covers.set(`${id}.svg`, svgCover(entry.title, (id * 67) % 360));
+  const g = {
+    id, title: entry.title, platform: extra.platform, status: extra.status,
+    rating: extra.rating ?? null, notes: extra.notes ?? null, coverUrl: `/covers/${id}.svg`,
+    rawgId: entry.rawgId, releaseDate: entry.releaseDate, genres: entry.genres,
+    description: `<p>${entry.title} is a game.</p><p>This is a <b>mock</b> description from RAWG &amp; friends.</p>`,
+    createdAt: now(), updatedAt: now(),
+  };
+  games.set(id, g);
+  return g;
+}
+
+addFromCatalog(CATALOG[1], { platform: 'Switch', status: 'completed', rating: 10, notes: 'All shrines done' });
+addFromCatalog(CATALOG[2], { platform: 'PC', status: 'playing', rating: 9 });
+addFromCatalog(CATALOG[5], { platform: 'PS5', status: 'owned', rating: 7 });
+for (const [title, platform, status, rating] of [
+  ['Hollow Knight', 'Switch', 'wishlist', null],
+  ['Super Mario Odyssey', 'Switch', 'completed', 8],
+  ['A Very Long Game Title That Should Wrap Nicely In The Grid Cards', 'PC', 'owned', 3],
+]) {
+  const id = nextId++;
+  games.set(id, { id, title, platform, status, rating, notes: null, coverUrl: null, rawgId: null, releaseDate: null, genres: [], description: null, createdAt: now(), updatedAt: now() });
+}
+
+const send = (res, status, body) => {
+  if (body === undefined) { res.writeHead(status); return res.end(); }
+  res.writeHead(status, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(body));
+};
+const err = (res, status, error) => send(res, status, { error });
+
+async function readJson(req) {
+  let data = '';
+  for await (const c of req) data += c;
+  try { return data ? JSON.parse(data) : {}; } catch { return null; }
+}
+
+function validate(b, partial) {
+  if (!b || typeof b !== 'object') return 'Invalid JSON body';
+  if (!partial || 'title' in b) if (typeof b.title !== 'string' || !b.title.trim()) return 'title is required';
+  if (!partial || 'platform' in b) if (typeof b.platform !== 'string' || !b.platform.trim()) return 'platform is required';
+  if (!partial || 'status' in b) if (!STATUSES.includes(b.status)) return 'status is invalid';
+  if (b.rating != null && (!Number.isInteger(b.rating) || b.rating < 1 || b.rating > 10)) return 'rating must be 1-10';
+  return null;
+}
+
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  const path = url.pathname;
+  const m = path.match(/^\/api\/games\/(\d+)(\/refresh-metadata)?$/);
+  await delay(150);
+
+  if (path === '/api/health') return send(res, 200, { ok: true, metadataEnabled: METADATA });
+  if (path === '/api/platforms') return send(res, 200, [...new Set([...games.values()].map((g) => g.platform))].sort());
+
+  if (path === '/api/metadata/search') {
+    if (!METADATA) return err(res, 503, 'Metadata lookup disabled');
+    const q = (url.searchParams.get('q') ?? '').toLowerCase();
+    const results = CATALOG.filter((c) => c.title.toLowerCase().includes(q)).map((c, i) => ({
+      rawgId: c.rawgId, title: c.title, releaseDate: c.releaseDate, platforms: c.platforms,
+      coverUrl: i % 3 === 2 ? null : `data:image/svg+xml,${encodeURIComponent(svgCover(c.title, i * 50))}`,
+    }));
+    return send(res, 200, { results });
+  }
+
+  if (path === '/api/games' && req.method === 'GET') {
+    const p = url.searchParams;
+    const q = (p.get('q') ?? '').toLowerCase();
+    const statuses = (p.get('status') ?? '').split(',').filter(Boolean);
+    const minRating = p.get('minRating') ? Number(p.get('minRating')) : null;
+    const sort = SORTS.includes(p.get('sort')) ? p.get('sort') : 'title';
+    const dir = p.get('order') === 'desc' ? -1 : 1;
+    const items = [...games.values()]
+      .filter((g) => !q || g.title.toLowerCase().includes(q) || (g.notes ?? '').toLowerCase().includes(q))
+      .filter((g) => !p.get('platform') || g.platform === p.get('platform'))
+      .filter((g) => !statuses.length || statuses.includes(g.status))
+      .filter((g) => minRating == null || (g.rating ?? 0) >= minRating)
+      .sort((a, b) => {
+        const x = a[sort], y = b[sort];
+        if (x == null && y == null) return 0;
+        if (x == null) return 1;
+        if (y == null) return -1;
+        return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * dir;
+      });
+    return send(res, 200, { items, total: items.length });
+  }
+
+  if (path === '/api/games' && req.method === 'POST') {
+    const b = await readJson(req);
+    const e = validate(b, false);
+    if (e) return err(res, 400, e);
+    if (b.rawgId != null) {
+      const entry = CATALOG.find((c) => c.rawgId === b.rawgId);
+      if (!entry) return err(res, 400, 'Unknown rawgId');
+      const g = addFromCatalog({ ...entry, title: b.title }, b);
+      return send(res, 201, g);
+    }
+    const id = nextId++;
+    const g = { id, title: b.title.trim(), platform: b.platform.trim(), status: b.status, rating: b.rating ?? null, notes: b.notes ?? null, coverUrl: null, rawgId: null, releaseDate: null, genres: [], description: null, createdAt: now(), updatedAt: now() };
+    games.set(id, g);
+    return send(res, 201, g);
+  }
+
+  if (m) {
+    const g = games.get(Number(m[1]));
+    if (!g) return err(res, 404, 'Game not found');
+    if (m[2] && req.method === 'POST') {
+      if (!METADATA) return err(res, 503, 'Metadata lookup disabled');
+      if (g.rawgId == null) return err(res, 400, 'Game has no rawgId');
+      g.description = `${g.description ?? ''}<p>Refreshed at ${now()}.</p>`;
+      g.updatedAt = now();
+      return send(res, 200, g);
+    }
+    if (req.method === 'GET') return send(res, 200, g);
+    if (req.method === 'PATCH') {
+      const b = await readJson(req);
+      const e = validate(b, true);
+      if (e) return err(res, 400, e);
+      for (const k of ['title', 'platform', 'status', 'rating', 'notes']) if (k in b) g[k] = b[k];
+      g.updatedAt = now();
+      return send(res, 200, g);
+    }
+    if (req.method === 'DELETE') {
+      games.delete(g.id);
+      covers.delete(`${g.id}.svg`);
+      return send(res, 204);
+    }
+  }
+
+  if (path.startsWith('/api/')) return err(res, 404, 'Not found');
+
+  if (path.startsWith('/covers/')) {
+    const svg = covers.get(path.slice(8));
+    if (!svg) return err(res, 404, 'Not found');
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+    return res.end(svg);
+  }
+
+  // Static SPA from ./dist with index.html fallback.
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+  const file = normalize(join(DIST, path === '/' ? 'index.html' : path));
+  try {
+    if (!file.startsWith(DIST)) throw new Error();
+    const data = await readFile(file);
+    res.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream' });
+    res.end(data);
+  } catch {
+    try {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end(await readFile(join(DIST, 'index.html')));
+    } catch {
+      err(res, 404, 'Run npm run build first');
+    }
+  }
+});
+
+server.listen(PORT, () => console.log(`Mock API on http://localhost:${PORT} (metadata ${METADATA ? 'enabled' : 'disabled'})`));

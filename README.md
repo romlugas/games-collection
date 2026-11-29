@@ -1,0 +1,382 @@
+# Games Collection
+
+A self-hosted manager for your video game collection, built to run on a **Synology NAS** (DSM 7, Container Manager) or any Docker host.
+
+- Track every game you own or want: title, platform, status (`owned`, `wishlist`, `playing`, `completed`), a 1–10 rating and notes.
+- Search, filter by platform, status or rating, and sort the collection. Works on a phone too.
+- Optional **RAWG** lookup: type a title, pick the match, and the release date, genres, description and cover art are filled in. Covers are downloaded once and stored on your NAS.
+- Everything lives in one folder (`data/`): a single SQLite database plus the cached covers. Back that folder up and you've backed up everything.
+
+One container, one port, one folder. Runs on Intel/AMD (x86_64) and ARM64 NAS models.
+
+```
+Browser ──HTTP :8080──▶ games-collection container
+                          ├─ /          web app
+                          ├─ /api/*     REST API
+                          └─ /covers/*  cached cover images
+                        ./data ──▶ /data  (games.db + covers/)
+```
+
+---
+
+## Contents
+
+1. [Get a RAWG API key (optional)](#1-get-a-rawg-api-key-optional)
+2. [Install on Synology DSM 7](#2-install-on-synology-dsm-7)
+3. [Finding your PUID / PGID](#3-finding-your-puid--pgid)
+4. [Updating](#4-updating)
+5. [Backing up](#5-backing-up)
+6. [Reverse proxy / HTTPS (optional)](#6-reverse-proxy--https-optional)
+7. [Using a prebuilt image](#7-using-a-prebuilt-image)
+8. [Building and publishing multi-arch images](#8-building-and-publishing-multi-arch-images)
+9. [Running on any other Docker host](#9-running-on-any-other-docker-host)
+10. [Local development](#10-local-development)
+11. [Configuration reference](#11-configuration-reference)
+12. [Troubleshooting](#12-troubleshooting)
+
+---
+
+## 1. Get a RAWG API key (optional)
+
+The app works without a key (you type game details by hand). With a key, it can look games up and download covers.
+
+1. Create a free account at <https://rawg.io/signup>.
+2. Open <https://rawg.io/apidocs> and click **Get API Key**. Fill in the short form; any name and URL are fine for personal use.
+3. Copy the key. You'll paste it into `.env` as `RAWG_API_KEY=...`.
+
+The key is only ever used by the server; it is never sent to your browser.
+
+---
+
+## 2. Install on Synology DSM 7
+
+**Requirements:** DSM 7.2 or later with **Container Manager** installed (Package Center → search "Container Manager" → Install). On DSM 7.0/7.1 the package is called "Docker" and has no *Project* feature; use [section 9](#9-running-on-any-other-docker-host) over SSH instead.
+
+### Step 1 — Create the project folder
+
+1. Open **File Station**.
+2. If there is no `docker` shared folder yet, Container Manager creates one on install. Otherwise create it under **Control Panel → Shared Folder → Create** with the name `docker`.
+3. Inside `docker`, create a folder named **`games-collection`**.
+4. Inside `games-collection`, create a folder named **`data`**.
+
+   > Create `data` yourself, in File Station. If Docker has to create it, it will belong to `root` and the app can't write to it. See [Troubleshooting](#permission-denied--sqlite_cantopen--app-keeps-restarting).
+
+You should end up with `/volume1/docker/games-collection/data`. Your volume number may differ.
+
+### Step 2 — Copy the project files
+
+Upload the project into `docker/games-collection` (drag and drop in File Station works). You need at least:
+
+```
+docker/games-collection/
+  Dockerfile
+  docker-compose.yml
+  .env.example
+  .dockerignore
+  backend/
+  frontend/
+  data/            ← the empty folder from step 1
+```
+
+If you got the project as a ZIP, extract it on your computer first and upload the contents, not the ZIP. Or upload the ZIP and use File Station's **Extract** action.
+
+> Using a prebuilt image instead of building on the NAS? You only need `docker-compose.yml`, `.env` and `data/`. See [section 7](#7-using-a-prebuilt-image).
+
+### Step 3 — Create `.env`
+
+`.env` holds your settings and your RAWG key. The project won't start without it.
+
+1. On your computer, copy `.env.example` to a new file named `.env`. Note the leading dot and that there is no extension.
+2. Edit it:
+
+   ```ini
+   RAWG_API_KEY=paste-your-key-here   # or leave empty
+   HOST_PORT=8080
+   PUID=1026
+   PGID=100
+   TZ=Europe/Paris
+   ```
+
+   Check that `PUID`/`PGID` match your NAS user ([section 3](#3-finding-your-puid--pgid)). `1026`/`100` is right for the first admin account on most Synology NAS.
+3. Upload `.env` into `docker/games-collection`.
+
+   File Station hides files starting with a dot by default. To check it's there, open **Settings → General → Show hidden files** (or look over SSH with `ls -la`).
+
+### Step 4 — Create the project in Container Manager
+
+1. Open **Container Manager → Project → Create**.
+2. **Project name:** `games-collection`.
+3. **Path:** click *Set Path* and select `docker/games-collection`.
+4. **Source:** choose **Use existing docker-compose.yml**. Container Manager shows the file's contents; don't change anything.
+5. Click **Next**. Skip the *Web portal* page (you can turn on Web Station portal if you like, but it isn't needed).
+6. Click **Done**. Leave **Start the project once it is created** ticked.
+
+Container Manager now **builds the image on the NAS**. Expect a few minutes, longer on ARM models. When it finishes, the project shows a green *Running* state. Open the project and select the `games-collection` container → **Log** to see startup messages.
+
+### Step 5 — Open the app
+
+Browse to:
+
+```
+http://<nas-ip>:8080
+```
+
+Replace `8080` with your `HOST_PORT` if you changed it. Find the NAS IP in **Control Panel → Network → Network Interface**.
+
+If the Synology firewall is enabled (**Control Panel → Security → Firewall**), add an allow rule for TCP port `8080`.
+
+---
+
+## 3. Finding your PUID / PGID
+
+The container runs as the user and group in `PUID`/`PGID`, so the files in `data/` belong to that user and you can read, copy and back them up normally.
+
+1. Enable SSH: **Control Panel → Terminal & SNMP → Enable SSH service**.
+2. Connect from your computer: `ssh your-dsm-user@<nas-ip>`.
+3. Run:
+
+   ```sh
+   id
+   ```
+
+   Example output:
+
+   ```
+   uid=1026(alice) gid=100(users) groups=100(users),101(administrators)
+   ```
+
+   Here `PUID=1026` and `PGID=100`.
+
+4. Put those numbers in `.env`. You can disable SSH again afterwards.
+
+The `data` folder must be writable by this user. That's automatic if you created it in File Station while logged in as that user.
+
+---
+
+## 4. Updating
+
+All your data is in `data/`, outside the container, so updating never touches it. Rebuilding or recreating the container is safe.
+
+**Building on the NAS (default):**
+
+1. Optional but recommended: [back up `data/`](#5-backing-up).
+2. Replace the project files in `docker/games-collection` with the new version: `Dockerfile`, `docker-compose.yml`, `backend/`, `frontend/`, and so on. **Don't delete or overwrite `data/` or `.env`.** If the new `.env.example` adds settings, copy them into your `.env`.
+3. **Container Manager → Project → games-collection → Action → Build**. Container Manager rebuilds the image and recreates the container with the new version. On older Container Manager versions, use **Stop**, then **Build**, then **Start**.
+
+Database migrations run automatically when the new version starts.
+
+**Using a prebuilt image:** Container Manager → **Image** → select the image → **Update** if offered. Otherwise run `docker compose pull && docker compose up -d` over SSH, then restart the project.
+
+**Over SSH (either mode):**
+
+```sh
+cd /volume1/docker/games-collection
+sudo docker compose up -d --build        # build mode
+# or
+sudo docker compose pull && sudo docker compose up -d   # prebuilt-image mode
+```
+
+---
+
+## 5. Backing up
+
+Everything is in `docker/games-collection/data/`:
+
+```
+data/
+  games.db        ← your collection
+  covers/         ← cached cover images
+```
+
+The simplest consistent backup is to **stop the project**, copy `data/`, then **start it** again. Stopping makes sure SQLite has flushed everything to `games.db`.
+
+- **Hyper Backup:** add the `docker/games-collection` folder (or the whole `docker` shared folder) to a backup task. Schedule it for when you're not using the app.
+- **Snapshot Replication** (Btrfs volumes): snapshot the `docker` shared folder. Snapshots are effectively instant.
+- **Manual:** copy `data/` somewhere else with File Station.
+
+To restore, stop the project, put the backed-up `games.db` (and `covers/`) back in `data/`, and start it again.
+
+Keep `.env` in a safe place too. It's not needed to restore data, but it holds your RAWG key and port/user settings.
+
+---
+
+## 6. Reverse proxy / HTTPS (optional)
+
+To use a nice name like `https://games.example.com` instead of `http://nas:8080`, use DSM's built-in reverse proxy.
+
+1. **Control Panel → Login Portal → Advanced → Reverse Proxy → Create.**
+2. **Source:** protocol `HTTPS`, hostname `games.example.com` (or your DDNS name), port `443`.
+3. **Destination:** protocol `HTTP`, hostname `localhost`, port `8080` (your `HOST_PORT`).
+4. Save. Then assign a certificate for that hostname in **Control Panel → Security → Certificate → Settings**. Let's Encrypt is free.
+
+Notes:
+
+- The app has **no login of its own**. Don't expose it to the internet without some protection: keep it LAN-only, use a VPN (Tailscale, or DSM's VPN Server), or restrict the reverse-proxy rule with **Access Control Profile** (allow only LAN/VPN ranges).
+- Once the proxy works, you can stop publishing the port to the whole LAN. Set `HOST_PORT` to `127.0.0.1:8080` in `.env`; it then becomes `127.0.0.1:8080:8080` in compose.
+
+---
+
+## 7. Using a prebuilt image
+
+The default `docker-compose.yml` **builds the image on the NAS** (`build: .`). That needs the full source but no registry. If a multi-arch image is published (see [section 8](#8-building-and-publishing-multi-arch-images)), you can pull it instead. That's faster, and the NAS only needs three things: `docker-compose.yml`, `.env` and `data/`.
+
+Edit `docker-compose.yml`: **delete the `build: .` line** and set `image:` to the published tag.
+
+```yaml
+services:
+  app:
+    image: ghcr.io/<your-user>/games-collection:latest
+    # build: .     ← removed
+    container_name: games-collection
+    ...
+```
+
+Then create the project as in [section 2](#step-4--create-the-project-in-container-manager). Container Manager pulls the image instead of building it. Docker picks the right architecture (amd64 or arm64) automatically.
+
+If the image is in a private registry, first add the registry under **Container Manager → Registry → Settings → Add**, or log in over SSH with `sudo docker login ghcr.io`.
+
+---
+
+## 8. Building and publishing multi-arch images
+
+The `Dockerfile` builds for **linux/amd64** and **linux/arm64**. The frontend and the TypeScript compile run on your machine's native architecture. Only the production `node_modules` are installed for each target platform: `better-sqlite3` ships prebuilt binaries for both, and the build falls back to compiling from source if none matches.
+
+On a machine with Docker Desktop, or Docker + buildx + QEMU:
+
+```sh
+# one-time: create a builder that can do multi-platform builds
+docker buildx create --name multiarch --driver docker-container --use
+docker buildx inspect --bootstrap     # should list linux/amd64 and linux/arm64
+
+# log in to your registry (example: GitHub Container Registry)
+echo "$GHCR_TOKEN" | docker login ghcr.io -u <your-user> --password-stdin
+
+# build both architectures and push them as one multi-arch tag
+docker buildx build \
+  --platform linux/amd64,linux/arm64 \
+  -t ghcr.io/<your-user>/games-collection:1.0.0 \
+  -t ghcr.io/<your-user>/games-collection:latest \
+  --push .
+```
+
+Without `--push`, a multi-platform result stays in the build cache. To just test that both architectures build, use `--output type=cacheonly`. To load one architecture into your local Docker, use `--platform linux/arm64 --load`.
+
+Check which NAS architecture you have: **Control Panel → Info Center → General → CPU**. Intel/AMD CPUs (Celeron, Ryzen, Xeon…) are `amd64`. Realtek RTD1296/RTD1619 and similar are `arm64`. Very old 32-bit ARM models (armv7) aren't supported.
+
+---
+
+## 9. Running on any other Docker host
+
+Or over SSH on a Synology:
+
+```sh
+cd /path/to/games-collection
+cp .env.example .env          # then edit it
+mkdir -p data                 # create it yourself so it's owned by you
+id                            # put your uid/gid into PUID/PGID in .env
+docker compose up -d --build
+docker compose logs -f
+```
+
+Open `http://localhost:8080`. Stop with `docker compose down`. Your data stays in `./data` and is picked up again by the next `docker compose up -d`.
+
+On a Synology, prefix the commands with `sudo`.
+
+---
+
+## 10. Local development
+
+Requirements: Node.js 22+.
+
+```sh
+# backend: API on http://localhost:8080
+cd backend
+npm install
+RAWG_API_KEY=your-key DATA_DIR=../data npm run dev
+
+# frontend: Vite dev server, proxies /api and /covers to :8080
+cd frontend
+npm install
+npm run dev
+```
+
+Open the URL Vite prints (usually `http://localhost:5173`). Run the backend tests with `npm test` in `backend/`.
+
+To test the production image locally:
+
+```sh
+cp .env.example .env
+mkdir -p data
+# on Linux/WSL, set PUID/PGID in .env to the output of `id -u` / `id -g`
+docker compose up --build
+```
+
+---
+
+## 11. Configuration reference
+
+Set in `.env`:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `RAWG_API_KEY` | *(empty)* | RAWG key. Empty = metadata lookup disabled, manual entry still works |
+| `HOST_PORT` | `8080` | Port published on the NAS (`http://<nas-ip>:HOST_PORT`). May include a bind address, e.g. `127.0.0.1:8080` |
+| `PUID` | `1026` | User id the container runs as. Must be able to write `data/` |
+| `PGID` | `100` | Group id the container runs as |
+| `TZ` | `UTC` | Timezone, e.g. `Europe/Paris` |
+
+Fixed inside the image (you normally don't change these): `PORT=8080`, `DATA_DIR=/data`, `STATIC_DIR=/app/public`, `NODE_ENV=production`.
+
+The container has a health check on `GET /api/health`. Container Manager shows it as *healthy* once the app is up.
+
+---
+
+## 12. Troubleshooting
+
+### Permission denied / `SQLITE_CANTOPEN` / app keeps restarting
+
+The container can't write to `data/`. Usually either the folder was created by Docker (owned by `root`), or `PUID`/`PGID` don't match the folder's owner.
+
+- Check `PUID`/`PGID` in `.env` against `id` ([section 3](#3-finding-your-puid--pgid)). After changing them, rebuild/restart the project.
+- Check who owns the folder: `ls -ln /volume1/docker/games-collection` (over SSH). The `data` line should show your uid/gid.
+- Fix the ownership:
+
+  ```sh
+  sudo chown -R 1026:100 /volume1/docker/games-collection/data   # use your PUID:PGID
+  ```
+
+  Or in File Station: right-click `data` → **Properties → Permission**, give your user **Read & Write**, and tick *Apply to this folder, sub-folders and files*.
+
+### "Port is already allocated" / "address already in use"
+
+Something else on the NAS already uses port 8080 (common culprits: another container, Web Station, Download Station add-ons).
+
+- Pick a free port in `.env`, e.g. `HOST_PORT=8095`, then rebuild/restart the project and open `http://<nas-ip>:8095`.
+- To see what's using a port over SSH: `sudo netstat -tlnp | grep 8080` or `sudo docker ps --format '{{.Names}} {{.Ports}}'`.
+
+Only `HOST_PORT` needs to change. The container always listens on 8080 internally.
+
+### Project creation fails with "env file .env not found"
+
+`.env` is missing from `docker/games-collection`, or it was saved as `.env.txt`. Turn on hidden files in File Station to check (**Settings → Show hidden files**) and rename it if needed.
+
+### Game search says "Metadata lookup disabled"
+
+`RAWG_API_KEY` is empty or wasn't picked up. Set it in `.env`, then **recreate** the container: **Project → Action → Build**, or `docker compose up -d` over SSH. A plain restart doesn't reload `.env`. Check with `GET http://<nas-ip>:8080/api/health`, which should return `"metadataEnabled": true`.
+
+### Build fails on the NAS
+
+- Out of memory on small models: building needs roughly 1 GB free RAM. Build the image on a PC instead and use a [prebuilt image](#7-using-a-prebuilt-image).
+- No internet access from the NAS: the build downloads Node packages from npmjs.org. Check DNS/proxy settings in **Control Panel → Network**.
+
+### The page loads but covers are missing
+
+Covers are downloaded when a game is added with a RAWG match, or on **Refresh metadata**. If the NAS couldn't reach RAWG at that moment, use refresh on that game. Cached covers live in `data/covers/`.
+
+### Look at the logs
+
+Container Manager → **Container** → `games-collection` → **Log**, or over SSH:
+
+```sh
+sudo docker logs --tail 100 games-collection
+```

@@ -1,0 +1,23 @@
+# Games Collection — Docker Compose / Synology Container Manager (DSM 7) project.
+#
+# Default: the image is BUILT on the NAS from this folder (`build: .`).
+# To use a prebuilt multi-arch image instead, delete the `build:` line and set
+# `image:` to the published tag (see README → "Using a prebuilt image").
+services:
+  app:
+    build: .
+    image: games-collection:local
+    container_name: games-collection
+    restart: unless-stopped
+    # Run as your NAS user so files in ./data are owned by you (see README → PUID/PGID).
+    user: "${PUID:-1026}:${PGID:-100}"
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    env_file:
+      - .env
+    environment:
+      PORT: "8080"
+      DATA_DIR: /data
+    volumes:
+      # games.db + covers/ live here. Create the folder before first start.
+      - ./data:/data

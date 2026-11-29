@@ -1,0 +1,215 @@
+import type { FastifyInstance } from 'fastify';
+import { HttpError } from '../errors.js';
+import type { CoverStore } from '../covers.js';
+import {
+  SORT_FIELDS,
+  STATUSES,
+  type Game,
+  type GameFields,
+  type GameRepository,
+  type SortField,
+  type Status,
+} from '../games.js';
+import type { MetadataProvider } from '../rawg.js';
+
+interface Deps {
+  repo: GameRepository;
+  covers: CoverStore;
+  metadata?: MetadataProvider;
+}
+
+const nonBlank = { type: 'string', minLength: 1, maxLength: 500, pattern: '\\S' } as const;
+const nullableText = { type: ['string', 'null'], maxLength: 20000 } as const;
+const rating = { type: ['integer', 'null'], minimum: 1, maximum: 10 } as const;
+const rawgId = { type: ['integer', 'null'], minimum: 1 } as const;
+const releaseDate = {
+  type: ['string', 'null'],
+  pattern: '^\\d{4}-\\d{2}-\\d{2}$',
+} as const;
+const genres = { type: 'array', items: { type: 'string', maxLength: 200 }, maxItems: 50 } as const;
+
+const editableProps = {
+  title: nonBlank,
+  platform: { ...nonBlank, maxLength: 100 },
+  status: { type: 'string', enum: STATUSES },
+  rating,
+  notes: nullableText,
+  rawgId,
+  releaseDate,
+  genres,
+  description: nullableText,
+};
+
+const idParams = {
+  type: 'object',
+  required: ['id'],
+  properties: { id: { type: 'integer', minimum: 1 } },
+} as const;
+
+type Body = Partial<Omit<GameFields, 'coverUrl'>>;
+
+const EDITABLE = Object.keys(editableProps) as (keyof Body)[];
+
+/** Keeps only client-writable fields (id, coverUrl and timestamps are server-managed). */
+function clean(body: Body): Body {
+  const out: Body = {};
+  for (const key of EDITABLE) {
+    if (body[key] !== undefined) (out as Record<string, unknown>)[key] = body[key];
+  }
+  if (typeof out.title === 'string') out.title = out.title.trim();
+  if (typeof out.platform === 'string') out.platform = out.platform.trim();
+  return out;
+}
+
+export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadata }: Deps): void {
+  /** Fills release date/genres/description and caches the cover. Throws MetadataError/HttpError. */
+  async function applyMetadata(game: Game, id: number): Promise<Game> {
+    if (!metadata) throw new HttpError(503, 'Metadata lookup disabled');
+    const details = await metadata.getGame(id);
+    if (!details) throw new HttpError(404, `RAWG game ${id} not found`);
+
+    let coverUrl = game.coverUrl;
+    if (details.imageUrl) {
+      try {
+        coverUrl = await covers.download(game.id, details.imageUrl);
+        if (game.coverUrl && game.coverUrl !== coverUrl) await covers.remove(game.coverUrl);
+      } catch (err) {
+        app.log.warn({ gameId: game.id, msg: (err as Error).message }, 'cover download failed');
+      }
+    }
+    return repo.update(game.id, {
+      rawgId: details.rawgId,
+      releaseDate: details.releaseDate,
+      genres: details.genres,
+      description: details.description,
+      coverUrl,
+    })!;
+  }
+
+  app.get<{
+    Querystring: {
+      q?: string;
+      platform?: string;
+      status?: string;
+      minRating?: number;
+      sort?: SortField;
+      order?: 'asc' | 'desc';
+    };
+  }>(
+    '/api/games',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          properties: {
+            q: { type: 'string', maxLength: 500 },
+            platform: { type: 'string', maxLength: 100 },
+            status: { type: 'string', maxLength: 200 },
+            minRating: { type: 'integer', minimum: 1, maximum: 10 },
+            sort: { type: 'string', enum: SORT_FIELDS },
+            order: { type: 'string', enum: ['asc', 'desc'] },
+          },
+        },
+      },
+    },
+    async (req) => {
+      const { q, platform, status, minRating, sort, order } = req.query;
+      let statuses: Status[] | undefined;
+      if (status) {
+        const parts = status
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const invalid = parts.filter((s) => !(STATUSES as readonly string[]).includes(s));
+        if (invalid.length) {
+          throw new HttpError(400, `querystring/status must be one of: ${STATUSES.join(', ')}`);
+        }
+        statuses = parts as Status[];
+      }
+      return repo.list({
+        q: q?.trim() || undefined,
+        platform: platform || undefined,
+        statuses,
+        minRating,
+        sort,
+        order,
+      });
+    },
+  );
+
+  app.get<{ Params: { id: number } }>('/api/games/:id', { schema: { params: idParams } }, async (req) => {
+    const game = repo.get(req.params.id);
+    if (!game) throw new HttpError(404, 'Game not found');
+    return game;
+  });
+
+  app.post<{ Body: Body & Pick<GameFields, 'title' | 'platform' | 'status'> }>(
+    '/api/games',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          required: ['title', 'platform', 'status'],
+          additionalProperties: false,
+          properties: editableProps,
+        },
+      },
+    },
+    async (req, reply) => {
+      const body = clean(req.body) as Body & Pick<GameFields, 'title' | 'platform' | 'status'>;
+      let game = repo.create(body);
+      if (body.rawgId != null && metadata) {
+        try {
+          game = await applyMetadata(game, body.rawgId);
+        } catch (err) {
+          // Keep the manually entered game; metadata can be refreshed later.
+          req.log.warn({ gameId: game.id, msg: (err as Error).message }, 'metadata fill failed');
+        }
+      }
+      return reply.status(201).send(game);
+    },
+  );
+
+  app.patch<{ Params: { id: number }; Body: Body }>(
+    '/api/games/:id',
+    {
+      schema: {
+        params: idParams,
+        body: { type: 'object', additionalProperties: false, properties: editableProps },
+      },
+    },
+    async (req) => {
+      const game = repo.update(req.params.id, clean(req.body ?? {}));
+      if (!game) throw new HttpError(404, 'Game not found');
+      return game;
+    },
+  );
+
+  app.delete<{ Params: { id: number } }>(
+    '/api/games/:id',
+    { schema: { params: idParams } },
+    async (req, reply) => {
+      const game = repo.get(req.params.id);
+      if (!game) throw new HttpError(404, 'Game not found');
+      repo.delete(game.id);
+      await covers.remove(game.coverUrl).catch((err: Error) => {
+        req.log.warn({ gameId: game.id, msg: err.message }, 'cover removal failed');
+      });
+      return reply.status(204).send();
+    },
+  );
+
+  app.post<{ Params: { id: number } }>(
+    '/api/games/:id/refresh-metadata',
+    { schema: { params: idParams } },
+    async (req) => {
+      if (!metadata) throw new HttpError(503, 'Metadata lookup disabled');
+      const game = repo.get(req.params.id);
+      if (!game) throw new HttpError(404, 'Game not found');
+      if (game.rawgId == null) throw new HttpError(400, 'Game is not linked to RAWG (rawgId is empty)');
+      return applyMetadata(game, game.rawgId);
+    },
+  );
+
+  app.get('/api/platforms', async () => repo.platforms());
+}

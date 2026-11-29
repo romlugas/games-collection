@@ -1,0 +1,26 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies / build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Runtime data (database + cached covers)
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Logs / OS / editor
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+@eaDir/
+.vscode/
+.idea/

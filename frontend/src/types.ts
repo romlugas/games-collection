@@ -1,0 +1,85 @@
+export const STATUSES = ['owned', 'wishlist', 'playing', 'completed'] as const;
+export type Status = (typeof STATUSES)[number];
+
+export const STATUS_LABELS: Record<Status, string> = {
+  owned: 'Owned',
+  wishlist: 'Wishlist',
+  playing: 'Playing',
+  completed: 'Completed',
+};
+
+export const SORT_FIELDS = [
+  'title',
+  'platform',
+  'status',
+  'rating',
+  'releaseDate',
+  'createdAt',
+  'updatedAt',
+] as const;
+export type SortField = (typeof SORT_FIELDS)[number];
+
+export const SORT_LABELS: Record<SortField, string> = {
+  title: 'Title',
+  platform: 'Platform',
+  status: 'Status',
+  rating: 'Rating',
+  releaseDate: 'Release date',
+  createdAt: 'Date added',
+  updatedAt: 'Last updated',
+};
+
+export type Order = 'asc' | 'desc';
+
+export interface Game {
+  id: number;
+  title: string;
+  platform: string;
+  status: Status;
+  rating: number | null;
+  notes: string | null;
+  coverUrl: string | null;
+  rawgId: number | null;
+  releaseDate: string | null;
+  genres: string[];
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GameList {
+  items: Game[];
+  total: number;
+}
+
+export interface GameInput {
+  title: string;
+  platform: string;
+  status: Status;
+  rating?: number | null;
+  notes?: string | null;
+  rawgId?: number | null;
+}
+
+export interface MetadataResult {
+  rawgId: number;
+  title: string;
+  releaseDate: string | null;
+  coverUrl: string | null;
+  platforms: string[];
+}
+
+export interface Health {
+  ok: boolean;
+  metadataEnabled: boolean;
+}
+
+export interface Filters {
+  q: string;
+  platform: string;
+  status: Status[];
+  minRating: number | null;
+  sort: SortField;
+  order: Order;
+  view: 'grid' | 'list';
+}

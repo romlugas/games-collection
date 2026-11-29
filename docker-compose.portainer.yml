@@ -1,0 +1,42 @@
+# Games Collection — stack for Portainer (Stacks -> Add stack -> Web editor).
+#
+# Differences from docker-compose.yml:
+#   - No `build:`: Portainer's web editor has no access to the source code, so
+#     the stack pulls a PREBUILT image from a registry (see README -> section 8
+#     to build and push a multi-arch image).
+#   - No `env_file: .env`: set the values in Portainer instead, under
+#     "Environment variables" at the bottom of the stack editor.
+#   - Absolute data path: the web editor has no project folder.
+#
+# Before deploying:
+#   1. Replace IMAGE below with your published image, or set the IMAGE variable
+#      in Portainer (e.g. ghcr.io/<your-user>/games-collection:latest).
+#   2. Create the data folder on the NAS (File Station or SSH) and make it
+#      writable by PUID:PGID, e.g.:
+#         sudo mkdir -p /volume1/docker/games-collection/data
+#         sudo chown -R 1026:100 /volume1/docker/games-collection
+#   3. In Portainer, add these environment variables (all optional except IMAGE
+#      if you did not edit it below):
+#         RAWG_API_KEY   your RAWG key (secret: never put it in this file)
+#         PUID / PGID    NAS user and group (Synology admin is usually 1026 / 100)
+#         HOST_PORT      port of the web UI (default 8080)
+#         TZ             e.g. Europe/Paris
+#         DATA_PATH      host folder for the database and covers
+#   Then open http://<nas-ip>:<HOST_PORT>.
+services:
+  app:
+    image: ${IMAGE:-ghcr.io/CHANGE-ME/games-collection:latest}
+    container_name: games-collection
+    restart: unless-stopped
+    user: "${PUID:-1026}:${PGID:-100}"
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    environment:
+      PORT: "8080"
+      DATA_DIR: /data
+      TZ: ${TZ:-UTC}
+      # Empty or unset = metadata/cover lookup disabled; manual entry still works.
+      RAWG_API_KEY: ${RAWG_API_KEY:-}
+    volumes:
+      # games.db + covers/ live here.
+      - ${DATA_PATH:-/volume1/docker/games-collection/data}:/data

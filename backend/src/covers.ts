@@ -1,0 +1,78 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { rawgResized } from './rawg.js';
+
+const EXT_BY_TYPE: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'image/avif': '.avif',
+};
+
+const MAX_BYTES = 15 * 1024 * 1024;
+
+export const COVERS_PREFIX = '/covers/';
+
+type FetchFn = typeof fetch;
+
+/** Downloads cover images into `<dataDir>/covers` and maps them to `/covers/<file>` URLs. */
+export class CoverStore {
+  readonly dir: string;
+
+  constructor(
+    dataDir: string,
+    private readonly fetchFn: FetchFn = fetch,
+  ) {
+    this.dir = path.join(dataDir, 'covers');
+  }
+
+  async init(): Promise<void> {
+    await fs.mkdir(this.dir, { recursive: true });
+  }
+
+  private async fetchImage(url: string): Promise<{ data: Buffer; ext: string } | undefined> {
+    const res = await this.fetchFn(url, { signal: AbortSignal.timeout(20_000) });
+    if (!res.ok) return undefined;
+    const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+    const ext = EXT_BY_TYPE[type] ?? (path.extname(new URL(url).pathname).toLowerCase() || '.jpg');
+    if (!Object.values(EXT_BY_TYPE).includes(ext)) return undefined;
+    const data = Buffer.from(await res.arrayBuffer());
+    if (data.length === 0 || data.length > MAX_BYTES) return undefined;
+    return { data, ext };
+  }
+
+  /**
+   * Downloads the image for a game and returns its public URL (`/covers/<file>`).
+   * Prefers a 640px-wide variant to keep the NAS cache small, falling back to the original.
+   */
+  async download(gameId: number, imageUrl: string): Promise<string> {
+    const candidates = [rawgResized(imageUrl, 640), imageUrl].filter(
+      (u, i, all): u is string => !!u && all.indexOf(u) === i,
+    );
+    for (const url of candidates) {
+      let img: { data: Buffer; ext: string } | undefined;
+      try {
+        img = await this.fetchImage(url);
+      } catch {
+        img = undefined;
+      }
+      if (!img) continue;
+      await this.init();
+      const file = `${gameId}-${Date.now()}${img.ext}`;
+      const tmp = path.join(this.dir, `.${file}.tmp`);
+      await fs.writeFile(tmp, img.data);
+      await fs.rename(tmp, path.join(this.dir, file));
+      return COVERS_PREFIX + file;
+    }
+    throw new Error('Cover download failed');
+  }
+
+  /** Deletes a cached cover given its public URL. Ignores non-local URLs and missing files. */
+  async remove(coverUrl: string | null | undefined): Promise<void> {
+    if (!coverUrl || !coverUrl.startsWith(COVERS_PREFIX)) return;
+    const file = path.basename(coverUrl.slice(COVERS_PREFIX.length));
+    if (!file || file.startsWith('.')) return;
+    await fs.rm(path.join(this.dir, file), { force: true });
+  }
+}

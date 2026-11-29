@@ -1,0 +1,27 @@
+# Secrets and runtime data must never enter the build context
+.env
+.env.*
+!.env.example
+data/
+*.db
+*.db-*
+
+# Rebuilt inside the image
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+
+# Not needed in the image
+.git
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose*.yml
+README.md
+ARCHITECTURE.md
+**/*.log
+**/.DS_Store
+**/@eaDir
+.vscode
+.idea

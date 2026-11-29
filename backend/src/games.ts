@@ -1,0 +1,215 @@
+import type { DB } from './db.js';
+
+export const STATUSES = ['owned', 'wishlist', 'playing', 'completed'] as const;
+export type Status = (typeof STATUSES)[number];
+
+export const SORT_FIELDS = [
+  'title',
+  'platform',
+  'status',
+  'rating',
+  'releaseDate',
+  'createdAt',
+  'updatedAt',
+] as const;
+export type SortField = (typeof SORT_FIELDS)[number];
+
+export interface Game {
+  id: number;
+  title: string;
+  platform: string;
+  status: Status;
+  rating: number | null;
+  notes: string | null;
+  coverUrl: string | null;
+  rawgId: number | null;
+  releaseDate: string | null;
+  genres: string[];
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Fields that can be written through create/update. */
+export interface GameFields {
+  title: string;
+  platform: string;
+  status: Status;
+  rating: number | null;
+  notes: string | null;
+  coverUrl: string | null;
+  rawgId: number | null;
+  releaseDate: string | null;
+  genres: string[];
+  description: string | null;
+}
+
+export interface ListQuery {
+  q?: string;
+  platform?: string;
+  statuses?: Status[];
+  minRating?: number;
+  sort?: SortField;
+  order?: 'asc' | 'desc';
+}
+
+interface Row {
+  id: number;
+  title: string;
+  platform: string;
+  status: Status;
+  rating: number | null;
+  notes: string | null;
+  cover_url: string | null;
+  rawg_id: number | null;
+  release_date: string | null;
+  genres: string;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+const COLUMNS: Record<keyof GameFields, string> = {
+  title: 'title',
+  platform: 'platform',
+  status: 'status',
+  rating: 'rating',
+  notes: 'notes',
+  coverUrl: 'cover_url',
+  rawgId: 'rawg_id',
+  releaseDate: 'release_date',
+  genres: 'genres',
+  description: 'description',
+};
+
+const SORT_COLUMNS: Record<SortField, string> = {
+  title: 'title COLLATE NOCASE',
+  platform: 'platform COLLATE NOCASE',
+  status: 'status',
+  rating: 'rating',
+  releaseDate: 'release_date',
+  createdAt: 'created_at',
+  updatedAt: 'updated_at',
+};
+
+function toGame(row: Row): Game {
+  let genres: string[] = [];
+  try {
+    const parsed = JSON.parse(row.genres);
+    if (Array.isArray(parsed)) genres = parsed.filter((g): g is string => typeof g === 'string');
+  } catch {
+    // keep empty
+  }
+  return {
+    id: row.id,
+    title: row.title,
+    platform: row.platform,
+    status: row.status,
+    rating: row.rating,
+    notes: row.notes,
+    coverUrl: row.cover_url,
+    rawgId: row.rawg_id,
+    releaseDate: row.release_date,
+    genres,
+    description: row.description,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function toDbValue(key: keyof GameFields, value: unknown): unknown {
+  if (key === 'genres') return JSON.stringify(value ?? []);
+  return value ?? null;
+}
+
+function escapeLike(s: string): string {
+  return s.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+export class GameRepository {
+  constructor(
+    private readonly db: DB,
+    private readonly now: () => string = () => new Date().toISOString(),
+  ) {}
+
+  list(query: ListQuery = {}): { items: Game[]; total: number } {
+    const where: string[] = [];
+    const params: unknown[] = [];
+
+    if (query.q) {
+      // LIKE is case-insensitive for ASCII in SQLite; lower() both sides for safety.
+      const pattern = `%${escapeLike(query.q.toLowerCase())}%`;
+      where.push(`(lower(title) LIKE ? ESCAPE '\\' OR lower(coalesce(notes, '')) LIKE ? ESCAPE '\\')`);
+      params.push(pattern, pattern);
+    }
+    if (query.platform) {
+      where.push('platform = ?');
+      params.push(query.platform);
+    }
+    if (query.statuses && query.statuses.length > 0) {
+      where.push(`status IN (${query.statuses.map(() => '?').join(', ')})`);
+      params.push(...query.statuses);
+    }
+    if (query.minRating !== undefined) {
+      where.push('rating >= ?');
+      params.push(query.minRating);
+    }
+
+    const sort = SORT_COLUMNS[query.sort ?? 'title'];
+    const order = query.order === 'desc' ? 'DESC' : 'ASC';
+    // NULLs always last regardless of direction; ties broken by title, then id.
+    const sortExpr = sort.split(' ')[0];
+    const sql =
+      `SELECT * FROM games` +
+      (where.length ? ` WHERE ${where.join(' AND ')}` : '') +
+      ` ORDER BY (${sortExpr} IS NULL) ASC, ${sort} ${order}, title COLLATE NOCASE ASC, id ASC`;
+
+    const items = (this.db.prepare(sql).all(...params) as Row[]).map(toGame);
+    return { items, total: items.length };
+  }
+
+  get(id: number): Game | undefined {
+    const row = this.db.prepare('SELECT * FROM games WHERE id = ?').get(id) as Row | undefined;
+    return row ? toGame(row) : undefined;
+  }
+
+  create(fields: Partial<GameFields> & Pick<GameFields, 'title' | 'platform' | 'status'>): Game {
+    const ts = this.now();
+    const keys = Object.keys(COLUMNS) as (keyof GameFields)[];
+    const cols = keys.map((k) => COLUMNS[k]);
+    const values = keys.map((k) => toDbValue(k, fields[k]));
+    const info = this.db
+      .prepare(
+        `INSERT INTO games (${cols.join(', ')}, created_at, updated_at)
+         VALUES (${cols.map(() => '?').join(', ')}, ?, ?)`,
+      )
+      .run(...values, ts, ts);
+    return this.get(Number(info.lastInsertRowid))!;
+  }
+
+  update(id: number, fields: Partial<GameFields>): Game | undefined {
+    const keys = (Object.keys(fields) as (keyof GameFields)[]).filter(
+      (k) => k in COLUMNS && fields[k] !== undefined,
+    );
+    if (!this.get(id)) return undefined;
+    if (keys.length === 0) return this.get(id);
+    const sets = keys.map((k) => `${COLUMNS[k]} = ?`);
+    const values = keys.map((k) => toDbValue(k, fields[k]));
+    this.db
+      .prepare(`UPDATE games SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`)
+      .run(...values, this.now(), id);
+    return this.get(id);
+  }
+
+  delete(id: number): boolean {
+    return this.db.prepare('DELETE FROM games WHERE id = ?').run(id).changes > 0;
+  }
+
+  platforms(): string[] {
+    return (
+      this.db
+        .prepare('SELECT DISTINCT platform FROM games ORDER BY platform COLLATE NOCASE')
+        .all() as { platform: string }[]
+    ).map((r) => r.platform);
+  }
+}
