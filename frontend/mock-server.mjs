@@ -27,14 +27,15 @@ const svgCover = (title, hue) =>
 const now = () => new Date().toISOString();
 let nextId = 1;
 const games = new Map();
-const covers = new Map();
+const covers = new Map(); // filename -> { type, data: Buffer|string }
+const MAX_UPLOAD = 5 * 1024 * 1024;
 
 function addFromCatalog(entry, extra) {
   const id = nextId++;
-  covers.set(`${id}.svg`, svgCover(entry.title, (id * 67) % 360));
+  covers.set(`${id}.svg`, { type: 'image/svg+xml', data: svgCover(entry.title, (id * 67) % 360) });
   const g = {
     id, title: entry.title, platform: extra.platform, status: extra.status,
-    rating: extra.rating ?? null, notes: extra.notes ?? null, coverUrl: `/covers/${id}.svg`,
+    rating: extra.rating ?? null, notes: extra.notes ?? null, coverUrl: `/covers/${id}.svg`, coverSource: 'rawg',
     rawgId: entry.rawgId, releaseDate: entry.releaseDate, genres: entry.genres,
     description: `<p>${entry.title} is a game.</p><p>This is a <b>mock</b> description from RAWG &amp; friends.</p>`,
     createdAt: now(), updatedAt: now(),
@@ -52,7 +53,7 @@ for (const [title, platform, status, rating] of [
   ['A Very Long Game Title That Should Wrap Nicely In The Grid Cards', 'PC', 'owned', 3],
 ]) {
   const id = nextId++;
-  games.set(id, { id, title, platform, status, rating, notes: null, coverUrl: null, rawgId: null, releaseDate: null, genres: [], description: null, createdAt: now(), updatedAt: now() });
+  games.set(id, { id, title, platform, status, rating, notes: null, coverUrl: null, coverSource: null, rawgId: null, releaseDate: null, genres: [], description: null, createdAt: now(), updatedAt: now() });
 }
 
 const send = (res, status, body) => {
@@ -73,8 +74,68 @@ function validate(b, partial) {
   if (!partial || 'title' in b) if (typeof b.title !== 'string' || !b.title.trim()) return 'title is required';
   if (!partial || 'platform' in b) if (typeof b.platform !== 'string' || !b.platform.trim()) return 'platform is required';
   if (!partial || 'status' in b) if (!STATUSES.includes(b.status)) return 'status is invalid';
+  if (b.releaseDate != null && b.releaseDate !== '' && (typeof b.releaseDate !== 'string' || !isRealDate(b.releaseDate))) return 'releaseDate must be YYYY-MM-DD';
+  if ('genres' in b && !Array.isArray(b.genres)) return 'genres must be an array';
   if (b.rating != null && (!Number.isInteger(b.rating) || b.rating < 1 || b.rating > 10)) return 'rating must be 1-10';
   return null;
+}
+
+function normDate(v) {
+  if (v == null || v === '') return null;
+  return v;
+}
+function normGenres(v) {
+  const seen = new Set(), out = [];
+  for (const x of Array.isArray(v) ? v : []) {
+    const t = String(x).trim();
+    if (t && !seen.has(t.toLowerCase())) { seen.add(t.toLowerCase()); out.push(t); }
+  }
+  return out;
+}
+const isRealDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+
+// Detect type from magic bytes (never trust filename / MIME), as the real backend does.
+function sniff(buf) {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { type: 'image/jpeg', ext: 'jpg' };
+  if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { type: 'image/png', ext: 'png' };
+  if (buf.length >= 12 && buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP') return { type: 'image/webp', ext: 'webp' };
+  return null;
+}
+
+// Minimal multipart reader: returns the bytes of the part named "file", or null.
+async function readUpload(req) {
+  const m = /boundary=(?:"([^"]+)"|([^;]+))/.exec(req.headers['content-type'] ?? '');
+  if (!m) return { status: 400, error: 'Expected multipart/form-data' };
+  const chunks = [];
+  let size = 0;
+  for await (const c of req) {
+    size += c.length;
+    if (size > MAX_UPLOAD + 64 * 1024) return { status: 413, error: 'File too large (max 5 MiB)' };
+    chunks.push(c);
+  }
+  const body = Buffer.concat(chunks);
+  const delim = Buffer.from(`--${m[1] ?? m[2]}`);
+  let pos = body.indexOf(delim);
+  while (pos !== -1) {
+    const start = pos + delim.length;
+    const next = body.indexOf(delim, start);
+    if (next === -1) break;
+    const part = body.subarray(start + 2, next - 2); // strip CRLF around the part
+    const headEnd = part.indexOf('\r\n\r\n');
+    if (headEnd !== -1 && /name="file"/.test(part.subarray(0, headEnd).toString('latin1'))) {
+      const data = part.subarray(headEnd + 4);
+      if (data.length > MAX_UPLOAD) return { status: 413, error: 'File too large (max 5 MiB)' };
+      return { data };
+    }
+    pos = next;
+  }
+  return { status: 400, error: 'No file uploaded' };
+}
+
+function dropCover(g) {
+  if (g.coverUrl) covers.delete(g.coverUrl.slice('/covers/'.length));
+  g.coverUrl = null;
+  g.coverSource = null;
 }
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -82,7 +143,7 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const path = url.pathname;
-  const m = path.match(/^\/api\/games\/(\d+)(\/refresh-metadata)?$/);
+  const m = path.match(/^\/api\/games\/(\d+)(\/refresh-metadata|\/cover)?$/);
   await delay(150);
 
   if (path === '/api/health') return send(res, 200, { ok: true, metadataEnabled: METADATA });
@@ -102,6 +163,7 @@ const server = createServer(async (req, res) => {
     const p = url.searchParams;
     const q = (p.get('q') ?? '').toLowerCase();
     const statuses = (p.get('status') ?? '').split(',').filter(Boolean);
+    const genres = (p.get('genre') ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
     const minRating = p.get('minRating') ? Number(p.get('minRating')) : null;
     const sort = SORTS.includes(p.get('sort')) ? p.get('sort') : 'title';
     const dir = p.get('order') === 'desc' ? -1 : 1;
@@ -109,6 +171,7 @@ const server = createServer(async (req, res) => {
       .filter((g) => !q || g.title.toLowerCase().includes(q) || (g.notes ?? '').toLowerCase().includes(q))
       .filter((g) => !p.get('platform') || g.platform === p.get('platform'))
       .filter((g) => !statuses.length || statuses.includes(g.status))
+      .filter((g) => !genres.length || g.genres.some((x) => genres.includes(x.toLowerCase())))
       .filter((g) => minRating == null || (g.rating ?? 0) >= minRating)
       .sort((a, b) => {
         const x = a[sort], y = b[sort];
@@ -131,7 +194,7 @@ const server = createServer(async (req, res) => {
       return send(res, 201, g);
     }
     const id = nextId++;
-    const g = { id, title: b.title.trim(), platform: b.platform.trim(), status: b.status, rating: b.rating ?? null, notes: b.notes ?? null, coverUrl: null, rawgId: null, releaseDate: null, genres: [], description: null, createdAt: now(), updatedAt: now() };
+    const g = { id, title: b.title.trim(), platform: b.platform.trim(), status: b.status, rating: b.rating ?? null, notes: b.notes ?? null, coverUrl: null, coverSource: null, rawgId: null, releaseDate: normDate(b.releaseDate), genres: normGenres(b.genres), description: null, createdAt: now(), updatedAt: now() };
     games.set(id, g);
     return send(res, 201, g);
   }
@@ -139,10 +202,32 @@ const server = createServer(async (req, res) => {
   if (m) {
     const g = games.get(Number(m[1]));
     if (!g) return err(res, 404, 'Game not found');
+    if (m[2] === '/cover') {
+      if (req.method === 'POST') {
+        const up = await readUpload(req);
+        if (up.error) return err(res, up.status, up.error);
+        const kind = sniff(up.data);
+        if (!kind) return err(res, 415, 'Cover must be a JPG, PNG or WebP image');
+        const old = g.coverUrl;
+        const name = `${g.id}-${Date.now()}.${kind.ext}`;
+        covers.set(name, { type: kind.type, data: up.data });
+        if (old) covers.delete(old.slice('/covers/'.length));
+        g.coverUrl = `/covers/${name}`;
+        g.coverSource = 'upload';
+        g.updatedAt = now();
+        return send(res, 200, g);
+      }
+      if (req.method === 'DELETE') {
+        dropCover(g);
+        g.updatedAt = now();
+        return send(res, 200, g);
+      }
+    }
     if (m[2] && req.method === 'POST') {
       if (!METADATA) return err(res, 503, 'Metadata lookup disabled');
       if (g.rawgId == null) return err(res, 400, 'Game has no rawgId');
       g.description = `${g.description ?? ''}<p>Refreshed at ${now()}.</p>`;
+      if (g.coverSource !== 'upload' && !g.coverUrl) { g.coverUrl = `/covers/${g.id}.svg`; g.coverSource = 'rawg'; covers.set(`${g.id}.svg`, { type: 'image/svg+xml', data: svgCover(g.title, (g.id * 67) % 360) }); }
       g.updatedAt = now();
       return send(res, 200, g);
     }
@@ -152,12 +237,14 @@ const server = createServer(async (req, res) => {
       const e = validate(b, true);
       if (e) return err(res, 400, e);
       for (const k of ['title', 'platform', 'status', 'rating', 'notes']) if (k in b) g[k] = b[k];
+      if ('releaseDate' in b) g.releaseDate = normDate(b.releaseDate);
+      if ('genres' in b) g.genres = normGenres(b.genres);
       g.updatedAt = now();
       return send(res, 200, g);
     }
     if (req.method === 'DELETE') {
+      dropCover(g);
       games.delete(g.id);
-      covers.delete(`${g.id}.svg`);
       return send(res, 204);
     }
   }
@@ -165,10 +252,10 @@ const server = createServer(async (req, res) => {
   if (path.startsWith('/api/')) return err(res, 404, 'Not found');
 
   if (path.startsWith('/covers/')) {
-    const svg = covers.get(path.slice(8));
-    if (!svg) return err(res, 404, 'Not found');
-    res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
-    return res.end(svg);
+    const c = covers.get(path.slice(8));
+    if (!c) return err(res, 404, 'Not found');
+    res.writeHead(200, { 'Content-Type': c.type });
+    return res.end(c.data);
   }
 
   // Static SPA from ./dist with index.html fallback.

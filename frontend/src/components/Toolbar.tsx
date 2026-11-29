@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { useDebounced } from '../hooks';
+import { useState } from 'react';
 import { SORT_FIELDS, SORT_LABELS, STATUSES, STATUS_LABELS, type Filters } from '../types';
 import { DEFAULT_FILTERS } from '../url';
 
@@ -12,19 +11,7 @@ export function Toolbar({
   platforms: string[];
   onChange: (patch: Partial<Filters>) => void;
 }) {
-  const [q, setQ] = useState(filters.q);
-  const debouncedQ = useDebounced(q, 300);
   const [open, setOpen] = useState(false);
-
-  // Push the debounced search text into the filters.
-  useEffect(() => {
-    if (debouncedQ !== filters.q) onChange({ q: debouncedQ });
-  }, [debouncedQ]);
-
-  // Keep the input in sync when filters change externally (back/forward, reset).
-  useEffect(() => {
-    setQ((cur) => (cur === filters.q ? cur : filters.q));
-  }, [filters.q]);
 
   const toggleStatus = (s: (typeof STATUSES)[number]) =>
     onChange({
@@ -39,14 +26,6 @@ export function Toolbar({
   return (
     <div className="toolbar">
       <div className="toolbar-row">
-        <input
-          className="search-input"
-          type="search"
-          placeholder="Search titles and notes…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          aria-label="Search collection"
-        />
         <button
           type="button"
           className={`btn filters-toggle ${activeCount ? 'has-active' : ''}`}
@@ -148,11 +127,11 @@ export function Toolbar({
             type="button"
             className="link-btn reset"
             onClick={() => {
-              setQ('');
               onChange({
                 q: '',
                 platform: DEFAULT_FILTERS.platform,
                 status: DEFAULT_FILTERS.status,
+                genre: DEFAULT_FILTERS.genre,
                 minRating: DEFAULT_FILTERS.minRating,
               });
             }}

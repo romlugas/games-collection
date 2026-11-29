@@ -39,6 +39,7 @@ export interface Game {
   rating: number | null;
   notes: string | null;
   coverUrl: string | null;
+  coverSource: 'rawg' | 'upload' | null;
   rawgId: number | null;
   releaseDate: string | null;
   genres: string[];
@@ -59,6 +60,8 @@ export interface GameInput {
   rating?: number | null;
   notes?: string | null;
   rawgId?: number | null;
+  releaseDate?: string | null;
+  genres?: string[];
 }
 
 export interface MetadataResult {
@@ -78,6 +81,7 @@ export interface Filters {
   q: string;
   platform: string;
   status: Status[];
+  genre: string[];
   minRating: number | null;
   sort: SortField;
   order: Order;
