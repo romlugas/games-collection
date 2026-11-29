@@ -1,0 +1,67 @@
+# Mirrors scripts/check.sh (keep the two in sync): backend + frontend checks,
+# then a multi-arch docker build. Never pushes, loads, logs in or deploys.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      # better-sqlite3 has no prebuilt binaries: npm ci compiles it (the
+      # runner ships python3/make/g++).
+      - name: "backend: npm ci"
+        working-directory: backend
+        run: npm ci
+      - name: "backend: typecheck"
+        working-directory: backend
+        run: npm run typecheck
+      - name: "backend: tests"
+        working-directory: backend
+        run: npm test
+
+      - name: "frontend: npm ci"
+        working-directory: frontend
+        run: npm ci
+      - name: "frontend: typecheck"
+        working-directory: frontend
+        run: npm run typecheck
+      - name: "frontend: tests (skipped if no npm test script)"
+        working-directory: frontend
+        run: |
+          if node -e 'process.exit(require("./package.json").scripts?.test ? 0 : 1)'; then
+            npm test
+          else
+            echo 'skipped: frontend/package.json has no "test" script yet'
+          fi
+      - name: "frontend: build"
+        working-directory: frontend
+        run: npm run build
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      # No --push, no --load: build only, nothing is published.
+      - name: "docker: buildx build (linux/amd64,linux/arm64)"
+        run: docker buildx build --platform linux/amd64,linux/arm64 .

@@ -354,7 +354,7 @@ Open the URL Vite prints (usually `http://localhost:5173`). Run the backend test
 
 ### Development checks
 
-There is no hosted CI. Before a release, run one command from the repo root:
+Run one command from the repo root before a release:
 
 ```sh
 scripts/check.sh
@@ -363,6 +363,8 @@ scripts/check.sh
 It runs, in order: backend `npm ci`, typecheck and tests; frontend `npm ci`, typecheck, tests (skipped with a message until the frontend has an `npm test` script) and build; then `docker buildx build --platform linux/amd64,linux/arm64 .` without `--push` or `--load`, so nothing is published. It stops at the first failing step, prints a summary and exits non-zero.
 
 The only requirement is Docker with buildx. The npm steps run in a `node:22-bookworm` container, so the host needs no Node.js and no C toolchain (`better-sqlite3` has no prebuilt binaries and is compiled during `npm ci`). `node_modules` and the npm cache live in named Docker volumes (`games-collection-check-*`), not in your working tree. If your default builder can't do multi-platform builds, the script creates a `games-collection-check` builder.
+
+The same checks run on GitHub Actions (`.github/workflows/ci.yml`) on every push to `main` and every pull request. It uses Node 22 on the hosted runner and the same commands as `scripts/check.sh`, with the same multi-arch build (QEMU + buildx) and no `--push`/`--load`. It has read-only permissions, no secrets, no registry login and no deploy. When you change a step in one of the two files, change it in the other.
 
 To run a single step by hand, for example the backend tests:
 
