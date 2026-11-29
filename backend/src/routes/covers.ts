@@ -26,7 +26,8 @@ export function registerCoverRoutes(app: FastifyInstance, { repo, covers }: Deps
 
     scope.post<{ Params: { id: number } }>(
       '/api/games/:id/cover',
-      { schema: { params: idParams } },
+      // Fastify checks Content-Length against bodyLimit before multipart parsing: allow the 5 MiB file plus envelope.
+      { bodyLimit: MAX_COVER_BYTES + 1024 * 1024, schema: { params: idParams } },
       async (req) => {
         const game = repo.get(req.params.id);
         if (!game) throw new HttpError(404, 'Game not found');

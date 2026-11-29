@@ -14,6 +14,7 @@ const app = await buildApp({
   staticDir: config.staticDir,
   metadata: config.rawgApiKey ? new RawgClient(config.rawgApiKey) : undefined,
   covers: new CoverStore(config.dataDir),
+  trustProxy: config.trustProxy,
   logger: { level: config.logLevel },
 });
 

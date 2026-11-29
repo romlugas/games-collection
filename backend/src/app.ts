@@ -9,6 +9,7 @@ import { registerCoverRoutes } from './routes/covers.js';
 import { registerGameRoutes } from './routes/games.js';
 import { registerMetadataRoutes } from './routes/metadata.js';
 import { GameRepository } from './games.js';
+import { JSON_BODY_LIMIT, registerSecurity } from './security.js';
 import { MetadataError, type MetadataProvider } from './rawg.js';
 
 export interface AppOptions {
@@ -20,11 +21,14 @@ export interface AppOptions {
   metadata?: MetadataProvider;
   covers?: CoverStore;
   logger?: FastifyServerOptions['logger'];
+  trustProxy?: boolean;
 }
 
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: opts.logger ?? false,
+    bodyLimit: JSON_BODY_LIMIT,
+    trustProxy: opts.trustProxy ?? false,
     ajv: { customOptions: { coerceTypes: 'array', removeAdditional: true, allErrors: false } },
     schemaErrorFormatter: (errors, dataVar) => {
       const e = errors[0];
@@ -59,6 +63,8 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       : err.message;
     reply.status(status).send({ error: message });
   });
+
+  await registerSecurity(app);
 
   app.get('/api/health', async () => ({ ok: true, metadataEnabled: !!opts.metadata }));
 

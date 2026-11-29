@@ -10,6 +10,8 @@ export interface Config {
   staticDir: string;
   rawgApiKey: string | undefined;
   logLevel: string;
+  /** Fastify `trustProxy`: honour X-Forwarded-For so per-IP limits see the real client. */
+  trustProxy: boolean;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -22,5 +24,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     staticDir: path.resolve(env.STATIC_DIR || path.join(here, '..', '..', 'frontend', 'dist')),
     rawgApiKey: env.RAWG_API_KEY?.trim() || undefined,
     logLevel: env.LOG_LEVEL || 'info',
+    trustProxy: ['1', 'true'].includes((env.TRUST_PROXY || '').trim().toLowerCase()),
   };
 }

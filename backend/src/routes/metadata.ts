@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { HttpError } from '../errors.js';
 import type { MetadataProvider } from '../rawg.js';
+import { rateLimitConfig } from '../security.js';
 
 export function registerMetadataRoutes(
   app: FastifyInstance,
@@ -16,6 +17,7 @@ export function registerMetadataRoutes(
   app.get<{ Querystring: { q: string } }>(
     '/api/metadata/search',
     {
+      config: { rateLimit: rateLimitConfig(30) },
       schema: {
         querystring: {
           type: 'object',
