@@ -19,6 +19,10 @@ services:
     environment:
       PORT: "8080"
       DATA_DIR: /data
+      # Empty or unset = no login. Set it before exposing the app outside the LAN.
+      APP_PASSWORD: ${APP_PASSWORD:-}
+      # true only behind a reverse proxy that sends X-Forwarded-For (see README).
+      TRUST_PROXY: ${TRUST_PROXY:-false}
     volumes:
       # games.db + covers/ live here. Create the folder before first start.
       - ./data:/data

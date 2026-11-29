@@ -5,7 +5,9 @@ A self-hosted manager for your video game collection, built to run on a **Synolo
 - Track every game you own or want: title, platform, status (`owned`, `wishlist`, `playing`, `completed`), a 1–10 rating and notes.
 - Search, filter by platform, status or rating, and sort the collection. Works on a phone too.
 - Optional **RAWG** lookup: type a title, pick the match, and the release date, genres, description and cover art are filled in. Covers are downloaded once and stored on your NAS.
-- Everything lives in one folder (`data/`): a single SQLite database plus the cached covers. Back that folder up and you've backed up everything.
+- Add games by hand with a release date, genres and **your own cover image** (JPG, PNG or WebP, up to 5 MiB), or replace a RAWG cover with your own.
+- Optional **password login** (`APP_PASSWORD`): one shared password, no accounts. Recommended whenever the app is reachable beyond your LAN.
+- Everything lives in one folder (`data/`): a single SQLite database plus the cached and uploaded covers. Back that folder up and you've backed up everything.
 
 One container, one port, one folder. Runs on Intel/AMD (x86_64) and ARM64 NAS models.
 
@@ -13,7 +15,7 @@ One container, one port, one folder. Runs on Intel/AMD (x86_64) and ARM64 NAS mo
 Browser ──HTTP :8080──▶ games-collection container
                           ├─ /          web app
                           ├─ /api/*     REST API
-                          └─ /covers/*  cached cover images
+                          └─ /covers/*  cached and uploaded covers
                         ./data ──▶ /data  (games.db + covers/)
 ```
 
@@ -91,6 +93,8 @@ If you got the project as a ZIP, extract it on your computer first and upload th
 
    ```ini
    RAWG_API_KEY=paste-your-key-here   # or leave empty
+   APP_PASSWORD=                      # your login password, or leave empty (see section 6)
+   TRUST_PROXY=false
    HOST_PORT=8080
    PUID=1026
    PGID=100
@@ -183,7 +187,7 @@ Everything is in `docker/games-collection/data/`:
 ```
 data/
   games.db        ← your collection
-  covers/         ← cached cover images
+  covers/         ← cached RAWG covers and the covers you uploaded
 ```
 
 The simplest consistent backup is to **stop the project**, copy `data/`, then **start it** again. Stopping makes sure SQLite has flushed everything to `games.db`.
@@ -194,7 +198,9 @@ The simplest consistent backup is to **stop the project**, copy `data/`, then **
 
 To restore, stop the project, put the backed-up `games.db` (and `covers/`) back in `data/`, and start it again.
 
-Keep `.env` in a safe place too. It's not needed to restore data, but it holds your RAWG key and port/user settings.
+Backups are manual: nothing is backed up automatically. Uploaded covers exist only in `data/covers/`, so a backup without that folder loses them.
+
+Keep `.env` in a safe place too. It's not needed to restore data, but it holds your RAWG key, login password and port/user settings.
 
 ---
 
@@ -207,10 +213,25 @@ To use a nice name like `https://games.example.com` instead of `http://nas:8080`
 3. **Destination:** protocol `HTTP`, hostname `localhost`, port `8080` (your `HOST_PORT`).
 4. Save. Then assign a certificate for that hostname in **Control Panel → Security → Certificate → Settings**. Let's Encrypt is free.
 
-Notes:
+### Password login
 
-- The app has **no login of its own**. Don't expose it to the internet without some protection: keep it LAN-only, use a VPN (Tailscale, or DSM's VPN Server), or restrict the reverse-proxy rule with **Access Control Profile** (allow only LAN/VPN ranges).
-- Once the proxy works, you can stop publishing the port to the whole LAN. Set `HOST_PORT` to `127.0.0.1:8080` in `.env`; it then becomes `127.0.0.1:8080:8080` in compose.
+By default the app has **no login**, which is fine on a private LAN. **If it is reachable from outside your LAN** (internet, port forwarding, a public reverse-proxy rule), **set `APP_PASSWORD`**.
+
+- **Compose / Container Manager:** put `APP_PASSWORD=your-password` in `.env`, then recreate the project (**Action → Build**, or `docker compose up -d`; a plain restart doesn't reload `.env`).
+- **Portainer:** add `APP_PASSWORD` under the stack's **Environment variables**, then update the stack.
+- Leave it empty to turn the login off.
+
+It is one shared password for everyone, with no user accounts. Sessions last 30 days. Changing the password logs everyone out. Choose a long password and avoid `$` in it (Compose treats `$` as a variable). Login attempts are rate limited. The password is only ever in your `.env` / Portainer settings, never in the image or the repo. The login does not encrypt traffic, so use HTTPS (above) when you reach the app over the internet.
+
+### Behind a reverse proxy
+
+- **`TRUST_PROXY=true`**: set it when the app sits behind DSM's reverse proxy. The app then uses the real client IP (from `X-Forwarded-For`) for rate limits and knows the connection is HTTPS, so the login cookie is marked `Secure`. Only set it when the container can't be reached directly, otherwise clients can spoof their IP: set `HOST_PORT=127.0.0.1:8080` too. Leave it `false` without a proxy. If it's `false` behind a proxy, every client shares one limit of 30 metadata searches per minute.
+- **CSP:** the app already sends a Content-Security-Policy, so don't add a second one in the proxy. If your proxy sets its own, it must allow `img-src 'self' data: blob: https://media.rawg.io` (search previews load RAWG thumbnails directly), or covers and previews break.
+- **HSTS:** the app sends no `Strict-Transport-Security`. Add it on the proxy if it terminates HTTPS.
+- **Upload size:** the proxy must accept request bodies of at least **6 MiB** for cover uploads (nginx: `client_max_body_size 6m;`; the default 1m breaks them). DSM's reverse proxy has no such limit by default.
+- **Rate limits** are kept in memory, so they reset when the container restarts.
+
+Other protection to consider: keep it LAN-only, use a VPN (Tailscale, or DSM's VPN Server), or restrict the reverse-proxy rule with **Access Control Profile**. Once the proxy works, you can stop publishing the port to the whole LAN: set `HOST_PORT` to `127.0.0.1:8080` in `.env`; it then becomes `127.0.0.1:8080:8080` in compose.
 
 ---
 
@@ -232,6 +253,8 @@ In prebuilt mode you configure these variables (see the [configuration reference
 | `IMAGE` | `ghcr.io/<your-user>/games-collection:latest` | **Required.** The default is a placeholder that does not exist |
 | `DATA_PATH` | `/volume1/docker/games-collection/data` | Absolute host folder for `games.db` and `covers/`. This is the default, so only set it if your path differs |
 | `RAWG_API_KEY` | | Optional, secret. Empty = metadata lookup disabled |
+| `APP_PASSWORD` | | Optional, secret. Empty = no login. Set it if exposed beyond your LAN |
+| `TRUST_PROXY` | `false` | `true` only behind a reverse proxy ([section 6](#6-reverse-proxy--https-optional)) |
 | `PUID` / `PGID` | `1026` / `100` | See [section 3](#3-finding-your-puid--pgid) |
 | `HOST_PORT` | `8080` | Port of the web UI |
 | `TZ` | `Europe/Paris` | Timezone |
@@ -390,6 +413,8 @@ Set in `.env`:
 | Variable | Default | Purpose |
 |---|---|---|
 | `RAWG_API_KEY` | *(empty)* | RAWG key. Empty = metadata lookup disabled, manual entry still works |
+| `APP_PASSWORD` | *(empty)* | Login password. Empty = no login. Set it if the app is reachable outside your LAN ([section 6](#6-reverse-proxy--https-optional)) |
+| `TRUST_PROXY` | `false` | `true` only behind a reverse proxy that sends `X-Forwarded-For`, when the container isn't reachable directly. Real client IP for rate limits, `Secure` cookie |
 | `HOST_PORT` | `8080` | Port published on the NAS (`http://<nas-ip>:HOST_PORT`). May include a bind address, e.g. `127.0.0.1:8080` |
 | `PUID` | `1026` | User id the container runs as. Must be able to write `data/` |
 | `PGID` | `100` | Group id the container runs as |
@@ -445,6 +470,14 @@ Only `HOST_PORT` needs to change. The container always listens on 8080 internall
 
 - Out of memory on small models: building needs roughly 1 GB free RAM. Build the image on a PC instead and use a [prebuilt image](#7-using-a-prebuilt-image-portainer-container-manager).
 - No internet access from the NAS: the build downloads Node packages from npmjs.org. Check DNS/proxy settings in **Control Panel → Network**.
+
+### Covers upload fails
+
+Files must be JPG, PNG or WebP and at most 5 MiB (the file type is checked from its content, not its name). Behind a reverse proxy, the proxy's body limit must be at least 6 MiB ([section 6](#behind-a-reverse-proxy)).
+
+### I can't log in / I locked myself out
+
+Check `APP_PASSWORD` in `.env` (or Portainer) and recreate the container. To turn the login off, empty the value and recreate. Too many wrong attempts return "429 Too Many Requests": wait a minute. Restarting the container also resets the limit.
 
 ### The page loads but covers are missing
 
