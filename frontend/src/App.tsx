@@ -318,6 +318,7 @@ function AppContent() {
           <AddGame
             metadataEnabled={metadataEnabled}
             platforms={platforms}
+            games={allGames}
             onClose={() => setAdding(false)}
             onCreated={(g) => {
               setAdding(false);

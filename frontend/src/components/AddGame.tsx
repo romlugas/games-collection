@@ -1,110 +1,151 @@
-import { useEffect, useState } from 'react';
-import { createGame, searchMetadata } from '../api';
+import { useEffect, useRef, useState } from 'react';
+import { ApiError, createGame, searchMetadata, uploadCover } from '../api';
 import { useDebounced } from '../hooks';
-import type { Game, MetadataResult } from '../types';
+import { shortPlatforms } from '../platformNames';
+import type { Game, GameInput, MetadataResult } from '../types';
 import { Cover } from './Cover';
 import { GameForm, type GameFormValues } from './GameForm';
 import { Modal } from './Modal';
 
 const EMPTY: GameFormValues = { title: '', platform: '', status: 'owned', rating: null, notes: '' };
 
-type Step = { kind: 'search' } | { kind: 'manual' } | { kind: 'picked'; result: MetadataResult };
+type Tab = 'search' | 'manual';
+
+function coverError(e: unknown): string {
+  if (e instanceof ApiError) {
+    if (e.status === 413) return 'the image is larger than 5 MiB';
+    if (e.status === 415) return 'the file is not a JPG, PNG or WebP image';
+    return e.message;
+  }
+  return e instanceof Error ? e.message : 'upload failed';
+}
 
 export function AddGame({
   metadataEnabled,
   platforms,
+  games,
   onClose,
   onCreated,
 }: {
   metadataEnabled: boolean;
   platforms: string[];
+  games: Game[];
   onClose: () => void;
   onCreated: (g: Game) => void;
 }) {
-  const [step, setStep] = useState<Step>(metadataEnabled ? { kind: 'search' } : { kind: 'manual' });
+  const [tab, setTab] = useState<Tab>(metadataEnabled ? 'search' : 'manual');
+  const [picked, setPicked] = useState<MetadataResult | null>(null);
   const [query, setQuery] = useState('');
+  // Set once the game exists but its cover upload failed: retries must not create a duplicate.
+  const created = useRef<Game | null>(null);
 
-  const save = async (values: Parameters<typeof createGame>[0], rawgId?: number) => {
-    const game = await createGame(rawgId != null ? { ...values, rawgId } : values);
-    onCreated(game);
+  const close = () => (created.current ? onCreated(created.current) : onClose());
+
+  const save = async (values: GameInput, cover: File | null, rawgId?: number) => {
+    if (!created.current) {
+      created.current = await createGame(rawgId != null ? { ...values, rawgId } : values);
+    }
+    if (cover) {
+      try {
+        created.current = await uploadCover(created.current.id, cover);
+      } catch (e) {
+        throw new Error(
+          `“${created.current.title}” was added, but the cover was rejected: ${coverError(e)}. Choose another image, or remove it and save to finish.`,
+        );
+      }
+    }
+    onCreated(created.current);
   };
 
+  const tabButton = (t: Tab, label: string, disabled = false) => (
+    <button
+      type="button"
+      role="tab"
+      id={`tab-${t}`}
+      aria-selected={tab === t}
+      aria-controls={`panel-${t}`}
+      className="tab"
+      disabled={disabled}
+      onClick={() => setTab(t)}
+    >
+      {label}
+    </button>
+  );
+
   return (
-    <Modal title="Add a game" onClose={onClose} wide={step.kind === 'search'}>
-      {step.kind === 'search' && (
-        <MetadataSearch
-          query={query}
-          setQuery={setQuery}
-          onPick={(result) => setStep({ kind: 'picked', result })}
-          onManual={() => setStep({ kind: 'manual' })}
-        />
+    <Modal title="Add a game" onClose={close} wide={tab === 'search' && !picked}>
+      <div className="tabs" role="tablist" aria-label="How to add the game">
+        {tabButton('search', 'Search RAWG', !metadataEnabled)}
+        {tabButton('manual', 'Manual entry')}
+      </div>
+      {!metadataEnabled && (
+        <p className="notice">Search is unavailable: no RAWG API key is configured. Enter the game manually.</p>
       )}
-      {step.kind === 'picked' && (
-        <>
-          <div className="picked">
-            <Cover src={step.result.coverUrl} title={step.result.title} className="cover-thumb" />
-            <div>
-              <strong>{step.result.title}</strong>
-              <div className="muted">
-                {step.result.releaseDate?.slice(0, 4) ?? 'Unknown year'}
-                {step.result.platforms.length > 0 && ` · ${step.result.platforms.join(', ')}`}
+      {tab === 'search' && (
+        <div role="tabpanel" id="panel-search" aria-labelledby="tab-search">
+          {picked ? (
+            <>
+              <div className="picked">
+                <Cover src={picked.coverUrl} title={picked.title} className="cover-thumb" />
+                <div>
+                  <strong>{picked.title}</strong>
+                  <div className="muted">
+                    {picked.releaseDate?.slice(0, 4) ?? 'Unknown year'}
+                    {picked.platforms.length > 0 && ` · ${picked.platforms.join(', ')}`}
+                  </div>
+                  <button type="button" className="link-btn" onClick={() => setPicked(null)}>
+                    ← Pick a different game
+                  </button>
+                </div>
               </div>
-              <button type="button" className="link-btn" onClick={() => setStep({ kind: 'search' })}>
-                ← Pick a different game
-              </button>
-            </div>
-          </div>
-          <GameForm
-            initial={{
-              ...EMPTY,
-              title: step.result.title,
-              platform: step.result.platforms.length === 1 ? step.result.platforms[0] : '',
-            }}
-            platformOptions={uniq([...step.result.platforms, ...platforms])}
-            submitLabel="Add to collection"
-            onSubmit={(v) => save(v, step.result.rawgId)}
-            onCancel={onClose}
-          />
-        </>
-      )}
-      {step.kind === 'manual' && (
-        <>
-          {metadataEnabled ? (
-            <button type="button" className="link-btn back-link" onClick={() => setStep({ kind: 'search' })}>
-              ← Search the RAWG database instead
-            </button>
+              <GameForm
+                initial={{
+                  ...EMPTY,
+                  title: picked.title,
+                  platform: shortPlatforms(picked.platforms).length === 1 ? shortPlatforms(picked.platforms)[0] : '',
+                }}
+                platformOptions={[...new Set([...shortPlatforms(picked.platforms), ...platforms])]}
+                submitLabel="Add to collection"
+                onSubmit={(v) => save(v, null, picked.rawgId)}
+                onCancel={close}
+              />
+            </>
           ) : (
-            <p className="notice">
-              Metadata lookup is disabled (no RAWG API key configured). Enter the game details manually.
-            </p>
+            <MetadataSearch
+              query={query}
+              setQuery={setQuery}
+              owned={new Set(games.map((g) => g.rawgId).filter((x): x is number => x != null))}
+              onPick={setPicked}
+            />
           )}
+        </div>
+      )}
+      {tab === 'manual' && (
+        <div role="tabpanel" id="panel-manual" aria-labelledby="tab-manual">
           <GameForm
-            initial={{ ...EMPTY, title: query }}
+            manual
+            initial={{ ...EMPTY, title: query, releaseDate: '', genres: [] }}
             platformOptions={platforms}
             submitLabel="Add to collection"
-            onSubmit={(v) => save(v)}
-            onCancel={onClose}
+            onSubmit={(v, cover) => save(v, cover)}
+            onCancel={close}
           />
-        </>
+        </div>
       )}
     </Modal>
   );
 }
 
-function uniq(xs: string[]): string[] {
-  return [...new Set(xs)];
-}
-
 function MetadataSearch({
   query,
   setQuery,
+  owned,
   onPick,
-  onManual,
 }: {
   query: string;
   setQuery: (q: string) => void;
+  owned: Set<number>;
   onPick: (r: MetadataResult) => void;
-  onManual: () => void;
 }) {
   const debounced = useDebounced(query.trim(), 400);
   const [results, setResults] = useState<MetadataResult[] | null>(null);
@@ -145,15 +186,13 @@ function MetadataSearch({
         onChange={(e) => setQuery(e.target.value)}
         aria-label="Search game database"
       />
-      <div className="meta-results">
+      <div className="meta-results" aria-live="polite">
         {loading && <p className="muted center">Searching…</p>}
         {!loading && error && (
-          <p className="form-error center">
-            {error}. You can still add the game manually.
-          </p>
+          <p className="form-error center">{error}. You can still add the game on the Manual entry tab.</p>
         )}
         {!loading && !error && results && results.length === 0 && (
-          <p className="muted center">No matches for “{debounced}”.</p>
+          <p className="muted center">No matches for “{debounced}”. Try Manual entry.</p>
         )}
         {!loading && !error && results === null && (
           <p className="muted center">Type at least 2 characters to search.</p>
@@ -170,13 +209,9 @@ function MetadataSearch({
                   {r.platforms.length > 4 && ` +${r.platforms.length - 4}`}
                 </span>
               </span>
+              {owned.has(r.rawgId) && <span className="in-collection">In collection</span>}
             </button>
           ))}
-      </div>
-      <div className="form-actions">
-        <button type="button" className="btn" onClick={onManual}>
-          Enter manually
-        </button>
       </div>
     </div>
   );

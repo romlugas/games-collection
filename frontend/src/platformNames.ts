@@ -1,0 +1,33 @@
+// ADR-4: RAWG platform names are shortened only when prefilling the Add form from a RAWG
+// result. Stored data is never rewritten.
+const SHORT: Record<string, string> = {
+  'PlayStation 5': 'PS5',
+  'PlayStation 4': 'PS4',
+  'PlayStation 3': 'PS3',
+  'PlayStation 2': 'PS2',
+  PlayStation: 'PS1',
+  'PS Vita': 'PS Vita',
+  'Xbox Series S/X': 'Xbox Series X',
+  'Xbox One': 'Xbox One',
+  'Xbox 360': 'Xbox 360',
+  Xbox: 'Xbox',
+  'Nintendo Switch': 'Switch',
+  'Nintendo Switch 2': 'Switch 2',
+  'Nintendo 3DS': '3DS',
+  'Nintendo DS': 'DS',
+  'Wii U': 'Wii U',
+  Wii: 'Wii',
+  'Game Boy Advance': 'GBA',
+  'Game Boy Color': 'Game Boy Color',
+  'Game Boy': 'Game Boy',
+  'Nintendo 64': 'N64',
+  macOS: 'Mac',
+};
+
+export function shortPlatform(name: string): string {
+  return SHORT[name] ?? name;
+}
+
+export function shortPlatforms(names: string[]): string[] {
+  return [...new Set(names.map(shortPlatform))];
+}

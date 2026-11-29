@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { STATUSES, STATUS_LABELS, type GameInput, type Status } from '../types';
+import { CoverPicker } from './CoverPicker';
 import { StarInput } from './Stars';
+import { TagInput } from './TagInput';
 
 export interface GameFormValues {
   title: string;
@@ -8,22 +10,28 @@ export interface GameFormValues {
   status: Status;
   rating: number | null;
   notes: string;
+  releaseDate?: string;
+  genres?: string[];
 }
 
 export function GameForm({
   initial,
   platformOptions,
   submitLabel,
+  manual = false,
   onSubmit,
   onCancel,
 }: {
   initial: GameFormValues;
   platformOptions: string[];
   submitLabel: string;
-  onSubmit: (values: GameInput) => Promise<void>;
+  /** Manual entry: adds release date, genres and a cover picker. */
+  manual?: boolean;
+  onSubmit: (values: GameInput, cover: File | null) => Promise<void>;
   onCancel?: () => void;
 }) {
   const [v, setV] = useState(initial);
+  const [cover, setCover] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +49,12 @@ export function GameForm({
     setSaving(true);
     setError(null);
     try {
-      await onSubmit({ title, platform, status: v.status, rating: v.rating, notes: v.notes.trim() || null });
+      const input: GameInput = { title, platform, status: v.status, rating: v.rating, notes: v.notes.trim() || null };
+      if (manual) {
+        input.releaseDate = v.releaseDate || null;
+        input.genres = v.genres ?? [];
+      }
+      await onSubmit(input, manual ? cover : null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed');
       setSaving(false);
@@ -97,6 +110,19 @@ export function GameForm({
         <span>Rating</span>
         <StarInput value={v.rating} onChange={(r) => set('rating', r)} />
       </div>
+      {manual && (
+        <>
+          <label className="field">
+            <span>Release date</span>
+            <input type="date" value={v.releaseDate ?? ''} onChange={(e) => set('releaseDate', e.target.value)} />
+          </label>
+          <div className="field">
+            <span>Genres</span>
+            <TagInput label="Genres" value={v.genres ?? []} onChange={(g) => set('genres', g)} />
+          </div>
+          <CoverPicker file={cover} onChange={setCover} />
+        </>
+      )}
       <label className="field">
         <span>Notes</span>
         <textarea value={v.notes} onChange={(e) => set('notes', e.target.value)} rows={3} />
