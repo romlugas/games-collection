@@ -1,8 +1,9 @@
 # Games Collection — Docker Compose / Synology Container Manager (DSM 7) project.
 #
 # Default: the image is BUILT on the NAS from this folder (`build: .`).
-# To use a prebuilt multi-arch image instead, delete the `build:` line and set
-# `image:` to the published tag (see README → "Using a prebuilt image").
+# To pull a prebuilt multi-arch image instead (Portainer, or Container Manager
+# without the source), use docker-compose.portainer.yml; don't edit this file
+# (see README → section 7, "Using a prebuilt image").
 services:
   app:
     build: .

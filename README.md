@@ -27,7 +27,7 @@ Browser ──HTTP :8080──▶ games-collection container
 4. [Updating](#4-updating)
 5. [Backing up](#5-backing-up)
 6. [Reverse proxy / HTTPS (optional)](#6-reverse-proxy--https-optional)
-7. [Using a prebuilt image](#7-using-a-prebuilt-image)
+7. [Using a prebuilt image (Portainer, Container Manager)](#7-using-a-prebuilt-image-portainer-container-manager)
 8. [Building and publishing multi-arch images](#8-building-and-publishing-multi-arch-images)
 9. [Running on any other Docker host](#9-running-on-any-other-docker-host)
 10. [Local development](#10-local-development)
@@ -80,7 +80,7 @@ docker/games-collection/
 
 If you got the project as a ZIP, extract it on your computer first and upload the contents, not the ZIP. Or upload the ZIP and use File Station's **Extract** action.
 
-> Using a prebuilt image instead of building on the NAS? You only need `docker-compose.yml`, `.env` and `data/`. See [section 7](#7-using-a-prebuilt-image).
+> Using Portainer, or a prebuilt image instead of building on the NAS? You only need `docker-compose.portainer.yml`, your settings and `data/`. See [section 7](#7-using-a-prebuilt-image-portainer-container-manager).
 
 ### Step 3 — Create `.env`
 
@@ -165,15 +165,13 @@ All your data is in `data/`, outside the container, so updating never touches it
 
 Database migrations run automatically when the new version starts.
 
-**Using a prebuilt image:** Container Manager → **Image** → select the image → **Update** if offered. Otherwise run `docker compose pull && docker compose up -d` over SSH, then restart the project.
+**Using a prebuilt image (Portainer or Container Manager):** see the *Updating* notes in [section 7](#7-using-a-prebuilt-image-portainer-container-manager).
 
-**Over SSH (either mode):**
+**Over SSH (build mode):**
 
 ```sh
 cd /volume1/docker/games-collection
-sudo docker compose up -d --build        # build mode
-# or
-sudo docker compose pull && sudo docker compose up -d   # prebuilt-image mode
+sudo docker compose up -d --build
 ```
 
 ---
@@ -216,24 +214,76 @@ Notes:
 
 ---
 
-## 7. Using a prebuilt image
+## 7. Using a prebuilt image (Portainer, Container Manager)
 
-The default `docker-compose.yml` **builds the image on the NAS** (`build: .`). That needs the full source but no registry. If a multi-arch image is published (see [section 8](#8-building-and-publishing-multi-arch-images)), you can pull it instead. That's faster, and the NAS only needs three things: `docker-compose.yml`, `.env` and `data/`.
+The project ships two compose files. **You never need to edit either of them.**
 
-Edit `docker-compose.yml`: **delete the `build: .` line** and set `image:` to the published tag.
+| File | Image | Settings come from | Use it for |
+|---|---|---|---|
+| `docker-compose.yml` | **built on the NAS** from the source (`build: .`) | `.env` next to it | the default install in [section 2](#2-install-on-synology-dsm-7) |
+| `docker-compose.portainer.yml` | **pulled** from a registry (`IMAGE`) | environment variables: Portainer's stack editor, or `.env` next to it | Portainer, or Container Manager without the source |
 
-```yaml
-services:
-  app:
-    image: ghcr.io/<your-user>/games-collection:latest
-    # build: .     ← removed
-    container_name: games-collection
-    ...
+Pulling a prebuilt image is faster and the NAS needs no source code, but someone has to build and publish the image first. No official image is published yet, so build and push your own as described in [section 8](#8-building-and-publishing-multi-arch-images). Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
+
+In prebuilt mode you configure these variables (see the [configuration reference](#11-configuration-reference)):
+
+| Variable | Example | Notes |
+|---|---|---|
+| `IMAGE` | `ghcr.io/<your-user>/games-collection:latest` | **Required.** The default is a placeholder that does not exist |
+| `DATA_PATH` | `/volume1/docker/games-collection/data` | Absolute host folder for `games.db` and `covers/`. This is the default, so only set it if your path differs |
+| `RAWG_API_KEY` | | Optional, secret. Empty = metadata lookup disabled |
+| `PUID` / `PGID` | `1026` / `100` | See [section 3](#3-finding-your-puid--pgid) |
+| `HOST_PORT` | `8080` | Port of the web UI |
+| `TZ` | `Europe/Paris` | Timezone |
+
+In every case, **create the data folder yourself first** and make it writable by `PUID:PGID`, as in [section 2, step 1](#step-1--create-the-project-folder), or over SSH:
+
+```sh
+sudo mkdir -p /volume1/docker/games-collection/data
+sudo chown -R 1026:100 /volume1/docker/games-collection   # use your PUID:PGID
 ```
 
-Then create the project as in [section 2](#step-4--create-the-project-in-container-manager). Container Manager pulls the image instead of building it. Docker picks the right architecture (amd64 or arm64) automatically.
+If the image is in a private registry, add the registry first: in Portainer under **Registries → Add registry**, in Container Manager under **Registry → Settings → Add**, or over SSH with `sudo docker login ghcr.io`.
 
-If the image is in a private registry, first add the registry under **Container Manager → Registry → Settings → Add**, or log in over SSH with `sudo docker login ghcr.io`.
+### With Portainer
+
+Works with Portainer CE or BE on any Docker host, including a Synology NAS.
+
+1. In Portainer, select your environment, then **Stacks → Add stack**.
+2. **Name:** `games-collection`.
+3. **Build method:** **Web editor**. Paste the full contents of `docker-compose.portainer.yml`. Leave it unchanged.
+4. Under **Environment variables**, click **Add an environment variable** for each setting in the table above. At least set `IMAGE`, and set `DATA_PATH` if your data folder is not `/volume1/docker/games-collection/data`. Put the RAWG key here, never in the compose text.
+5. Click **Deploy the stack**.
+6. Open **Containers → games-collection**. After about 20 seconds it should show as *healthy*. Then browse to `http://<nas-ip>:<HOST_PORT>`.
+
+**Updating:** **Stacks → games-collection → Editor**, click **Update the stack**, and turn on **Re-pull image and redeploy**. Your data in `DATA_PATH` is not touched. To change a setting, edit it under *Environment variables* on the same page and update the stack the same way.
+
+### With Container Manager (no build on the NAS)
+
+1. Create `docker/games-collection/data` as in [section 2, step 1](#step-1--create-the-project-folder).
+2. Copy `.env.example` to `.env` on your computer and fill it in ([section 2, step 3](#step-3--create-env)). Add an `IMAGE=` line with your published image, and a `DATA_PATH=` line if your data folder is not `/volume1/docker/games-collection/data`:
+
+   ```ini
+   IMAGE=ghcr.io/<your-user>/games-collection:latest
+   ```
+
+3. Upload `.env` into `docker/games-collection`. You do **not** need `Dockerfile`, `backend/`, `frontend/` or `docker-compose.yml`.
+4. **Container Manager → Project → Create.** Project name `games-collection`, path `docker/games-collection`, and **Source: Create docker-compose.yml**. Paste the full contents of `docker-compose.portainer.yml`, unchanged. Container Manager saves it as `docker-compose.yml` in that folder and reads your values from `.env`.
+5. Click **Next**, then **Done**. Container Manager pulls the image instead of building it.
+
+**Updating:** **Project → games-collection → Action → Stop**, then **Container Manager → Image**, select the image and choose **Update** if offered. Start the project again. Over SSH, use the commands below.
+
+### Over SSH
+
+Put `docker-compose.portainer.yml` and `.env` (with `IMAGE=` set, as above) in the same folder, then:
+
+```sh
+cd /volume1/docker/games-collection
+sudo docker compose -f docker-compose.portainer.yml up -d
+# update to the latest image:
+sudo docker compose -f docker-compose.portainer.yml pull
+sudo docker compose -f docker-compose.portainer.yml up -d
+```
 
 ---
 
@@ -325,6 +375,13 @@ Set in `.env`:
 | `PGID` | `100` | Group id the container runs as |
 | `TZ` | `UTC` | Timezone, e.g. `Europe/Paris` |
 
+Only used by `docker-compose.portainer.yml` (prebuilt image, [section 7](#7-using-a-prebuilt-image-portainer-container-manager)). Set them in Portainer's stack editor or in `.env`:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `IMAGE` | `ghcr.io/CHANGE-ME/games-collection:latest` | Image to pull. Must be set: the default is a placeholder |
+| `DATA_PATH` | `/volume1/docker/games-collection/data` | Absolute host folder mounted as `/data` |
+
 Fixed inside the image (you normally don't change these): `PORT=8080`, `DATA_DIR=/data`, `STATIC_DIR=/app/public`, `NODE_ENV=production`.
 
 The container has a health check on `GET /api/health`. Container Manager shows it as *healthy* once the app is up.
@@ -366,7 +423,7 @@ Only `HOST_PORT` needs to change. The container always listens on 8080 internall
 
 ### Build fails on the NAS
 
-- Out of memory on small models: building needs roughly 1 GB free RAM. Build the image on a PC instead and use a [prebuilt image](#7-using-a-prebuilt-image).
+- Out of memory on small models: building needs roughly 1 GB free RAM. Build the image on a PC instead and use a [prebuilt image](#7-using-a-prebuilt-image-portainer-container-manager).
 - No internet access from the NAS: the build downloads Node packages from npmjs.org. Check DNS/proxy settings in **Control Panel → Network**.
 
 ### The page loads but covers are missing
