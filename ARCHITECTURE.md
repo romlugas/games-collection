@@ -105,7 +105,7 @@ Not built yet. Each item moves to the "implemented" section when its ticket is m
 | `PORT` | `8080` | HTTP port inside the container |
 | `DATA_DIR` | `/data` | DB + covers location (mount the volume here) |
 | `TZ` | `UTC` | Timezone |
-| `APP_PASSWORD` | — | **Planned (B4).** When set, the app requires this password. Unset = no login (LAN-only use) |
+| `APP_PASSWORD` | — | Secret. When set, the app requires this password (B4, ADR-5). Unset = no login (LAN-only use). Documented in `.env.example` and both compose files (D3) |
 | `TRUST_PROXY` | `false` | Set to `true` (or `1`) only behind a reverse proxy (e.g. DSM's) that sends `X-Forwarded-For` and when the container isn't reachable directly: rate limits then key on the real client IP (B3). From B4 it also detects HTTPS so the cookie gets `Secure` |
 
 Plus compose-level `HOST_PORT`, `PUID`/`PGID` (Synology defaults 1026/100) so files on the NAS share are writable.
