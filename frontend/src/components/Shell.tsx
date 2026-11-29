@@ -98,6 +98,75 @@ function SearchBox({ value, onChange }: { value: string; onChange: (q: string) =
   );
 }
 
+/** Phone only, and only when a password is set: the theme button becomes a menu with Theme and Sign out. */
+function MoreMenu({ theme, onCycleTheme, onSignOut }: { theme: ThemeMode; onCycleTheme: () => void; onSignOut: () => void }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    wrap.current?.querySelector<HTMLElement>('button[role="menuitem"]')?.focus();
+    const onDown = (e: MouseEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      setOpen(false);
+      trigger.current?.focus();
+    } else if (e.key === 'Tab') {
+      setOpen(false);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const items = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+    }
+  };
+
+  return (
+    <div className="more-wrap" ref={wrap} onKeyDown={onKeyDown}>
+      <button
+        ref={trigger}
+        type="button"
+        className="icon-btn more-btn"
+        aria-label="More"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Icon name="more" />
+      </button>
+      {open && (
+        <div className="more-menu" role="menu" aria-label="More">
+          <button type="button" role="menuitem" onClick={onCycleTheme}>
+            <Icon name={THEME_ICON[theme]} />
+            Theme
+            <span className="val">{THEME_LABEL[theme]}</span>
+          </button>
+          <hr />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onSignOut();
+            }}
+          >
+            <Icon name="logout" />
+            Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Shell({
   path,
   q,
@@ -106,6 +175,7 @@ export function Shell({
   theme,
   onCycleTheme,
   onAdd,
+  onSignOut,
   filters,
   children,
 }: {
@@ -116,6 +186,8 @@ export function Shell({
   theme: ThemeMode;
   onCycleTheme: () => void;
   onAdd: () => void;
+  /** Set only when APP_PASSWORD is configured: shows "Sign out". */
+  onSignOut?: () => void;
   /** Rendered in the sidebar below the navigation (desktop only). */
   filters?: ReactNode;
   children: ReactNode;
@@ -141,6 +213,14 @@ export function Shell({
           ))}
         </nav>
         <div className="sidebar-slot">{filters}</div>
+        {onSignOut && (
+          <div className="sidebar-foot">
+            <button type="button" className="nav-btn" onClick={onSignOut}>
+              <Icon name="logout" />
+              Sign out
+            </button>
+          </div>
+        )}
       </aside>
       <div className="main">
         <header className="topbar">
@@ -148,13 +228,14 @@ export function Shell({
           <span className="spacer" />
           <button
             type="button"
-            className="icon-btn"
+            className={`icon-btn${onSignOut ? ' desktop-only' : ''}`}
             onClick={onCycleTheme}
             aria-label={`Theme: ${THEME_LABEL[theme]}. Activate to change.`}
             title={`${THEME_LABEL[theme]} theme`}
           >
             <Icon name={THEME_ICON[theme]} />
           </button>
+          {onSignOut && <MoreMenu theme={theme} onCycleTheme={onCycleTheme} onSignOut={onSignOut} />}
           <button type="button" className="btn btn-primary desktop-only" onClick={onAdd}>
             <Icon name="plus" />
             Add game

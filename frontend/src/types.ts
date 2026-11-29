@@ -76,6 +76,11 @@ export interface MetadataResult {
   platforms: string[];
 }
 
+export interface Session {
+  authRequired: boolean;
+  authenticated: boolean;
+}
+
 export interface Health {
   ok: boolean;
   metadataEnabled: boolean;

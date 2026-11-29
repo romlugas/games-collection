@@ -3,9 +3,11 @@ import { ApiError, createGame, searchMetadata, uploadCover } from '../api';
 import { useDebounced } from '../hooks';
 import { shortPlatforms } from '../platformNames';
 import type { Game, GameInput, MetadataResult, Status } from '../types';
+import { Icon } from '../icons';
 import { Cover } from './Cover';
 import { GameForm, type GameFormValues } from './GameForm';
 import { Modal } from './Modal';
+import { Banner, EmptyState } from './States';
 
 const EMPTY: GameFormValues = { title: '', platform: '', status: 'owned', rating: null, notes: '' };
 
@@ -22,6 +24,8 @@ function coverError(e: unknown): string {
 
 export function AddGame({
   metadataEnabled,
+  initialTab,
+  initialQuery = '',
   platforms,
   games,
   initialStatus = 'owned',
@@ -29,6 +33,10 @@ export function AddGame({
   onCreated,
 }: {
   metadataEnabled: boolean;
+  /** Tab to open on; defaults to search when RAWG is on, manual otherwise. */
+  initialTab?: Tab;
+  /** Pre-filled title, e.g. the search text that found nothing. */
+  initialQuery?: string;
   platforms: string[];
   games: Game[];
   /** Status the form starts with; the Wishlist page opens the dialog with 'wishlist'. */
@@ -36,9 +44,9 @@ export function AddGame({
   onClose: () => void;
   onCreated: (g: Game) => void;
 }) {
-  const [tab, setTab] = useState<Tab>(metadataEnabled ? 'search' : 'manual');
+  const [tab, setTab] = useState<Tab>(metadataEnabled ? (initialTab ?? 'search') : 'manual');
   const [picked, setPicked] = useState<MetadataResult | null>(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   // Set once the game exists but its cover upload failed: retries must not create a duplicate.
   const created = useRef<Game | null>(null);
   // Mirrors created.current so the other tab can be disabled: a pick there would be ignored.
@@ -85,7 +93,12 @@ export function AddGame({
         {tabButton('manual', 'Manual entry')}
       </div>
       {!metadataEnabled && (
-        <p className="notice">Search is unavailable: no RAWG API key is configured. Enter the game manually.</p>
+        <Banner icon="cloud-off" warn role="status" className="rawg-off">
+          <b>Game search is turned off.</b>
+          <br />
+          The server has no RAWG API key, so covers and details can’t be fetched. You can still add games by hand. To enable search, set{' '}
+          <code>RAWG_API_KEY</code> in the server’s environment and restart the container (see README).
+        </Banner>
       )}
       {tab === 'search' && (
         <div role="tabpanel" id="panel-search" aria-labelledby="tab-search">
@@ -123,6 +136,7 @@ export function AddGame({
               setQuery={setQuery}
               owned={new Set(games.map((g) => g.rawgId).filter((x): x is number => x != null))}
               onPick={setPicked}
+              onManual={() => setTab('manual')}
             />
           )}
         </div>
@@ -148,16 +162,19 @@ function MetadataSearch({
   setQuery,
   owned,
   onPick,
+  onManual,
 }: {
   query: string;
   setQuery: (q: string) => void;
   owned: Set<number>;
   onPick: (r: MetadataResult) => void;
+  onManual: () => void;
 }) {
   const debounced = useDebounced(query.trim(), 400);
   const [results, setResults] = useState<MetadataResult[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     if (debounced.length < 2) {
@@ -174,13 +191,21 @@ function MetadataSearch({
       .catch((e: unknown) => {
         if (ctl.signal.aborted) return;
         setResults(null);
-        setError(e instanceof Error ? e.message : 'Search failed');
+        setError(
+          e instanceof ApiError && e.status === 429
+            ? 'Too many searches. Wait a moment and try again'
+            : e instanceof ApiError && e.status === 0
+              ? 'Couldn’t reach the server'
+              : e instanceof Error
+                ? e.message
+                : 'Search failed',
+        );
       })
       .finally(() => {
         if (!ctl.signal.aborted) setLoading(false);
       });
     return () => ctl.abort();
-  }, [debounced]);
+  }, [debounced, retry]);
 
   return (
     <div className="meta-search">
@@ -196,10 +221,36 @@ function MetadataSearch({
       <div className="meta-results" aria-live="polite">
         {loading && <p className="muted center">Searching…</p>}
         {!loading && error && (
-          <p className="form-error center">{error}. You can still add the game on the Manual entry tab.</p>
+          <EmptyState
+            art="alert"
+            title="Couldn’t reach RAWG, try again"
+            actions={
+              <>
+                <button type="button" className="btn" onClick={() => setRetry((n) => n + 1)}>
+                  <Icon name="refresh" className="icon-sm" />
+                  Try again
+                </button>
+                <button type="button" className="btn btn-primary" onClick={onManual}>
+                  Add manually
+                </button>
+              </>
+            }
+          >
+            {error}. You can still add the game by hand.
+          </EmptyState>
         )}
         {!loading && !error && results && results.length === 0 && (
-          <p className="muted center">No matches for “{debounced}”. Try Manual entry.</p>
+          <EmptyState
+            art="alert"
+            title={`No match on RAWG for “${debounced}”`}
+            actions={
+              <button type="button" className="btn btn-primary" onClick={onManual}>
+                Add manually
+              </button>
+            }
+          >
+            Check the spelling, or add it manually.
+          </EmptyState>
         )}
         {!loading && !error && results === null && (
           <p className="muted center">Type at least 2 characters to search.</p>

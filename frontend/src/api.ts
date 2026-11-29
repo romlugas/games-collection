@@ -1,12 +1,21 @@
-import type { Filters, Game, GameInput, GameList, Health, MetadataResult } from './types';
+import type { Filters, Game, GameInput, GameList, Health, MetadataResult, Session } from './types';
 
 export class ApiError extends Error {
   constructor(
     message: string,
+    /** HTTP status; 0 when the server could not be reached at all. */
     public status: number,
+    /** Seconds from a Retry-After header (429), when present. */
+    public retryAfter?: number,
   ) {
     super(message);
   }
+}
+
+// ADR-5: any 401 from the API means the session is gone. The app registers one handler that shows the login screen.
+let unauthorizedHandler: (() => void) | null = null;
+export function setUnauthorizedHandler(fn: (() => void) | null) {
+  unauthorizedHandler = fn;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -34,7 +43,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       body && typeof body === 'object' && 'error' in body && typeof body.error === 'string'
         ? body.error
         : `Request failed (${res.status})`;
-    throw new ApiError(msg, res.status);
+    // A wrong password on the login form is a 401 too, but it is handled by the form itself.
+    if (res.status === 401 && path !== '/api/login') unauthorizedHandler?.();
+    const wait = Number(res.headers.get('Retry-After'));
+    throw new ApiError(msg, res.status, Number.isFinite(wait) && wait > 0 ? wait : undefined);
   }
   return body as T;
 }
@@ -50,6 +62,11 @@ export function listGames(f: Filters, signal?: AbortSignal): Promise<GameList> {
   p.set('order', f.order);
   return request<GameList>(`/api/games?${p}`, { signal });
 }
+
+export const getSession = () => request<Session>('/api/session');
+export const login = (password: string) =>
+  request<void>('/api/login', { method: 'POST', body: JSON.stringify({ password }) });
+export const logout = () => request<void>('/api/logout', { method: 'POST' });
 
 export const getHealth = () => request<Health>('/api/health');
 export const getPlatforms = () => request<string[]>('/api/platforms');

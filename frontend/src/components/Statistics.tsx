@@ -1,6 +1,10 @@
 import { useMemo } from 'react';
 import { computeStats, pct, type Count } from '../statsModel';
 import { STATUS_LABELS, type Game } from '../types';
+import { EmptyState } from './States';
+
+/** Charts need a few games to say anything. */
+const MIN_GAMES = 3;
 
 function TableView({ head, rows }: { head: string; rows: Count[] }) {
   return (
@@ -81,15 +85,22 @@ function Columns({ rows, head, tip }: { rows: Count[]; head: string; tip: (r: Co
   );
 }
 
-export function Statistics({ games }: { games: Game[] }) {
+export function Statistics({ games, onGoCollection }: { games: Game[]; onGoCollection: () => void }) {
   const s = useMemo(() => computeStats(games), [games]);
 
-  if (s.all === 0) {
+  if (s.all < MIN_GAMES) {
     return (
-      <div className="panel stats-empty">
-        <p className="state-title">Nothing to count yet</p>
-        <p className="muted">Add a few games and your statistics appear here.</p>
-      </div>
+      <EmptyState
+        art="chart"
+        title="Stats need a few more games"
+        actions={
+          <button type="button" className="btn" onClick={onGoCollection}>
+            Go to collection
+          </button>
+        }
+      >
+        Charts appear once you have at least {MIN_GAMES} games. You have {s.all}.
+      </EmptyState>
     );
   }
 

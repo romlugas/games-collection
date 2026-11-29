@@ -9,6 +9,7 @@ import './filters.css';
 import './detail.css';
 import './wishlist.css';
 import './stats.css';
+import './states.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

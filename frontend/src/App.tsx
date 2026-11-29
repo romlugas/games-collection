@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { deleteGame, getHealth, getPlatforms, listGames, updateGame } from './api';
+import { ApiError, deleteGame, getHealth, getPlatforms, getSession, listGames, logout, setUnauthorizedHandler, updateGame } from './api';
 import { AddGame } from './components/AddGame';
 import { Collection } from './components/Collection';
 import { ConfirmDelete } from './components/ConfirmDelete';
 import { GameDetail } from './components/GameDetail';
 import { NowPlaying } from './components/NowPlaying';
+import { BootScreen, Login, type LoginNotice } from './components/Login';
 import { Shell } from './components/Shell';
+import { Banner, EmptyState, ServerBanner, SkeletonGrid } from './components/States';
 import { Statistics } from './components/Statistics';
 import { Wishlist } from './components/Wishlist';
 import { ToastProvider, useToast } from './components/Toast';
@@ -28,18 +30,77 @@ import { buildUrl, DEFAULT_FILTERS, readUrl, storeView, type RoutePath } from '.
 
 type ListState =
   | { kind: 'loading' }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; message: string; offline: boolean }
   | { kind: 'ready'; items: Game[]; total: number };
+
+type Gate =
+  | { kind: 'checking' }
+  | { kind: 'unreachable' }
+  | { kind: 'login'; notice: LoginNotice }
+  | { kind: 'app'; authRequired: boolean };
 
 export default function App() {
   return (
     <ToastProvider>
-      <AppContent />
+      <AuthGate />
     </ToastProvider>
   );
 }
 
-function AppContent() {
+/** ADR-5: ask /api/session first; show the login screen when a password is set and there is no session. */
+function AuthGate() {
+  const { mode: theme, cycle: cycleTheme } = useTheme();
+  const showToast = useToast();
+  const [gate, setGate] = useState<Gate>({ kind: 'checking' });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    setGate({ kind: 'checking' });
+    getSession()
+      .then((s) => {
+        if (live) setGate(s.authRequired && !s.authenticated ? { kind: 'login', notice: null } : { kind: 'app', authRequired: s.authRequired });
+      })
+      .catch(() => {
+        if (live) setGate({ kind: 'unreachable' });
+      });
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+
+  // Any 401 from the API sends the user back to the login screen.
+  useEffect(() => {
+    setUnauthorizedHandler(() => setGate((g) => (g.kind === 'app' ? { kind: 'login', notice: 'expired' } : g)));
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  const signOut = useCallback(() => {
+    logout()
+      .then(() => {
+        window.history.replaceState(null, '', window.location.pathname);
+        setGate({ kind: 'login', notice: 'signedOut' });
+      })
+      .catch(() => showToast('Couldn’t sign out. Check the connection and try again.', { tone: 'error' }));
+  }, [showToast]);
+
+  if (gate.kind === 'checking' || gate.kind === 'unreachable') {
+    return <BootScreen failed={gate.kind === 'unreachable'} onRetry={() => setAttempt((n) => n + 1)} />;
+  }
+  if (gate.kind === 'login') {
+    return (
+      <Login
+        notice={gate.notice}
+        theme={theme}
+        onCycleTheme={cycleTheme}
+        onSignedIn={() => setGate({ kind: 'app', authRequired: true })}
+      />
+    );
+  }
+  return <AppContent onSignOut={gate.authRequired ? signOut : undefined} />;
+}
+
+function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   const showToast = useToast();
   const [{ path, filters, gameId }, setRoute] = useState(readUrl);
   const { mode: theme, cycle: cycleTheme } = useTheme();
@@ -47,7 +108,10 @@ function AppContent() {
   const [reloadKey, setReloadKey] = useState(0);
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [metadataEnabled, setMetadataEnabled] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<{ tab?: 'search' | 'manual'; query?: string } | null>(null);
+  const openAdd = (tab?: 'search' | 'manual', query?: string) => setAdding({ tab, query });
+  // Set when a background request finds the server gone; cleared by the next successful load.
+  const [offline, setOffline] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   // The whole collection, unfiltered: the source of the counts next to every filter option.
   const [allGames, setAllGames] = useState<Game[]>([]);
@@ -115,9 +179,12 @@ function AppContent() {
         setAllGames(r.items);
         setAllLoaded(true);
         setAllError(null);
+        setOffline(false);
       })
       .catch((e: unknown) => {
-        if (!ctl.signal.aborted) setAllError(e instanceof Error ? e.message : 'Failed to load');
+        if (ctl.signal.aborted) return;
+        setAllError(e instanceof Error ? e.message : 'Failed to load');
+        setOffline(e instanceof ApiError && e.status === 0);
       });
     return () => ctl.abort();
   }, [reloadKey]);
@@ -137,7 +204,8 @@ function AppContent() {
     listGames(filters.status.length ? filters : { ...filters, status: [...COLLECTION_STATUSES] }, ctl.signal)
       .then((r) => setList({ kind: 'ready', items: r.items, total: r.total }))
       .catch((e: unknown) => {
-        if (!ctl.signal.aborted) setList({ kind: 'error', message: e instanceof Error ? e.message : 'Failed to load' });
+        if (!ctl.signal.aborted)
+          setList({ kind: 'error', message: e instanceof Error ? e.message : 'Failed to load', offline: e instanceof ApiError && e.status === 0 });
       });
     return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -237,7 +305,8 @@ function AppContent() {
         onNavigate={navigate}
         theme={theme}
         onCycleTheme={cycleTheme}
-        onAdd={() => setAdding(true)}
+        onAdd={() => openAdd()}
+        onSignOut={onSignOut}
         filters={
           path === '/' && gameId == null && (
             <SidebarFilters filters={filters} facets={facets} total={collectionGames.length} onChange={updateFilters} />
@@ -297,37 +366,66 @@ function AppContent() {
             </div>
           </div>
           <ActiveFilters filters={filters} onChange={updateFilters} />
-          <div className="legacy">
-          {list.kind === 'loading' && (
-            <div className="state">
-              <div className="spinner" aria-hidden />
-              <p>Loading your collection…</p>
-            </div>
-          )}
-          {list.kind === 'error' && (
-            <div className="state">
-              <p className="form-error">Couldn’t load games: {list.message}</p>
-              <button type="button" className="btn" onClick={reload}>
-                Try again
-              </button>
-            </div>
-          )}
+          {list.kind === 'loading' && <SkeletonGrid label="Loading your collection" />}
+          {list.kind === 'error' &&
+            (list.offline ? (
+              <ServerBanner onRetry={reload} />
+            ) : (
+              <Banner icon="alert" warn role="alert">
+                <b>Couldn’t load your games.</b> {list.message}.{' '}
+                <button type="button" className="btn btn-sm banner-btn" onClick={reload}>
+                  Try again
+                </button>
+              </Banner>
+            ))}
+          {list.kind === 'ready' && offline && <ServerBanner onRetry={reload} />}
           {list.kind === 'ready' && list.items.length === 0 && (
-            <div className="state">
-              {isFiltered ? (
-                <p>No games match these filters.</p>
-              ) : (
-                <>
-                  <p className="state-title">Your collection is empty</p>
-                  <p className="muted">Add your first game to get started.</p>
-                  <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
-                    + Add game
-                  </button>
-                </>
-              )}
-            </div>
+            isFiltered ? (
+              <EmptyState
+                art="search"
+                title={
+                  filters.q
+                    ? `No games match “${filters.q}”${filters.platform ? ` on ${filters.platform}` : ''}`
+                    : 'No games match these filters'
+                }
+                actions={
+                  <>
+                    <button type="button" className="btn" onClick={() => updateFilters(CLEAR_ALL)}>
+                      Clear filters
+                    </button>
+                    {filters.q && (
+                      <button type="button" className="btn btn-ghost" onClick={() => openAdd(undefined, filters.q)}>
+                        <Icon name="plus" className="icon-sm" />
+                        Add “{filters.q}”
+                      </button>
+                    )}
+                  </>
+                }
+              >
+                Try another spelling, or remove a filter.
+              </EmptyState>
+            ) : (
+              <EmptyState
+                art="shelf"
+                title="Your shelf is empty"
+                actions={
+                  <>
+                    {metadataEnabled && (
+                      <button type="button" className="btn btn-primary" onClick={() => openAdd('search')}>
+                        <Icon name="search" className="icon-sm" />
+                        Search RAWG
+                      </button>
+                    )}
+                    <button type="button" className={metadataEnabled ? 'btn' : 'btn btn-primary'} onClick={() => openAdd('manual')}>
+                      Add manually
+                    </button>
+                  </>
+                }
+              >
+                Add your first game. {metadataEnabled ? 'Search RAWG to get the cover and details automatically, or type it in yourself.' : 'Type in its title and platform.'}
+              </EmptyState>
+            )
           )}
-          </div>
           {list.kind === 'ready' && list.items.length > 0 && (
             <>
               {!isFiltered && (
@@ -382,43 +480,44 @@ function AppContent() {
                     ))}
                   </select>
                 </label>
-                <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
+                <button type="button" className="btn btn-primary" onClick={() => openAdd()}>
                   <Icon name="plus" className="icon-sm" />
                   Add to wishlist
                 </button>
               </div>
             </div>
-            <div className="legacy">
-              {!allLoaded && !allError && (
-                <div className="state">
-                  <div className="spinner" aria-hidden />
-                  <p>Loading your wishlist…</p>
-                </div>
-              )}
-              {!allLoaded && allError && (
-                <div className="state">
-                  <p className="form-error">Couldn’t load games: {allError}</p>
-                  <button type="button" className="btn" onClick={reload}>
+            {!allLoaded && !allError && <SkeletonGrid label="Loading your wishlist" count={6} />}
+            {!allLoaded && allError &&
+              (offline ? (
+                <ServerBanner onRetry={reload} />
+              ) : (
+                <Banner icon="alert" warn role="alert">
+                  <b>Couldn’t load your wishlist.</b> {allError}.{' '}
+                  <button type="button" className="btn btn-sm banner-btn" onClick={reload}>
                     Try again
                   </button>
-                </div>
-              )}
-              {allLoaded && shownWishlist.length === 0 && (
-                <div className="state w-empty">
-                  {wishlistGames.length === 0 ? (
-                    <>
-                      <p className="state-title">Your wishlist is empty</p>
-                      <p className="muted">Add games you want to get.</p>
-                      <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
-                        + Add to wishlist
-                      </button>
-                    </>
-                  ) : (
-                    <p>No wishlist games match.</p>
-                  )}
-                </div>
-              )}
-            </div>
+                </Banner>
+              ))}
+            {allLoaded && offline && <ServerBanner onRetry={reload} />}
+            {allLoaded && shownWishlist.length === 0 &&
+              (wishlistGames.length === 0 ? (
+                <EmptyState
+                  art="heart"
+                  title="Nothing on your wishlist"
+                  actions={
+                    <button type="button" className="btn btn-primary" onClick={() => openAdd()}>
+                      <Icon name="plus" className="icon-sm" />
+                      Add to wishlist
+                    </button>
+                  }
+                >
+                  Keep track of games you want to buy. When you get one, move it to your collection in one tap.
+                </EmptyState>
+              ) : (
+                <EmptyState art="search" title="No wishlist games match">
+                  Try another search, or show all wishlist games.
+                </EmptyState>
+              ))}
             {allLoaded && shownWishlist.length > 0 && (
               <Wishlist
                 games={shownWishlist}
@@ -440,21 +539,19 @@ function AppContent() {
                 <p className="sub">Your collection at a glance · updated live</p>
               </div>
             </div>
-            {!allLoaded && !allError && (
-              <div className="state" role="status">
-                <div className="spinner" aria-hidden />
-                <p>Loading your statistics…</p>
-              </div>
-            )}
-            {!allLoaded && allError && (
-              <div className="state">
-                <p className="form-error">Couldn’t load games: {allError}</p>
-                <button type="button" className="btn" onClick={reload}>
-                  Try again
-                </button>
-              </div>
-            )}
-            {allLoaded && <Statistics games={allGames} />}
+            {!allLoaded && !allError && <SkeletonGrid label="Loading your statistics" count={4} />}
+            {!allLoaded && allError &&
+              (offline ? (
+                <ServerBanner onRetry={reload} />
+              ) : (
+                <Banner icon="alert" warn role="alert">
+                  <b>Couldn’t load your games.</b> {allError}.{' '}
+                  <button type="button" className="btn btn-sm banner-btn" onClick={reload}>
+                    Try again
+                  </button>
+                </Banner>
+              ))}
+            {allLoaded && <Statistics games={allGames} onGoCollection={() => navigate('/')} />}
           </>
         )}
         {path === null && (
@@ -488,12 +585,14 @@ function AppContent() {
         {adding && (
           <AddGame
             metadataEnabled={metadataEnabled}
+            initialTab={adding.tab}
+            initialQuery={adding.query}
             platforms={platforms}
             games={allGames}
             initialStatus={path === '/wishlist' ? 'wishlist' : 'owned'}
-            onClose={() => setAdding(false)}
+            onClose={() => setAdding(null)}
             onCreated={(g) => {
-              setAdding(false);
+              setAdding(null);
               showToast(`Added “${g.title}”`);
               reload();
             }}

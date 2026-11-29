@@ -1,5 +1,6 @@
 // Dependency-free mock of the v1 API contract (ARCHITECTURE.md) for frontend development.
-// Usage: node mock-server.mjs [--no-metadata]   → http://localhost:8080 (also serves ./dist)
+// Usage: node mock-server.mjs [--no-metadata] [--empty] [--password=secret]
+//   --empty: start with no games (first run). --password: behave as if APP_PASSWORD is set (login, 401, 429 after 5 wrong tries).   → http://localhost:8080 (also serves ./dist)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -7,6 +8,12 @@ import { fileURLToPath } from 'node:url';
 
 const PORT = Number(process.env.MOCK_PORT ?? 8080);
 const METADATA = !process.argv.includes('--no-metadata');
+const EMPTY = process.argv.includes('--empty');
+const PASSWORD = process.argv.find((a) => a.startsWith('--password='))?.slice('--password='.length) || null;
+const sessions = new Set();
+let wrongTries = 0;
+let lockedUntil = 0;
+const sessionOf = (req) => /(?:^|;\s*)mock_session=([^;]+)/.exec(req.headers.cookie ?? '')?.[1];
 const DIST = join(fileURLToPath(new URL('.', import.meta.url)), 'dist');
 const STATUSES = ['owned', 'wishlist', 'playing', 'completed'];
 const SORTS = ['title', 'platform', 'status', 'rating', 'releaseDate', 'createdAt', 'updatedAt'];
@@ -44,10 +51,10 @@ function addFromCatalog(entry, extra) {
   return g;
 }
 
-addFromCatalog(CATALOG[1], { platform: 'Switch', status: 'completed', rating: 10, notes: 'All shrines done' });
-addFromCatalog(CATALOG[2], { platform: 'PC', status: 'playing', rating: 9 });
-addFromCatalog(CATALOG[5], { platform: 'PS5', status: 'owned', rating: 7 });
-for (const [title, platform, status, rating] of [
+if (!EMPTY) addFromCatalog(CATALOG[1], { platform: 'Switch', status: 'completed', rating: 10, notes: 'All shrines done' });
+if (!EMPTY) addFromCatalog(CATALOG[2], { platform: 'PC', status: 'playing', rating: 9 });
+if (!EMPTY) addFromCatalog(CATALOG[5], { platform: 'PS5', status: 'owned', rating: 7 });
+for (const [title, platform, status, rating] of EMPTY ? [] : [
   ['Hollow Knight', 'Switch', 'wishlist', null],
   ['Super Mario Odyssey', 'Switch', 'completed', 8],
   ['A Very Long Game Title That Should Wrap Nicely In The Grid Cards', 'PC', 'owned', 3],
@@ -145,6 +152,32 @@ const server = createServer(async (req, res) => {
   const path = url.pathname;
   const m = path.match(/^\/api\/games\/(\d+)(\/refresh-metadata|\/cover)?$/);
   await delay(150);
+
+  if (path === '/api/session') return send(res, 200, { authRequired: !!PASSWORD, authenticated: !PASSWORD || sessions.has(sessionOf(req)) });
+  if (path === '/api/login' && req.method === 'POST' && PASSWORD) {
+    if (Date.now() < lockedUntil) {
+      res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': String(Math.ceil((lockedUntil - Date.now()) / 1000)) });
+      return res.end(JSON.stringify({ error: 'Too many attempts' }));
+    }
+    const b = await readJson(req);
+    if (b?.password !== PASSWORD) {
+      if (++wrongTries >= 5) { wrongTries = 0; lockedUntil = Date.now() + 30_000; }
+      return err(res, 401, 'Wrong password');
+    }
+    wrongTries = 0;
+    const id = Math.random().toString(36).slice(2);
+    sessions.add(id);
+    res.writeHead(204, { 'Set-Cookie': `mock_session=${id}; Path=/; HttpOnly; SameSite=Strict` });
+    return res.end();
+  }
+  if (path === '/api/logout' && req.method === 'POST') {
+    sessions.delete(sessionOf(req));
+    res.writeHead(204, { 'Set-Cookie': 'mock_session=; Path=/; Max-Age=0' });
+    return res.end();
+  }
+  if (PASSWORD && (path.startsWith('/api/') && path !== '/api/health' || path.startsWith('/covers/')) && !sessions.has(sessionOf(req))) {
+    return err(res, 401, 'Unauthorized');
+  }
 
   if (path === '/api/health') return send(res, 200, { ok: true, metadataEnabled: METADATA });
   if (path === '/api/platforms') return send(res, 200, [...new Set([...games.values()].map((g) => g.platform))].sort());
