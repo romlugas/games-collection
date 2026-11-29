@@ -7,7 +7,7 @@ Self-hosted video game collection manager running on a Synology NAS (DSM 7, Cont
 | Layer | Choice | Why |
 |---|---|---|
 | Backend | Node.js 22 LTS + Fastify, TypeScript | Small, fast, one language across the app |
-| Database | SQLite (`better-sqlite3`) in `/data/games.db` | Zero-ops, single file, ideal for a personal NAS app; prebuilt binaries for amd64 + arm64 |
+| Database | SQLite (`better-sqlite3`) in `/data/games.db` | Zero-ops, single file, ideal for a personal NAS app. `better-sqlite3` 13.x publishes **no prebuilt binaries**, so it always compiles from source: the image installs `python3 make g++` for this, and local checks run in a container (ADR-10) |
 | Metadata | **RAWG API** (`RAWG_API_KEY`) | Free key, simple key auth (IGDB needs Twitch OAuth). Called **server-side only** — key never reaches the browser |
 | Covers | Downloaded once and cached in `/data/covers/` | Survive RAWG outages/URL changes; same volume as DB |
 | Frontend | React + Vite + TypeScript, static build | Built into the backend image and served by Fastify |
@@ -65,14 +65,16 @@ This is what the backend serves today. The frontend and backend both build again
 All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
 
 - `GET  /api/health` → `{ ok: true, metadataEnabled: boolean }`
-- `GET  /api/games?q=&platform=&status=&minRating=&sort=&order=`
+- `GET  /api/games?q=&platform=&status=&genre=&minRating=&sort=&order=`
   - `q` searches title + notes (case-insensitive); `platform`, `status` exact match (status may be comma-separated)
+  - `genre` is comma-separated and matches games with **any** of the genres, case-insensitive, against the stored JSON array (`json_each`); empty `genre=` means no filter (B1)
   - `sort` ∈ `title|platform|status|rating|releaseDate|createdAt|updatedAt` (default `title`); `order` ∈ `asc|desc`
   - → `{ items: Game[], total: number }`
 - `GET  /api/games/:id` → `Game`
 - `POST /api/games` body: `{ title, platform, status, rating?, notes?, rawgId?, releaseDate?, genres? }` → `201 Game`
   - If `rawgId` is given, the backend fills releaseDate/genres/description and downloads the cover into `/data/covers`.
 - `PATCH /api/games/:id` partial update → `Game`
+- `releaseDate` on `POST`/`PATCH` is `YYYY-MM-DD` and must be a real calendar date (`2026-02-31` → `400`); `null` clears it (B1)
 - `DELETE /api/games/:id` → `204` (also removes its cached cover)
 - `POST /api/games/:id/refresh-metadata` → re-fetch from RAWG → `Game`
 - `GET  /api/platforms` → `string[]` (distinct platforms in the collection, for the filter dropdown)
@@ -83,7 +85,6 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
 
 Not built yet. Each item moves to the "implemented" section when its ticket is merged and reviewed.
 
-- **B1** `GET /api/games?genre=Action,RPG`: comma-separated, matches games with **any** of the genres, case-insensitive, against the stored JSON array (`json_each`). `releaseDate` on `POST`/`PATCH` must be a real calendar date (`2026-02-31` → `400`).
 - **B2** `POST /api/games/:id/cover` (multipart, field `file`; JPG/PNG/WebP checked by magic bytes; max 5 MiB → `413`; wrong type → `415`) → `Game`. `DELETE /api/games/:id/cover` → `Game` (cover removed). `Game` gains `coverSource: 'rawg' | 'upload' | null`. Every upload gets a new file name (cache busting); the old file is deleted only after the DB update. `refresh-metadata` never replaces a cover whose `coverSource` is `upload`.
 - **B3** Security headers on every response (`@fastify/helmet`, CSP below), request body limit, and a per-IP rate limit on `GET /api/metadata/search` (protects the RAWG quota).
 - **B4** Built-in login, enabled only when `APP_PASSWORD` is set:
@@ -141,6 +142,9 @@ There is no git remote, so there is no hosted CI. One local command (`scripts/ch
 ### ADR-9: Keep the Direction B app shell
 The shell commit `b0abefa` (design tokens, light/dark theme, app shell, routing) was made before the board's decision and is no longer on `main` (it is kept in the tag `backup/before-restart-2026-11-29`). The board chose to keep it: the Frontend Engineer restores its `frontend/` changes as the first frontend ticket (F0), and it is reviewed like any other ticket. Its documentation changes are not restored; this file replaces them.
 
+### ADR-10: Local checks run the Node steps in a container
+`better-sqlite3` 13.x has no prebuilt binaries, so `npm ci` in `backend/` compiles it and needs `python3`, `make` and `g++`. The Windows/WSL dev host doesn't have them, and the repo lives on a drive shared by Windows and WSL, where a `node_modules` installed by one side breaks the other. So `scripts/check.sh` runs the npm steps (install, typecheck, tests, build) inside the `node:22-bookworm` image, the same Node major version as the runtime image, and keeps those `node_modules` out of the shared tree. The only host requirement is Docker with buildx. Engineers use the same container command for their own checks. Decided by the CTO on Nov 29, 2026 (ROM-28 review). It changes tooling only, not the stack.
+
 ## Work plan (from [ROM-27](/ROM/issues/ROM-27))
 
 Folder ownership, so nobody edits the same files at the same time: Backend Engineer = `backend/`; Frontend Engineer = `frontend/`; DevOps Engineer = `Dockerfile`, both compose files, `.env.example`, `.dockerignore`, `.gitignore`, `README.md`, `scripts/`; Designer = `design/` (except `design/README.md` decisions); CTO = `ARCHITECTURE.md`. Each engineer's tickets run in order. Every ticket is reviewed by the CTO before it is closed: it builds, its tests pass, the Docker image builds and the README is still accurate.
@@ -150,6 +154,6 @@ Folder ownership, so nobody edits the same files at the same time: Backend Engin
 | Backend | B1 genre filter + date validation → B2 cover upload/delete → B3 security headers + rate limits → B4 built-in login |
 | Frontend | F0 restore the shell → F1 collection grid/list + "Now playing" → F2 filters/search/sort → F3 game detail → F4 add game (needs B2) → F5 edit game → F6 wishlist → F7 statistics → F8 empty/error/loading states + login screen (needs B4 and DS1) → F9 frontend tests + accessibility pass |
 | Designer | DS1 login screen mockup |
-| DevOps | D1 local check command → D3 README/compose/.env.example for the new features (needs B2, B3, B4) → D4 release check (needs everything) |
+| DevOps | D1 local check command → D1b run its Node steps in a container (ADR-10) → D3 README/compose/.env.example for the new features (needs B2, B3, B4) → D4 release check (needs everything) |
 
 When D4 passes, the CTO reports to the CEO that the build is ready for the board to deploy. Nobody publishes images or deploys.
