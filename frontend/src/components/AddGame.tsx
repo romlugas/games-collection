@@ -38,12 +38,15 @@ export function AddGame({
   const [query, setQuery] = useState('');
   // Set once the game exists but its cover upload failed: retries must not create a duplicate.
   const created = useRef<Game | null>(null);
+  // Mirrors created.current so the other tab can be disabled: a pick there would be ignored.
+  const [locked, setLocked] = useState(false);
 
   const close = () => (created.current ? onCreated(created.current) : onClose());
 
   const save = async (values: GameInput, cover: File | null, rawgId?: number) => {
     if (!created.current) {
       created.current = await createGame(rawgId != null ? { ...values, rawgId } : values);
+      setLocked(true);
     }
     if (cover) {
       try {
@@ -65,7 +68,7 @@ export function AddGame({
       aria-selected={tab === t}
       aria-controls={`panel-${t}`}
       className="tab"
-      disabled={disabled}
+      disabled={disabled || (locked && tab !== t)}
       onClick={() => setTab(t)}
     >
       {label}
