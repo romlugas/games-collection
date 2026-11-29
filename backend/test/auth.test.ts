@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createGame, setup, type TestContext } from './helpers.js';
 
@@ -121,6 +123,19 @@ describe('auth enabled', () => {
     } finally {
       await other.close();
     }
+  });
+
+  it('does not let percent-encoded paths bypass the gate', async () => {
+    fs.mkdirSync(path.join(ctx.dataDir, 'covers'), { recursive: true });
+    fs.writeFileSync(path.join(ctx.dataDir, 'covers', 'secret.jpg'), 'img');
+    const authed = sessionCookie(await login(PW));
+    expect((await ctx.app.inject({ url: '/covers/secret.jpg', headers: { cookie: authed } })).statusCode).toBe(200);
+    for (const url of ['/%61pi/games', '/api/%67ames', '/%63overs/secret.jpg', '/covers/%73ecret.jpg', '/%41pi/games', '//api/games', '/%2e/api/games']) {
+      const res = await ctx.app.inject(url);
+      expect([url, res.statusCode]).not.toEqual([url, 200]);
+      if (!url.startsWith('/%41') && !url.startsWith('/%2e') && !url.startsWith('//')) expect([url, res.statusCode]).toEqual([url, 401]);
+    }
+    expect((await ctx.app.inject('/api/%')).statusCode).toBe(400);
   });
 
   it('rate limits login to 5 attempts per minute', async () => {

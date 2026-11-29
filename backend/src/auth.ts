@@ -43,10 +43,20 @@ export async function registerAuth(app: FastifyInstance, password: string | unde
     return res.valid && res.value === SESSION_VALUE;
   };
 
+  const isGatedPath = (p: string): boolean => p === '/api' || p.startsWith('/api/') || p.startsWith('/covers/');
+
+  // The router percent-decodes the path before matching (`/%61pi/games` reaches `/api/games`), so the
+  // raw URL cannot be trusted: gate on the decoded path and on the matched route, whichever is stricter.
   app.addHook('onRequest', async (req) => {
-    const url = req.url.split('?')[0];
-    const gated = url === '/api' || url.startsWith('/api/') || url.startsWith('/covers/');
-    if (!gated || PUBLIC_API_PATHS.has(url)) return;
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(req.url.split('?')[0]);
+    } catch {
+      throw new HttpError(400, 'Bad request');
+    }
+    const route = req.routeOptions?.url ?? '';
+    if (!isGatedPath(decoded) && !isGatedPath(route)) return;
+    if (PUBLIC_API_PATHS.has(decoded) && (!route || PUBLIC_API_PATHS.has(route))) return;
     if (!isAuthenticated(req.cookies[SESSION_COOKIE])) throw new HttpError(401, 'Unauthorized');
   });
 
