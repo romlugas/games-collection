@@ -352,6 +352,16 @@ npm run dev
 
 Open the URL Vite prints (usually `http://localhost:5173`). Run the backend tests with `npm test` in `backend/`.
 
+### Development checks
+
+There is no hosted CI. Before a release, run one command from the repo root:
+
+```sh
+scripts/check.sh
+```
+
+It runs, in order: backend `npm ci`, typecheck and tests; frontend `npm ci`, typecheck, tests (skipped with a message until the frontend has an `npm test` script) and build; then `docker buildx build --platform linux/amd64,linux/arm64 .` without `--push` or `--load`, so nothing is published. It stops at the first failing step, prints a summary and exits non-zero. It needs Node.js 22+ and a running Docker daemon with buildx; if your default builder can't do multi-platform builds, the script creates a `games-collection-check` builder.
+
 To test the production image locally:
 
 ```sh
