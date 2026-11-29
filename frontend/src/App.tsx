@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getHealth, getPlatforms, listGames } from './api';
+import { getHealth, getPlatforms, listGames, updateGame } from './api';
 import { AddGame } from './components/AddGame';
 import { Collection } from './components/Collection';
 import { GameDetail } from './components/GameDetail';
+import { NowPlaying } from './components/NowPlaying';
 import { Shell } from './components/Shell';
+import { ToastProvider, useToast } from './components/Toast';
 import { Toolbar } from './components/Toolbar';
-import type { Filters, Game } from './types';
+import { STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
 import { useTheme } from './theme';
-import { buildUrl, DEFAULT_FILTERS, readUrl, type RoutePath } from './url';
+import { buildUrl, DEFAULT_FILTERS, readUrl, storeView, type RoutePath } from './url';
 
 type ListState =
   | { kind: 'loading' }
@@ -15,6 +17,15 @@ type ListState =
   | { kind: 'ready'; items: Game[]; total: number };
 
 export default function App() {
+  return (
+    <ToastProvider>
+      <AppContent />
+    </ToastProvider>
+  );
+}
+
+function AppContent() {
+  const showToast = useToast();
   const [{ path, filters, gameId }, setRoute] = useState(readUrl);
   const { mode: theme, cycle: cycleTheme } = useTheme();
   const [list, setList] = useState<ListState>({ kind: 'loading' });
@@ -22,7 +33,6 @@ export default function App() {
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [metadataEnabled, setMetadataEnabled] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
@@ -34,6 +44,7 @@ export default function App() {
   }, []);
 
   const updateFilters = useCallback((patch: Partial<Filters>) => {
+    if (patch.view) storeView(patch.view);
     setRoute((r) => {
       const next = { ...r, filters: { ...r.filters, ...patch } };
       if (next.filters.q === r.filters.q && Object.keys(patch).length === 1 && 'q' in patch) return r;
@@ -72,6 +83,9 @@ export default function App() {
       .catch(() => setPlatforms([]));
   }, [reloadKey]);
 
+  // The view (grid/list) only changes how the list is drawn, so it must not trigger a refetch.
+  const queryKey = JSON.stringify({ ...filters, view: undefined });
+
   useEffect(() => {
     if (path !== '/') return;
     const ctl = new AbortController();
@@ -82,15 +96,62 @@ export default function App() {
         if (!ctl.signal.aborted) setList({ kind: 'error', message: e instanceof Error ? e.message : 'Failed to load' });
       });
     return () => ctl.abort();
-  }, [path, filters, reloadKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, queryKey, reloadKey]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3000);
-    return () => clearTimeout(t);
-  }, [toast]);
+  /** Replace one game in the loaded list with the server's copy, so the UI updates before the refetch. */
+  const applyUpdated = useCallback((g: Game) => {
+    setList((prev) => (prev.kind === 'ready' ? { ...prev, items: prev.items.map((x) => (x.id === g.id ? g : x)) } : prev));
+  }, []);
+
+  const changeStatus = useCallback(
+    async (game: Game, status: Status, after?: () => void) => {
+      const previous = game.status;
+      try {
+        applyUpdated(await updateGame(game.id, { status }));
+      } catch (e) {
+        showToast(`Couldn’t update “${game.title}”: ${e instanceof Error ? e.message : 'request failed'}`, { tone: 'error' });
+        return;
+      }
+      reload();
+      after?.();
+      showToast(
+        status === 'completed' ? `“${game.title}” marked as completed` : `“${game.title}” is now ${STATUS_LABELS[status].toLowerCase()}`,
+        {
+          action: {
+            label: 'Undo',
+            onClick: () => {
+              updateGame(game.id, { status: previous })
+                .then((g) => {
+                  applyUpdated(g);
+                  reload();
+                })
+                .catch(() => showToast(`Couldn’t undo the change to “${game.title}”`, { tone: 'error' }));
+            },
+          },
+        },
+      );
+    },
+    [applyUpdated, reload, showToast],
+  );
+
+  const onSort = (field: SortField) => {
+    if (field === filters.sort) updateFilters({ order: filters.order === 'asc' ? 'desc' : 'asc' });
+    else updateFilters({ sort: field, order: field === 'rating' || field === 'releaseDate' || field === 'createdAt' ? 'desc' : 'asc' });
+  };
+
+  const finishNowPlaying = (game: Game) =>
+    changeStatus(game, 'completed', () => {
+      // Keep keyboard focus inside the page: the card the button was on is about to disappear.
+      const next = document.getElementById('np-h');
+      (next ?? document.getElementById('main'))?.focus({ preventScroll: true });
+    });
 
   const isFiltered = Boolean(filters.q || filters.platform || filters.status.length || filters.genre.length || filters.minRating != null);
+  const nowPlaying =
+    list.kind === 'ready'
+      ? list.items.filter((g) => g.status === 'playing').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      : [];
   const selected = list.kind === 'ready' ? list.items.find((g) => g.id === gameId) : undefined;
 
   return (
@@ -105,8 +166,19 @@ export default function App() {
         onAdd={() => setAdding(true)}
       >
         {path === '/' && (
+          <>
+          <div className="coll-head">
+            <h1>Collection</h1>
+            {list.kind === 'ready' && (
+              <p className="muted">
+                {list.total} {list.total === 1 ? 'game' : 'games'}
+              </p>
+            )}
+          </div>
           <div className="legacy">
-          <Toolbar filters={filters} platforms={platforms} onChange={updateFilters} />
+            <Toolbar filters={filters} platforms={platforms} onChange={updateFilters} />
+          </div>
+          <div className="legacy">
           {list.kind === 'loading' && (
             <div className="state">
               <div className="spinner" aria-hidden />
@@ -136,15 +208,26 @@ export default function App() {
               )}
             </div>
           )}
+          </div>
           {list.kind === 'ready' && list.items.length > 0 && (
             <>
-              <p className="count muted">
-                {list.total} {list.total === 1 ? 'game' : 'games'}
-              </p>
-              <Collection games={list.items} view={filters.view} onOpen={(g) => openGame(g.id)} />
+              {!isFiltered && (
+                <NowPlaying games={nowPlaying} onOpen={(g) => openGame(g.id)} onDone={finishNowPlaying} />
+              )}
+              {!isFiltered && nowPlaying.length > 0 && <hr className="divider" />}
+              <h2 className="sr-only">All games</h2>
+              <Collection
+                games={list.items}
+                view={filters.view}
+                sort={filters.sort}
+                order={filters.order}
+                onSort={onSort}
+                onOpen={(g) => openGame(g.id)}
+                onStatus={(g, s) => void changeStatus(g, s)}
+              />
             </>
           )}
-          </div>
+          </>
         )}
         {path === '/wishlist' && <Placeholder title="Wishlist" text="The wishlist page arrives in a later ticket." />}
         {path === '/stats' && <Placeholder title="Statistics" text="The statistics page arrives in a later ticket." />}
@@ -161,7 +244,7 @@ export default function App() {
             onClose={() => setAdding(false)}
             onCreated={(g) => {
               setAdding(false);
-              setToast(`Added “${g.title}”`);
+              showToast(`Added “${g.title}”`);
               reload();
             }}
           />
@@ -178,15 +261,10 @@ export default function App() {
             onDeleted={(id) => {
               openGame(null);
               const title = list.kind === 'ready' ? list.items.find((g) => g.id === id)?.title : undefined;
-              setToast(title ? `Deleted “${title}”` : 'Game deleted');
+              showToast(title ? `Deleted “${title}”` : 'Game deleted');
               reload();
             }}
           />
-        )}
-        {toast && (
-          <div className="toast" role="status">
-            {toast}
-          </div>
         )}
       </div>
     </>

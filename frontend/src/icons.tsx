@@ -8,6 +8,11 @@ const PATHS = {
   chart: <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />,
   library: <><rect x="3" y="4" width="5" height="16" rx="1" /><rect x="10" y="4" width="5" height="16" rx="1" /><path d="m17.5 5.2 3.4 14.5" /></>,
   gamepad: <><path d="M7 7h10a4 4 0 0 1 4 4.4l-.6 5A2.9 2.9 0 0 1 15.6 18L14 16h-4l-1.6 2a2.9 2.9 0 0 1-4.8-1.6l-.6-5A4 4 0 0 1 7 7Z" /><path d="M8 10v4M6 12h4M15.5 11h.01M17.5 13h.01" /></>,
+  more: <><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></>,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  'chevron-down': <path d="m6 9 6 6 6-6" />,
+  'arrow-up': <path d="M12 19V5M6 11l6-6 6 6" />,
+  'arrow-down': <path d="M12 5v14M6 13l6 6 6-6" />,
   x: <path d="M18 6 6 18M6 6l12 12" />,
 };
 

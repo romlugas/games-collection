@@ -1,60 +1,126 @@
-import type { Game } from '../types';
-import { Cover } from './Cover';
-import { Stars } from './Stars';
-import { StatusBadge } from './StatusBadge';
+import type { Game, SortField, Order, Status } from '../types';
+import { Icon } from '../icons';
+import { gameHref, onLinkClick, QuickMenu, Rating, ShelfCover, StatusChip } from './ShelfParts';
+import { STATUS_LABELS } from '../types';
 
-export function Collection({
-  games,
-  view,
-  onOpen,
-}: {
+interface Props {
   games: Game[];
   view: 'grid' | 'list';
+  sort: SortField;
+  order: Order;
+  onSort: (field: SortField) => void;
   onOpen: (g: Game) => void;
-}) {
-  if (view === 'list') {
-    return (
-      <ul className="game-list">
-        {games.map((g) => (
-          <li key={g.id}>
-            <button type="button" className="game-row" onClick={() => onOpen(g)}>
-              <Cover src={g.coverUrl} title={g.title} className="cover-row" />
-              <span className="game-row-title">
-                <strong>{g.title}</strong>
-                <span className="muted">
-                  {g.platform}
-                  {g.releaseDate && ` · ${g.releaseDate.slice(0, 4)}`}
-                </span>
-              </span>
-              <StatusBadge status={g.status} />
-              <span className="game-row-rating">
-                <Stars rating={g.rating} size="sm" />
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    );
-  }
+  onStatus: (g: Game, s: Status) => void;
+}
+
+const year = (d: string | null) => (d ? d.slice(0, 4) : '');
+const addedFmt = (iso: string) => {
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+};
+const label = (g: Game) => `${g.title}, ${g.platform}, ${STATUS_LABELS[g.status]}`;
+
+export function Collection(props: Props) {
+  return props.view === 'list' ? <GameTable {...props} /> : <GameGrid {...props} />;
+}
+
+function GameGrid({ games, onOpen, onStatus }: Props) {
   return (
-    <ul className="game-grid">
+    <section className="shelf-grid" aria-label="Games">
       {games.map((g) => (
-        <li key={g.id}>
-          <button type="button" className="game-card" onClick={() => onOpen(g)}>
-            <div className="game-card-cover">
-              <Cover src={g.coverUrl} title={g.title} />
-              <StatusBadge status={g.status} />
+        <article className="card" key={g.id}>
+          <a className="card-link" href={gameHref(g.id)} aria-label={label(g)} onClick={(e) => onLinkClick(e, () => onOpen(g))} />
+          <StatusChip status={g.status} />
+          <div className="quick">
+            <QuickMenu game={g} onStatus={onStatus} onOpen={onOpen} />
+          </div>
+          <ShelfCover game={g} />
+          <div className="card-body">
+            <h3 className="card-title" title={g.title}>{g.title}</h3>
+            <div className="card-meta">
+              <span>{g.platform}</span>
+              {g.releaseDate && (
+                <>
+                  <span className="sep" aria-hidden="true">·</span>
+                  <span>{year(g.releaseDate)}</span>
+                </>
+              )}
             </div>
-            <div className="game-card-body">
-              <strong className="game-card-title" title={g.title}>
-                {g.title}
-              </strong>
-              <span className="muted">{g.platform}</span>
-              <Stars rating={g.rating} size="sm" />
-            </div>
-          </button>
-        </li>
+            <div><Rating rating={g.rating} /></div>
+          </div>
+        </article>
       ))}
-    </ul>
+    </section>
+  );
+}
+
+const COLUMNS: { field: SortField | null; label: string }[] = [
+  { field: 'title', label: 'Title' },
+  { field: 'platform', label: 'Platform' },
+  { field: 'status', label: 'Status' },
+  { field: 'rating', label: 'Rating' },
+  { field: null, label: 'Genres' },
+  { field: 'releaseDate', label: 'Released' },
+  { field: 'createdAt', label: 'Added' },
+];
+
+const SORT_NAMES: Partial<Record<SortField, string>> = {
+  title: 'title', platform: 'platform', status: 'status', rating: 'rating',
+  releaseDate: 'release date', createdAt: 'date added', updatedAt: 'last update',
+};
+
+function GameTable({ games, sort, order, onSort, onOpen, onStatus }: Props) {
+  return (
+    <div className="table-wrap">
+      <table className="games">
+        <caption className="sr-only">
+          Games in your collection, sorted by {SORT_NAMES[sort] ?? sort}, {order === 'asc' ? 'ascending' : 'descending'}
+        </caption>
+        <thead>
+          <tr>
+            {COLUMNS.map((c) => {
+              const active = c.field === sort;
+              return (
+                <th
+                  key={c.label}
+                  scope="col"
+                  className={`col-${c.label.toLowerCase()}`}
+                  aria-sort={active ? (order === 'asc' ? 'ascending' : 'descending') : c.field ? 'none' : undefined}
+                >
+                  {c.field ? (
+                    <button type="button" onClick={() => onSort(c.field as SortField)}>
+                      {c.label}
+                      {active && <Icon name={order === 'asc' ? 'arrow-up' : 'arrow-down'} className="icon-sm" />}
+                    </button>
+                  ) : (
+                    c.label
+                  )}
+                </th>
+              );
+            })}
+            <th scope="col" className="col-actions"><span className="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {games.map((g) => (
+            <tr key={g.id}>
+              <td>
+                <div className="title-cell">
+                  <div className="thumb"><ShelfCover game={g} /></div>
+                  <a href={gameHref(g.id)} onClick={(e) => onLinkClick(e, () => onOpen(g))}>{g.title}</a>
+                </div>
+              </td>
+              <td className="col-platform">{g.platform}</td>
+              <td><StatusChip status={g.status} /></td>
+              <td className="num"><Rating rating={g.rating} showNumber /></td>
+              <td className="genres col-genres">{g.genres.join(', ')}</td>
+              <td className="num col-released">{year(g.releaseDate)}</td>
+              <td className="num col-added">{addedFmt(g.createdAt)}</td>
+              <td className="col-actions"><QuickMenu game={g} onStatus={onStatus} onOpen={onOpen} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

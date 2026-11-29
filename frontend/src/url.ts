@@ -1,5 +1,23 @@
 import { SORT_FIELDS, STATUSES, type Filters, type SortField, type Status } from './types';
 
+const VIEW_KEY = 'gc.view';
+
+export function readStoredView(): Filters['view'] {
+  try {
+    return window.localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid';
+  } catch {
+    return 'grid';
+  }
+}
+
+export function storeView(view: Filters['view']): void {
+  try {
+    window.localStorage.setItem(VIEW_KEY, view);
+  } catch {
+    // Storage can be blocked (private mode); the view then lasts for this page load only.
+  }
+}
+
 export const ROUTES = ['/', '/wishlist', '/stats'] as const;
 export type RoutePath = (typeof ROUTES)[number];
 
@@ -46,7 +64,7 @@ export function readUrl(): RouteState {
       minRating: minRating >= 1 && minRating <= 10 ? Math.round(minRating) : null,
       sort: (SORT_FIELDS as readonly string[]).includes(sort ?? '') ? (sort as SortField) : 'title',
       order: p.get('order') === 'desc' ? 'desc' : 'asc',
-      view: p.get('view') === 'list' ? 'list' : 'grid',
+      view: readStoredView(),
     },
     gameId: Number.isInteger(id) && id > 0 ? id : null,
   };
@@ -61,7 +79,6 @@ export function buildUrl(path: string, f: Filters, gameId: number | null): strin
   if (f.minRating != null) p.set('minRating', String(f.minRating));
   if (f.sort !== DEFAULT_FILTERS.sort) p.set('sort', f.sort);
   if (f.order !== DEFAULT_FILTERS.order) p.set('order', f.order);
-  if (f.view !== DEFAULT_FILTERS.view) p.set('view', f.view);
   if (gameId != null) p.set('game', String(gameId));
   const s = p.toString();
   return path + (s ? `?${s}` : '');
