@@ -14,6 +14,9 @@ export const SORT_FIELDS = [
 ] as const;
 export type SortField = (typeof SORT_FIELDS)[number];
 
+export const COVER_SOURCES = ['rawg', 'upload'] as const;
+export type CoverSource = (typeof COVER_SOURCES)[number];
+
 export interface Game {
   id: number;
   title: string;
@@ -22,6 +25,7 @@ export interface Game {
   rating: number | null;
   notes: string | null;
   coverUrl: string | null;
+  coverSource: CoverSource | null;
   rawgId: number | null;
   releaseDate: string | null;
   genres: string[];
@@ -38,6 +42,7 @@ export interface GameFields {
   rating: number | null;
   notes: string | null;
   coverUrl: string | null;
+  coverSource: CoverSource | null;
   rawgId: number | null;
   releaseDate: string | null;
   genres: string[];
@@ -62,6 +67,7 @@ interface Row {
   rating: number | null;
   notes: string | null;
   cover_url: string | null;
+  cover_source: CoverSource | null;
   rawg_id: number | null;
   release_date: string | null;
   genres: string;
@@ -77,6 +83,7 @@ const COLUMNS: Record<keyof GameFields, string> = {
   rating: 'rating',
   notes: 'notes',
   coverUrl: 'cover_url',
+  coverSource: 'cover_source',
   rawgId: 'rawg_id',
   releaseDate: 'release_date',
   genres: 'genres',
@@ -109,6 +116,7 @@ function toGame(row: Row): Game {
     rating: row.rating,
     notes: row.notes,
     coverUrl: row.cover_url,
+    coverSource: row.cover_url ? row.cover_source : null,
     rawgId: row.rawg_id,
     releaseDate: row.release_date,
     genres,

@@ -64,7 +64,7 @@ const idParams = {
   properties: { id: { type: 'integer', minimum: 1 } },
 } as const;
 
-type Body = Partial<Omit<GameFields, 'coverUrl'>>;
+type Body = Partial<Omit<GameFields, 'coverUrl' | 'coverSource'>>;
 
 const EDITABLE = Object.keys(editableProps) as (keyof Body)[];
 
@@ -87,9 +87,12 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
     if (!details) throw new HttpError(404, `RAWG game ${id} not found`);
 
     let coverUrl = game.coverUrl;
-    if (details.imageUrl) {
+    let coverSource = game.coverSource;
+    // An uploaded cover is never replaced by RAWG (ADR-3).
+    if (details.imageUrl && game.coverSource !== 'upload') {
       try {
         coverUrl = await covers.download(game.id, details.imageUrl);
+        coverSource = 'rawg';
         if (game.coverUrl && game.coverUrl !== coverUrl) await covers.remove(game.coverUrl);
       } catch (err) {
         app.log.warn({ gameId: game.id, msg: (err as Error).message }, 'cover download failed');
@@ -101,6 +104,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
       genres: details.genres,
       description: details.description,
       coverUrl,
+      coverSource,
     })!;
   }
 

@@ -5,6 +5,7 @@ import fastifyStatic from '@fastify/static';
 import type { DB } from './db.js';
 import { CoverStore } from './covers.js';
 import { HttpError } from './errors.js';
+import { registerCoverRoutes } from './routes/covers.js';
 import { registerGameRoutes } from './routes/games.js';
 import { registerMetadataRoutes } from './routes/metadata.js';
 import { GameRepository } from './games.js';
@@ -62,6 +63,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   app.get('/api/health', async () => ({ ok: true, metadataEnabled: !!opts.metadata }));
 
   registerGameRoutes(app, { repo, covers, metadata: opts.metadata });
+  registerCoverRoutes(app, { repo, covers });
   registerMetadataRoutes(app, { metadata: opts.metadata });
 
   await app.register(fastifyStatic, {

@@ -26,6 +26,11 @@ const migrations: string[] = [
   CREATE INDEX idx_games_platform ON games (platform);
   CREATE INDEX idx_games_status ON games (status);
   `,
+  // 2: where the cover came from (ADR-3); existing covers are all RAWG downloads
+  `
+  ALTER TABLE games ADD COLUMN cover_source TEXT CHECK (cover_source IS NULL OR cover_source IN ('rawg', 'upload'));
+  UPDATE games SET cover_source = 'rawg' WHERE cover_url IS NOT NULL;
+  `,
 ];
 
 export function migrate(db: DB): number {

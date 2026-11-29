@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { rawgResized } from './rawg.js';
 
@@ -68,6 +69,19 @@ export class CoverStore {
     throw new Error('Cover download failed');
   }
 
+  /**
+   * Stores an uploaded image under a new random file name (never derived from user input)
+   * and returns its public URL. The extension comes from the detected image type.
+   */
+  async saveUpload(gameId: number, data: Buffer, ext: string): Promise<string> {
+    await this.init();
+    const file = `${gameId}-${Date.now()}-${randomBytes(6).toString('hex')}${ext}`;
+    const tmp = path.join(this.dir, `.${file}.tmp`);
+    await fs.writeFile(tmp, data);
+    await fs.rename(tmp, path.join(this.dir, file));
+    return COVERS_PREFIX + file;
+  }
+
   /** Deletes a cached cover given its public URL. Ignores non-local URLs and missing files. */
   async remove(coverUrl: string | null | undefined): Promise<void> {
     if (!coverUrl || !coverUrl.startsWith(COVERS_PREFIX)) return;
@@ -75,4 +89,16 @@ export class CoverStore {
     if (!file || file.startsWith('.')) return;
     await fs.rm(path.join(this.dir, file), { force: true });
   }
+}
+
+/** Detects JPG/PNG/WebP from the leading bytes. Returns the file extension, or undefined. */
+export function detectImageExt(data: Buffer): '.jpg' | '.png' | '.webp' | undefined {
+  if (data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) return '.jpg';
+  if (data.length >= 8 && data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return '.png';
+  }
+  if (data.length >= 12 && data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP') {
+    return '.webp';
+  }
+  return undefined;
 }
