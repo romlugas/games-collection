@@ -8,8 +8,8 @@
 <script src="assets/mockup.js"></script>
 <style>
 .phones { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; padding: 32px 20px 40px; }
-.phone-wrap { display: grid; gap: 12px; justify-items: center; }
-.phone-wrap > p { font-weight: 700; font-size: 15px; }
+.phone-wrap { display: grid; gap: 12px; justify-items: center; align-content: start; }
+.phone-wrap > p { font-weight: 700; font-size: 15px; max-width: 390px; text-align: center; }
 .phone { position: relative; width: 390px; height: 844px; border-radius: 48px; border: 12px solid #0c0d10; background: var(--bg); overflow: hidden; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .45); }
 .phone .notch { position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 110px; height: 30px; border-radius: 20px; background: #0c0d10; z-index: 60; }
 .phone .scroll { position: absolute; inset: 0; overflow-y: auto; padding-top: 44px; padding-bottom: 96px; }
@@ -24,6 +24,62 @@
 .phone .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 52px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
 .phone .bottom-nav a[aria-current="page"] { color: var(--accent-text); }
 .phone .fab { display: inline-grid; place-items: center; position: absolute; right: 16px; bottom: 98px; width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--on-accent); box-shadow: var(--pop-shadow); z-index: 41; }
+
+.login { position: relative; display: grid; place-items: center; min-height: 100%; padding: 48px 20px; background: var(--bg); }
+.login-theme { position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; border: 1px solid var(--border-strong); }
+.login-main { width: min(400px, 100%); display: grid; gap: 22px; justify-items: center; }
+.login-art { display: flex; gap: 10px; align-items: flex-end; height: 84px; }
+.login-art span { width: 52px; aspect-ratio: 3/4; border-radius: 8px; box-shadow: var(--cover-shadow);
+  background: linear-gradient(150deg, hsl(var(--h) 62% 58%), hsl(calc(var(--h) + 30) 55% 30%)); }
+.login-art span:nth-child(1) { rotate: -8deg; translate: 4px 4px; } .login-art span:nth-child(3) { rotate: 8deg; translate: -4px 4px; }
+.login-art span:nth-child(2) { width: 62px; z-index: 1; }
+.login-card { width: 100%; display: grid; gap: 18px; padding: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--pop-shadow); }
+.login-card .brand { padding: 0; font-size: 17px; }
+.login-card .login-h { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+.login-sub { color: var(--text-2); margin-top: 4px; }
+.login-form { display: grid; gap: 16px; }
+.pw { position: relative; }
+.pw .input { width: 100%; min-height: 48px; padding-right: 52px; letter-spacing: .04em; }
+.pw .pw-toggle { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; }
+.input[aria-invalid="true"] { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+.input[readonly] { background: var(--surface-2); }
+.field-error { display: flex; gap: 6px; align-items: flex-start; color: var(--danger); font-size: 14px; font-weight: 600; }
+.field-error:empty { display: none; }
+.field-error .icon { margin-top: 2px; }
+.btn-block { width: 100%; min-height: 48px; font-size: 16px; }
+.btn[aria-disabled="true"] { opacity: .72; cursor: not-allowed; }
+.btn-primary[aria-disabled="true"]:hover { background: var(--accent); }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+.login-banner { font-size: 14px; }
+.login-banner .btn { margin-top: 8px; }
+.login-hint { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 16px; }
+.login-hint .icon { margin-top: 1px; }
+.login-hint code { font-size: 13px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; color: var(--text-2); }
+@media (max-width: 760px) {
+.login { place-items: start stretch; padding: 56px 0 24px; }
+.login-main { width: 100%; padding: 0 20px; }
+.login-card { border: 0; box-shadow: none; background: transparent; padding: 0; }
+.login-art span { width: 46px; } .login-art span:nth-child(2) { width: 56px; }
+.login-theme { top: 12px; right: 12px; }
+}
+.phone .login { place-items: start stretch; padding: 56px 0 24px; }
+.phone .login-main { width: 100%; padding: 0 20px; }
+.phone .login-card { border: 0; box-shadow: none; background: transparent; padding: 0; }
+.phone .login-art span { width: 46px; } .phone .login-art span:nth-child(2) { width: 56px; }
+.phone .login-theme { top: 12px; right: 12px; }
+.phone .login { position: absolute; inset: 0; overflow-y: auto; padding-top: 72px; }
+
+.more-wrap { position: relative; }
+.more-btn { width: 44px; height: 44px; }
+.more-btn[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
+.more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; width: 220px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow); display: grid; }
+.more-menu button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.more-menu button:hover { background: var(--surface-2); }
+.more-menu .val { margin-left: auto; font-weight: 500; color: var(--muted); font-size: 14px; }
+.more-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 6px; }
+
 .phone .np-row { grid-auto-columns: 78%; gap: 12px; }
 .phone .np-card .btn-text { display: none; }
 .phone .np-head h2 { font-size: 17px; }
@@ -66,7 +122,7 @@
 <body>
 <div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
   <span class="tag">Mockup</span><strong>Mobile layout</strong>
-  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html" aria-current="page">Mobile</a></nav>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html" aria-current="page">Mobile</a><a href="login.html">Login</a></nav>
 </div>
 <div class="content" style="padding-bottom:0"><div class="page-head"><div><h1>Mobile layout (Direction B)</h1><p class="sub">390 × 844 (iPhone 14/15 size). The desktop pages are responsive too: narrow your browser window to see them switch to this layout.</p></div></div></div>
 <div class="phones">
@@ -329,6 +385,95 @@
 <div class="phone-wrap"><div class="phone" role="img" aria-label="5 · Collection list"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar"><div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div><button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button></header><div class="content"><div class="page-head" style="align-items:center"><div><h1>Collection</h1><p class="sub">126 games · list</p></div>
     <div class="segmented" style="margin-left:auto" role="group" aria-label="View"><button aria-pressed="false" aria-label="Grid"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grid"/></svg></button><button aria-pressed="true" aria-label="List"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"/></svg></button></div></div>
   <div class="m-list"><a href="#"><div class="cover " style="--h:25" aria-hidden="true"></div><div><b>Baldur&#x27;s Gate 3</b><small>PC · Playing</small></div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:42" aria-hidden="true"></div><div><b>Elden Ring</b><small>PS5 · Completed</small></div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:150" aria-hidden="true"></div><div><b>The Legend of Zelda: Tears of the Kingdom</b><small>Switch · Completed</small></div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:355" aria-hidden="true"></div><div><b>Hades</b><small>Switch · Completed</small></div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:212" aria-hidden="true"></div><div><b>Hollow Knight</b><small>Switch · Owned</small></div></a><a href="#"><div class="cover " style="--h:192" aria-hidden="true"></div><div><b>Final Fantasy VII Rebirth</b><small>PS5 · Playing</small></div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:0" aria-hidden="true"></div><div><b>Super Mario Odyssey</b><small>Switch · Completed</small></div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:56" aria-hidden="true"></div><div><b>Cyberpunk 2077</b><small>PC · Owned</small></div><span class="stars" role="img" aria-label="Rated 7 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:14" aria-hidden="true"></div><div><b>Red Dead Redemption 2</b><small>PS4 · Completed</small></div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:108" aria-hidden="true"></div><div><b>Stardew Valley</b><small>PC · Playing</small></div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></a></div></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a></div><p>5 · Collection list</p></div>
-</div><section class="spec" aria-label="Design note"><h2>Mobile layout</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Bottom tab bar (Collection / Wishlist / Stats) and a floating “+” button for Add game, both within thumb reach.</li><li>Collection opens with the <b>Now playing</b> row: about 1.3 landscape cards visible, swipe sideways for more; “Done” is an icon button with a full label. Same rules as desktop (hidden when filtering).</li><li>Search stays at the top. Filters and sort move to a bottom sheet with large chips (status, platform, genre, rating) and a “Show N games” button.</li><li>Grid: 2 columns (3 on large phones / small tablets). List: compact rows with thumbnail, title, platform · status, stars.</li><li>Detail: cover overlapping a colour band, full-width status control, large stars (30 px) for easy tapping.</li><li>Add: full-screen sheet, sticky primary button above the keyboard area.</li></ul></div><div><h3>Backend data / API</h3><ul><li>Same endpoints as desktop. No extra data.</li></ul></div><div><h3>New backend work</h3><ul><li>None beyond the desktop screens (genre filter param, manual-entry fields, cover upload). On phones the cover upload field also offers the camera (<code>accept="image/*"</code>).</li></ul></div><div><h3>Accessibility</h3><ul><li>All touch targets ≥ 44 × 44 px; body text 15–16 px; no hover-only actions on touch (quick actions move to the detail page).</li><li>Inputs use 16 px text so iOS does not zoom on focus.</li><li>Respects safe areas (<code>env(safe-area-inset-bottom)</code>) and reduced motion.</li></ul></div></div></section>
+<div class="phone-wrap"><div class="phone" role="img" aria-label="Sign in — wrong password"><span class="notch" aria-hidden="true"></span><div class="login">
+  <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <div class="login-main">
+    <div class="login-art" aria-hidden="true"><span style="--h:25"></span><span style="--h:222"></span><span style="--h:150"></span></div>
+    <section class="login-card" aria-labelledby="lh-ph-x">
+      <div class="brand"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</div>
+      <div><h2 class="login-h" id="lh-ph-x">Sign in</h2>
+        <p class="login-sub">Enter the password for this collection.</p></div>
+      <div class="sr-only" role="alert" id="alert-ph-x">Wrong password. Try again.</div>
+      <form class="login-form" method="post" action="#" novalidate>
+        <div class="field"><label for="pw-ph-x">Password</label>
+          <div class="pw"><input class="input" id="pw-ph-x" name="password" type="password" autocomplete="current-password" required
+            spellcheck="false" autocapitalize="off" aria-describedby="pw-err-ph-x pw-hint-ph-x" value="sample-text" aria-invalid="true">
+            <button class="icon-btn pw-toggle" type="button" data-pw-toggle aria-controls="pw-ph-x" aria-pressed="false" aria-label="Show password"><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <p class="field-error" id="pw-err-ph-x"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"/></svg><span>Wrong password. Try again.</span></p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+      <p class="login-hint" id="pw-hint-ph-x"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset from here.</span></p>
+    </section>
+  </div>
+</div></div><p>6 · Sign in — wrong password</p></div>
+<div class="phone-wrap"><div class="phone" role="img" aria-label="Sign out in the “More” menu"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar"><div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div>
+    <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="true"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button><div class="more-menu" role="menu" aria-label="More">
+      <button role="menuitem" type="button"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg>Theme<span class="val">System</span></button>
+      <hr>
+      <button role="menuitem" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button></div></div></header><div class="content">
+  <div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div>
+  <section class="grid"><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Elden Ring</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
+  <div class="card-body">
+    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hades</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hollow Knight</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="unrated">Not rated</span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a></div><p>7 · Sign out in the “More” menu</p></div>
+</div><section class="spec" aria-label="Design note"><h2>Mobile layout</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Bottom tab bar (Collection / Wishlist / Stats) and a floating “+” button for Add game, both within thumb reach.</li><li>Collection opens with the <b>Now playing</b> row: about 1.3 landscape cards visible, swipe sideways for more; “Done” is an icon button with a full label. Same rules as desktop (hidden when filtering).</li><li>Search stays at the top. Filters and sort move to a bottom sheet with large chips (status, platform, genre, rating) and a “Show N games” button.</li><li>Grid: 2 columns (3 on large phones / small tablets). List: compact rows with thumbnail, title, platform · status, stars.</li><li>Detail: cover overlapping a colour band, full-width status control, large stars (30 px) for easy tapping.</li><li>Add: full-screen sheet, sticky primary button above the keyboard area.</li><li>Sign in (only when a password is set): no card border, form near the top so the keyboard never covers the button. Sign out sits in the “More” (⋯) menu that replaces the theme button. All states in <a href="login.html">login.html</a>.</li></ul></div><div><h3>Backend data / API</h3><ul><li>Same endpoints as desktop. Login: <code>GET /api/session</code>, <code>POST /api/login</code>, <code>POST /api/logout</code> (see login.html).</li></ul></div><div><h3>New backend work</h3><ul><li>None beyond the desktop screens (genre filter param, manual-entry fields, cover upload). On phones the cover upload field also offers the camera (<code>accept="image/*"</code>).</li></ul></div><div><h3>Accessibility</h3><ul><li>All touch targets ≥ 44 × 44 px; body text 15–16 px; no hover-only actions on touch (quick actions move to the detail page).</li><li>Inputs use 16 px text so iOS does not zoom on focus.</li><li>Respects safe areas (<code>env(safe-area-inset-bottom)</code>) and reduced motion.</li></ul></div></div></section>
 </body>
 </html>

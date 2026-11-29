@@ -1,6 +1,7 @@
 """Direction A main screen, statistics, empty states, mobile, overview."""
 from common import *  # noqa: F401,F403
 from common import e
+import pages_login
 from pages_b import app
 
 
@@ -330,24 +331,7 @@ def empty_states():
 def mobile():
     grid_cards = "".join(card(g) for g in COLLECTION[:8])
     g0 = COLLECTION[0]
-    css = '''<style>
-.phones { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; padding: 32px 20px 40px; }
-.phone-wrap { display: grid; gap: 12px; justify-items: center; }
-.phone-wrap > p { font-weight: 700; font-size: 15px; }
-.phone { position: relative; width: 390px; height: 844px; border-radius: 48px; border: 12px solid #0c0d10; background: var(--bg); overflow: hidden; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .45); }
-.phone .notch { position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 110px; height: 30px; border-radius: 20px; background: #0c0d10; z-index: 60; }
-.phone .scroll { position: absolute; inset: 0; overflow-y: auto; padding-top: 44px; padding-bottom: 96px; }
-.phone .topbar { position: sticky; top: 0; padding: 8px 14px; gap: 8px; }
-.phone .search .input { min-height: 44px; }
-.phone .search kbd { display: none; }
-.phone .content { padding: 14px 14px 24px; gap: 14px; }
-.phone .page-head h1 { font-size: 24px; }
-.phone .grid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; }
-.phone .card .quick { display: none; }
-.phone .bottom-nav { display: grid; grid-template-columns: repeat(3, 1fr); position: absolute; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 8px 22px; z-index: 40; }
-.phone .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 52px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
-.phone .bottom-nav a[aria-current="page"] { color: var(--accent-text); }
-.phone .fab { display: inline-grid; place-items: center; position: absolute; right: 16px; bottom: 98px; width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--on-accent); box-shadow: var(--pop-shadow); z-index: 41; }
+    css = '<style>' + PHONE_CSS + pages_login.LOGIN_CSS + pages_login.MENU_CSS + '''
 .phone .np-row { grid-auto-columns: 78%; gap: 12px; }
 .phone .np-card .btn-text { display: none; }
 .phone .np-head h2 { font-size: 17px; }
@@ -386,12 +370,6 @@ def mobile():
 .m-list .cover { border-radius: 5px; box-shadow: none; } .m-list .cover-title, .m-list .cover-mark, .m-list .cover::after { display: none; }
 .m-list b { font-size: 15px; display: block; } .m-list small { color: var(--muted); font-size: 13px; }
 </style>'''
-
-    def phone(caption, inner, nav="collection", fab=True):
-        bn = bottom_nav(nav) if nav else ""
-        if not fab:
-            bn = bn.split('<a class="fab"')[0]
-        return f'<div class="phone-wrap"><div class="phone" role="img" aria-label="{e(caption)}"><span class="notch" aria-hidden="true"></span>{inner}{bn}</div><p>{e(caption)}</p></div>'
 
     top = f'''<header class="topbar"><div class="search" role="search">{icon("search")}<input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div>{theme_btn()}</header>'''
     p1 = f'''<div class="scroll">{top}<div class="content">
@@ -453,13 +431,18 @@ def mobile():
     <div class="segmented" style="margin-left:auto" role="group" aria-label="View"><button aria-pressed="false" aria-label="Grid">{icon("grid", "icon-sm")}</button><button aria-pressed="true" aria-label="List">{icon("list", "icon-sm")}</button></div></div>
   <div class="m-list">{rows}</div></div></div>'''
 
+    p6, p7 = pages_login.phone_login_screens()
+    p6 = p6.replace("<p>Sign in", "<p>6 · Sign in", 1)
+    p7 = p7.replace("<p>Sign out", "<p>7 · Sign out", 1)
     body = f'''<div class="content" style="padding-bottom:0"><div class="page-head"><div><h1>Mobile layout (Direction B)</h1><p class="sub">390 × 844 (iPhone 14/15 size). The desktop pages are responsive too: narrow your browser window to see them switch to this layout.</p></div></div></div>
 <div class="phones">
-{phone("1 · Collection grid", p1)}
-{phone("2 · Filters & sort bottom sheet", p2)}
-{phone("3 · Game detail", p3, fab=False)}
-{phone("4 · Add game (RAWG search)", p4, nav=None)}
-{phone("5 · Collection list", p5)}
+{phone_frame("1 · Collection grid", p1)}
+{phone_frame("2 · Filters & sort bottom sheet", p2)}
+{phone_frame("3 · Game detail", p3, fab=False)}
+{phone_frame("4 · Add game (RAWG search)", p4, nav=None)}
+{phone_frame("5 · Collection list", p5)}
+{p6}
+{p7}
 </div>''' + spec(
         "Mobile layout",
         ["Bottom tab bar (Collection / Wishlist / Stats) and a floating “+” button for Add game, both within thumb reach.",
@@ -467,8 +450,9 @@ def mobile():
          "Search stays at the top. Filters and sort move to a bottom sheet with large chips (status, platform, genre, rating) and a “Show N games” button.",
          "Grid: 2 columns (3 on large phones / small tablets). List: compact rows with thumbnail, title, platform · status, stars.",
          "Detail: cover overlapping a colour band, full-width status control, large stars (30 px) for easy tapping.",
-         "Add: full-screen sheet, sticky primary button above the keyboard area."],
-        ["Same endpoints as desktop. No extra data."],
+         "Add: full-screen sheet, sticky primary button above the keyboard area.",
+         "Sign in (only when a password is set): no card border, form near the top so the keyboard never covers the button. Sign out sits in the “More” (⋯) menu that replaces the theme button. All states in <a href=\"login.html\">login.html</a>."],
+        ["Same endpoints as desktop. Login: <code>GET /api/session</code>, <code>POST /api/login</code>, <code>POST /api/logout</code> (see login.html)."],
         ["None beyond the desktop screens (genre filter param, manual-entry fields, cover upload). On phones the cover upload field also offers the camera (<code>accept=\"image/*\"</code>)."],
         ("Accessibility", ["All touch targets ≥ 44 × 44 px; body text 15–16 px; no hover-only actions on touch (quick actions move to the detail page).",
                            "Inputs use 16 px text so iOS does not zoom on focus.",
@@ -489,7 +473,8 @@ def overview():
         ("wishlist.html", "Wishlist", "Wanted games, “I got it” action."),
         ("statistics.html", "Statistics", "Dashboard with charts and tables."),
         ("empty-states.html", "Empty & error states", "First run, no results, RAWG off, loading."),
-        ("mobile.html", "Mobile layout", "Five phone screens."),
+        ("mobile.html", "Mobile layout", "Seven phone screens, including sign in and sign out."),
+        ("login.html", "Sign in (built-in password)", "Only when APP_PASSWORD is set: password screen, its states, where “Sign out” goes."),
     ]
     cards = "".join(f'<a class="ov-card" href="{f}"><b>{e(t)}</b><span>{e(d)}</span><code>{f}</code></a>' for f, t, d in screens)
     css = '''<style>

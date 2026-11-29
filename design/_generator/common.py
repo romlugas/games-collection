@@ -158,6 +158,7 @@ PAGES = [
     ("statistics.html", "Stats"),
     ("empty-states.html", "Empty states"),
     ("mobile.html", "Mobile"),
+    ("login.html", "Login"),
 ]
 
 
@@ -193,8 +194,9 @@ def doc(current, label, body, title=None, head_extra=""):
 '''
 
 
-def sidebar(active="collection", filters=True, state=None):
-    """state: dict with keys statuses(set), platform(str|None), min_rating(int|None), genres(set)"""
+def sidebar(active="collection", filters=True, state=None, signout=False):
+    """state: dict with keys statuses(set), platform(str|None), min_rating(int|None), genres(set).
+    signout: show the "Sign out" footer (only when the server has a password set)."""
     state = state or {}
     sts = state.get("statuses", set())
     plat = state.get("platform")
@@ -234,8 +236,13 @@ def sidebar(active="collection", filters=True, state=None):
   {genre}'''
     return f'''<aside class="sidebar" aria-label="Navigation and filters">
   <a class="brand" href="b-collection-grid.html"><span class="logo">{icon("gamepad")}</span>Games Collection</a>
-  <nav class="nav" aria-label="Main">{nav_html}</nav>{f_html}
+  <nav class="nav" aria-label="Main">{nav_html}</nav>{f_html}{signout_foot() if signout else ""}
 </aside>'''
+
+
+def signout_foot():
+    return f'''
+  <div class="sidebar-foot"><button class="nav-btn" type="button">{icon("logout")}Sign out</button></div>'''
 
 
 def topbar(query="", placeholder="Search your games…"):
@@ -286,6 +293,36 @@ def spec(title, shows, data, flags, extra=None):
         cols.append(extra)
     body = "".join(f"<div><h3>{h}</h3>{ul(i)}</div>" for h, i in cols)
     return f'<section class="spec" aria-label="Design note"><h2>{e(title)}</h2><div class="cols">{body}</div></section>'
+
+
+# Phone frame used by mobile.html and login.html (390 x 844 viewport)
+PHONE_CSS = '''
+.phones { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; padding: 32px 20px 40px; }
+.phone-wrap { display: grid; gap: 12px; justify-items: center; align-content: start; }
+.phone-wrap > p { font-weight: 700; font-size: 15px; max-width: 390px; text-align: center; }
+.phone { position: relative; width: 390px; height: 844px; border-radius: 48px; border: 12px solid #0c0d10; background: var(--bg); overflow: hidden; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .45); }
+.phone .notch { position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 110px; height: 30px; border-radius: 20px; background: #0c0d10; z-index: 60; }
+.phone .scroll { position: absolute; inset: 0; overflow-y: auto; padding-top: 44px; padding-bottom: 96px; }
+.phone .topbar { position: sticky; top: 0; padding: 8px 14px; gap: 8px; }
+.phone .search .input { min-height: 44px; }
+.phone .search kbd { display: none; }
+.phone .content { padding: 14px 14px 24px; gap: 14px; }
+.phone .page-head h1 { font-size: 24px; }
+.phone .grid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; }
+.phone .card .quick { display: none; }
+.phone .bottom-nav { display: grid; grid-template-columns: repeat(3, 1fr); position: absolute; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 8px 22px; z-index: 40; }
+.phone .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 52px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.phone .bottom-nav a[aria-current="page"] { color: var(--accent-text); }
+.phone .fab { display: inline-grid; place-items: center; position: absolute; right: 16px; bottom: 98px; width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--on-accent); box-shadow: var(--pop-shadow); z-index: 41; }
+'''
+
+
+def phone_frame(caption, inner, nav="collection", fab=True, theme=""):
+    bn = bottom_nav(nav) if nav else ""
+    if not fab:
+        bn = bn.split('<a class="fab"')[0]
+    cls = f" theme-{theme}" if theme else ""
+    return f'<div class="phone-wrap"><div class="phone{cls}" role="img" aria-label="{e(caption)}"><span class="notch" aria-hidden="true"></span>{inner}{bn}</div><p>{e(caption)}</p></div>'
 
 
 AC = ' aria-current="page"'

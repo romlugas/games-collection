@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+.phones { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; padding: 32px 20px 40px; }
+.phone-wrap { display: grid; gap: 12px; justify-items: center; align-content: start; }
+.phone-wrap > p { font-weight: 700; font-size: 15px; max-width: 390px; text-align: center; }
+.phone { position: relative; width: 390px; height: 844px; border-radius: 48px; border: 12px solid #0c0d10; background: var(--bg); overflow: hidden; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .45); }
+.phone .notch { position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 110px; height: 30px; border-radius: 20px; background: #0c0d10; z-index: 60; }
+.phone .scroll { position: absolute; inset: 0; overflow-y: auto; padding-top: 44px; padding-bottom: 96px; }
+.phone .topbar { position: sticky; top: 0; padding: 8px 14px; gap: 8px; }
+.phone .search .input { min-height: 44px; }
+.phone .search kbd { display: none; }
+.phone .content { padding: 14px 14px 24px; gap: 14px; }
+.phone .page-head h1 { font-size: 24px; }
+.phone .grid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; }
+.phone .card .quick { display: none; }
+.phone .bottom-nav { display: grid; grid-template-columns: repeat(3, 1fr); position: absolute; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 8px 22px; z-index: 40; }
+.phone .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 52px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.phone .bottom-nav a[aria-current="page"] { color: var(--accent-text); }
+.phone .fab { display: inline-grid; place-items: center; position: absolute; right: 16px; bottom: 98px; width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--on-accent); box-shadow: var(--pop-shadow); z-index: 41; }
+
+.login { position: relative; display: grid; place-items: center; min-height: 100%; padding: 48px 20px; background: var(--bg); }
+.login-theme { position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; border: 1px solid var(--border-strong); }
+.login-main { width: min(400px, 100%); display: grid; gap: 22px; justify-items: center; }
+.login-art { display: flex; gap: 10px; align-items: flex-end; height: 84px; }
+.login-art span { width: 52px; aspect-ratio: 3/4; border-radius: 8px; box-shadow: var(--cover-shadow);
+  background: linear-gradient(150deg, hsl(var(--h) 62% 58%), hsl(calc(var(--h) + 30) 55% 30%)); }
+.login-art span:nth-child(1) { rotate: -8deg; translate: 4px 4px; } .login-art span:nth-child(3) { rotate: 8deg; translate: -4px 4px; }
+.login-art span:nth-child(2) { width: 62px; z-index: 1; }
+.login-card { width: 100%; display: grid; gap: 18px; padding: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--pop-shadow); }
+.login-card .brand { padding: 0; font-size: 17px; }
+.login-card .login-h { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+.login-sub { color: var(--text-2); margin-top: 4px; }
+.login-form { display: grid; gap: 16px; }
+.pw { position: relative; }
+.pw .input { width: 100%; min-height: 48px; padding-right: 52px; letter-spacing: .04em; }
+.pw .pw-toggle { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; }
+.input[aria-invalid="true"] { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+.input[readonly] { background: var(--surface-2); }
+.field-error { display: flex; gap: 6px; align-items: flex-start; color: var(--danger); font-size: 14px; font-weight: 600; }
+.field-error:empty { display: none; }
+.field-error .icon { margin-top: 2px; }
+.btn-block { width: 100%; min-height: 48px; font-size: 16px; }
+.btn[aria-disabled="true"] { opacity: .72; cursor: not-allowed; }
+.btn-primary[aria-disabled="true"]:hover { background: var(--accent); }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+.login-banner { font-size: 14px; }
+.login-banner .btn { margin-top: 8px; }
+.login-hint { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 16px; }
+.login-hint .icon { margin-top: 1px; }
+.login-hint code { font-size: 13px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; color: var(--text-2); }
+@media (max-width: 760px) {
+.login { place-items: start stretch; padding: 56px 0 24px; }
+.login-main { width: 100%; padding: 0 20px; }
+.login-card { border: 0; box-shadow: none; background: transparent; padding: 0; }
+.login-art span { width: 46px; } .login-art span:nth-child(2) { width: 56px; }
+.login-theme { top: 12px; right: 12px; }
+}
+.phone .login { place-items: start stretch; padding: 56px 0 24px; }
+.phone .login-main { width: 100%; padding: 0 20px; }
+.phone .login-card { border: 0; box-shadow: none; background: transparent; padding: 0; }
+.phone .login-art span { width: 46px; } .phone .login-art span:nth-child(2) { width: 56px; }
+.phone .login-theme { top: 12px; right: 12px; }
+.phone .login { position: absolute; inset: 0; overflow-y: auto; padding-top: 72px; }
+
+.more-wrap { position: relative; }
+.more-btn { width: 44px; height: 44px; }
+.more-btn[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
+.more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; width: 220px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow); display: grid; }
+.more-menu button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.more-menu button:hover { background: var(--surface-2); }
+.more-menu .val { margin-left: auto; font-weight: 500; color: var(--muted); font-size: 14px; }
+.more-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 6px; }
+
+.stage { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.stage.big { height: 720px; }
+.stage.big .login { height: 100%; }
+.sec-h { font-size: 22px; font-weight: 800; }
+.sec-sub { color: var(--text-2); margin-top: 2px; max-width: 80ch; }
+.states { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 20px; }
+.state-frame { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--bg); }
+.state-cap { padding: 10px 16px; font-size: 13px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--border); background: var(--surface-2); letter-spacing: .04em; text-transform: uppercase; }
+.state-frame .login { padding: 28px 20px 32px; }
+.state-frame .login-theme, .duo .login-theme { display: none; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.duo .state-frame .login { padding: 32px 20px 40px; }
+.shell-frame { display: grid; grid-template-columns: var(--sidebar-w) 1fr; height: 620px; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--bg); }
+.shell-frame .sidebar { position: relative; height: 620px; }
+.shell-frame .main { overflow: hidden; }
+.shell-frame .topbar { position: relative; }
+.shell-frame .grid { grid-template-columns: repeat(4, 1fr); }
+.shell-frame .sidebar-foot { outline: 2px dashed #f5c518; outline-offset: -4px; }
+.callout { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 4px; background: #f5c518; color: #1b1530; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+@media (max-width: 1100px) { .duo { grid-template-columns: 1fr; } .shell-frame { grid-template-columns: 224px 1fr; } .shell-frame .grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 760px) { .states { grid-template-columns: 1fr; } .shell-frame, .ph-sec { display: none; } .stage.big { height: auto; } }
+</style>
+<script>
+/* Mockup only: pressing "Sign in" shows the busy state, then the wrong-password state. */
+document.addEventListener('DOMContentLoaded', function () {
+  var f = document.getElementById('live-form'); if (!f) return;
+  f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var input = f.querySelector('input'), btn = f.querySelector('[type=submit]'), err = f.querySelector('.field-error');
+    var alert = document.getElementById('alert-live');
+    if (btn.getAttribute('aria-disabled') === 'true') return;
+    err.textContent = ''; input.removeAttribute('aria-invalid');
+    input.readOnly = true; btn.setAttribute('aria-disabled', 'true');
+    btn.innerHTML = '<span class="spinner" aria-hidden="true"></span>Signing in…';
+    setTimeout(function () {
+      input.readOnly = false; btn.removeAttribute('aria-disabled'); btn.textContent = 'Sign in';
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', 'pw-err-live pw-hint-live');
+      err.innerHTML = '<svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"/></svg><span>Wrong password. Try again.</span>';
+      alert.textContent = 'Wrong password. Try again.';
+      input.focus(); input.select();
+    }, 1200);
+  });
+});
+</script>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>Sign in</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html" aria-current="page">Login</a></nav>
+</div>
+<div class="content" style="max-width:1280px;margin:0 auto;width:100%">
+  <div class="page-head"><div><h1>Sign in (built-in password)</h1>
+    <p class="sub">Shown only when the NAS owner sets <code>APP_PASSWORD</code>. One password, no user name. Try the screen below: type anything and press “Sign in”, or use the eye button to show the password.</p></div></div>
+
+  <section aria-labelledby="live-h" style="display:grid;gap:12px"><h2 class="sec-h" id="live-h">The screen</h2>
+    <div class="stage big"><div class="login">
+  <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <div class="login-main">
+    <div class="login-art" aria-hidden="true"><span style="--h:25"></span><span style="--h:222"></span><span style="--h:150"></span></div>
+    <section class="login-card" aria-labelledby="lh-live">
+      <div class="brand"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</div>
+      <div><h2 class="login-h" id="lh-live">Sign in</h2>
+        <p class="login-sub">Enter the password for this collection.</p></div>
+      <div class="sr-only" role="alert" id="alert-live"></div>
+      <form class="login-form" method="post" action="#" id="live-form" novalidate>
+        <div class="field"><label for="pw-live">Password</label>
+          <div class="pw"><input class="input" id="pw-live" name="password" type="password" autocomplete="current-password" required
+            spellcheck="false" autocapitalize="off" aria-describedby="pw-hint-live" autofocus>
+            <button class="icon-btn pw-toggle" type="button" data-pw-toggle aria-controls="pw-live" aria-pressed="false" aria-label="Show password"><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <p class="field-error" id="pw-err-live"></p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+      <p class="login-hint" id="pw-hint-live"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset from here.</span></p>
+    </section>
+  </div>
+</div></div></section>
+
+  <section aria-labelledby="states-h" style="display:grid;gap:12px"><div><h2 class="sec-h" id="states-h">States</h2>
+    <p class="sec-sub">Errors appear in the card, under the field or above it. The page never reloads and the typed text is kept (except after a wrong password, where it is selected so the next keystroke replaces it).</p></div>
+    <div class="states"><section class="state-frame" aria-label="State: Default"><div class="state-cap">1 · Default</div><div class="login">
+  <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <div class="login-main">
+    <div class="login-art" aria-hidden="true"><span style="--h:25"></span><span style="--h:222"></span><span style="--h:150"></span></div>
+    <section class="login-card" aria-labelledby="lh-default">
+      <div class="brand"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</div>
+      <div><h3 class="login-h" id="lh-default">Sign in</h3>
+        <p class="login-sub">Enter the password for this collection.</p></div>
+      <div class="sr-only" role="alert" id="alert-default"></div>
+      <form class="login-form" method="post" action="#" novalidate>
+        <div class="field"><label for="pw-default">Password</label>
+          <div class="pw"><input class="input" id="pw-default" name="password" type="password" autocomplete="current-password" required
+            spellcheck="false" autocapitalize="off" aria-describedby="pw-hint-default">
+            <button class="icon-btn pw-toggle" type="button" data-pw-toggle aria-controls="pw-default" aria-pressed="false" aria-label="Show password"><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <p class="field-error" id="pw-err-default"></p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+      <p class="login-hint" id="pw-hint-default"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset from here.</span></p>
+    </section>
+  </div>
+</div></section><section class="state-frame" aria-label="State: Signing in (busy)"><div class="state-cap">2 · Signing in (busy)</div><div class="login">
+  <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <div class="login-main">
+    <div class="login-art" aria-hidden="true"><span style="--h:25"></span><span style="--h:222"></span><span style="--h:150"></span></div>
+    <section class="login-card" aria-labelledby="lh-busy">
+      <div class="brand"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</div>
+      <div><h3 class="login-h" id="lh-busy">Sign in</h3>
+        <p class="login-sub">Enter the password for this collection.</p></div>
+      <div class="sr-only" role="alert" id="alert-busy">Signing in…</div>
+      <form class="login-form" method="post" action="#" aria-busy="true" novalidate>
+        <div class="field"><label for="pw-busy">Password</label>
+          <div class="pw"><input class="input" id="pw-busy" name="password" type="password" autocomplete="current-password" required
+            spellcheck="false" autocapitalize="off" aria-describedby="pw-hint-busy" value="sample-text" readonly>
+            <button class="icon-btn pw-toggle" type="button" data-pw-toggle aria-controls="pw-busy" aria-pressed="false" aria-label="Show password"><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <p class="field-error" id="pw-err-busy"></p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" aria-disabled="true"><span class="spinner" aria-hidden="true"></span>Signing in…</button>
+      </form>
+      <p class="login-hint" id="pw-hint-busy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset from here.</span></p>
+    </section>
+  </div>
+</div></section><section class="state-frame" aria-label="State: Wrong password (401)"><div class="state-cap">3 · Wrong password (401)</div><div class="login">
+  <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <div class="login-main">
+    <div class="login-art" aria-hidden="true"><span style="--h:25"></span><span style="--h:222"></span><span style="--h:150"></span></div>
+    <section class="login-card" aria-labelledby="lh-wrong">
+      <div class="brand"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</div>
+      <div><h3 class="login-h" id="lh-wrong">Sign in</h3>
+        <p class="login-sub">Enter the password for this collection.</p></div>
+      <div class="sr-only" role="alert" id="alert-wrong">Wrong password. Try again.</div>
+      <form class="login-form" method="post" action="#" novalidate>
+        <div class="field"><label for="pw-wrong">Password</label>
+          <div class="pw"><input class="input" id="pw-wrong" name="password" type="password" autocomplete="current-password" required
+            spellcheck="false" autocapitalize="off" aria-describedby="pw-err-wrong pw-hint-wrong" value="sample-text" aria-invalid="true">
+            <button class="icon-btn pw-toggle" type="button" data-pw-toggle aria-controls="pw-wrong" aria-pressed="false" aria-label="Show password"><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <p class="field-error" id="pw-err-wrong"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"/></svg><span>Wrong password. Try again.</span></p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+      <p class="login-hint" id="pw-hint-wrong"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset from here.</span></p>
+    </section>
+  </div>
+</div></section><section class="state-frame" aria-label="State: Too many attempts (429)"><div class="state-cap">4 · Too many attempts (429)</div><div class="login">
+  <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <div class="login-main">
+    <div class="login-art" aria-hidden="true"><span style="--h:25"></span><span style="--h:222"></span><span style="--h:150"></span></div>
+    <section class="login-card" aria-labelledby="lh-limited">
+      <div class="brand"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</div>
+      <div><h3 class="login-h" id="lh-limited">Sign in</h3>
+        <p class="login-sub">Enter the password for this collection.</p></div>
+      <div class="banner warn login-banner"><svg class="icon " aria-hidden="true"><use href="#i-clock"/></svg><div><b>Too many attempts.</b> Try again in a minute.</div></div><div class="sr-only" role="alert" id="alert-limited">Too many attempts. Try again in a minute.</div>
+      <form class="login-form" method="post" action="#" novalidate>
+        <div class="field"><label for="pw-limited">Password</label>
+          <div class="pw"><input class="input" id="pw-limited" name="password" type="password" autocomplete="current-password" required
+            spellcheck="false" autocapitalize="off" aria-describedby="pw-hint-limited" value="sample-text">
+            <button class="icon-btn pw-toggle" type="button" data-pw-toggle aria-controls="pw-limited" aria-pressed="false" aria-label="Show password"><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <p class="field-error" id="pw-err-limited"></p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" aria-disabled="true">Try again in <span class="tnum">0:48</span></button>
+      </form>
+      <p class="login-hint" id="pw-hint-limited"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset from here.</span></p>
+    </section>
+  </div>
+</div></section><section class="state-frame" aria-label="State: Server unreachable"><div class="state-cap">5 · Server unreachable</div><div class="login">
+  <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <div class="login-main">
+    <div class="login-art" aria-hidden="true"><span style="--h:25"></span><span style="--h:222"></span><span style="--h:150"></span></div>
+    <section class="login-card" aria-labelledby="lh-offline">
+      <div class="brand"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</div>
+      <div><h3 class="login-h" id="lh-offline">Sign in</h3>
+        <p class="login-sub">Enter the password for this collection.</p></div>
+      <div class="banner warn login-banner"><svg class="icon " aria-hidden="true"><use href="#i-cloud-off"/></svg><div><b>Can’t reach the server.</b> Check that the container is running on the NAS, then try again.</div></div><div class="sr-only" role="alert" id="alert-offline">Can’t reach the server. Check that the container is running on the NAS, then try again.</div>
+      <form class="login-form" method="post" action="#" novalidate>
+        <div class="field"><label for="pw-offline">Password</label>
+          <div class="pw"><input class="input" id="pw-offline" name="password" type="password" autocomplete="current-password" required
+            spellcheck="false" autocapitalize="off" aria-describedby="pw-hint-offline" value="sample-text">
+            <button class="icon-btn pw-toggle" type="button" data-pw-toggle aria-controls="pw-offline" aria-pressed="false" aria-label="Show password"><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <p class="field-error" id="pw-err-offline"></p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Try again</button>
+      </form>
+      <p class="login-hint" id="pw-hint-offline"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset from here.</span></p>
+    </section>
+  </div>
+</div></section><section class="state-frame" aria-label="State: After “Sign out”"><div class="state-cap">6 · After “Sign out”</div><div class="login">
+  <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <div class="login-main">
+    <div class="login-art" aria-hidden="true"><span style="--h:25"></span><span style="--h:222"></span><span style="--h:150"></span></div>
+    <section class="login-card" aria-labelledby="lh-signedout">
+      <div class="brand"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</div>
+      <div><h3 class="login-h" id="lh-signedout">Sign in</h3>
+        <p class="login-sub">Enter the password for this collection.</p></div>
+      <div class="banner login-banner"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg><div>You’re signed out on this device.</div></div><div class="sr-only" role="alert" id="alert-signedout">You’re signed out on this device.</div>
+      <form class="login-form" method="post" action="#" novalidate>
+        <div class="field"><label for="pw-signedout">Password</label>
+          <div class="pw"><input class="input" id="pw-signedout" name="password" type="password" autocomplete="current-password" required
+            spellcheck="false" autocapitalize="off" aria-describedby="pw-hint-signedout">
+            <button class="icon-btn pw-toggle" type="button" data-pw-toggle aria-controls="pw-signedout" aria-pressed="false" aria-label="Show password"><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <p class="field-error" id="pw-err-signedout"></p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+      <p class="login-hint" id="pw-hint-signedout"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset from here.</span></p>
+    </section>
+  </div>
+</div></section><section class="state-frame" aria-label="State: Session ended (401 in the app)"><div class="state-cap">7 · Session ended (401 in the app)</div><div class="login">
+  <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <div class="login-main">
+    <div class="login-art" aria-hidden="true"><span style="--h:25"></span><span style="--h:222"></span><span style="--h:150"></span></div>
+    <section class="login-card" aria-labelledby="lh-expired">
+      <div class="brand"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</div>
+      <div><h3 class="login-h" id="lh-expired">Sign in</h3>
+        <p class="login-sub">Enter the password for this collection.</p></div>
+      <div class="banner login-banner"><svg class="icon " aria-hidden="true"><use href="#i-info"/></svg><div>Your session has ended. Sign in again.</div></div><div class="sr-only" role="alert" id="alert-expired">Your session has ended. Sign in again.</div>
+      <form class="login-form" method="post" action="#" novalidate>
+        <div class="field"><label for="pw-expired">Password</label>
+          <div class="pw"><input class="input" id="pw-expired" name="password" type="password" autocomplete="current-password" required
+            spellcheck="false" autocapitalize="off" aria-describedby="pw-hint-expired">
+            <button class="icon-btn pw-toggle" type="button" data-pw-toggle aria-controls="pw-expired" aria-pressed="false" aria-label="Show password"><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <p class="field-error" id="pw-err-expired"></p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+      <p class="login-hint" id="pw-hint-expired"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset from here.</span></p>
+    </section>
+  </div>
+</div></section></div></section>
+
+  <section aria-labelledby="duo-h" style="display:grid;gap:12px"><h2 class="sec-h" id="duo-h">Light and dark</h2>
+    <div class="duo"><section class="state-frame theme-light" aria-label="Light theme"><div class="state-cap">Light theme</div><div class="login">
+  <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <div class="login-main">
+    <div class="login-art" aria-hidden="true"><span style="--h:25"></span><span style="--h:222"></span><span style="--h:150"></span></div>
+    <section class="login-card" aria-labelledby="lh-duo-light">
+      <div class="brand"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</div>
+      <div><h3 class="login-h" id="lh-duo-light">Sign in</h3>
+        <p class="login-sub">Enter the password for this collection.</p></div>
+      <div class="sr-only" role="alert" id="alert-duo-light"></div>
+      <form class="login-form" method="post" action="#" novalidate>
+        <div class="field"><label for="pw-duo-light">Password</label>
+          <div class="pw"><input class="input" id="pw-duo-light" name="password" type="password" autocomplete="current-password" required
+            spellcheck="false" autocapitalize="off" aria-describedby="pw-hint-duo-light">
+            <button class="icon-btn pw-toggle" type="button" data-pw-toggle aria-controls="pw-duo-light" aria-pressed="false" aria-label="Show password"><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <p class="field-error" id="pw-err-duo-light"></p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+      <p class="login-hint" id="pw-hint-duo-light"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset from here.</span></p>
+    </section>
+  </div>
+</div></section><section class="state-frame theme-dark" aria-label="Dark theme"><div class="state-cap">Dark theme</div><div class="login">
+  <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <div class="login-main">
+    <div class="login-art" aria-hidden="true"><span style="--h:25"></span><span style="--h:222"></span><span style="--h:150"></span></div>
+    <section class="login-card" aria-labelledby="lh-duo-dark">
+      <div class="brand"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</div>
+      <div><h3 class="login-h" id="lh-duo-dark">Sign in</h3>
+        <p class="login-sub">Enter the password for this collection.</p></div>
+      <div class="sr-only" role="alert" id="alert-duo-dark"></div>
+      <form class="login-form" method="post" action="#" novalidate>
+        <div class="field"><label for="pw-duo-dark">Password</label>
+          <div class="pw"><input class="input" id="pw-duo-dark" name="password" type="password" autocomplete="current-password" required
+            spellcheck="false" autocapitalize="off" aria-describedby="pw-hint-duo-dark">
+            <button class="icon-btn pw-toggle" type="button" data-pw-toggle aria-controls="pw-duo-dark" aria-pressed="false" aria-label="Show password"><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <p class="field-error" id="pw-err-duo-dark"></p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+      <p class="login-hint" id="pw-hint-duo-dark"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset from here.</span></p>
+    </section>
+  </div>
+</div></section></div></section>
+
+  <section aria-labelledby="shell-h" style="display:grid;gap:12px"><div><h2 class="sec-h" id="shell-h">Where “Sign out” goes</h2>
+    <p class="sec-sub"><b>Desktop:</b> pinned to the bottom of the sidebar, always visible even when the filter list scrolls (dashed outline). <b>Phone:</b> the theme button in the top bar becomes a “More” menu with Theme and Sign out. Both only appear when a password is set; without one, the app looks exactly like the other mockups.</p></div>
+    <div class="shell-frame" role="img" aria-label="Desktop app shell with Sign out at the bottom of the sidebar"><aside class="sidebar" aria-label="Navigation and filters">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>22</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <hr class="divider">
+  <fieldset class="filter-group"><legend>Status</legend><div class="filter-list"><label class="check"><input type="checkbox"><span class="dot" style="--dot:var(--owned)" aria-hidden="true"></span>Owned<span class="n">71</span></label><label class="check"><input type="checkbox"><span class="dot" style="--dot:var(--playing)" aria-hidden="true"></span>Playing<span class="n">6</span></label><label class="check"><input type="checkbox"><span class="dot" style="--dot:var(--completed)" aria-hidden="true"></span>Completed<span class="n">49</span></label></div></fieldset>
+  <fieldset class="filter-group"><legend>Platform</legend><div class="filter-list"><label class="check"><input type="radio" name="pf" checked>All platforms<span class="n">126</span></label><label class="check"><input type="radio" name="pf">Switch<span class="n">38</span></label><label class="check"><input type="radio" name="pf">PS5<span class="n">31</span></label><label class="check"><input type="radio" name="pf">PC<span class="n">29</span></label><label class="check"><input type="radio" name="pf">PS4<span class="n">18</span></label><label class="check"><input type="radio" name="pf">Xbox Series X<span class="n">7</span></label><label class="check"><input type="radio" name="pf">Switch 2<span class="n">3</span></label></div></fieldset>
+  <fieldset class="filter-group"><legend>Minimum rating</legend>
+    <div class="segmented" role="group" aria-label="Minimum rating" style="margin:0 8px"><button type="button" aria-pressed="true">Any</button><button type="button" aria-pressed="false">6+</button><button type="button" aria-pressed="false">8+</button><button type="button" aria-pressed="false">9+</button></div></fieldset>
+  <fieldset class="filter-group"><legend>Genre</legend>
+  <div class="filter-list"><label class="check"><input type="checkbox">Action<span class="n">58</span></label><label class="check"><input type="checkbox">RPG<span class="n">41</span></label><label class="check"><input type="checkbox">Adventure<span class="n">37</span></label><label class="check"><input type="checkbox">Platformer<span class="n">22</span></label><label class="check"><input type="checkbox">Indie<span class="n">19</span></label><label class="check"><input type="checkbox">Simulation<span class="n">9</span></label>
+    <button class="btn btn-ghost btn-sm" type="button" style="justify-self:start;margin-left:2px">Show all 12 genres</button>
+  </div></fieldset>
+  <div class="sidebar-foot"><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button></div>
+</aside>
+  <div class="main"><header class="topbar">
+  <button class="icon-btn mobile-only" aria-label="Open menu"><svg class="icon " aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg>
+    <label class="sr-only" for="q">Search games</label>
+    <input class="input" id="q" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd>
+  </div>
+  <span class="spacer"></span>
+  <button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <a class="btn btn-primary desktop-only" href="add-game.html"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg>Add game</a>
+</header><div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div>
+  <section class="grid"><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Elden Ring</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
+  <div class="card-body">
+    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hades</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hollow Knight</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="unrated">Not rated</span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Super Mario Odyssey, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Super Mario Odyssey"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:0" aria-hidden="true"><span class="cover-title">Super Mario Odyssey</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Super Mario Odyssey</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Cyberpunk 2077, PC, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Cyberpunk 2077"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:56" aria-hidden="true"><span class="cover-title">Cyberpunk 2077</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Cyberpunk 2077</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 7 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section></div></div></div></section>
+
+  <section class="ph-sec" aria-labelledby="ph-h"><h2 class="sec-h" id="ph-h">Phone</h2>
+    <div class="phones"><div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="Sign in — wrong password"><span class="notch" aria-hidden="true"></span><div class="login">
+  <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <div class="login-main">
+    <div class="login-art" aria-hidden="true"><span style="--h:25"></span><span style="--h:222"></span><span style="--h:150"></span></div>
+    <section class="login-card" aria-labelledby="lh-ph-light">
+      <div class="brand"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</div>
+      <div><h2 class="login-h" id="lh-ph-light">Sign in</h2>
+        <p class="login-sub">Enter the password for this collection.</p></div>
+      <div class="sr-only" role="alert" id="alert-ph-light">Wrong password. Try again.</div>
+      <form class="login-form" method="post" action="#" novalidate>
+        <div class="field"><label for="pw-ph-light">Password</label>
+          <div class="pw"><input class="input" id="pw-ph-light" name="password" type="password" autocomplete="current-password" required
+            spellcheck="false" autocapitalize="off" aria-describedby="pw-err-ph-light pw-hint-ph-light" value="sample-text" aria-invalid="true">
+            <button class="icon-btn pw-toggle" type="button" data-pw-toggle aria-controls="pw-ph-light" aria-pressed="false" aria-label="Show password"><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <p class="field-error" id="pw-err-ph-light"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"/></svg><span>Wrong password. Try again.</span></p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+      <p class="login-hint" id="pw-hint-ph-light"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset from here.</span></p>
+    </section>
+  </div>
+</div></div><p>Sign in — wrong password</p></div><div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Sign in — too many attempts"><span class="notch" aria-hidden="true"></span><div class="login">
+  <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <div class="login-main">
+    <div class="login-art" aria-hidden="true"><span style="--h:25"></span><span style="--h:222"></span><span style="--h:150"></span></div>
+    <section class="login-card" aria-labelledby="lh-ph-lim">
+      <div class="brand"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</div>
+      <div><h2 class="login-h" id="lh-ph-lim">Sign in</h2>
+        <p class="login-sub">Enter the password for this collection.</p></div>
+      <div class="banner warn login-banner"><svg class="icon " aria-hidden="true"><use href="#i-clock"/></svg><div><b>Too many attempts.</b> Try again in a minute.</div></div><div class="sr-only" role="alert" id="alert-ph-lim">Too many attempts. Try again in a minute.</div>
+      <form class="login-form" method="post" action="#" novalidate>
+        <div class="field"><label for="pw-ph-lim">Password</label>
+          <div class="pw"><input class="input" id="pw-ph-lim" name="password" type="password" autocomplete="current-password" required
+            spellcheck="false" autocapitalize="off" aria-describedby="pw-hint-ph-lim" value="sample-text">
+            <button class="icon-btn pw-toggle" type="button" data-pw-toggle aria-controls="pw-ph-lim" aria-pressed="false" aria-label="Show password"><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <p class="field-error" id="pw-err-ph-lim"></p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" aria-disabled="true">Try again in <span class="tnum">0:48</span></button>
+      </form>
+      <p class="login-hint" id="pw-hint-ph-lim"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset from here.</span></p>
+    </section>
+  </div>
+</div></div><p>Sign in — too many attempts</p></div><div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Sign out in the “More” menu"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar"><div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div>
+    <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="true"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button><div class="more-menu" role="menu" aria-label="More">
+      <button role="menuitem" type="button"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg>Theme<span class="val">System</span></button>
+      <hr>
+      <button role="menuitem" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button></div></div></header><div class="content">
+  <div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div>
+  <section class="grid"><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Elden Ring</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
+  <div class="card-body">
+    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hades</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hollow Knight</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="unrated">Not rated</span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a></div><p>Sign out in the “More” menu</p></div></div></section>
+</div><section class="spec" aria-label="Design note"><h2>Sign in (built-in password)</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Full-page screen outside the app shell: app logo and name, one password field (16 px, show/hide button, <code>autocomplete="current-password"</code>), a full-width “Sign in” button and a short hint that the password is set by the NAS owner. No user name, no “forgot password”, no “remember me” (the session already lasts 30 days).</li><li>States: default; signing in (field read-only, button shows a spinner and ignores clicks); wrong password (red border + message under the field, focus back in the field with the text selected); too many attempts (banner, button counts down and re-enables itself); server unreachable (banner, button becomes “Try again”, typed text kept); signed out (confirmation banner); session ended (banner, after any <code>401</code> while the app is open).</li><li>“Sign out”: bottom of the sidebar on desktop; “More” menu (⋯) in the phone top bar, which also holds the theme switch. No confirmation dialog: signing in again only takes a few seconds.</li><li>After signing in, the app opens the page the user asked for (keep the URL, including filters). On phones the layout drops the card border and starts near the top so the keyboard does not cover the button.</li></ul></div><div><h3>Backend data / API</h3><ul><li><code>GET /api/session</code> → <code>{ authRequired, authenticated }</code> on app start. <code>authRequired: false</code> → no login screen and no Sign out. <code>authRequired && !authenticated</code> → login screen. Show a blank page (no flash of the login) while this request runs.</li><li><code>POST /api/login</code> <code>{ password }</code> → <code>204</code> + cookie: go to the app. <code>401</code> → wrong password. <code>429</code> → too many attempts; count down from the <code>Retry-After</code> header (sent by <code>@fastify/rate-limit</code>), or 60 s without it. Network error or <code>5xx</code> → server unreachable.</li><li><code>POST /api/logout</code> → <code>204</code>: show the login screen with the “signed out” banner.</li><li>Any other request answering <code>401</code> while the app is open (session expired, or the password was changed, which logs everyone out) → login screen with the banner “Your session has ended. Sign in again.”</li><li>If <code>GET /api/session</code> itself fails, show the existing “Can’t reach the server” state (empty-states.html, state 8) instead of the form.</li></ul></div><div><h3>New backend work</h3><ul><li>None beyond B4 as specified in <code>ARCHITECTURE.md</code>. Check that the login rate limit sends <code>Retry-After</code> (the plugin's default).</li><li>Never put a real password in the mockups, tests or fixtures: the filled fields here contain the placeholder text “sample-text”.</li></ul></div><div><h3>Accessibility</h3><ul><li>Real <code>&lt;form&gt;</code> with a visible <code>&lt;label&gt;</code>, so Enter submits and password managers fill it. Optional: a visually hidden <code>autocomplete="username"</code> field with a fixed value, so managers file the entry under “Games Collection”.</li><li>Errors are announced: one <code>role="alert"</code> region stays in the DOM and gets the message text; the field gets <code>aria-invalid</code> and <code>aria-describedby</code> pointing to the message. Busy and countdown use <code>aria-disabled</code> (not <code>disabled</code>) so focus is not lost; the countdown itself is not announced every second.</li><li>Show/hide is a 44 × 44 px toggle button with <code>aria-pressed</code> and a fixed label “Show password”; switch the field back to hidden before submitting.</li><li>AA contrast in both themes (error text 5.5:1 light, 6.9:1 dark), 2 px focus ring, 48 px field and button, 44 px “More” button, 48 px menu rows. Optional: a “Caps Lock is on” hint under the field.</li></ul></div></div></section>
+</body>
+</html>

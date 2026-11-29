@@ -27,7 +27,8 @@ Resize the browser below 760 px wide to see the responsive phone layout of any p
 | Wishlist | `wishlist.html` | Wanted games, "Out now / Not released yet", "I got it" → owned |
 | Statistics | `statistics.html` | Hero number, tiles, status split, platforms, genres, ratings, games added per month |
 | Empty / error / loading states | `empty-states.html` | First run, no results, empty wishlist, RAWG off, RAWG no match, skeleton, server down |
-| Mobile layout | `mobile.html` | Five 390 × 844 phone screens (grid with Now playing row, filter sheet with genres, detail, add, list) |
+| Mobile layout | `mobile.html` | Seven 390 × 844 phone screens (grid with Now playing row, filter sheet with genres, detail, add, list, sign in, Sign out in the "More" menu) |
+| Sign in (built-in password) | `login.html` | Only when `APP_PASSWORD` is set. One password field with show/hide, no user name, no "forgot password" (hint: the NAS owner sets it). States: default, signing in, wrong password (401), too many attempts (429, countdown from `Retry-After`), server unreachable, signed out, session ended. Light/dark, desktop/phone. "Sign out": bottom of the sidebar on desktop, "More" (⋯) menu in the phone top bar; both hidden when no password is set. API: `GET /api/session`, `POST /api/login`, `POST /api/logout` |
 
 Shared files: `assets/app.css` (Direction B design tokens and components, light and dark themes) and `assets/mockup.js` (theme toggle and inline icon sprite). Direction A overrides the colour tokens inline in its own page.
 
@@ -52,6 +53,7 @@ Earlier versions of this file said the board approved a design on ROM-17. That w
 - **Filters** apply instantly. They stay in the URL so a filtered view can be bookmarked, and active filters are repeated as removable chips.
 - **Theme:** follows the OS by default. The user can override it and the choice is kept in localStorage.
 - **Accessibility:** WCAG AA contrast in both themes (body text ≥ 4.5:1; the lowest text pair is 4.96:1, and control borders and stars are ≥ 3:1). Every interactive element has a visible 2 px focus ring. Body text is 15–16 px, inputs are 16 px (no iOS zoom), touch targets are ≥ 44 px, and reduced-motion and forced-colours modes are respected. Every chart has a "Show as table" view.
+- **Sign in:** a full-page screen outside the app shell, in the Direction B style (logo + three placeholder covers). No "remember me" (the session already lasts 30 days) and no confirmation before signing out. Errors stay in the card and are announced through one `role="alert"` region; busy and countdown buttons use `aria-disabled` so focus is not lost. Mockups only contain the placeholder text "sample-text", never a real password.
 - **Sample data:** a 126-game collection with 22 wishlist items. The grids show a representative subset.
 
 ## Backend work for the CTO

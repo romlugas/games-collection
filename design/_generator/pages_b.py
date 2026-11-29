@@ -3,9 +3,9 @@ from common import *  # noqa: F401,F403
 from common import e
 
 
-def app(active, main, side_state=None, filters=True, query=""):
+def app(active, main, side_state=None, filters=True, query="", signout=False):
     return f'''<div class="app">
-{sidebar(active, filters, side_state)}
+{sidebar(active, filters, side_state, signout)}
 <div class="main">
 {topbar(query)}
 <main class="content" id="main">
