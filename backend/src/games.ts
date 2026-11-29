@@ -48,6 +48,7 @@ export interface ListQuery {
   q?: string;
   platform?: string;
   statuses?: Status[];
+  genres?: string[];
   minRating?: number;
   sort?: SortField;
   order?: 'asc' | 'desc';
@@ -149,6 +150,12 @@ export class GameRepository {
     if (query.statuses && query.statuses.length > 0) {
       where.push(`status IN (${query.statuses.map(() => '?').join(', ')})`);
       params.push(...query.statuses);
+    }
+    if (query.genres && query.genres.length > 0) {
+      where.push(
+        `EXISTS (SELECT 1 FROM json_each(games.genres) WHERE lower(json_each.value) IN (${query.genres.map(() => '?').join(', ')}))`,
+      );
+      params.push(...query.genres.map((g) => g.toLowerCase()));
     }
     if (query.minRating !== undefined) {
       where.push('rating >= ?');

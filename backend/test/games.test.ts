@@ -267,3 +267,58 @@ describe('listing, filtering and sorting', () => {
     expect(res.json()).toEqual(['PC', 'PS5', 'Switch']);
   });
 });
+
+describe('genre filter', () => {
+  async function seed() {
+    await createGame(ctx.app, { title: 'A', platform: 'PC', status: 'owned', genres: ['Action', 'Adventure'] });
+    await createGame(ctx.app, { title: 'B', platform: 'PC', status: 'wishlist', genres: ['RPG'] });
+    await createGame(ctx.app, { title: 'C', platform: 'PC', status: 'owned', genres: ['Puzzle'] });
+    await createGame(ctx.app, { title: 'D', platform: 'PC', status: 'owned' });
+  }
+  const titles = async (qs: string) =>
+    (await ctx.app.inject(`/api/games?${qs}`)).json().items.map((g: { title: string }) => g.title);
+
+  it('matches any of several genres, case-insensitively', async () => {
+    await seed();
+    expect(await titles('genre=action')).toEqual(['A']);
+    expect(await titles('genre=ACTION,rpg')).toEqual(['A', 'B']);
+    expect(await titles('genre=Action, RPG ,Puzzle')).toEqual(['A', 'B', 'C']);
+  });
+
+  it('does not match substrings or JSON syntax', async () => {
+    await seed();
+    expect(await titles('genre=Act')).toEqual([]);
+    expect(await titles('genre=%22')).toEqual([]);
+    expect(await titles('genre=Nothing')).toEqual([]);
+  });
+
+  it('treats empty genre as no filter and combines with other filters', async () => {
+    await seed();
+    expect(await titles('genre=')).toEqual(['A', 'B', 'C', 'D']);
+    expect(await titles('genre=Action,RPG&status=wishlist')).toEqual(['B']);
+    expect(await titles('genre=Action,Puzzle&status=owned&sort=title&order=desc')).toEqual(['C', 'A']);
+  });
+});
+
+describe('releaseDate validation', () => {
+  const base = { title: 'X', platform: 'PC', status: 'owned' };
+  it('rejects impossible dates on POST and PATCH', async () => {
+    for (const d of ['2026-02-31', '2026-13-01', '2026-00-10', '2025-02-29', '2026-04-31']) {
+      const res = await ctx.app.inject({ method: 'POST', url: '/api/games', payload: { ...base, releaseDate: d } });
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toHaveProperty('error');
+    }
+    const g = await createGame(ctx.app, base);
+    const res = await ctx.app.inject({ method: 'PATCH', url: `/api/games/${g.id}`, payload: { releaseDate: '2026-02-31' } });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toHaveProperty('error');
+  });
+
+  it('accepts real dates (incl. leap day) and null clears', async () => {
+    const g = await createGame(ctx.app, { ...base, releaseDate: '2024-02-29' });
+    expect(g.releaseDate).toBe('2024-02-29');
+    const res = await ctx.app.inject({ method: 'PATCH', url: `/api/games/${g.id}`, payload: { releaseDate: null } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().releaseDate).toBeNull();
+  });
+});

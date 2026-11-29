@@ -26,6 +26,24 @@ const releaseDate = {
   type: ['string', 'null'],
   pattern: '^\\d{4}-\\d{2}-\\d{2}$',
 } as const;
+
+/** True for a real calendar date in YYYY-MM-DD form (rejects 2026-02-31). */
+function isRealDate(value: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  date.setUTCFullYear(y);
+  return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
+}
+
+function assertReleaseDate(body: Body | undefined): void {
+  const value = body?.releaseDate;
+  if (typeof value === 'string' && !isRealDate(value)) {
+    throw new HttpError(400, 'body/releaseDate must be a real calendar date (YYYY-MM-DD)');
+  }
+}
+
 const genres = { type: 'array', items: { type: 'string', maxLength: 200 }, maxItems: 50 } as const;
 
 const editableProps = {
@@ -91,6 +109,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
       q?: string;
       platform?: string;
       status?: string;
+      genre?: string;
       minRating?: number;
       sort?: SortField;
       order?: 'asc' | 'desc';
@@ -105,6 +124,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
             q: { type: 'string', maxLength: 500 },
             platform: { type: 'string', maxLength: 100 },
             status: { type: 'string', maxLength: 200 },
+            genre: { type: 'string', maxLength: 1000 },
             minRating: { type: 'integer', minimum: 1, maximum: 10 },
             sort: { type: 'string', enum: SORT_FIELDS },
             order: { type: 'string', enum: ['asc', 'desc'] },
@@ -113,7 +133,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
       },
     },
     async (req) => {
-      const { q, platform, status, minRating, sort, order } = req.query;
+      const { q, platform, status, genre, minRating, sort, order } = req.query;
       let statuses: Status[] | undefined;
       if (status) {
         const parts = status
@@ -126,10 +146,15 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
         }
         statuses = parts as Status[];
       }
+      const genres = genre
+        ?.split(',')
+        .map((g) => g.trim())
+        .filter(Boolean);
       return repo.list({
         q: q?.trim() || undefined,
         platform: platform || undefined,
         statuses,
+        genres,
         minRating,
         sort,
         order,
@@ -156,6 +181,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
       },
     },
     async (req, reply) => {
+      assertReleaseDate(req.body);
       const body = clean(req.body) as Body & Pick<GameFields, 'title' | 'platform' | 'status'>;
       let game = repo.create(body);
       if (body.rawgId != null && metadata) {
@@ -179,6 +205,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
       },
     },
     async (req) => {
+      assertReleaseDate(req.body);
       const game = repo.update(req.params.id, clean(req.body ?? {}));
       if (!game) throw new HttpError(404, 'Game not found');
       return game;
