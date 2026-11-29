@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getHealth, getPlatforms, listGames, updateGame } from './api';
 import { AddGame } from './components/AddGame';
 import { Collection } from './components/Collection';
@@ -6,7 +6,12 @@ import { GameDetail } from './components/GameDetail';
 import { NowPlaying } from './components/NowPlaying';
 import { Shell } from './components/Shell';
 import { ToastProvider, useToast } from './components/Toast';
-import { Toolbar } from './components/Toolbar';
+import { ActiveFilters } from './components/ActiveFilters';
+import { FilterSheet } from './components/FilterSheet';
+import { SidebarFilters } from './components/FilterPanel';
+import { SortMenu } from './components/SortMenu';
+import { Icon } from './icons';
+import { CLEAR_ALL, computeFacets, defaultOrder, isFiltered as hasFilters } from './filterModel';
 import { STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
 import { useTheme } from './theme';
 import { buildUrl, DEFAULT_FILTERS, readUrl, storeView, type RoutePath } from './url';
@@ -33,6 +38,9 @@ function AppContent() {
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [metadataEnabled, setMetadataEnabled] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  // The whole collection, unfiltered: the source of the counts next to every filter option.
+  const [allGames, setAllGames] = useState<Game[]>([]);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
@@ -82,6 +90,16 @@ function AppContent() {
       .then(setPlatforms)
       .catch(() => setPlatforms([]));
   }, [reloadKey]);
+
+  useEffect(() => {
+    const ctl = new AbortController();
+    listGames(DEFAULT_FILTERS, ctl.signal)
+      .then((r) => setAllGames(r.items))
+      .catch(() => {});
+    return () => ctl.abort();
+  }, [reloadKey]);
+
+  const facets = useMemo(() => computeFacets(allGames), [allGames]);
 
   // The view (grid/list) only changes how the list is drawn, so it must not trigger a refetch.
   const queryKey = JSON.stringify({ ...filters, view: undefined });
@@ -137,7 +155,7 @@ function AppContent() {
 
   const onSort = (field: SortField) => {
     if (field === filters.sort) updateFilters({ order: filters.order === 'asc' ? 'desc' : 'asc' });
-    else updateFilters({ sort: field, order: field === 'rating' || field === 'releaseDate' || field === 'createdAt' ? 'desc' : 'asc' });
+    else updateFilters({ sort: field, order: defaultOrder(field) });
   };
 
   const finishNowPlaying = (game: Game) =>
@@ -147,7 +165,9 @@ function AppContent() {
       (next ?? document.getElementById('main'))?.focus({ preventScroll: true });
     });
 
-  const isFiltered = Boolean(filters.q || filters.platform || filters.status.length || filters.genre.length || filters.minRating != null);
+  const isFiltered = hasFilters(filters);
+  const activeCount =
+    (filters.platform ? 1 : 0) + filters.status.length + filters.genre.length + (filters.minRating != null ? 1 : 0);
   const nowPlaying =
     list.kind === 'ready'
       ? list.items.filter((g) => g.status === 'playing').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
@@ -164,20 +184,48 @@ function AppContent() {
         theme={theme}
         onCycleTheme={cycleTheme}
         onAdd={() => setAdding(true)}
+        filters={
+          path === '/' && (
+            <SidebarFilters filters={filters} facets={facets} total={allGames.length} onChange={updateFilters} />
+          )
+        }
       >
         {path === '/' && (
           <>
-          <div className="coll-head">
-            <h1>Collection</h1>
-            {list.kind === 'ready' && (
-              <p className="muted">
-                {list.total} {list.total === 1 ? 'game' : 'games'}
+          <div className="page-head">
+            <div>
+              <h1>Collection</h1>
+              <p className="sub" aria-live="polite" aria-atomic="true">
+                {list.kind === 'ready' &&
+                  (isFiltered ? (
+                    <>
+                      <b className="tnum" style={{ color: 'var(--text)' }}>{list.total}</b> of {allGames.length || list.total}{' '}
+                      {(allGames.length || list.total) === 1 ? 'game matches' : 'games match'}
+                    </>
+                  ) : (
+                    `${list.total} ${list.total === 1 ? 'game' : 'games'}`
+                  ))}
               </p>
-            )}
+            </div>
+            <div className="tools">
+              <button type="button" className="btn btn-sm mobile-only" aria-haspopup="dialog" onClick={() => setSheetOpen(true)}>
+                <Icon name="filter" className="icon-sm" />
+                Filters{activeCount ? ` · ${activeCount}` : ''}
+              </button>
+              <SortMenu sort={filters.sort} order={filters.order} onChange={updateFilters} />
+              <div className="segmented view-switch" role="group" aria-label="View">
+                <button type="button" aria-pressed={filters.view === 'grid'} onClick={() => updateFilters({ view: 'grid' })}>
+                  <Icon name="grid" className="icon-sm" />
+                  <span className="seg-text">Grid</span>
+                </button>
+                <button type="button" aria-pressed={filters.view === 'list'} onClick={() => updateFilters({ view: 'list' })}>
+                  <Icon name="list" className="icon-sm" />
+                  <span className="seg-text">List</span>
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="legacy">
-            <Toolbar filters={filters} platforms={platforms} onChange={updateFilters} />
-          </div>
+          <ActiveFilters filters={filters} onChange={updateFilters} />
           <div className="legacy">
           {list.kind === 'loading' && (
             <div className="state">
@@ -235,6 +283,18 @@ function AppContent() {
           <Placeholder title="Page not found" text="That address does not exist. Use the navigation to get back." />
         )}
       </Shell>
+
+      {sheetOpen && path === '/' && (
+        <FilterSheet
+          filters={filters}
+          facets={facets}
+          allTotal={allGames.length}
+          matching={list.kind === 'ready' ? list.total : null}
+          onChange={updateFilters}
+          onReset={() => updateFilters(CLEAR_ALL)}
+          onClose={() => setSheetOpen(false)}
+        />
+      )}
 
       <div className="legacy">
         {adding && (

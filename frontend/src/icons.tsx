@@ -13,6 +13,10 @@ const PATHS = {
   'chevron-down': <path d="m6 9 6 6 6-6" />,
   'arrow-up': <path d="M12 19V5M6 11l6-6 6 6" />,
   'arrow-down': <path d="M12 5v14M6 13l6 6 6-6" />,
+  sort: <path d="M4 7h10M4 12h7M4 17h4M17 5v14M13.5 15.5 17 19l3.5-3.5" />,
+  filter: <path d="M3 5h18l-7 8.5V20l-4-2v-4.5L3 5Z" />,
+  grid: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
+  list: <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />,
   x: <path d="M18 6 6 18M6 6l12 12" />,
 };
 

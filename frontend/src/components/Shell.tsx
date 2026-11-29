@@ -82,6 +82,16 @@ function SearchBox({ value, onChange }: { value: string; onChange: (q: string) =
         placeholder="Search your games…"
         value={text}
         onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return;
+          e.preventDefault();
+          if (text) {
+            setText('');
+            onChange('');
+          } else {
+            input.current?.blur();
+          }
+        }}
       />
       <kbd aria-hidden="true">/</kbd>
     </div>
