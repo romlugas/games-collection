@@ -1,0 +1,13 @@
+/* Wishlist page: horizontal cards. Adapted from design/wishlist.html. */
+.w-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; margin-top: 20px; }
+.w-card { position: relative; display: grid; grid-template-columns: 112px 1fr; gap: 16px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.w-card:hover { border-color: var(--border-strong, var(--border)); }
+.w-cover { min-width: 0; }
+.w-body { min-width: 0; display: grid; gap: 6px; align-content: start; }
+.w-actions { position: relative; z-index: 3; display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.w-note { font-size: 14px; color: var(--text-2); font-style: italic; overflow-wrap: anywhere; }
+.avail { justify-self: start; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+.avail.out { background: color-mix(in srgb, var(--completed) 18%, var(--surface)); color: var(--success, var(--text)); }
+.avail.tba { background: var(--surface-2); color: var(--text-2); }
+.w-empty { margin-top: 20px; }
+@media (max-width: 760px) { .w-grid { grid-template-columns: 1fr; } .w-card { grid-template-columns: 88px 1fr; } }

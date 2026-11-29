@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { STATUSES, STATUS_LABELS, type Filters } from '../types';
+import { COLLECTION_STATUSES, STATUS_LABELS, type CollectionStatus, type Filters } from '../types';
 import {
   RATING_OPTIONS,
   sameGenre,
@@ -15,7 +15,7 @@ interface Props {
   onChange: (patch: Partial<Filters>) => void;
 }
 
-const toggleStatus = (f: Filters, s: (typeof STATUSES)[number]) =>
+const toggleStatus = (f: Filters, s: CollectionStatus) =>
   f.status.includes(s) ? f.status.filter((x) => x !== s) : [...f.status, s];
 
 function RatingControl({ filters, onChange }: Pick<Props, 'filters' | 'onChange'>) {
@@ -56,7 +56,7 @@ export function SidebarFilters({ filters, facets, total, onChange }: Props) {
       <fieldset className="filter-group">
         <legend>Status</legend>
         <div className="filter-list">
-          {STATUSES.map((s) => (
+          {COLLECTION_STATUSES.map((s) => (
             <label className="check" key={s}>
               <input type="checkbox" checked={filters.status.includes(s)} onChange={() => onChange({ status: toggleStatus(filters, s) })} />
               <span className="dot" style={{ ['--dot' as string]: `var(--${s})` }} aria-hidden="true" />
@@ -132,7 +132,7 @@ export function SheetFilters({ filters, facets, total, onChange }: Props) {
       <div className="grp" role="group" aria-label="Status">
         <span aria-hidden="true">Status</span>
         <div className="chips">
-          {STATUSES.map((s) => (
+          {COLLECTION_STATUSES.map((s) => (
             <button
               key={s}
               type="button"

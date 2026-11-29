@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getHealth, getPlatforms, listGames, updateGame } from './api';
+import { deleteGame, getHealth, getPlatforms, listGames, updateGame } from './api';
 import { AddGame } from './components/AddGame';
 import { Collection } from './components/Collection';
+import { ConfirmDelete } from './components/ConfirmDelete';
 import { GameDetail } from './components/GameDetail';
 import { NowPlaying } from './components/NowPlaying';
 import { Shell } from './components/Shell';
+import { Wishlist } from './components/Wishlist';
 import { ToastProvider, useToast } from './components/Toast';
 import { ActiveFilters } from './components/ActiveFilters';
 import { FilterSheet } from './components/FilterSheet';
@@ -12,8 +14,15 @@ import { SidebarFilters } from './components/FilterPanel';
 import { SortMenu } from './components/SortMenu';
 import { Icon } from './icons';
 import { CLEAR_ALL, computeFacets, defaultOrder, isFiltered as hasFilters } from './filterModel';
-import { STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
+import { COLLECTION_STATUSES, STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
 import { useTheme } from './theme';
+import {
+  filterWishlist,
+  sortWishlist,
+  WISHLIST_SORTS,
+  type Availability,
+  type WishlistSort,
+} from './wishlistModel';
 import { buildUrl, DEFAULT_FILTERS, readUrl, storeView, type RoutePath } from './url';
 
 type ListState =
@@ -41,6 +50,13 @@ function AppContent() {
   const [sheetOpen, setSheetOpen] = useState(false);
   // The whole collection, unfiltered: the source of the counts next to every filter option.
   const [allGames, setAllGames] = useState<Game[]>([]);
+  const [allLoaded, setAllLoaded] = useState(false);
+  const [allError, setAllError] = useState<string | null>(null);
+  const [wlShow, setWlShow] = useState<Availability>('all');
+  const [wlSort, setWlSort] = useState<WishlistSort>('createdAt');
+  const [removing, setRemoving] = useState<Game | null>(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
@@ -94,11 +110,20 @@ function AppContent() {
   useEffect(() => {
     const ctl = new AbortController();
     listGames(DEFAULT_FILTERS, ctl.signal)
-      .then((r) => setAllGames(r.items))
-      .catch(() => {});
+      .then((r) => {
+        setAllGames(r.items);
+        setAllLoaded(true);
+        setAllError(null);
+      })
+      .catch((e: unknown) => {
+        if (!ctl.signal.aborted) setAllError(e instanceof Error ? e.message : 'Failed to load');
+      });
     return () => ctl.abort();
   }, [reloadKey]);
 
+  // ADR-11: the Collection page covers owned/playing/completed; wishlist games have their own page.
+  const collectionGames = useMemo(() => allGames.filter((g) => g.status !== 'wishlist'), [allGames]);
+  const wishlistGames = useMemo(() => allGames.filter((g) => g.status === 'wishlist'), [allGames]);
   const facets = useMemo(() => computeFacets(allGames), [allGames]);
 
   // The view (grid/list) only changes how the list is drawn, so it must not trigger a refetch.
@@ -108,7 +133,7 @@ function AppContent() {
     if (path !== '/') return;
     const ctl = new AbortController();
     setList((prev) => (prev.kind === 'ready' ? prev : { kind: 'loading' }));
-    listGames(filters, ctl.signal)
+    listGames(filters.status.length ? filters : { ...filters, status: [...COLLECTION_STATUSES] }, ctl.signal)
       .then((r) => setList({ kind: 'ready', items: r.items, total: r.total }))
       .catch((e: unknown) => {
         if (!ctl.signal.aborted) setList({ kind: 'error', message: e instanceof Error ? e.message : 'Failed to load' });
@@ -120,6 +145,7 @@ function AppContent() {
   /** Replace one game in the loaded list with the server's copy, so the UI updates before the refetch. */
   const applyUpdated = useCallback((g: Game) => {
     setList((prev) => (prev.kind === 'ready' ? { ...prev, items: prev.items.map((x) => (x.id === g.id ? g : x)) } : prev));
+    setAllGames((prev) => prev.map((x) => (x.id === g.id ? g : x)));
   }, []);
 
   const changeStatus = useCallback(
@@ -165,6 +191,33 @@ function AppContent() {
       (next ?? document.getElementById('main'))?.focus({ preventScroll: true });
     });
 
+  const gotIt = (game: Game) =>
+    changeStatus(game, 'owned', () => {
+      // The card is about to disappear: keep keyboard focus on the page.
+      (document.getElementById('wl-h') ?? document.getElementById('main'))?.focus({ preventScroll: true });
+    });
+
+  const confirmRemove = async () => {
+    if (!removing) return;
+    setRemoveBusy(true);
+    setRemoveError(null);
+    try {
+      await deleteGame(removing.id);
+    } catch (e) {
+      setRemoveError(e instanceof Error ? e.message : 'Could not remove the game');
+      setRemoveBusy(false);
+      return;
+    }
+    showToast(`Removed “${removing.title}” from the wishlist`);
+    setRemoving(null);
+    setRemoveBusy(false);
+    reload();
+    (document.getElementById('wl-h') ?? document.getElementById('main'))?.focus({ preventScroll: true });
+  };
+
+  const shownWishlist = sortWishlist(filterWishlist(wishlistGames, wlShow, filters.q), wlSort);
+  const notReleased = filterWishlist(wishlistGames, 'tba', '').length;
+
   const isFiltered = hasFilters(filters);
   const activeCount =
     (filters.platform ? 1 : 0) + filters.status.length + filters.genre.length + (filters.minRating != null ? 1 : 0);
@@ -186,11 +239,11 @@ function AppContent() {
         onAdd={() => setAdding(true)}
         filters={
           path === '/' && gameId == null && (
-            <SidebarFilters filters={filters} facets={facets} total={allGames.length} onChange={updateFilters} />
+            <SidebarFilters filters={filters} facets={facets} total={collectionGames.length} onChange={updateFilters} />
           )
         }
       >
-        {path === '/' && gameId != null && (
+        {(path === '/' || path === '/wishlist') && gameId != null && (
           <GameDetail
             key={gameId}
             id={gameId}
@@ -216,8 +269,8 @@ function AppContent() {
                 {list.kind === 'ready' &&
                   (isFiltered ? (
                     <>
-                      <b className="tnum" style={{ color: 'var(--text)' }}>{list.total}</b> of {allGames.length || list.total}{' '}
-                      {(allGames.length || list.total) === 1 ? 'game matches' : 'games match'}
+                      <b className="tnum" style={{ color: 'var(--text)' }}>{list.total}</b> of {collectionGames.length || list.total}{' '}
+                      {(collectionGames.length || list.total) === 1 ? 'game matches' : 'games match'}
                     </>
                   ) : (
                     `${list.total} ${list.total === 1 ? 'game' : 'games'}`
@@ -294,7 +347,90 @@ function AppContent() {
           )}
           </>
         )}
-        {path === '/wishlist' && <Placeholder title="Wishlist" text="The wishlist page arrives in a later ticket." />}
+        {path === '/wishlist' && gameId == null && (
+          <>
+            <div className="page-head">
+              <div>
+                <h1 id="wl-h" tabIndex={-1}>Wishlist</h1>
+                <p className="sub" aria-live="polite" aria-atomic="true">
+                  {allLoaded &&
+                    `${wishlistGames.length} ${wishlistGames.length === 1 ? 'game' : 'games'} you want${
+                      notReleased ? ` · ${notReleased} not released yet` : ''
+                    }`}
+                </p>
+              </div>
+              <div className="tools">
+                <div className="segmented" role="group" aria-label="Show">
+                  {(
+                    [
+                      ['all', 'All'],
+                      ['out', 'Out now'],
+                      ['tba', 'Not released'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button key={value} type="button" aria-pressed={wlShow === value} onClick={() => setWlShow(value)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <label className="sort">
+                  <span className="desktop-only">Sort</span>
+                  <select className="select" aria-label="Sort by" value={wlSort} onChange={(e) => setWlSort(e.target.value as WishlistSort)}>
+                    {WISHLIST_SORTS.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
+                  <Icon name="plus" className="icon-sm" />
+                  Add to wishlist
+                </button>
+              </div>
+            </div>
+            <div className="legacy">
+              {!allLoaded && !allError && (
+                <div className="state">
+                  <div className="spinner" aria-hidden />
+                  <p>Loading your wishlist…</p>
+                </div>
+              )}
+              {!allLoaded && allError && (
+                <div className="state">
+                  <p className="form-error">Couldn’t load games: {allError}</p>
+                  <button type="button" className="btn" onClick={reload}>
+                    Try again
+                  </button>
+                </div>
+              )}
+              {allLoaded && shownWishlist.length === 0 && (
+                <div className="state w-empty">
+                  {wishlistGames.length === 0 ? (
+                    <>
+                      <p className="state-title">Your wishlist is empty</p>
+                      <p className="muted">Add games you want to get.</p>
+                      <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
+                        + Add to wishlist
+                      </button>
+                    </>
+                  ) : (
+                    <p>No wishlist games match.</p>
+                  )}
+                </div>
+              )}
+            </div>
+            {allLoaded && shownWishlist.length > 0 && (
+              <Wishlist
+                games={shownWishlist}
+                onOpen={(g) => openGame(g.id)}
+                onGotIt={(g) => void gotIt(g)}
+                onRemove={(g) => {
+                  setRemoveError(null);
+                  setRemoving(g);
+                }}
+              />
+            )}
+          </>
+        )}
         {path === '/stats' && <Placeholder title="Statistics" text="The statistics page arrives in a later ticket." />}
         {path === null && (
           <Placeholder title="Page not found" text="That address does not exist. Use the navigation to get back." />
@@ -305,11 +441,21 @@ function AppContent() {
         <FilterSheet
           filters={filters}
           facets={facets}
-          allTotal={allGames.length}
+          allTotal={collectionGames.length}
           matching={list.kind === 'ready' ? list.total : null}
           onChange={updateFilters}
           onReset={() => updateFilters(CLEAR_ALL)}
           onClose={() => setSheetOpen(false)}
+        />
+      )}
+
+      {removing && (
+        <ConfirmDelete
+          title={removing.title}
+          busy={removeBusy}
+          error={removeError}
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => void confirmRemove()}
         />
       )}
 
@@ -319,6 +465,7 @@ function AppContent() {
             metadataEnabled={metadataEnabled}
             platforms={platforms}
             games={allGames}
+            initialStatus={path === '/wishlist' ? 'wishlist' : 'owned'}
             onClose={() => setAdding(false)}
             onCreated={(g) => {
               setAdding(false);

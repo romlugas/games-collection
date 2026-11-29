@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, createGame, searchMetadata, uploadCover } from '../api';
 import { useDebounced } from '../hooks';
 import { shortPlatforms } from '../platformNames';
-import type { Game, GameInput, MetadataResult } from '../types';
+import type { Game, GameInput, MetadataResult, Status } from '../types';
 import { Cover } from './Cover';
 import { GameForm, type GameFormValues } from './GameForm';
 import { Modal } from './Modal';
@@ -24,12 +24,15 @@ export function AddGame({
   metadataEnabled,
   platforms,
   games,
+  initialStatus = 'owned',
   onClose,
   onCreated,
 }: {
   metadataEnabled: boolean;
   platforms: string[];
   games: Game[];
+  /** Status the form starts with; the Wishlist page opens the dialog with 'wishlist'. */
+  initialStatus?: Status;
   onClose: () => void;
   onCreated: (g: Game) => void;
 }) {
@@ -104,11 +107,12 @@ export function AddGame({
               <GameForm
                 initial={{
                   ...EMPTY,
+                  status: initialStatus,
                   title: picked.title,
                   platform: shortPlatforms(picked.platforms).length === 1 ? shortPlatforms(picked.platforms)[0] : '',
                 }}
                 platformOptions={[...new Set([...shortPlatforms(picked.platforms), ...platforms])]}
-                submitLabel="Add to collection"
+                submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
                 onSubmit={(v) => save(v, null, picked.rawgId)}
                 onCancel={close}
               />
@@ -127,9 +131,9 @@ export function AddGame({
         <div role="tabpanel" id="panel-manual" aria-labelledby="tab-manual">
           <GameForm
             manual
-            initial={{ ...EMPTY, title: query, releaseDate: '', genres: [] }}
+            initial={{ ...EMPTY, status: initialStatus, title: query, releaseDate: '', genres: [] }}
             platformOptions={platforms}
-            submitLabel="Add to collection"
+            submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
             onSubmit={(v, cover) => save(v, cover)}
             onCancel={close}
           />

@@ -1,6 +1,10 @@
 export const STATUSES = ['owned', 'wishlist', 'playing', 'completed'] as const;
 export type Status = (typeof STATUSES)[number];
 
+/** ADR-11: the Collection page and its status filter cover these; wishlist games live on the Wishlist page. */
+export const COLLECTION_STATUSES = ['owned', 'playing', 'completed'] as const satisfies readonly Status[];
+export type CollectionStatus = (typeof COLLECTION_STATUSES)[number];
+
 export const STATUS_LABELS: Record<Status, string> = {
   owned: 'Owned',
   wishlist: 'Wishlist',

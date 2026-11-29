@@ -1,4 +1,4 @@
-import { STATUSES, type Filters, type Game, type Order, type SortField, type Status } from './types';
+import { COLLECTION_STATUSES, type CollectionStatus, type Filters, type Game, type Order, type SortField, type Status } from './types';
 
 export const RATING_OPTIONS: { value: number | null; label: string }[] = [
   { value: null, label: 'Any' },
@@ -43,18 +43,19 @@ export function sortSummary(sort: SortField, order: Order): string {
 }
 
 export interface Facets {
-  status: Record<Status, number>;
+  status: Record<CollectionStatus, number>;
   platforms: { name: string; count: number }[];
   genres: { name: string; count: number }[];
 }
 
-/** Counts for every filter option, from the whole collection (not the filtered result). */
-export function computeFacets(games: Game[]): Facets {
-  const status = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<Status, number>;
+/** Counts for every filter option, from the whole collection (not the filtered result). Wishlist games are not part of it (ADR-11). */
+export function computeFacets(allGames: Game[]): Facets {
+  const games = allGames.filter((g) => g.status !== 'wishlist');
+  const status = Object.fromEntries(COLLECTION_STATUSES.map((s) => [s, 0])) as Record<CollectionStatus, number>;
   const platforms = new Map<string, number>();
   const genres = new Map<string, { name: string; count: number }>();
   for (const g of games) {
-    status[g.status] += 1;
+    status[g.status as CollectionStatus] += 1;
     platforms.set(g.platform, (platforms.get(g.platform) ?? 0) + 1);
     // Genres match case-insensitively on the server, so count them the same way.
     for (const name of new Set(g.genres.map((x) => x.trim()).filter(Boolean))) {
