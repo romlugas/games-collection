@@ -49,7 +49,7 @@ games-collection/
 | rating | integer, nullable | 1–10 (frontend may show as 5 stars with halves) |
 | notes | text, nullable | |
 | coverUrl | text, nullable | local `/covers/<file>` once cached, else null |
-| coverSource | text, nullable | **planned (B2)**: `rawg` or `upload`; null when there is no cover |
+| coverSource | text, nullable | `rawg` or `upload`; null when there is no cover (B2, migration 2) |
 | rawgId | integer, nullable | link to RAWG |
 | releaseDate | text (ISO date), nullable | |
 | genres | JSON array of strings | |
@@ -77,6 +77,9 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
 - `releaseDate` on `POST`/`PATCH` is `YYYY-MM-DD` and must be a real calendar date (`2026-02-31` → `400`); `null` clears it (B1)
 - `DELETE /api/games/:id` → `204` (also removes its cached cover)
 - `POST /api/games/:id/refresh-metadata` → re-fetch from RAWG → `Game`
+- `POST /api/games/:id/cover` multipart, one field `file`; JPG/PNG/WebP detected by magic bytes (not the name or MIME type) → `Game` with `coverSource: 'upload'`. Unknown game → `404`, not multipart / missing or empty `file` → `400`, over 5 MiB → `413`, other content → `415`. Every upload gets a new server-generated file name (cache busting); the previous file is deleted only after the DB update (B2)
+- `DELETE /api/games/:id/cover` → `Game` with `coverUrl` and `coverSource` null; idempotent (B2)
+- `Game.coverSource` is `'rawg' | 'upload' | null`. `refresh-metadata` never replaces a cover whose `coverSource` is `upload`; a RAWG cover sets it to `rawg` (B2)
 - `GET  /api/platforms` → `string[]` (distinct platforms in the collection, for the filter dropdown)
 - `GET  /api/metadata/search?q=` → `{ results: [{ rawgId, title, releaseDate, coverUrl, platforms: string[] }] }` (coverUrl here is the remote RAWG thumbnail, for preview only)
 - When `RAWG_API_KEY` is missing, `/api/metadata/*` returns `503 { error: "Metadata lookup disabled" }`; everything else still works (manual entry).
@@ -85,7 +88,6 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
 
 Not built yet. Each item moves to the "implemented" section when its ticket is merged and reviewed.
 
-- **B2** `POST /api/games/:id/cover` (multipart, field `file`; JPG/PNG/WebP checked by magic bytes; max 5 MiB → `413`; wrong type → `415`) → `Game`. `DELETE /api/games/:id/cover` → `Game` (cover removed). `Game` gains `coverSource: 'rawg' | 'upload' | null`. Every upload gets a new file name (cache busting); the old file is deleted only after the DB update. `refresh-metadata` never replaces a cover whose `coverSource` is `upload`.
 - **B3** Security headers on every response (`@fastify/helmet`, CSP below), request body limit, and a per-IP rate limit on `GET /api/metadata/search` (protects the RAWG quota).
 - **B4** Built-in login, enabled only when `APP_PASSWORD` is set:
   - `GET /api/session` → `{ authRequired: boolean, authenticated: boolean }` (always public, so the SPA knows whether to show the login screen)
@@ -144,6 +146,9 @@ The shell commit `b0abefa` (design tokens, light/dark theme, app shell, routing)
 
 ### ADR-10: Local checks run the Node steps in a container
 `better-sqlite3` 13.x has no prebuilt binaries, so `npm ci` in `backend/` compiles it and needs `python3`, `make` and `g++`. The Windows/WSL dev host doesn't have them, and the repo lives on a drive shared by Windows and WSL, where a `node_modules` installed by one side breaks the other. So `scripts/check.sh` runs the npm steps (install, typecheck, tests, build) inside the `node:22-bookworm` image, the same Node major version as the runtime image, and keeps those `node_modules` out of the shared tree. The only host requirement is Docker with buildx. Engineers use the same container command for their own checks. Decided by the CTO on Nov 29, 2026 (ROM-28 review). It changes tooling only, not the stack.
+
+### ADR-11: Collection shows owned, playing and completed games
+Wishlist games live on their own Wishlist page (F6), as in the approved mockups: the Collection page and its status filter cover `owned`, `playing` and `completed` only. Until F6 lands, Collection still lists all four statuses, so nothing disappears from the UI before the Wishlist page exists. F6 makes both changes together. Counts on the Collection filters are computed from the same three statuses.
 
 ## Work plan (from [ROM-27](/ROM/issues/ROM-27))
 
