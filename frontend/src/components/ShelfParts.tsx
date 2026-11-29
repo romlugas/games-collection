@@ -1,3 +1,4 @@
+import { ratingFillPercent } from '../ratingModel';
 import { useEffect, useRef, useState } from 'react';
 import { STATUSES, STATUS_LABELS, type Game, type Status } from '../types';
 import { Icon } from '../icons';
@@ -29,7 +30,7 @@ export function Rating({ rating, showNumber = false }: { rating: number | null; 
     <>
       <span className="rstars" role="img" aria-label={`Rated ${rating} out of 10`}>
         <span className="rstars-bg" aria-hidden="true">★★★★★</span>
-        <span className="rstars-fg" aria-hidden="true" style={{ width: `${rating * 10}%` }}>★★★★★</span>
+        <span className="rstars-fg" aria-hidden="true" style={{ width: `${ratingFillPercent(rating)}%` }}>★★★★★</span>
       </span>
       {showNumber && <span className="rating-num">{rating}/10</span>}
     </>

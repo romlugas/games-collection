@@ -1,3 +1,4 @@
+import { selectNowPlaying } from './nowPlaying';
 import { COLLECTION_STATUSES, STATUSES, type Game, type Status } from './types';
 
 export interface Count {
@@ -77,7 +78,7 @@ export function computeStats(games: Game[], now = new Date()): Stats {
     byStatus: STATUSES.map((status) => ({ status, count: count(status) })),
     completed,
     completedPct: coll.length ? Math.round((completed / coll.length) * 100) : 0,
-    playing: games.filter((g) => g.status === 'playing').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    playing: selectNowPlaying(games),
     backlog: count('owned'),
     rated: rated.length,
     avgRating: rated.length ? rated.reduce((s, g) => s + (g.rating ?? 0), 0) / rated.length : null,

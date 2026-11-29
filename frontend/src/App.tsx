@@ -1,3 +1,4 @@
+import { selectNowPlaying } from './nowPlaying';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError, deleteGame, getHealth, getPlatforms, getSession, listGames, logout, setUnauthorizedHandler, updateGame } from './api';
 import { AddGame } from './components/AddGame';
@@ -292,7 +293,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
     (filters.platform ? 1 : 0) + filters.status.length + filters.genre.length + (filters.minRating != null ? 1 : 0);
   const nowPlaying =
     list.kind === 'ready'
-      ? list.items.filter((g) => g.status === 'playing').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      ? selectNowPlaying(list.items)
       : [];
   const selected = list.kind === 'ready' ? list.items.find((g) => g.id === gameId) : undefined;
 

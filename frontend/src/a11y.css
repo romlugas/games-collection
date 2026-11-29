@@ -1,0 +1,42 @@
+/* ROM-42 accessibility pass. Loaded last so it can raise sizes set by the feature stylesheets. */
+
+/* Touch targets: at least 44 px wherever the primary pointer is a finger (phone, iPad). */
+@media (pointer: coarse), (max-width: 760px) {
+  .btn, .btn-sm, .icon-btn, .chip, .check, .input, .select, .textarea,
+  .segmented a, .segmented button, .detail-block .segmented button,
+  .quick-menu button, .sort-pop li, .more-menu button, .toast button, .link-btn,
+  .legacy .btn, .legacy input:not([type="checkbox"]):not([type="radio"]), .legacy select, .legacy .tag button {
+    min-height: 44px;
+  }
+  .icon-btn { min-width: 44px; }
+  .tag button, .legacy .tag button { min-width: 44px; }
+  .link-btn { display: inline-flex; align-items: center; padding-inline: 4px; }
+  .stepper button { min-width: 44px; min-height: 44px; }
+}
+
+/* Inputs stay at 16 px everywhere so iOS Safari never zooms on focus. */
+.input, .select, .textarea, .sort .select, .legacy input, .legacy select, .legacy textarea, .tag-input input {
+  font-size: 16px;
+}
+
+/* Forced colours: keep focus, borders and state visible when the OS replaces the palette. */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .btn, .icon-btn, .input, .select, .textarea, .chip, .segmented, .card, .np-card, .toast, .sheet, .modal {
+    border: 1px solid ButtonText;
+  }
+  .btn-primary, .chip[aria-pressed="true"], .segmented [aria-pressed="true"], .segmented [aria-current="page"],
+  .bottom-nav a[aria-current="page"], .nav a[aria-current="page"] {
+    background: Highlight; color: HighlightText; forced-color-adjust: none;
+  }
+  .rstars-fg, .stars-fg, .star-input-star.full, .star-input-star.half { color: Highlight; forced-color-adjust: none; }
+  .rstars-bg, .stars-bg { color: GrayText; }
+  .hb-bar, .col-bar, .stack .seg { background: Highlight; forced-color-adjust: none; border: 1px solid CanvasText; }
+  .skel-card i { background: GrayText; }
+}
+
+/* Reduced motion also covers smooth scrolling in the Now playing row and spinners. */
+@media (prefers-reduced-motion: reduce) {
+  .np-row { scroll-behavior: auto; }
+  .spinner, .spinner-sm { animation: none !important; }
+}

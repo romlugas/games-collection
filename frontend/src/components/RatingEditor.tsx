@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { clampRating, ratingFillPercent, ratingFromFraction } from '../ratingModel';
 
 /**
  * Inline rating editor. The rating is stored 1-10 and shown as 5 stars with halves.
@@ -15,7 +16,7 @@ export function RatingEditor({
   disabled?: boolean;
 }) {
   const stars = useRef<HTMLSpanElement>(null);
-  const set = (v: number) => onChange(Math.min(10, Math.max(1, v)));
+  const set = (v: number) => onChange(clampRating(v));
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (disabled) return;
@@ -33,7 +34,7 @@ export function RatingEditor({
     if (disabled || !stars.current) return;
     const box = stars.current.getBoundingClientRect();
     if (box.width === 0) return;
-    set(Math.ceil(((e.clientX - box.left) / box.width) * 10));
+    set(ratingFromFraction((e.clientX - box.left) / box.width));
   };
 
   return (
@@ -53,7 +54,7 @@ export function RatingEditor({
         onClick={onClick}
       >
         <span className="rstars-bg" aria-hidden="true">★★★★★</span>
-        <span className="rstars-fg" aria-hidden="true" style={{ width: `${(value ?? 0) * 10}%` }}>★★★★★</span>
+        <span className="rstars-fg" aria-hidden="true" style={{ width: `${ratingFillPercent(value)}%` }}>★★★★★</span>
       </span>
       <span className="rating-num rating-value">{value == null ? 'Not rated' : `${value}/10`}</span>
       <span className="stepper" role="group" aria-label="Adjust rating">

@@ -1,12 +1,13 @@
 import { useState } from 'react';
+import { ratingFillPercent, ratingToStars } from '../ratingModel';
 
 /** Read-only 5-star display of a 1–10 rating (each point = half a star). */
 export function Stars({ rating, size = 'md' }: { rating: number | null; size?: 'sm' | 'md' }) {
   if (rating == null) return <span className="stars-none">Not rated</span>;
   return (
-    <span className={`stars stars-${size}`} role="img" aria-label={`Rated ${rating / 2} out of 5`}>
+    <span className={`stars stars-${size}`} role="img" aria-label={`Rated ${ratingToStars(rating)} out of 5`}>
       <span className="stars-bg">★★★★★</span>
-      <span className="stars-fg" style={{ width: `${rating * 10}%` }}>
+      <span className="stars-fg" style={{ width: `${ratingFillPercent(rating)}%` }}>
         ★★★★★
       </span>
     </span>
@@ -37,14 +38,14 @@ export function StarInput({
               <button
                 type="button"
                 className="half left"
-                aria-label={`${(full - 1) / 2} stars`}
+                aria-label={`${ratingToStars(full - 1)} stars`}
                 onMouseEnter={() => setHover(full - 1)}
                 onClick={() => onChange(full - 1)}
               />
               <button
                 type="button"
                 className="half right"
-                aria-label={`${full / 2} stars`}
+                aria-label={`${ratingToStars(full)} stars`}
                 onMouseEnter={() => setHover(full)}
                 onClick={() => onChange(full)}
               />
