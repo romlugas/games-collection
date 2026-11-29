@@ -83,12 +83,14 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
 - `GET  /api/platforms` → `string[]` (distinct platforms in the collection, for the filter dropdown)
 - `GET  /api/metadata/search?q=` → `{ results: [{ rawgId, title, releaseDate, coverUrl, platforms: string[] }] }` (coverUrl here is the remote RAWG thumbnail, for preview only)
 - When `RAWG_API_KEY` is missing, `/api/metadata/*` returns `503 { error: "Metadata lookup disabled" }`; everything else still works (manual entry).
+- Every response (API, SPA, covers, errors) carries the ADR-6 CSP and the other `@fastify/helmet` headers; no HSTS (B3)
+- JSON bodies over 256 KiB → `413 { error }`; only the cover upload route accepts more (5 MiB file + 1 MiB multipart envelope) (B3)
+- `GET /api/metadata/search` is limited to 30 requests/minute per client IP → `429 { error }` with `Retry-After`. The limiter is in memory (resets on restart) and opt-in per route through `rateLimitConfig()` in `backend/src/security.ts`, which B4 reuses for `POST /api/login` (B3)
 
 ## API contract — planned (approved by the board on Nov 29, 2026, [ROM-27](/ROM/issues/ROM-27))
 
 Not built yet. Each item moves to the "implemented" section when its ticket is merged and reviewed.
 
-- **B3** Security headers on every response (`@fastify/helmet`, CSP below), request body limit, and a per-IP rate limit on `GET /api/metadata/search` (protects the RAWG quota).
 - **B4** Built-in login, enabled only when `APP_PASSWORD` is set:
   - `GET /api/session` → `{ authRequired: boolean, authenticated: boolean }` (always public, so the SPA knows whether to show the login screen)
   - `POST /api/login` body `{ password }` → `204` + session cookie, `401` on a wrong password, rate limited
@@ -104,7 +106,7 @@ Not built yet. Each item moves to the "implemented" section when its ticket is m
 | `DATA_DIR` | `/data` | DB + covers location (mount the volume here) |
 | `TZ` | `UTC` | Timezone |
 | `APP_PASSWORD` | — | **Planned (B4).** When set, the app requires this password. Unset = no login (LAN-only use) |
-| `TRUST_PROXY` | `false` | **Planned (B4).** Set to `true` behind DSM's reverse proxy so HTTPS is detected and the cookie gets `Secure` |
+| `TRUST_PROXY` | `false` | Set to `true` (or `1`) only behind a reverse proxy (e.g. DSM's) that sends `X-Forwarded-For` and when the container isn't reachable directly: rate limits then key on the real client IP (B3). From B4 it also detects HTTPS so the cookie gets `Secure` |
 
 Plus compose-level `HOST_PORT`, `PUID`/`PGID` (Synology defaults 1026/100) so files on the NAS share are writable.
 
