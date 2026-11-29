@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local check: the only gate before a release (no hosted CI, see ADR-8).
+# Local check before a release; .github/workflows/ci.yml mirrors it (ADR-8).
 # Runs backend + frontend checks, then a multi-arch docker build that is
 # never pushed or loaded. Stops at the first failure.
 #

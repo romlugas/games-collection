@@ -140,8 +140,8 @@ RAWG platform names ("PlayStation 5") are mapped to short names ("PS5") **in the
 ### ADR-7: No automatic backups in v1
 The board decided "not now". Backups stay manual and documented in the README (stop the project, copy `data/`, or Hyper Backup / Snapshot Replication).
 
-### ADR-8: Checks without hosted CI
-There is no git remote, so there is no hosted CI. One local command (`scripts/check.sh`, DevOps) runs backend typecheck + tests, frontend typecheck + tests + build, and a multi-arch `docker buildx build` without pushing. A CI workflow is added only when the board provides a remote.
+### ADR-8: Local check script plus a mirroring CI workflow
+One local command (`scripts/check.sh`, DevOps) runs backend typecheck + tests, frontend typecheck + tests + build, and a multi-arch `docker buildx build` without pushing. When the board added the private GitHub remote (ROM-46), a GitHub Actions workflow (`.github/workflows/ci.yml`, ROM-47) was added that runs the same steps on every push to `main` and every pull request. The workflow is check-only: `contents: read`, no secrets, no registry login, no `--push`/`--load`, no deploy. Publishing images and deploying stay with the board. When a step changes in one of the two files, it changes in the other.
 
 ### ADR-9: Keep the Direction B app shell
 The shell commit `b0abefa` (design tokens, light/dark theme, app shell, routing) was made before the board's decision and is no longer on `main` (it is kept in the tag `backup/before-restart-2026-11-29`). The board chose to keep it: the Frontend Engineer restores its `frontend/` changes as the first frontend ticket (F0), and it is reviewed like any other ticket. Its documentation changes are not restored; this file replaces them.
