@@ -32,8 +32,8 @@ RUN npm run build
 
 # ---------- 3. Backend production deps for the TARGET platform ----------
 FROM ${NODE_IMAGE} AS backend-deps
-# Toolchain is only a fallback: better-sqlite3 ships prebuilt binaries for
-# linux-x64 and linux-arm64 (glibc), but compiles from source if none matches.
+# Toolchain is required: better-sqlite3 publishes no prebuilt binaries, so
+# `npm ci` always compiles it from source with node-gyp (python3, make, g++).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 make g++ \
  && rm -rf /var/lib/apt/lists/*

@@ -360,7 +360,15 @@ There is no hosted CI. Before a release, run one command from the repo root:
 scripts/check.sh
 ```
 
-It runs, in order: backend `npm ci`, typecheck and tests; frontend `npm ci`, typecheck, tests (skipped with a message until the frontend has an `npm test` script) and build; then `docker buildx build --platform linux/amd64,linux/arm64 .` without `--push` or `--load`, so nothing is published. It stops at the first failing step, prints a summary and exits non-zero. It needs Node.js 22+ and a running Docker daemon with buildx; if your default builder can't do multi-platform builds, the script creates a `games-collection-check` builder.
+It runs, in order: backend `npm ci`, typecheck and tests; frontend `npm ci`, typecheck, tests (skipped with a message until the frontend has an `npm test` script) and build; then `docker buildx build --platform linux/amd64,linux/arm64 .` without `--push` or `--load`, so nothing is published. It stops at the first failing step, prints a summary and exits non-zero.
+
+The only requirement is Docker with buildx. The npm steps run in a `node:22-bookworm` container, so the host needs no Node.js and no C toolchain (`better-sqlite3` has no prebuilt binaries and is compiled during `npm ci`). `node_modules` and the npm cache live in named Docker volumes (`games-collection-check-*`), not in your working tree. If your default builder can't do multi-platform builds, the script creates a `games-collection-check` builder.
+
+To run a single step by hand, for example the backend tests:
+
+```sh
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo" -v games-collection-check-backend-node_modules:/repo/backend/node_modules -w /repo/backend node:22-bookworm npm test
+```
 
 To test the production image locally:
 

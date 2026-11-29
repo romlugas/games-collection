@@ -2,11 +2,20 @@
 # Local check: the only gate before a release (no hosted CI, see ADR-8).
 # Runs backend + frontend checks, then a multi-arch docker build that is
 # never pushed or loaded. Stops at the first failure.
+#
+# The npm steps run in a node:22-bookworm container (ADR-10): better-sqlite3
+# has no prebuilt binaries, so `npm ci` compiles it and needs python3/make/g++,
+# which the container provides. The host needs only Docker with buildx.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILDER="games-collection-check"
 PLATFORMS="linux/amd64,linux/arm64"
+NODE_IMAGE="node:22-bookworm"
+# node_modules and the npm cache live in named volumes, not in the shared tree.
+VOL_BACKEND="games-collection-check-backend-node_modules"
+VOL_FRONTEND="games-collection-check-frontend-node_modules"
+VOL_CACHE="games-collection-check-npm-cache"
 
 PASSED=()
 SKIPPED=()
@@ -27,36 +36,7 @@ fail() {
   exit 1
 }
 
-# step "<name>" <dir> <command...>
-step() {
-  CURRENT="$1"
-  local dir="$2"; shift 2
-  echo
-  echo "==> $CURRENT"
-  (cd "$dir" && "$@") || fail
-  PASSED+=("$CURRENT")
-}
-
-has_script() { # <dir> <npm script name>
-  (cd "$1" && node -e 'process.exit(require("./package.json").scripts?.[process.argv[1]] ? 0 : 1)' "$2")
-}
-
-step "backend: npm ci"        "$ROOT/backend" npm ci
-step "backend: typecheck"     "$ROOT/backend" npm run typecheck
-step "backend: tests"         "$ROOT/backend" npm test
-
-step "frontend: npm ci"       "$ROOT/frontend" npm ci
-step "frontend: typecheck"    "$ROOT/frontend" npm run typecheck
-if has_script "$ROOT/frontend" test; then
-  step "frontend: tests"      "$ROOT/frontend" npm test
-else
-  echo
-  echo "==> frontend: tests"
-  echo "    skipped: frontend/package.json has no \"test\" script yet (ticket F9)"
-  SKIPPED+=("frontend: tests (no npm test script yet)")
-fi
-step "frontend: build"        "$ROOT/frontend" npm run build
-
+# Everything below needs the Docker daemon, so check it first.
 CURRENT="docker: preflight"
 if ! docker info >/dev/null 2>&1; then
   echo
@@ -64,8 +44,56 @@ if ! docker info >/dev/null 2>&1; then
   fail
 fi
 
-# Multi-platform builds need a docker-container builder; the default
-# "docker" driver cannot do them without --load/--push.
+# in_node <dir: backend|frontend> <command...>
+# Runs in $NODE_IMAGE with the repo mounted, as the host user so files created
+# in the repo (e.g. frontend/dist) are not owned by root.
+in_node() {
+  local dir="$1"; shift
+  local vol="$VOL_BACKEND"
+  [ "$dir" = "frontend" ] && vol="$VOL_FRONTEND"
+  docker run --rm --user "$(id -u):$(id -g)" \
+    -e HOME=/tmp -e npm_config_cache=/npm-cache -e CI=true \
+    -v "$ROOT:/repo" \
+    -v "$vol:/repo/$dir/node_modules" \
+    -v "$VOL_CACHE:/npm-cache" \
+    -w "/repo/$dir" "$NODE_IMAGE" "$@"
+}
+
+# New named volumes are root-owned; hand them to the host user once.
+CURRENT="docker: prepare volumes"
+docker run --rm -v "$VOL_BACKEND:/b" -v "$VOL_FRONTEND:/f" -v "$VOL_CACHE:/c" \
+  "$NODE_IMAGE" chown "$(id -u):$(id -g)" /b /f /c || fail
+
+# step "<name>" <dir: backend|frontend> <command...>
+step() {
+  CURRENT="$1"
+  local dir="$2"; shift 2
+  echo
+  echo "==> $CURRENT"
+  in_node "$dir" "$@" || fail
+  PASSED+=("$CURRENT")
+}
+
+has_script() { # <dir> <npm script name>
+  in_node "$1" node -e 'process.exit(require("./package.json").scripts?.[process.argv[1]] ? 0 : 1)' "$2"
+}
+
+step "backend: npm ci"        backend npm ci
+step "backend: typecheck"     backend npm run typecheck
+step "backend: tests"         backend npm test
+
+step "frontend: npm ci"       frontend npm ci
+step "frontend: typecheck"    frontend npm run typecheck
+if has_script frontend test; then
+  step "frontend: tests"      frontend npm test
+else
+  echo
+  echo "==> frontend: tests"
+  echo "    skipped: frontend/package.json has no \"test\" script yet (ticket F9)"
+  SKIPPED+=("frontend: tests (no npm test script yet)")
+fi
+step "frontend: build"        frontend npm run build
+
 CURRENT="docker: builder setup"
 DRIVER="$(docker buildx inspect 2>/dev/null | sed -n 's/^Driver:[[:space:]]*//p' | head -n1)"
 BUILDER_ARGS=()
@@ -77,8 +105,11 @@ if [ "$DRIVER" = "docker" ] || [ -z "$DRIVER" ]; then
 fi
 
 # No --push, no --load: build only, result stays in the build cache.
-step "docker: buildx build ($PLATFORMS)" "$ROOT" \
-  docker buildx build ${BUILDER_ARGS[@]+"${BUILDER_ARGS[@]}"} --platform "$PLATFORMS" .
+CURRENT="docker: buildx build ($PLATFORMS)"
+echo
+echo "==> $CURRENT"
+(cd "$ROOT" && docker buildx build ${BUILDER_ARGS[@]+"${BUILDER_ARGS[@]}"} --platform "$PLATFORMS" .) || fail
+PASSED+=("$CURRENT")
 
 summary
 echo
