@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobile layout — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+.phones { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; padding: 32px 20px 40px; }
+.phone-wrap { display: grid; gap: 12px; justify-items: center; }
+.phone-wrap > p { font-weight: 700; font-size: 15px; }
+.phone { position: relative; width: 390px; height: 844px; border-radius: 48px; border: 12px solid #0c0d10; background: var(--bg); overflow: hidden; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .45); }
+.phone .notch { position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 110px; height: 30px; border-radius: 20px; background: #0c0d10; z-index: 60; }
+.phone .scroll { position: absolute; inset: 0; overflow-y: auto; padding-top: 44px; padding-bottom: 96px; }
+.phone .topbar { position: sticky; top: 0; padding: 8px 14px; gap: 8px; }
+.phone .search .input { min-height: 44px; }
+.phone .search kbd { display: none; }
+.phone .content { padding: 14px 14px 24px; gap: 14px; }
+.phone .page-head h1 { font-size: 24px; }
+.phone .grid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; }
+.phone .card .quick { display: none; }
+.phone .bottom-nav { display: grid; grid-template-columns: repeat(3, 1fr); position: absolute; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 8px 22px; z-index: 40; }
+.phone .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 52px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.phone .bottom-nav a[aria-current="page"] { color: var(--accent-text); }
+.phone .fab { display: inline-grid; place-items: center; position: absolute; right: 16px; bottom: 98px; width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--on-accent); box-shadow: var(--pop-shadow); z-index: 41; }
+.phone .np-row { grid-auto-columns: 78%; gap: 12px; }
+.phone .np-card .btn-text { display: none; }
+.phone .np-head h2 { font-size: 17px; }
+.m-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.m-chips .chip { min-height: 36px; }
+.sheet-scrim { position: absolute; inset: 0; background: rgb(5 7 12 / .5); z-index: 45; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--surface); border-radius: 22px 22px 0 0; padding: 10px 18px 28px; display: grid; gap: 18px; max-height: 80%; overflow-y: auto; }
+.sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--border-strong); justify-self: center; }
+.sheet h2 { font-size: 20px; font-weight: 800; display: flex; align-items: center; }
+.sheet h2 button { margin-left: auto; }
+.sheet .grp { display: grid; gap: 8px; }
+.sheet .grp > span { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sheet .chip { min-height: 40px; padding: 6px 14px; }
+.sheet .foot { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.sheet .foot .btn { min-height: 48px; }
+.m-detail .cover-wrap { position: relative; }
+.m-detail .band { height: 150px; background: radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .55), transparent 60%), linear-gradient(120deg, hsl(var(--h) 55% 32%), hsl(calc(var(--h) + 40) 50% 18%)); }
+.m-detail .head { display: grid; grid-template-columns: 128px 1fr; gap: 14px; align-items: end; padding: 0 16px; margin-top: -90px; }
+.m-detail .head h1 { font-size: 22px; font-weight: 800; line-height: 1.2; }
+.m-detail .body { display: grid; gap: 16px; padding: 18px 16px; }
+.m-detail .segmented { display: grid; grid-template-columns: repeat(4, 1fr); }
+.m-detail .segmented button { justify-content: center; padding: 6px 4px; font-size: 13px; }
+.m-detail .stars .icon { width: 30px; height: 30px; }
+.m-detail .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.m-back { position: absolute; top: 52px; left: 12px; z-index: 5; background: rgb(0 0 0 / .45); color: #fff; }
+.m-add .dialog-head { padding: 12px 16px; }
+.m-add .results { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.m-add .result { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 10px; min-height: 64px; }
+.m-add .result.sel { background: var(--accent-soft); outline: 1px solid var(--accent); }
+.m-add .result .thumb { width: 72px; flex: none; } .m-add .result .cover { border-radius: 6px; box-shadow: none; }
+.m-add .result b { font-size: 15px; display: block; } .m-add .result small { font-size: 13px; color: var(--muted); }
+.m-add .stickyfoot { position: absolute; inset: auto 0 0 0; padding: 12px 16px 30px; background: var(--surface); border-top: 1px solid var(--border); z-index: 40; }
+.m-add .stickyfoot .btn { width: 100%; min-height: 50px; }
+.m-list { display: grid; gap: 2px; }
+.m-list a { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 8px 4px; text-decoration: none; color: var(--text); border-bottom: 1px solid var(--border); min-height: 64px; }
+.m-list .cover { border-radius: 5px; box-shadow: none; } .m-list .cover-title, .m-list .cover-mark, .m-list .cover::after { display: none; }
+.m-list b { font-size: 15px; display: block; } .m-list small { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>Mobile layout</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html" aria-current="page">Mobile</a></nav>
+</div>
+<div class="content" style="padding-bottom:0"><div class="page-head"><div><h1>Mobile layout (Direction B)</h1><p class="sub">390 × 844 (iPhone 14/15 size). The desktop pages are responsive too: narrow your browser window to see them switch to this layout.</p></div></div></div>
+<div class="phones">
+<div class="phone-wrap"><div class="phone" role="img" aria-label="1 · Collection grid"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar"><div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div><button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button></header><div class="content">
+  <div class="page-head" style="align-items:center"><div><h1>Collection</h1><p class="sub">126 games</p></div>
+    <div class="segmented" style="margin-left:auto" role="group" aria-label="View"><button aria-pressed="true" aria-label="Grid"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grid"/></svg></button><button aria-pressed="false" aria-label="List"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"/></svg></button></div></div>
+  <div class="m-chips"><button class="chip"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-filter"/></svg>Filters</button><button class="chip"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sort"/></svg>Title A–Z</button><button class="chip">Playing</button><button class="chip">Completed</button><button class="chip">Switch</button></div>
+  <section class="np" aria-labelledby="np-h">
+  <div class="np-head"><h2 id="np-h"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg>Now playing</h2><span class="n">6 games</span>
+    <button class="btn btn-ghost btn-sm" type="button" aria-expanded="true" aria-controls="np-row">Hide<svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
+  <div class="np-row" id="np-row" role="list" tabindex="0" aria-label="Games you are playing, scroll sideways"><article class="np-card" role="listitem">
+  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="cover wide" style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
+  <div class="np-meta">
+    <div><h3 class="card-title" style="-webkit-line-clamp:1">Baldur&#x27;s Gate 3</h3>
+      <span class="np-progress">PC · updated 2 days ago</span></div>
+    <button class="btn btn-sm" type="button" aria-label="Mark Baldur&#x27;s Gate 3 as completed"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span class="btn-text">Done</span></button>
+  </div>
+</article><article class="np-card" role="listitem">
+  <a class="card-link" href="game-detail.html" aria-label="Donkey Kong Bananza, Switch 2, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="cover wide" style="--h:34" aria-hidden="true"><span class="cover-title">Donkey Kong Bananza</span></div>
+  <div class="np-meta">
+    <div><h3 class="card-title" style="-webkit-line-clamp:1">Donkey Kong Bananza</h3>
+      <span class="np-progress">Switch 2 · updated 4 days ago</span></div>
+    <button class="btn btn-sm" type="button" aria-label="Mark Donkey Kong Bananza as completed"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span class="btn-text">Done</span></button>
+  </div>
+</article><article class="np-card" role="listitem">
+  <a class="card-link" href="game-detail.html" aria-label="Metaphor: ReFantazio, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="cover wide" style="--h:262" aria-hidden="true"><span class="cover-title">Metaphor: ReFantazio</span></div>
+  <div class="np-meta">
+    <div><h3 class="card-title" style="-webkit-line-clamp:1">Metaphor: ReFantazio</h3>
+      <span class="np-progress">PS5 · updated 1 week ago</span></div>
+    <button class="btn btn-sm" type="button" aria-label="Mark Metaphor: ReFantazio as completed"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span class="btn-text">Done</span></button>
+  </div>
+</article><article class="np-card" role="listitem">
+  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="cover wide" style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
+  <div class="np-meta">
+    <div><h3 class="card-title" style="-webkit-line-clamp:1">Final Fantasy VII Rebirth</h3>
+      <span class="np-progress">PS5 · updated 3 weeks ago</span></div>
+    <button class="btn btn-sm" type="button" aria-label="Mark Final Fantasy VII Rebirth as completed"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span class="btn-text">Done</span></button>
+  </div>
+</article><article class="np-card" role="listitem">
+  <a class="card-link" href="game-detail.html" aria-label="Stardew Valley, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="cover wide" style="--h:108" aria-hidden="true"><span class="cover-title">Stardew Valley</span></div>
+  <div class="np-meta">
+    <div><h3 class="card-title" style="-webkit-line-clamp:1">Stardew Valley</h3>
+      <span class="np-progress">PC · updated 1 month ago</span></div>
+    <button class="btn btn-sm" type="button" aria-label="Mark Stardew Valley as completed"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span class="btn-text">Done</span></button>
+  </div>
+</article><article class="np-card" role="listitem">
+  <a class="card-link" href="game-detail.html" aria-label="Forza Horizon 5, Xbox Series X, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="cover wide" style="--h:282" aria-hidden="true"><span class="cover-title">Forza Horizon 5</span></div>
+  <div class="np-meta">
+    <div><h3 class="card-title" style="-webkit-line-clamp:1">Forza Horizon 5</h3>
+      <span class="np-progress">Xbox Series X · updated 2 months ago</span></div>
+    <button class="btn btn-sm" type="button" aria-label="Mark Forza Horizon 5 as completed"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span class="btn-text">Done</span></button>
+  </div>
+</article></div>
+</section>
+  <section class="grid"><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Elden Ring</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
+  <div class="card-body">
+    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hades</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hollow Knight</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="unrated">Not rated</span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Super Mario Odyssey, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Super Mario Odyssey"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:0" aria-hidden="true"><span class="cover-title">Super Mario Odyssey</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Super Mario Odyssey</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Cyberpunk 2077, PC, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Cyberpunk 2077"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:56" aria-hidden="true"><span class="cover-title">Cyberpunk 2077</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Cyberpunk 2077</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 7 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a></div><p>1 · Collection grid</p></div>
+<div class="phone-wrap"><div class="phone" role="img" aria-label="2 · Filters &amp; sort bottom sheet"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar"><div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div><button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button></header><div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid"><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Elden Ring</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
+  <div class="card-body">
+    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hades</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hollow Knight</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="unrated">Not rated</span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Super Mario Odyssey, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Super Mario Odyssey"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:0" aria-hidden="true"><span class="cover-title">Super Mario Odyssey</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Super Mario Odyssey</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Cyberpunk 2077, PC, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Cyberpunk 2077"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:56" aria-hidden="true"><span class="cover-title">Cyberpunk 2077</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Cyberpunk 2077</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 7 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section></div></div>
+  <div class="sheet-scrim"></div>
+  <div class="sheet" role="dialog" aria-label="Filters"><span class="grab"></span>
+    <h2>Filters &amp; sort <button class="icon-btn" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></h2>
+    <div class="grp"><span>Sort by</span><div class="chips"><button class="chip" aria-pressed="false">Title</button><button class="chip" aria-pressed="true">Rating</button><button class="chip" aria-pressed="false">Recently added</button><button class="chip" aria-pressed="false">Release date</button></div></div>
+    <div class="grp"><span>Status</span><div class="chips"><button class="chip" aria-pressed="false">Owned</button><button class="chip" aria-pressed="false">Playing</button><button class="chip" aria-pressed="true">Completed</button></div></div>
+    <div class="grp"><span>Platform</span><div class="chips"><button class="chip" aria-pressed="false">All</button><button class="chip" aria-pressed="true">Switch</button><button class="chip" aria-pressed="false">PS5</button><button class="chip" aria-pressed="false">PC</button><button class="chip" aria-pressed="false">PS4</button><button class="chip" aria-pressed="false">Xbox Series X</button><button class="chip" aria-pressed="false">Switch 2</button></div></div>
+    <div class="grp"><span>Genre</span><div class="chips"><button class="chip" aria-pressed="false">Action</button><button class="chip" aria-pressed="false">RPG</button><button class="chip" aria-pressed="false">Adventure</button><button class="chip" aria-pressed="false">Platformer</button><button class="chip" aria-pressed="false">Indie</button><button class="chip" aria-pressed="false">Simulation</button><button class="chip">All genres…</button></div></div>
+    <div class="grp"><span>Minimum rating</span><div class="segmented"><button aria-pressed="false">Any</button><button aria-pressed="false">6+</button><button aria-pressed="true">8+</button><button aria-pressed="false">9+</button></div></div>
+    <div class="foot"><button class="btn">Reset</button><button class="btn btn-primary">Show 3 games</button></div>
+  </div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a></div><p>2 · Filters &amp; sort bottom sheet</p></div>
+<div class="phone-wrap"><div class="phone" role="img" aria-label="3 · Game detail"><span class="notch" aria-hidden="true"></span><div class="scroll m-detail" style="padding-top:0"><button class="icon-btn m-back" aria-label="Back"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+  <div class="band" style="--h:25"></div>
+  <div class="head"><div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div><div><h1>Baldur&#x27;s Gate 3</h1><p class="muted" style="font-size:14px">PC · Aug 3, 2023</p></div></div>
+  <div class="body">
+    <div class="chips"><span class="chip chip-static">RPG</span><span class="chip chip-static">Strategy</span><span class="chip chip-static">Adventure</span></div>
+    <div class="segmented" role="group" aria-label="Status"><button aria-pressed="false">Owned</button><button aria-pressed="true">Playing</button><button aria-pressed="false">Completed</button><button aria-pressed="false">Wishlist</button></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">9/10</span></div>
+    <p style="padding:12px;background:var(--surface-2);border-radius:8px">Act 3, Durge run. Karlach romance.</p>
+    <p class="muted">A party-based role-playing game set in the Forgotten Realms. Gather a band of companions and explore a world shaped by your choices…</p>
+    <div class="actions"><button class="btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button></div>
+  </div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav></div><p>3 · Game detail</p></div>
+<div class="phone-wrap"><div class="phone" role="img" aria-label="4 · Add game (RAWG search)"><span class="notch" aria-hidden="true"></span><div class="scroll m-add" style="background:var(--surface)">
+  <div class="dialog-head"><a class="icon-btn" href="#" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></a><h2 style="font-size:18px">Add a game</h2></div>
+  <div style="display:grid;gap:14px;padding:12px 16px">
+    <div class="segmented" style="display:grid;grid-template-columns:1fr 1fr"><button aria-pressed="true" style="justify-content:center">Search RAWG</button><button aria-pressed="false" style="justify-content:center">Manual</button></div>
+    <div class="search" style="max-width:none"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" value="hollow knight" aria-label="Search RAWG"></div>
+    <ul class="results"><li><div class="result"><div class="thumb"><div class="cover wide" style="--h:212"></div></div><div><b>Hollow Knight</b><small>2017 · PC, Switch, PS4</small></div><span class="status owned" style="margin-left:auto">Owned</span></div></li><li><div class="result sel"><div class="thumb"><div class="cover wide" style="--h:2"></div></div><div><b>Hollow Knight: Silksong</b><small>2025 · PC, Switch, PS5</small></div></div></li><li><div class="result"><div class="thumb"><div class="cover wide" style="--h:230"></div></div><div><b>Hollow Knight: Voidheart Edition</b><small>2019 · PS4, Xbox One</small></div></div></li><li><div class="result"><div class="thumb"><div class="cover wide" style="--h:260"></div></div><div><b>Hollow Knight: Godmaster</b><small>2018 · PC, Switch</small></div></div></li></ul>
+    <div class="field"><label>Platform</label><select class="select"><option>Switch</option></select></div>
+    <div class="field"><span class="label">Status</span><div class="segmented" style="display:grid;grid-template-columns:repeat(4,1fr)"><button aria-pressed="false" style="justify-content:center;padding:6px 2px;font-size:13px">Owned</button><button aria-pressed="false" style="justify-content:center;padding:6px 2px;font-size:13px">Playing</button><button aria-pressed="false" style="justify-content:center;padding:6px 2px;font-size:13px">Done</button><button aria-pressed="true" style="justify-content:center;padding:6px 2px;font-size:13px">Wishlist</button></div></div>
+  </div>
+  <div class="stickyfoot"><button class="btn btn-primary"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Add to wishlist</button></div></div></div><p>4 · Add game (RAWG search)</p></div>
+<div class="phone-wrap"><div class="phone" role="img" aria-label="5 · Collection list"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar"><div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div><button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button></header><div class="content"><div class="page-head" style="align-items:center"><div><h1>Collection</h1><p class="sub">126 games · list</p></div>
+    <div class="segmented" style="margin-left:auto" role="group" aria-label="View"><button aria-pressed="false" aria-label="Grid"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grid"/></svg></button><button aria-pressed="true" aria-label="List"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"/></svg></button></div></div>
+  <div class="m-list"><a href="#"><div class="cover " style="--h:25" aria-hidden="true"></div><div><b>Baldur&#x27;s Gate 3</b><small>PC · Playing</small></div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:42" aria-hidden="true"></div><div><b>Elden Ring</b><small>PS5 · Completed</small></div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:150" aria-hidden="true"></div><div><b>The Legend of Zelda: Tears of the Kingdom</b><small>Switch · Completed</small></div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:355" aria-hidden="true"></div><div><b>Hades</b><small>Switch · Completed</small></div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:212" aria-hidden="true"></div><div><b>Hollow Knight</b><small>Switch · Owned</small></div></a><a href="#"><div class="cover " style="--h:192" aria-hidden="true"></div><div><b>Final Fantasy VII Rebirth</b><small>PS5 · Playing</small></div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:0" aria-hidden="true"></div><div><b>Super Mario Odyssey</b><small>Switch · Completed</small></div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:56" aria-hidden="true"></div><div><b>Cyberpunk 2077</b><small>PC · Owned</small></div><span class="stars" role="img" aria-label="Rated 7 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:14" aria-hidden="true"></div><div><b>Red Dead Redemption 2</b><small>PS4 · Completed</small></div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></a><a href="#"><div class="cover " style="--h:108" aria-hidden="true"></div><div><b>Stardew Valley</b><small>PC · Playing</small></div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></a></div></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a></div><p>5 · Collection list</p></div>
+</div><section class="spec" aria-label="Design note"><h2>Mobile layout</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Bottom tab bar (Collection / Wishlist / Stats) and a floating “+” button for Add game, both within thumb reach.</li><li>Collection opens with the <b>Now playing</b> row: about 1.3 landscape cards visible, swipe sideways for more; “Done” is an icon button with a full label. Same rules as desktop (hidden when filtering).</li><li>Search stays at the top. Filters and sort move to a bottom sheet with large chips (status, platform, genre, rating) and a “Show N games” button.</li><li>Grid: 2 columns (3 on large phones / small tablets). List: compact rows with thumbnail, title, platform · status, stars.</li><li>Detail: cover overlapping a colour band, full-width status control, large stars (30 px) for easy tapping.</li><li>Add: full-screen sheet, sticky primary button above the keyboard area.</li></ul></div><div><h3>Backend data / API</h3><ul><li>Same endpoints as desktop. No extra data.</li></ul></div><div><h3>New backend work</h3><ul><li>None beyond the desktop screens (genre filter param, manual-entry fields, cover upload). On phones the cover upload field also offers the camera (<code>accept="image/*"</code>).</li></ul></div><div><h3>Accessibility</h3><ul><li>All touch targets ≥ 44 × 44 px; body text 15–16 px; no hover-only actions on touch (quick actions move to the detail page).</li><li>Inputs use 16 px text so iOS does not zoom on focus.</li><li>Respects safe areas (<code>env(safe-area-inset-bottom)</code>) and reduced motion.</li></ul></div></div></section>
+</body>
+</html>

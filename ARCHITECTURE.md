@@ -30,7 +30,9 @@ games-collection/
   backend/            # Backend Engineer
   frontend/           # Frontend Engineer
   Dockerfile          # DevOps (multi-stage: build frontend → build backend → slim runtime)
-  docker-compose.yml  # DevOps
+  docker-compose.yml  # DevOps (builds from source)
+  docker-compose.portainer.yml  # DevOps (prebuilt image; keep in sync with docker-compose.yml)
+  design/             # Designer (static HTML mockups, see design/README.md)
   .env.example        # DevOps (never commit .env)
   .gitignore / .dockerignore
   README.md           # DevOps (NAS deployment steps)
@@ -47,6 +49,7 @@ games-collection/
 | rating | integer, nullable | 1–10 (frontend may show as 5 stars with halves) |
 | notes | text, nullable | |
 | coverUrl | text, nullable | local `/covers/<file>` once cached, else null |
+| coverSource | text, nullable | **planned (B2)**: `rawg` or `upload`; null when there is no cover |
 | rawgId | integer, nullable | link to RAWG |
 | releaseDate | text (ISO date), nullable | |
 | genres | JSON array of strings | |
@@ -55,7 +58,9 @@ games-collection/
 
 Schema migrations run automatically at startup (simple versioned migrations).
 
-## API contract (v1) — the frontend and backend both build against this
+## API contract — implemented (v1 baseline)
+
+This is what the backend serves today. The frontend and backend both build against it.
 
 All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
 
@@ -65,7 +70,7 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
   - `sort` ∈ `title|platform|status|rating|releaseDate|createdAt|updatedAt` (default `title`); `order` ∈ `asc|desc`
   - → `{ items: Game[], total: number }`
 - `GET  /api/games/:id` → `Game`
-- `POST /api/games` body: `{ title, platform, status, rating?, notes?, rawgId? }` → `201 Game`
+- `POST /api/games` body: `{ title, platform, status, rating?, notes?, rawgId?, releaseDate?, genres? }` → `201 Game`
   - If `rawgId` is given, the backend fills releaseDate/genres/description and downloads the cover into `/data/covers`.
 - `PATCH /api/games/:id` partial update → `Game`
 - `DELETE /api/games/:id` → `204` (also removes its cached cover)
@@ -73,6 +78,19 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
 - `GET  /api/platforms` → `string[]` (distinct platforms in the collection, for the filter dropdown)
 - `GET  /api/metadata/search?q=` → `{ results: [{ rawgId, title, releaseDate, coverUrl, platforms: string[] }] }` (coverUrl here is the remote RAWG thumbnail, for preview only)
 - When `RAWG_API_KEY` is missing, `/api/metadata/*` returns `503 { error: "Metadata lookup disabled" }`; everything else still works (manual entry).
+
+## API contract — planned (approved by the board on Nov 29, 2026, [ROM-27](/ROM/issues/ROM-27))
+
+Not built yet. Each item moves to the "implemented" section when its ticket is merged and reviewed.
+
+- **B1** `GET /api/games?genre=Action,RPG`: comma-separated, matches games with **any** of the genres, case-insensitive, against the stored JSON array (`json_each`). `releaseDate` on `POST`/`PATCH` must be a real calendar date (`2026-02-31` → `400`).
+- **B2** `POST /api/games/:id/cover` (multipart, field `file`; JPG/PNG/WebP checked by magic bytes; max 5 MiB → `413`; wrong type → `415`) → `Game`. `DELETE /api/games/:id/cover` → `Game` (cover removed). `Game` gains `coverSource: 'rawg' | 'upload' | null`. Every upload gets a new file name (cache busting); the old file is deleted only after the DB update. `refresh-metadata` never replaces a cover whose `coverSource` is `upload`.
+- **B3** Security headers on every response (`@fastify/helmet`, CSP below), request body limit, and a per-IP rate limit on `GET /api/metadata/search` (protects the RAWG quota).
+- **B4** Built-in login, enabled only when `APP_PASSWORD` is set:
+  - `GET /api/session` → `{ authRequired: boolean, authenticated: boolean }` (always public, so the SPA knows whether to show the login screen)
+  - `POST /api/login` body `{ password }` → `204` + session cookie, `401` on a wrong password, rate limited
+  - `POST /api/logout` → `204`, clears the cookie
+  - When enabled, every other `/api/*` route and `/covers/*` answer `401 { error: "Unauthorized" }` without a valid session. `/api/health` and the static SPA files stay public (the Docker healthcheck and the login page need them).
 
 ## Configuration (env vars)
 
@@ -82,13 +100,56 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
 | `PORT` | `8080` | HTTP port inside the container |
 | `DATA_DIR` | `/data` | DB + covers location (mount the volume here) |
 | `TZ` | `UTC` | Timezone |
+| `APP_PASSWORD` | — | **Planned (B4).** When set, the app requires this password. Unset = no login (LAN-only use) |
+| `TRUST_PROXY` | `false` | **Planned (B4).** Set to `true` behind DSM's reverse proxy so HTTPS is detected and the cookie gets `Secure` |
 
 Plus compose-level `HOST_PORT`, `PUID`/`PGID` (Synology defaults 1026/100) so files on the NAS share are writable.
 
-## Task breakdown
+## Decisions
 
-1. **Backend Engineer — API + database** (`backend/`): Fastify + SQLite, migrations, CRUD, search/filter/sort, RAWG client + cover caching, static serving of `frontend/dist` and `/covers`, tests.
-2. **Frontend Engineer — UI** (`frontend/`): React + Vite SPA — collection grid/list with covers, search box, filters (platform, status, rating), sort; add game via RAWG search or manual entry; edit status/rating/notes; delete; responsive (usable on a phone). Dev proxy `/api` → `localhost:8080`.
-3. **DevOps Engineer — packaging + docs**: multi-stage multi-arch Dockerfile, `docker-compose.yml` for Container Manager, `.env.example`, `.gitignore`/`.dockerignore`, README with DSM 7 deployment, update and backup steps; verify an end-to-end build.
+The board decided on everything below on Nov 29, 2026, on [ROM-27](/ROM/issues/ROM-27). Earlier text in this repo that called a design "approved" (ROM-17/ROM-18) did not come from the board and has been replaced by this section.
 
-Backend and Frontend work in parallel against the contract above. DevOps can start the Dockerfile/compose/docs immediately and does the final end-to-end verification once both are in.
+### ADR-1: UI direction B "Shelf" plus the "Now playing" row
+The UI follows `design/` Direction B (portrait 3:4 cover grid, sidebar filters, list view) with Direction A's "Now playing" row restyled for B. Reasons: it scales to 100+ games, text never sits on artwork, and it is the smallest change from the v1 UI. Direction A is kept for reference only. The "Now playing" row needs no backend work: client-side filter `status = playing`, sorted by `updatedAt` desc.
+
+### ADR-2: v1 scope
+In: server-side genre filter (B1); release date, genres and cover upload for manually entered games (B2); everything on the Direction B screens (collection grid/list, filters, detail, add, edit, wishlist, statistics, empty/error states, mobile). Out, for later: RAWG slug link, `completedAt`/status history, `GET /api/stats`, `GET /api/genres`, pagination, high-resolution covers, multi-platform filter. Genre lists, counts and statistics are computed client-side from `GET /api/games`.
+
+### ADR-3: Uploaded covers
+Uploaded covers live in `/data/covers/` next to the cached RAWG covers, are served through the same `coverUrl`, and are deleted with the game. A `cover_source` column (migration, backfilled to `rawg` where a cover exists) tells them apart. **"Refresh metadata" never overwrites an uploaded cover.** Multipart parsing is registered on the upload route only. No image processing (no `sharp`) to keep the image small and multi-arch builds simple; the browser crops with `object-fit`.
+
+### ADR-4: Platform names
+RAWG platform names ("PlayStation 5") are mapped to short names ("PS5") **in the frontend only**, when prefilling the Add form from a RAWG result. Stored data is never rewritten and the backend does not normalise platforms.
+
+### ADR-5: Built-in single-password login
+- Enabled only when `APP_PASSWORD` is set; with it unset the app behaves as today (for LAN-only setups). The README must tell anyone exposing the app outside the LAN to set it.
+- One shared password, no user accounts, no user table.
+- Session: a signed, `HttpOnly`, `SameSite=Strict` cookie (`@fastify/cookie`), 30-day lifetime, `Secure` when the request is HTTPS (`TRUST_PROXY=true` behind DSM's reverse proxy). The signing key is derived from `APP_PASSWORD` with HMAC, so changing the password logs everyone out and there is no extra secret to manage.
+- The password is compared in constant time; `POST /api/login` is rate limited.
+- The Designer adds a login screen to `design/` before the frontend builds it.
+- Never log the password or the cookie value. Never write a real password into any file in the repo (only placeholders in `.env.example`).
+
+### ADR-6: Security baseline
+`@fastify/helmet` with this CSP: `default-src 'self'; img-src 'self' data: blob: https://media.rawg.io; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. Search previews load RAWG thumbnails directly, so `media.rawg.io` is allowed for images only. `@fastify/rate-limit` (in memory, no Redis) on metadata search and login. JSON body limit 256 KiB; upload limit 5 MiB.
+
+### ADR-7: No automatic backups in v1
+The board decided "not now". Backups stay manual and documented in the README (stop the project, copy `data/`, or Hyper Backup / Snapshot Replication).
+
+### ADR-8: Checks without hosted CI
+There is no git remote, so there is no hosted CI. One local command (`scripts/check.sh`, DevOps) runs backend typecheck + tests, frontend typecheck + tests + build, and a multi-arch `docker buildx build` without pushing. A CI workflow is added only when the board provides a remote.
+
+### ADR-9: Keep the Direction B app shell
+The shell commit `b0abefa` (design tokens, light/dark theme, app shell, routing) was made before the board's decision and is no longer on `main` (it is kept in the tag `backup/before-restart-2026-11-29`). The board chose to keep it: the Frontend Engineer restores its `frontend/` changes as the first frontend ticket (F0), and it is reviewed like any other ticket. Its documentation changes are not restored; this file replaces them.
+
+## Work plan (from [ROM-27](/ROM/issues/ROM-27))
+
+Folder ownership, so nobody edits the same files at the same time: Backend Engineer = `backend/`; Frontend Engineer = `frontend/`; DevOps Engineer = `Dockerfile`, both compose files, `.env.example`, `.dockerignore`, `.gitignore`, `README.md`, `scripts/`; Designer = `design/` (except `design/README.md` decisions); CTO = `ARCHITECTURE.md`. Each engineer's tickets run in order. Every ticket is reviewed by the CTO before it is closed: it builds, its tests pass, the Docker image builds and the README is still accurate.
+
+| Track | Tickets, in order |
+|---|---|
+| Backend | B1 genre filter + date validation → B2 cover upload/delete → B3 security headers + rate limits → B4 built-in login |
+| Frontend | F0 restore the shell → F1 collection grid/list + "Now playing" → F2 filters/search/sort → F3 game detail → F4 add game (needs B2) → F5 edit game → F6 wishlist → F7 statistics → F8 empty/error/loading states + login screen (needs B4 and DS1) → F9 frontend tests + accessibility pass |
+| Designer | DS1 login screen mockup |
+| DevOps | D1 local check command → D3 README/compose/.env.example for the new features (needs B2, B3, B4) → D4 release check (needs everything) |
+
+When D4 passes, the CTO reports to the CEO that the build is ready for the board to deploy. Nobody publishes images or deploys.

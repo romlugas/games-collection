@@ -1,0 +1,521 @@
+"""Direction B screens: collection grid & list, detail, add, edit, filters, wishlist."""
+from common import *  # noqa: F401,F403
+from common import e
+
+
+def app(active, main, side_state=None, filters=True, query=""):
+    return f'''<div class="app">
+{sidebar(active, filters, side_state)}
+<div class="main">
+{topbar(query)}
+<main class="content" id="main">
+{main}
+</main>
+</div>
+</div>
+{bottom_nav(active)}'''
+
+
+# ------------------------------------------------------------------ grid
+def collection_grid():
+    cards = "\n".join(card(g) for g in COLLECTION)
+    main = f'''<div class="page-head">
+  <div><h1>Collection</h1><p class="sub">{TOTALS["collection"]} games · showing all platforms</p></div>
+  {view_tools("grid")}
+</div>
+{now_playing()}
+<hr class="divider">
+<h2 class="sr-only">All games</h2>
+<section class="grid" aria-label="Games">{cards}</section>'''
+    body = app("collection", main) + spec(
+        "Collection — grid view (Direction B “Shelf”)",
+        ["<b>Now playing</b> row on top (board decision: Direction B plus the “Now playing” row from A). Games with status <i>playing</i>, most recently updated first, as landscape 16:9 cards in a horizontal scroller. Text sits under the art, as in the rest of B. “Done” marks a game completed in one click. “Hide” collapses the row (remembered in localStorage).",
+         "The row only shows on the unfiltered Collection view with no search. It is hidden when there are no playing games, and when filters or search are active (see filters-search.html).",
+         "Portrait cover cards (3:4) in a responsive grid: 6–7 per row on desktop, 3 on small tablets, 2 on phones.",
+         "Under each cover: title (2 lines max), platform · release year, rating as 5 stars with halves (1–10 scale).",
+         "Status chip on the cover (dot + text, never colour alone). Hover/focus reveals a quick-actions button (change status, edit, delete).",
+         "Left sidebar: main navigation (Collection / Wishlist / Statistics) and live filters. Top bar: search (press <kbd>/</kbd>), theme toggle, Add game.",
+         "“Collection” = owned + playing + completed. Wishlist items live on their own page."],
+        ["<code>GET /api/games?status=owned,playing,completed&amp;sort=title&amp;order=asc</code> (all existing params).",
+         "Fields: <code>id, title, platform, status, rating, releaseDate, coverUrl</code>.",
+         "Now playing row: filtered client-side from the same list (<code>status = playing</code>), sorted by <code>updatedAt</code> desc. “Done” = <code>PATCH /api/games/:id { status: \"completed\" }</code>, with an Undo toast.",
+         "Sidebar genre counts: from <code>genres</code> on the loaded list, or from a small <code>GET /api/genres</code> (CTO's choice).",
+         "Sidebar counts: computed client-side from the unfiltered list (one extra request, or reuse the full list).",
+         "<code>GET /api/platforms</code> for the platform filter list.",
+         "Cards without <code>coverUrl</code> show a neutral placeholder (see “Celeste Classic”, a manual entry)."],
+        ["Now playing row: none, it uses existing fields (<code>status</code>, <code>updatedAt</code>). Check that <code>updatedAt</code> is returned by <code>GET /api/games</code>.",
+         "Genre filter in the sidebar: see filters-search.html (approved for v1, server-side).",
+         "Note: RAWG images are mostly landscape key art; the 3:4 card uses <code>object-fit: cover</code> with a centre crop. The v1 cover upload (manual entries) uses the same card; uploads are centre-cropped the same way.",
+         "Optional for very large collections (&gt; 1,000 games): <code>limit</code>/<code>offset</code> pagination. Not needed for v1."],
+        ("Accessibility", ["Each card is one link with an accessible name: title, platform, status.",
+                           "Now playing row: a labelled list that can be focused and scrolled with arrow keys; each “Done” button has a full label (“Mark Baldur’s Gate 3 as completed”). “Hide” uses <code>aria-expanded</code>.",
+                           "Focus ring: 2px accent outline, 4px offset around the cover.",
+                           "Body text 15–16px; muted text ≥ 4.5:1 in both themes."]))
+    return doc("b-collection-grid.html", "Direction B — Collection grid", body)
+
+
+# ------------------------------------------------------------------ list
+def collection_list():
+    rows = []
+    for g in COLLECTION:
+        t, p, s, r, rel, gen = g[:6]
+        added = g[7]
+        rows.append(f'''<tr>
+  <td><div class="title-cell"><div class="thumb">{cover(g, with_title=False, mark=False)}</div><a href="game-detail.html">{e(t)}</a></div></td>
+  <td>{e(p)}</td>
+  <td>{status(s)}</td>
+  <td class="num">{stars(r)}</td>
+  <td class="genres">{e(", ".join(gen)) if gen else "—"}</td>
+  <td class="num">{year(rel)}</td>
+  <td class="num">{nice_date(added)}</td>
+  <td><button class="icon-btn" aria-label="Actions for {e(t)}">{icon("more")}</button></td>
+</tr>''')
+    main = f'''<div class="page-head">
+  <div><h1>Collection</h1><p class="sub">{TOTALS["collection"]} games · showing all platforms</p></div>
+  {view_tools("list")}
+</div>
+<div class="table-wrap">
+<table class="games">
+  <caption class="sr-only">Games in your collection, sorted by title ascending</caption>
+  <thead><tr>
+    <th scope="col" aria-sort="ascending"><button>Title {icon("arrow-up", "icon-sm")}</button></th>
+    <th scope="col"><button>Platform</button></th>
+    <th scope="col"><button>Status</button></th>
+    <th scope="col"><button>Rating</button></th>
+    <th scope="col">Genres</th>
+    <th scope="col"><button>Released</button></th>
+    <th scope="col"><button>Added</button></th>
+    <th scope="col"><span class="sr-only">Actions</span></th>
+  </tr></thead>
+  <tbody>{"".join(rows)}</tbody>
+</table>
+</div>'''
+    body = app("collection", main) + spec(
+        "Collection — list view",
+        ["Dense table for large collections and quick scanning: small cover thumbnail, title, platform, status, rating, genres, release year, date added.",
+         "Column headers are sort buttons (same sort fields as the API). The active column shows an arrow and <code>aria-sort</code>.",
+         "Same sidebar filters and search as the grid; the Grid/List choice is remembered (localStorage, already in the current app).",
+         "On phones the list collapses to a compact row (thumb + title + platform/status line) — see mobile.html."],
+        ["<code>GET /api/games</code> with <code>sort</code> ∈ title | platform | status | rating | releaseDate | createdAt and <code>order</code>.",
+         "Fields: <code>title, platform, status, rating, genres, releaseDate, createdAt, coverUrl</code>."],
+        ["None. Genres column is display-only (sorting by genre is not offered)."])
+    return doc("b-collection-list.html", "Direction B — Collection list", body)
+
+
+# ------------------------------------------------------------------ detail
+def game_detail():
+    g = COLLECTION[0]
+    t, p, s, r, rel, gen, hue, added, notes = g
+    seg = "".join(
+        f'<button type="button" aria-pressed="{"true" if k == s else "false"}"><span class="status {k}" style="border:0;background:none;padding:0">{STATUS_LABEL[k]}</span></button>'
+        for k in ("owned", "playing", "completed", "wishlist"))
+    main = f'''<a class="btn btn-ghost btn-sm" href="b-collection-grid.html" style="justify-self:start">{icon("chevron-left", "icon-sm")}Back to collection</a>
+<article class="detail">
+  <div class="detail-hero" style="--h:{hue}" aria-hidden="true"></div>
+  <div class="detail-grid">
+    <div class="detail-cover">{cover(g)}
+      <div class="detail-actions">
+        <a class="btn" href="edit-game.html">{icon("edit", "icon-sm")}Edit</a>
+        <button class="btn">{icon("refresh", "icon-sm")}Refresh metadata</button>
+        <button class="btn btn-danger-outline">{icon("trash", "icon-sm")}Delete</button>
+      </div>
+    </div>
+    <div class="detail-info">
+      <div class="chips"><span class="chip chip-static">{icon("gamepad", "icon-sm")}{e(p)}</span><span class="chip chip-static">{icon("calendar", "icon-sm")}{nice_date(rel)}</span></div>
+      <h1 class="detail-title">{e(t)}</h1>
+      <div class="chips">{"".join(f'<span class="chip chip-static">{e(x)}</span>' for x in gen)}</div>
+
+      <section class="detail-block" aria-labelledby="st-h">
+        <h2 id="st-h" class="block-h">Status</h2>
+        <div class="segmented" role="group" aria-label="Status">{seg}</div>
+      </section>
+
+      <section class="detail-block" aria-labelledby="rt-h">
+        <h2 id="rt-h" class="block-h">Your rating</h2>
+        <div class="rating-big">{stars(r)}</div>
+      </section>
+
+      <section class="detail-block" aria-labelledby="nt-h">
+        <h2 id="nt-h" class="block-h">Notes <button class="btn btn-ghost btn-sm">{icon("edit", "icon-sm")}Edit</button></h2>
+        <p class="notes">{e(notes)}</p>
+      </section>
+
+      <section class="detail-block" aria-labelledby="ds-h">
+        <h2 id="ds-h" class="block-h">About <span class="muted" style="font-weight:500;font-size:13px">from RAWG</span></h2>
+        <p class="desc">A party-based role-playing game set in the Forgotten Realms. Gather a band of companions, explore a vast world shaped by your choices, and fight in turn-based battles where every decision can lead to new paths.</p>
+        <p class="desc muted" style="font-size:14px">Sample text written for the mockup. The real app shows the RAWG description.</p>
+      </section>
+
+      <dl class="meta">
+        <div><dt>Added</dt><dd>{nice_date(added)}</dd></div>
+        <div><dt>Last updated</dt><dd>Nov 27, 2026</dd></div>
+        <div><dt>Metadata</dt><dd><a href="#" >RAWG #324997 {icon("external", "icon-sm")}</a></dd></div>
+      </dl>
+    </div>
+  </div>
+</article>'''
+    css = '''<style>
+.detail { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.detail-hero { height: 180px; background:
+  radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .55), transparent 60%),
+  linear-gradient(120deg, hsl(var(--h) 55% 32%), hsl(calc(var(--h) + 40) 50% 18%)); }
+:root[data-theme="light"] .detail-hero { opacity: .9; }
+.detail-grid { display: grid; grid-template-columns: 280px 1fr; gap: 36px; padding: 0 36px 36px; margin-top: -120px; position: relative; }
+.detail-cover { display: grid; gap: 16px; align-content: start; }
+.detail-cover .cover { box-shadow: var(--pop-shadow); }
+.detail-actions { display: grid; gap: 8px; }
+.detail-info { display: grid; gap: 18px; align-content: start; padding-top: 136px; }
+.detail-title { font-size: 36px; font-weight: 800; letter-spacing: -.02em; }
+.detail-block { display: grid; gap: 8px; }
+.block-h { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.rating-big .stars .icon { width: 26px; height: 26px; }
+.rating-big .rating-num { font-size: 16px; font-weight: 700; color: var(--text); }
+.notes { font-size: 16px; padding: 12px 14px; background: var(--surface-2); border-radius: var(--radius-sm); }
+.desc { max-width: 70ch; font-size: 16px; color: var(--text-2); }
+.meta { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0; padding-top: 16px; border-top: 1px solid var(--border); }
+.meta dt { font-size: 13px; color: var(--muted); }
+.meta dd { margin: 0; font-weight: 600; }
+.meta a { display: inline-flex; gap: 4px; align-items: center; }
+@media (max-width: 900px) {
+  .detail-grid > *, .detail-cover > * { min-width: 0; }
+  .detail-info .segmented { display: grid; grid-template-columns: 1fr 1fr; }
+  .detail-grid { grid-template-columns: 1fr; padding: 0 16px 24px; gap: 20px; margin-top: -110px; }
+  .detail-cover { grid-template-columns: 150px 1fr; align-items: end; }
+  .detail-info { padding-top: 0; }
+  .detail-title { font-size: 28px; }
+}
+</style>'''
+    body = app("collection", main, filters=False) + spec(
+        "Game detail",
+        ["Large cover over a colour band derived from the cover (blurred cover image in the real app — no extra data).",
+         "Title, platform, release date, genres. Status is a one-tap segmented control; rating is editable in place (stars, 1–10 with halves).",
+         "Personal notes, RAWG description, added / updated dates and a link to the RAWG page.",
+         "Actions: Edit (opens the edit form), Refresh metadata, Delete (with confirmation, see edit-game.html)."],
+        ["<code>GET /api/games/:id</code> — all fields.",
+         "Status/rating/notes changes: <code>PATCH /api/games/:id</code>.",
+         "<code>POST /api/games/:id/refresh-metadata</code>, <code>DELETE /api/games/:id</code>.",
+         "Refresh is hidden when <code>rawgId</code> is null or <code>/api/health</code> says <code>metadataEnabled: false</code>."],
+        ["RAWG link: the page URL uses a slug (<code>rawg.io/games/baldurs-gate-3</code>). Either store the RAWG <code>slug</code> (small schema add) or confirm that <code>rawg.io/games/&lt;id&gt;</code> redirects. Not in the board’s v1 scope: use the id redirect if it works, otherwise drop the link.",
+         "Optional, not shown: developer, publisher, Metacritic score (RAWG has them, the schema does not)."],
+        ("Accessibility", ["Status control is a button group with <code>aria-pressed</code>; labels are always visible.",
+                           "Rating control: arrow keys change by 1 (half-star); also editable as a number in the edit form."]))
+    return doc("game-detail.html", "Game detail", body, head_extra=css)
+
+
+# ------------------------------------------------------------------ add
+RAWG_RESULTS = [
+    ("Hollow Knight", "2017", ["PC", "Switch", "PS4", "Xbox One"], 212, True),
+    ("Hollow Knight: Silksong", "2025", ["PC", "Switch", "Switch 2", "PS5", "PS4", "Xbox Series X"], 2, False),
+    ("Hollow Knight: Voidheart Edition", "2019", ["PS4", "Xbox One"], 230, False),
+    ("Hollow Knight: Godmaster", "2018", ["PC", "Switch"], 260, False),
+    ("Hollow Knight: Hidden Dreams", "2017", ["PC"], 190, False),
+]
+
+
+def add_game():
+    res = []
+    for i, (t, y, plats, hue, owned) in enumerate(RAWG_RESULTS):
+        sel = i == 1
+        badge = f'<span class="status owned">In collection</span>' if owned else ""
+        res.append(f'''<li><button class="result{" is-selected" if sel else ""}" aria-pressed="{"true" if sel else "false"}">
+  <div class="thumb"><div class="cover wide" style="--h:{hue}" aria-hidden="true"></div></div>
+  <div class="r-body"><span class="r-title">{e(t)}</span><span class="r-meta">{y} · {e(", ".join(plats[:4]))}{" +" + str(len(plats) - 4) if len(plats) > 4 else ""}</span></div>
+  {badge}{icon("check") if sel else ""}
+</button></li>''')
+    plat_opts = "".join(f"<option{' selected' if p == 'Switch' else ''}>{p}</option>" for p in RAWG_RESULTS[1][2]) + "<option>Other…</option>"
+    st_seg = "".join(
+        f'<input type="radio" name="st" id="st-{k}"{" checked" if k == "wishlist" else ""}><label for="st-{k}">{STATUS_LABEL[k]}</label>'
+        for k in ("owned", "playing", "completed", "wishlist"))
+    st_seg2 = st_seg.replace('name="st" id="st-', 'name="st2" id="st2-').replace('for="st-', 'for="st2-').replace(' checked', '').replace('id="st2-owned"', 'id="st2-owned" checked')
+    css = '''<style>
+#tab-rawg:checked ~ .dialog .p-manual, #tab-manual:checked ~ .dialog .p-rawg { display: none; }
+#tab-rawg:checked ~ .dialog label[for="tab-rawg"], #tab-manual:checked ~ .dialog label[for="tab-manual"] { color: var(--accent-text); border-bottom-color: var(--accent); }
+#tab-rawg:focus-visible ~ .dialog label[for="tab-rawg"], #tab-manual:focus-visible ~ .dialog label[for="tab-manual"] { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 6px; }
+.tab-radio { position: absolute; opacity: 0; pointer-events: none; }
+.split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; }
+.results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.result { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; }
+.result:hover { background: var(--surface-2); }
+.result:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.result.is-selected { background: var(--accent-soft); border-color: var(--accent); }
+.result.is-selected > .icon { color: var(--accent-text); margin-left: auto; }
+.result .status { margin-left: auto; }
+.result .thumb { width: 88px; flex: none; }
+.result .cover { border-radius: 6px; box-shadow: none; }
+.r-body { display: grid; min-width: 0; }
+.r-title { font-weight: 700; font-size: 15px; }
+.r-meta { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.picked { display: grid; gap: 16px; align-content: start; padding: 16px; border-radius: 12px; background: var(--surface-2); }
+.picked-head { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: end; }
+.picked-head h3 { font-size: 19px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-grid .full { grid-column: 1 / -1; }
+.rating-input { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rating-input .stars .icon { width: 26px; height: 26px; }
+.stepper { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+.stepper button { width: 36px; height: 36px; border: 0; background: var(--surface); cursor: pointer; font-size: 18px; }
+.stepper button + button { border-left: 1px solid var(--border-strong); }
+.proposed { border: 1px dashed #b48a00; border-radius: 10px; padding: 12px; display: grid; gap: 12px; }
+.proposed > p { font-size: 13px; color: var(--muted); }
+@media (max-width: 860px) { .split, .form-grid { grid-template-columns: 1fr; } }
+</style>'''
+    rating_input = f'''<div class="rating-input" role="group" aria-label="Rating">
+  <span class="stars" role="slider" tabindex="0" aria-label="Rating" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" aria-valuetext="Not rated">{"".join(f'<svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg>' for _ in range(5))}</span>
+  <span class="stepper"><button type="button" aria-label="Lower rating">−</button><button type="button" aria-label="Raise rating">+</button></span>
+  <span class="muted" style="font-size:14px">Not rated</span>
+</div>'''
+    main = f'''<input class="tab-radio" type="radio" name="tab" id="tab-rawg" checked>
+<input class="tab-radio" type="radio" name="tab" id="tab-manual">
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-h">
+  <div class="dialog-head"><h1 id="dlg-h">Add a game</h1><a class="icon-btn" href="b-collection-grid.html" aria-label="Close">{icon("x")}</a></div>
+  <div class="tabs" role="presentation">
+    <label for="tab-rawg">{icon("search", "icon-sm")}Search RAWG</label>
+    <label for="tab-manual">{icon("edit", "icon-sm")}Manual entry</label>
+  </div>
+
+  <div class="p-rawg">
+    <div class="dialog-body">
+      <div class="search" role="search" style="max-width:none">{icon("search")}<label class="sr-only" for="rq">Search RAWG</label>
+        <input class="input" id="rq" type="search" value="hollow knight"><button class="icon-btn clear" aria-label="Clear">{icon("x", "icon-sm")}</button></div>
+      <div class="split">
+        <div>
+          <p class="muted" style="font-size:14px;margin-bottom:8px" aria-live="polite">5 results from RAWG</p>
+          <ul class="results">{"".join(res)}</ul>
+        </div>
+        <form class="picked" aria-label="Selected game">
+          <div class="picked-head"><div class="cover" style="--h:2" aria-hidden="true"></div>
+            <div><p class="muted" style="font-size:13px">Selected</p><h3>Hollow Knight: Silksong</h3><p class="muted" style="font-size:14px">Sep 4, 2025 · Action, Platformer, Indie</p></div></div>
+          <div class="form-grid">
+            <div class="field full"><label for="pf">Platform <span class="req" aria-hidden="true">*</span></label><select class="select" id="pf" style="max-width:320px">{plat_opts}</select>
+              <span class="hint">From RAWG’s platform list. “Other…” lets you type your own.</span></div>
+            <div class="field full"><span class="label" id="stl">Status <span class="req" aria-hidden="true">*</span></span><div class="segmented" role="radiogroup" aria-labelledby="stl">{st_seg}</div>
+              <span class="hint">Pre-selected as Wishlist because you came from the Wishlist page.</span></div>
+            <div class="field full"><span class="label">Rating</span>{rating_input}</div>
+            <div class="field full"><label for="nt">Notes</label><textarea class="textarea" id="nt" placeholder="Edition, where you bought it, who borrowed it…"></textarea></div>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="dialog-foot"><span class="left muted" style="font-size:14px;align-self:center">Cover and details are downloaded from RAWG.</span><a class="btn" href="b-collection-grid.html">Cancel</a><button class="btn btn-primary">{icon("plus", "icon-sm")}Add to wishlist</button></div>
+  </div>
+
+  <div class="p-manual">
+    <div class="dialog-body">
+      <form class="form-grid" aria-label="Manual entry">
+        <div class="field full"><label for="mt">Title <span class="req" aria-hidden="true">*</span></label><input class="input" id="mt" value="Celeste Classic" required></div>
+        <div class="field"><label for="mp">Platform <span class="req" aria-hidden="true">*</span></label><input class="input" id="mp" list="plats" value="PC"><datalist id="plats"><option>Switch</option><option>PS5</option><option>PC</option><option>PS4</option><option>Xbox Series X</option><option>Switch 2</option></datalist>
+          <span class="hint">Suggestions come from platforms already in your collection.</span></div>
+        <div class="field"><span class="label" id="st2l">Status <span class="req" aria-hidden="true">*</span></span><div class="segmented" role="radiogroup" aria-labelledby="st2l">{st_seg2}</div></div>
+        <div class="field full"><span class="label">Rating</span>{rating_input}</div>
+        <div class="field full"><label for="mn">Notes</label><textarea class="textarea" id="mn">Manual entry, no RAWG match.</textarea></div>
+        <div class="field"><label for="mr">Release date</label><input class="input" id="mr" type="date">
+          <span class="hint">Optional. Leave empty if unknown (shows “TBA”).</span></div>
+        <div class="field"><label for="mg">Genres</label>
+          <div class="tag-input"><span class="chip chip-static">Platformer<button class="icon-btn" type="button" aria-label="Remove genre Platformer" style="width:24px;height:24px;min-height:0">{icon("x", "icon-sm")}</button></span><span class="chip chip-static">Indie<button class="icon-btn" type="button" aria-label="Remove genre Indie" style="width:24px;height:24px;min-height:0">{icon("x", "icon-sm")}</button></span>
+            <input id="mg" list="genres" placeholder="Add a genre…" aria-describedby="mg-h"><datalist id="genres"><option>Action</option><option>Adventure</option><option>RPG</option><option>Puzzle</option><option>Shooter</option></datalist></div>
+          <span class="hint" id="mg-h">Press Enter or comma to add. Suggestions come from genres already in your collection.</span></div>
+        <div class="field full"><span class="label" id="mc-l">Cover image</span>
+          <div class="drop" role="group" aria-labelledby="mc-l">
+            <div class="cover missing" aria-hidden="true">{icon("image", "icon-lg")}</div>
+            <div><p><b>Drop an image here</b> or choose a file.</p>
+              <span class="hint">JPG, PNG or WebP, up to 5 MB. Portrait (3:4) looks best; other shapes are centre-cropped.</span>
+              <div class="drop-actions"><label class="btn btn-sm" for="mc">{icon("image", "icon-sm")}Choose file</label><input class="sr-only" id="mc" type="file" accept="image/jpeg,image/png,image/webp"></div></div>
+          </div></div>
+      </form>
+    </div>
+    <div class="dialog-foot"><a class="btn" href="b-collection-grid.html">Cancel</a><button class="btn btn-primary">{icon("plus", "icon-sm")}Add game</button></div>
+  </div>
+</div>'''
+    body = f'<div class="scrim">{main}</div>' + spec(
+        "Add a game — RAWG search and manual entry",
+        ["Modal dialog with two tabs. <b>Search RAWG</b> (default when metadata is enabled): type-ahead results with a landscape thumbnail, year and platforms; games you already own are marked “In collection”.",
+         "Picking a result shows a short form: platform (pre-filled from RAWG’s list), status, rating, notes. One button adds it.",
+         "<b>Manual entry</b>: title, platform (suggestions from your platforms), status, rating, notes, plus <b>release date, genres and a cover image upload</b> (approved for v1). Click the second tab to see it.",
+         "Genres are a tag input with suggestions from existing genres. The cover is a drop zone with a file picker and a preview; without a cover the neutral “No cover” placeholder is used.",
+         "Status defaults to Owned, or Wishlist when opened from the Wishlist page. On phones the dialog is full-screen."],
+        ["<code>GET /api/metadata/search?q=</code> (debounced ~300 ms, min. 2 characters) → <code>rawgId, title, releaseDate, coverUrl, platforms</code>.",
+         "“In collection” marker: compare <code>rawgId</code> with the games already loaded (client-side).",
+         "<code>POST /api/games</code> with <code>{ title, platform, status, rating?, notes?, rawgId?, releaseDate?, genres? }</code>, then the cover upload if a file was chosen.",
+         "<code>GET /api/platforms</code> for manual-entry suggestions; <code>/api/health</code> → hide the RAWG tab when <code>metadataEnabled</code> is false."],
+        [f"{FLAG} <b>In v1 scope (board decision):</b> <code>POST</code> and <code>PATCH /api/games</code> accept <code>releaseDate</code> (ISO date or null) and <code>genres</code> (array of strings) for manual entries.",
+         f"{FLAG} <b>In v1 scope:</b> cover upload endpoint, e.g. <code>POST /api/games/:id/cover</code> (multipart, JPG/PNG/WebP, ≤ 5 MB), stored next to the cached RAWG covers on the NAS volume and served through the same <code>coverUrl</code>. Plus <code>DELETE /api/games/:id/cover</code> to remove it.",
+         "Proposal: for a RAWG-linked game, “Refresh metadata” must not overwrite an uploaded cover. CTO to confirm the rule.",
+         "Platform names: RAWG says “PlayStation 5”, users often type “PS5”. Proposal: a small client-side map to short names (PS5, PS4, Switch, Switch 2, Xbox Series X, PC) so filters don’t split one platform in two. CTO to confirm."])
+    return doc("add-game.html", "Add game (RAWG search + manual)", body, head_extra=css)
+
+
+# ------------------------------------------------------------------ edit
+def edit_game():
+    g = COLLECTION[0]
+    st_seg = "".join(
+        f'<input type="radio" name="es" id="es-{k}"{" checked" if k == "playing" else ""}><label for="es-{k}">{STATUS_LABEL[k]}</label>'
+        for k in ("owned", "playing", "completed", "wishlist"))
+    css = '''<style>
+.edit-grid { display: grid; grid-template-columns: 200px 1fr; gap: 24px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-grid .full { grid-column: 1 / -1; }
+.rating-input { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rating-input .stars .icon { width: 28px; height: 28px; }
+.stepper { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+.stepper button { width: 38px; height: 38px; border: 0; background: var(--surface); cursor: pointer; font-size: 18px; }
+.stepper button + button { border-left: 1px solid var(--border-strong); }
+.linked { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); font-size: 14px; }
+.confirm { max-width: 440px; margin: 32px auto 0; }
+@media (max-width: 760px) { .edit-grid, .form-grid { grid-template-columns: 1fr; } .edit-grid > .cover { width: 120px; } }
+</style>'''
+    main = f'''<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ed-h">
+  <div class="dialog-head"><h1 id="ed-h">Edit game</h1><a class="icon-btn" href="game-detail.html" aria-label="Close">{icon("x")}</a></div>
+  <div class="dialog-body">
+    <div class="edit-grid">
+      {cover(g)}
+      <form class="form-grid">
+        <div class="field full"><label for="et">Title <span class="req" aria-hidden="true">*</span></label><input class="input" id="et" value="{e(g[0])}"></div>
+        <div class="field"><label for="ep">Platform <span class="req" aria-hidden="true">*</span></label><input class="input" id="ep" list="plats" value="PC"><datalist id="plats"><option>Switch</option><option>PS5</option><option>PC</option></datalist></div>
+        <div class="field"><span class="label" id="esl">Status <span class="req" aria-hidden="true">*</span></span><div class="segmented" role="radiogroup" aria-labelledby="esl">{st_seg}</div></div>
+        <div class="field full"><span class="label">Rating</span>
+          <div class="rating-input">{stars(9)}<span class="stepper"><button type="button" aria-label="Lower rating">−</button><button type="button" aria-label="Raise rating">+</button></span><button class="btn btn-ghost btn-sm" type="button">Clear rating</button></div>
+          <span class="hint">Click a star’s left half for a half star. Arrow keys change the rating by one step (0.5 star).</span></div>
+        <div class="field full"><label for="en">Notes</label><textarea class="textarea" id="en">{e(g[8])}</textarea></div>
+        <div class="linked full">{icon("info", "icon-sm")}<span>Linked to RAWG #324997 · release date, genres, description and cover come from RAWG.</span><button class="btn btn-sm" type="button" style="margin-left:auto">{icon("refresh", "icon-sm")}Refresh metadata</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="dialog-foot"><button class="btn btn-danger-outline left">{icon("trash", "icon-sm")}Delete game</button><a class="btn" href="game-detail.html">Cancel</a><button class="btn btn-primary">Save changes</button></div>
+</div>
+
+<div class="dialog confirm" role="alertdialog" aria-modal="true" aria-labelledby="cf-h" aria-describedby="cf-d">
+  <div class="dialog-body">
+    <h2 id="cf-h" style="font-size:19px">Delete “{e(g[0])}”?</h2>
+    <p id="cf-d" class="muted">It will be removed from your collection together with its cached cover. This cannot be undone.</p>
+  </div>
+  <div class="dialog-foot"><button class="btn">Cancel</button><button class="btn btn-danger">{icon("trash", "icon-sm")}Delete</button></div>
+</div>
+<p class="muted" style="text-align:center;font-size:14px;margin-top:10px;color:#e3e6ec">↑ Delete confirmation, shown on top of the edit dialog when “Delete game” is pressed.</p>'''
+    body = f'<div class="scrim">{main}</div>' + spec(
+        "Edit game + delete confirmation",
+        ["Same form as manual entry, pre-filled: title, platform, status, rating (stars + −/+ stepper + clear), notes.",
+         "This example is RAWG-linked, so release date, genres and cover come from RAWG. For a <b>manual</b> game (no <code>rawgId</code>) the RAWG box is replaced by the release date, genres and cover fields from add-game.html (Manual entry tab), plus “Remove cover”.",
+         "RAWG link box with Refresh metadata (hidden when not linked or metadata is disabled).",
+         "Delete is separated on the left in red; it always asks for confirmation (focus starts on Cancel).",
+         "Save is disabled until something changes; errors show under the field."],
+        ["<code>GET /api/games/:id</code>, <code>PATCH /api/games/:id</code> (only changed fields), <code>DELETE /api/games/:id</code>, <code>POST /api/games/:id/refresh-metadata</code>."],
+        [f"{FLAG} Manual games only: <code>PATCH</code> with <code>releaseDate</code> / <code>genres</code>, and the cover upload/remove endpoints (same v1 items as add-game.html).",
+         "Delete also removes an uploaded cover file."],
+        ("Accessibility", ["Dialog traps focus and closes on Esc; focus returns to the Edit button.",
+                           "Delete confirmation uses <code>role=alertdialog</code>.",
+                           "The rating can be set without a mouse (stepper and arrow keys)."]))
+    return doc("edit-game.html", "Edit game", body, head_extra=css)
+
+
+# ------------------------------------------------------------------ filters
+def filters_search():
+    hits = [g for g in COLLECTION if g[2] == "completed" and g[1] == "Switch" and (g[3] or 0) >= 8 and "Action" in g[5]]
+    cards = "\n".join(card(g) for g in hits)
+    sort_items = ["Title (A–Z)", "Recently added", "Rating (high to low)", "Release date (newest)", "Platform", "Status", "Last updated"]
+    sort_menu = "".join(
+        f'<li role="option" aria-selected="{"true" if s == "Rating (high to low)" else "false"}">{icon("check", "icon-sm") if s == "Rating (high to low)" else "<span style=width:16px></span>"}{s}</li>'
+        for s in sort_items)
+    css = '''<style>
+.sort-pop { position: relative; }
+.sort-pop .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 25; width: 240px; list-style: none; margin: 0; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow); }
+.sort-pop .menu li { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 8px; font-size: 15px; cursor: pointer; }
+.sort-pop .menu li:hover, .sort-pop .menu li[aria-selected="true"] { background: var(--surface-2); }
+.sort-pop .menu li[aria-selected="true"] { font-weight: 700; }
+.sort-pop .menu .order { display: flex; gap: 6px; padding: 8px 6px 4px; border-top: 1px solid var(--border); margin-top: 6px; }
+.typeahead { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 26; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow); padding: 6px; display: none; }
+</style>'''
+    main = f'''<div class="page-head">
+  <div><h1>Collection</h1><p class="sub" aria-live="polite"><b style="color:var(--text)">{len(hits)}</b> of {TOTALS["collection"]} games match</p></div>
+  <div class="tools">
+    <button class="btn btn-sm mobile-only" type="button">{icon("filter", "icon-sm")}Filters · 4</button>
+    <div class="sort-pop">
+      <button class="btn" aria-haspopup="listbox" aria-expanded="true">{icon("sort", "icon-sm")}Rating (high to low){icon("chevron-down", "icon-sm")}</button>
+      <ul class="menu" role="listbox" aria-label="Sort by">{sort_menu}
+        <li class="order" role="presentation" style="cursor:default;background:none"><div class="segmented" role="group" aria-label="Order" style="width:100%"><button aria-pressed="false" style="flex:1">{icon("arrow-up", "icon-sm")}Asc</button><button aria-pressed="true" style="flex:1">{icon("arrow-down", "icon-sm")}Desc</button></div></li>
+      </ul>
+    </div>
+    <div class="segmented" role="group" aria-label="View"><a href="b-collection-grid.html" aria-pressed="true">{icon("grid", "icon-sm")}<span class="seg-text">Grid</span></a><a href="b-collection-list.html" aria-pressed="false">{icon("list", "icon-sm")}<span class="seg-text">List</span></a></div>
+  </div>
+</div>
+<div class="active-filters" aria-label="Active filters">
+  <span class="label">Filters:</span>
+  <button class="chip" aria-pressed="true" aria-label="Remove filter Status: Completed">Completed{icon("x", "icon-sm x")}</button>
+  <button class="chip" aria-pressed="true" aria-label="Remove filter Platform: Switch">Switch{icon("x", "icon-sm x")}</button>
+  <button class="chip" aria-pressed="true" aria-label="Remove filter Rating 8 or more">Rating 8+{icon("x", "icon-sm x")}</button>
+  <button class="chip" aria-pressed="true" aria-label="Remove filter Genre: Action">Action{icon("x", "icon-sm x")}</button>
+  <button class="btn btn-ghost btn-sm">Clear all</button>
+</div>
+<section class="grid" aria-label="Matching games">{cards}</section>'''
+    state = {"statuses": {"completed"}, "platform": "Switch", "min_rating": 8, "genres": {"Action"}}
+    body = app("collection", main, side_state=state) + spec(
+        "Filters, search and sort",
+        ["Filters live in the sidebar on desktop and in a bottom sheet on phones (mobile.html). They apply instantly, no Apply button on desktop.",
+         "Status: multi-select checkboxes. Platform: single choice (matches the API). Minimum rating: Any / 6+ / 8+ / 9+. Genre: multi-select, top 6 by count with “Show all N genres” (approved for v1).",
+         "The “Now playing” row is hidden while any filter or search is active, so the results start at the top.",
+         "Active filters are repeated as removable chips above the results, with “Clear all” and a live result count.",
+         "Search box filters as you type (title and notes); <kbd>/</kbd> focuses it, <kbd>Esc</kbd> clears it.",
+         "Sort menu: field + ascending/descending. All filter state is kept in the URL so a filtered view can be bookmarked."],
+        ["<code>GET /api/games?q=&amp;status=completed&amp;platform=Switch&amp;minRating=8&amp;genre=Action&amp;sort=rating&amp;order=desc</code>. All params exist today except <code>genre</code>.",
+         "Counts next to each filter option: computed client-side from the full list."],
+        [f"{FLAG} <b>In v1 scope (board decision):</b> server-side <code>genre</code> query param on <code>GET /api/games</code>. Comma-separated like <code>status</code> (<code>genre=Action,RPG</code>); a game matches if it has <b>any</b> of the selected genres. Case-insensitive match on the stored JSON <code>genres</code> array.",
+         f"{FLAG} The genre list and counts for the sidebar: either computed client-side from the loaded games, or a small <code>GET /api/genres</code> returning <code>[{{ name, count }}]</code>. CTO's choice.",
+         "Multi-platform selection would need comma-separated <code>platform</code> (like <code>status</code>). Not proposed for v1."],
+        ("Accessibility", ["Result count is announced with <code>aria-live=polite</code>.",
+                           "Each removable chip has a label like “Remove filter Platform: Switch”.",
+                           "Sort menu is a listbox: arrow keys, Enter, Esc."]))
+    return doc("filters-search.html", "Filters, search & sort", body, head_extra=css)
+
+
+# ------------------------------------------------------------------ wishlist
+def wishlist():
+    rows = []
+    for g in WISHLIST:
+        t, p, s, r, rel, gen, hue, added, notes = g
+        released = rel is not None and rel <= "2026-11-29"
+        avail = ('<span class="avail out">Out now</span>' if released else '<span class="avail tba">Not released yet</span>')
+        note = f'<p class="w-note">“{e(notes)}”</p>' if notes else ""
+        rows.append(f'''<article class="w-card">
+  <a class="card-link" href="game-detail.html" aria-label="{e(t)}, {e(p)}"></a>
+  {cover(g)}
+  <div class="w-body">
+    <h3 class="card-title">{e(t)}</h3>
+    <div class="card-meta"><span>{e(p)}</span><span class="sep" aria-hidden="true">·</span><span>{nice_date(rel)}</span></div>
+    {avail}{note}
+    <div class="w-actions"><button class="btn btn-sm">{icon("box", "icon-sm")}I got it</button><button class="icon-btn" aria-label="Remove {e(t)} from wishlist">{icon("trash", "icon-sm")}</button></div>
+  </div>
+</article>''')
+    css = '''<style>
+.w-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.w-card { position: relative; display: grid; grid-template-columns: 112px 1fr; gap: 16px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.w-card:hover { border-color: var(--border-strong); }
+.w-card .cover .cover-title { font-size: 12px; }
+.w-card .cover .cover-mark { display: none; }
+.w-body { display: grid; gap: 6px; align-content: start; }
+.w-actions { position: relative; z-index: 3; display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.w-note { font-size: 14px; color: var(--text-2); font-style: italic; }
+.avail { justify-self: start; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+.avail.out { background: color-mix(in srgb, var(--completed) 18%, var(--surface)); color: var(--success); }
+.avail.tba { background: var(--surface-2); color: var(--text-2); }
+@media (max-width: 760px) { .w-grid { grid-template-columns: 1fr; } .w-card { grid-template-columns: 88px 1fr; } }
+</style>'''
+    main = f'''<div class="page-head">
+  <div><h1>Wishlist</h1><p class="sub">{TOTALS["wishlist"]} games you want · 2 not released yet</p></div>
+  <div class="tools">
+    <div class="segmented" role="group" aria-label="Show"><button aria-pressed="true">All</button><button aria-pressed="false">Out now</button><button aria-pressed="false">Not released</button></div>
+    <label class="sort"><span class="desktop-only">Sort</span><select class="select" aria-label="Sort by"><option selected>Recently added</option><option>Release date</option><option>Title (A–Z)</option><option>Platform</option></select></label>
+    <a class="btn btn-primary" href="add-game.html">{icon("plus", "icon-sm")}Add to wishlist</a>
+  </div>
+</div>
+<section class="w-grid" aria-label="Wishlist">{"".join(rows)}</section>'''
+    body = app("wishlist", main, filters=False) + spec(
+        "Wishlist",
+        ["Games with status <i>wishlist</i>, as horizontal cards: cover, title, platform, release date, an “Out now / Not released yet” tag and the personal note (e.g. “Wait for a sale”).",
+         "“I got it” moves the game to the collection (status → owned) with an undo toast. Trash removes it.",
+         "Quick toggle All / Out now / Not released; sort by recently added (default), release date, title, platform.",
+         "“Add to wishlist” opens the Add dialog with status pre-set to Wishlist."],
+        ["<code>GET /api/games?status=wishlist&amp;sort=createdAt&amp;order=desc</code>.",
+         "“Out now”: <code>releaseDate</code> ≤ today, computed client-side; <code>null</code> → “Not released yet / TBA”.",
+         "“I got it”: <code>PATCH /api/games/:id { status: \"owned\" }</code>. Remove: <code>DELETE</code>."],
+        ["None.",
+         "Ideas for later (not designed, not needed now): priority, target price, store links. Each would be a new field."])
+    return doc("wishlist.html", "Wishlist", body, head_extra=css)

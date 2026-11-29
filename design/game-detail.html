@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game detail — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+.detail { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.detail-hero { height: 180px; background:
+  radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .55), transparent 60%),
+  linear-gradient(120deg, hsl(var(--h) 55% 32%), hsl(calc(var(--h) + 40) 50% 18%)); }
+:root[data-theme="light"] .detail-hero { opacity: .9; }
+.detail-grid { display: grid; grid-template-columns: 280px 1fr; gap: 36px; padding: 0 36px 36px; margin-top: -120px; position: relative; }
+.detail-cover { display: grid; gap: 16px; align-content: start; }
+.detail-cover .cover { box-shadow: var(--pop-shadow); }
+.detail-actions { display: grid; gap: 8px; }
+.detail-info { display: grid; gap: 18px; align-content: start; padding-top: 136px; }
+.detail-title { font-size: 36px; font-weight: 800; letter-spacing: -.02em; }
+.detail-block { display: grid; gap: 8px; }
+.block-h { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.rating-big .stars .icon { width: 26px; height: 26px; }
+.rating-big .rating-num { font-size: 16px; font-weight: 700; color: var(--text); }
+.notes { font-size: 16px; padding: 12px 14px; background: var(--surface-2); border-radius: var(--radius-sm); }
+.desc { max-width: 70ch; font-size: 16px; color: var(--text-2); }
+.meta { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0; padding-top: 16px; border-top: 1px solid var(--border); }
+.meta dt { font-size: 13px; color: var(--muted); }
+.meta dd { margin: 0; font-weight: 600; }
+.meta a { display: inline-flex; gap: 4px; align-items: center; }
+@media (max-width: 900px) {
+  .detail-grid > *, .detail-cover > * { min-width: 0; }
+  .detail-info .segmented { display: grid; grid-template-columns: 1fr 1fr; }
+  .detail-grid { grid-template-columns: 1fr; padding: 0 16px 24px; gap: 20px; margin-top: -110px; }
+  .detail-cover { grid-template-columns: 150px 1fr; align-items: end; }
+  .detail-info { padding-top: 0; }
+  .detail-title { font-size: 28px; }
+}
+</style>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>Game detail</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html" aria-current="page">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a></nav>
+</div>
+<div class="app">
+<aside class="sidebar" aria-label="Navigation and filters">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>22</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+</aside>
+<div class="main">
+<header class="topbar">
+  <button class="icon-btn mobile-only" aria-label="Open menu"><svg class="icon " aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg>
+    <label class="sr-only" for="q">Search games</label>
+    <input class="input" id="q" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd>
+  </div>
+  <span class="spacer"></span>
+  <button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <a class="btn btn-primary desktop-only" href="add-game.html"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg>Add game</a>
+</header>
+<main class="content" id="main">
+<a class="btn btn-ghost btn-sm" href="b-collection-grid.html" style="justify-self:start"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"/></svg>Back to collection</a>
+<article class="detail">
+  <div class="detail-hero" style="--h:25" aria-hidden="true"></div>
+  <div class="detail-grid">
+    <div class="detail-cover"><div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
+      <div class="detail-actions">
+        <a class="btn" href="edit-game.html"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</a>
+        <button class="btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh metadata</button>
+        <button class="btn btn-danger-outline"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button>
+      </div>
+    </div>
+    <div class="detail-info">
+      <div class="chips"><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-gamepad"/></svg>PC</span><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"/></svg>Aug 3, 2023</span></div>
+      <h1 class="detail-title">Baldur&#x27;s Gate 3</h1>
+      <div class="chips"><span class="chip chip-static">RPG</span><span class="chip chip-static">Strategy</span><span class="chip chip-static">Adventure</span></div>
+
+      <section class="detail-block" aria-labelledby="st-h">
+        <h2 id="st-h" class="block-h">Status</h2>
+        <div class="segmented" role="group" aria-label="Status"><button type="button" aria-pressed="false"><span class="status owned" style="border:0;background:none;padding:0">Owned</span></button><button type="button" aria-pressed="true"><span class="status playing" style="border:0;background:none;padding:0">Playing</span></button><button type="button" aria-pressed="false"><span class="status completed" style="border:0;background:none;padding:0">Completed</span></button><button type="button" aria-pressed="false"><span class="status wishlist" style="border:0;background:none;padding:0">Wishlist</span></button></div>
+      </section>
+
+      <section class="detail-block" aria-labelledby="rt-h">
+        <h2 id="rt-h" class="block-h">Your rating</h2>
+        <div class="rating-big"><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">9/10</span></div>
+      </section>
+
+      <section class="detail-block" aria-labelledby="nt-h">
+        <h2 id="nt-h" class="block-h">Notes <button class="btn btn-ghost btn-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button></h2>
+        <p class="notes">Act 3, Durge run. Karlach romance.</p>
+      </section>
+
+      <section class="detail-block" aria-labelledby="ds-h">
+        <h2 id="ds-h" class="block-h">About <span class="muted" style="font-weight:500;font-size:13px">from RAWG</span></h2>
+        <p class="desc">A party-based role-playing game set in the Forgotten Realms. Gather a band of companions, explore a vast world shaped by your choices, and fight in turn-based battles where every decision can lead to new paths.</p>
+        <p class="desc muted" style="font-size:14px">Sample text written for the mockup. The real app shows the RAWG description.</p>
+      </section>
+
+      <dl class="meta">
+        <div><dt>Added</dt><dd>Jan 14, 2026</dd></div>
+        <div><dt>Last updated</dt><dd>Nov 27, 2026</dd></div>
+        <div><dt>Metadata</dt><dd><a href="#" >RAWG #324997 <svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"/></svg></a></dd></div>
+      </dl>
+    </div>
+  </div>
+</article>
+</main>
+</div>
+</div>
+<nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a><section class="spec" aria-label="Design note"><h2>Game detail</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Large cover over a colour band derived from the cover (blurred cover image in the real app — no extra data).</li><li>Title, platform, release date, genres. Status is a one-tap segmented control; rating is editable in place (stars, 1–10 with halves).</li><li>Personal notes, RAWG description, added / updated dates and a link to the RAWG page.</li><li>Actions: Edit (opens the edit form), Refresh metadata, Delete (with confirmation, see edit-game.html).</li></ul></div><div><h3>Backend data / API</h3><ul><li><code>GET /api/games/:id</code> — all fields.</li><li>Status/rating/notes changes: <code>PATCH /api/games/:id</code>.</li><li><code>POST /api/games/:id/refresh-metadata</code>, <code>DELETE /api/games/:id</code>.</li><li>Refresh is hidden when <code>rawgId</code> is null or <code>/api/health</code> says <code>metadataEnabled: false</code>.</li></ul></div><div><h3>New backend work</h3><ul><li>RAWG link: the page URL uses a slug (<code>rawg.io/games/baldurs-gate-3</code>). Either store the RAWG <code>slug</code> (small schema add) or confirm that <code>rawg.io/games/&lt;id&gt;</code> redirects. Not in the board’s v1 scope: use the id redirect if it works, otherwise drop the link.</li><li>Optional, not shown: developer, publisher, Metacritic score (RAWG has them, the schema does not).</li></ul></div><div><h3>Accessibility</h3><ul><li>Status control is a button group with <code>aria-pressed</code>; labels are always visible.</li><li>Rating control: arrow keys change by 1 (half-star); also editable as a number in the edit form.</li></ul></div></div></section>
+</body>
+</html>

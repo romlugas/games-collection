@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filters, search &amp; sort — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+.sort-pop { position: relative; }
+.sort-pop .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 25; width: 240px; list-style: none; margin: 0; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow); }
+.sort-pop .menu li { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 8px; font-size: 15px; cursor: pointer; }
+.sort-pop .menu li:hover, .sort-pop .menu li[aria-selected="true"] { background: var(--surface-2); }
+.sort-pop .menu li[aria-selected="true"] { font-weight: 700; }
+.sort-pop .menu .order { display: flex; gap: 6px; padding: 8px 6px 4px; border-top: 1px solid var(--border); margin-top: 6px; }
+.typeahead { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 26; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow); padding: 6px; display: none; }
+</style>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>Filters, search &amp; sort</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html" aria-current="page">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a></nav>
+</div>
+<div class="app">
+<aside class="sidebar" aria-label="Navigation and filters">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>22</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <hr class="divider">
+  <fieldset class="filter-group"><legend>Status</legend><div class="filter-list"><label class="check"><input type="checkbox"><span class="dot" style="--dot:var(--owned)" aria-hidden="true"></span>Owned<span class="n">71</span></label><label class="check"><input type="checkbox"><span class="dot" style="--dot:var(--playing)" aria-hidden="true"></span>Playing<span class="n">6</span></label><label class="check"><input type="checkbox" checked><span class="dot" style="--dot:var(--completed)" aria-hidden="true"></span>Completed<span class="n">49</span></label></div></fieldset>
+  <fieldset class="filter-group"><legend>Platform</legend><div class="filter-list"><label class="check"><input type="radio" name="pf">All platforms<span class="n">126</span></label><label class="check"><input type="radio" name="pf" checked>Switch<span class="n">38</span></label><label class="check"><input type="radio" name="pf">PS5<span class="n">31</span></label><label class="check"><input type="radio" name="pf">PC<span class="n">29</span></label><label class="check"><input type="radio" name="pf">PS4<span class="n">18</span></label><label class="check"><input type="radio" name="pf">Xbox Series X<span class="n">7</span></label><label class="check"><input type="radio" name="pf">Switch 2<span class="n">3</span></label></div></fieldset>
+  <fieldset class="filter-group"><legend>Minimum rating</legend>
+    <div class="segmented" role="group" aria-label="Minimum rating" style="margin:0 8px"><button type="button" aria-pressed="false">Any</button><button type="button" aria-pressed="false">6+</button><button type="button" aria-pressed="true">8+</button><button type="button" aria-pressed="false">9+</button></div></fieldset>
+  <fieldset class="filter-group"><legend>Genre</legend>
+  <div class="filter-list"><label class="check"><input type="checkbox" checked>Action<span class="n">58</span></label><label class="check"><input type="checkbox">RPG<span class="n">41</span></label><label class="check"><input type="checkbox">Adventure<span class="n">37</span></label><label class="check"><input type="checkbox">Platformer<span class="n">22</span></label><label class="check"><input type="checkbox">Indie<span class="n">19</span></label><label class="check"><input type="checkbox">Simulation<span class="n">9</span></label>
+    <button class="btn btn-ghost btn-sm" type="button" style="justify-self:start;margin-left:2px">Show all 12 genres</button>
+  </div></fieldset>
+</aside>
+<div class="main">
+<header class="topbar">
+  <button class="icon-btn mobile-only" aria-label="Open menu"><svg class="icon " aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg>
+    <label class="sr-only" for="q">Search games</label>
+    <input class="input" id="q" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd>
+  </div>
+  <span class="spacer"></span>
+  <button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <a class="btn btn-primary desktop-only" href="add-game.html"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg>Add game</a>
+</header>
+<main class="content" id="main">
+<div class="page-head">
+  <div><h1>Collection</h1><p class="sub" aria-live="polite"><b style="color:var(--text)">2</b> of 126 games match</p></div>
+  <div class="tools">
+    <button class="btn btn-sm mobile-only" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-filter"/></svg>Filters · 4</button>
+    <div class="sort-pop">
+      <button class="btn" aria-haspopup="listbox" aria-expanded="true"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sort"/></svg>Rating (high to low)<svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <ul class="menu" role="listbox" aria-label="Sort by"><li role="option" aria-selected="false"><span style=width:16px></span>Title (A–Z)</li><li role="option" aria-selected="false"><span style=width:16px></span>Recently added</li><li role="option" aria-selected="true"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Rating (high to low)</li><li role="option" aria-selected="false"><span style=width:16px></span>Release date (newest)</li><li role="option" aria-selected="false"><span style=width:16px></span>Platform</li><li role="option" aria-selected="false"><span style=width:16px></span>Status</li><li role="option" aria-selected="false"><span style=width:16px></span>Last updated</li>
+        <li class="order" role="presentation" style="cursor:default;background:none"><div class="segmented" role="group" aria-label="Order" style="width:100%"><button aria-pressed="false" style="flex:1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-up"/></svg>Asc</button><button aria-pressed="true" style="flex:1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-down"/></svg>Desc</button></div></li>
+      </ul>
+    </div>
+    <div class="segmented" role="group" aria-label="View"><a href="b-collection-grid.html" aria-pressed="true"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grid"/></svg><span class="seg-text">Grid</span></a><a href="b-collection-list.html" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"/></svg><span class="seg-text">List</span></a></div>
+  </div>
+</div>
+<div class="active-filters" aria-label="Active filters">
+  <span class="label">Filters:</span>
+  <button class="chip" aria-pressed="true" aria-label="Remove filter Status: Completed">Completed<svg class="icon icon-sm x" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <button class="chip" aria-pressed="true" aria-label="Remove filter Platform: Switch">Switch<svg class="icon icon-sm x" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <button class="chip" aria-pressed="true" aria-label="Remove filter Rating 8 or more">Rating 8+<svg class="icon icon-sm x" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <button class="chip" aria-pressed="true" aria-label="Remove filter Genre: Action">Action<svg class="icon icon-sm x" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <button class="btn btn-ghost btn-sm">Clear all</button>
+</div>
+<section class="grid" aria-label="Matching games"><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
+  <div class="card-body">
+    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article>
+<article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hades</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section>
+</main>
+</div>
+</div>
+<nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a><section class="spec" aria-label="Design note"><h2>Filters, search and sort</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Filters live in the sidebar on desktop and in a bottom sheet on phones (mobile.html). They apply instantly, no Apply button on desktop.</li><li>Status: multi-select checkboxes. Platform: single choice (matches the API). Minimum rating: Any / 6+ / 8+ / 9+. Genre: multi-select, top 6 by count with “Show all N genres” (approved for v1).</li><li>The “Now playing” row is hidden while any filter or search is active, so the results start at the top.</li><li>Active filters are repeated as removable chips above the results, with “Clear all” and a live result count.</li><li>Search box filters as you type (title and notes); <kbd>/</kbd> focuses it, <kbd>Esc</kbd> clears it.</li><li>Sort menu: field + ascending/descending. All filter state is kept in the URL so a filtered view can be bookmarked.</li></ul></div><div><h3>Backend data / API</h3><ul><li><code>GET /api/games?q=&amp;status=completed&amp;platform=Switch&amp;minRating=8&amp;genre=Action&amp;sort=rating&amp;order=desc</code>. All params exist today except <code>genre</code>.</li><li>Counts next to each filter option: computed client-side from the full list.</li></ul></div><div><h3>New backend work</h3><ul><li><span class="flag">new</span> <b>In v1 scope (board decision):</b> server-side <code>genre</code> query param on <code>GET /api/games</code>. Comma-separated like <code>status</code> (<code>genre=Action,RPG</code>); a game matches if it has <b>any</b> of the selected genres. Case-insensitive match on the stored JSON <code>genres</code> array.</li><li><span class="flag">new</span> The genre list and counts for the sidebar: either computed client-side from the loaded games, or a small <code>GET /api/genres</code> returning <code>[{ name, count }]</code>. CTO's choice.</li><li>Multi-platform selection would need comma-separated <code>platform</code> (like <code>status</code>). Not proposed for v1.</li></ul></div><div><h3>Accessibility</h3><ul><li>Result count is announced with <code>aria-live=polite</code>.</li><li>Each removable chip has a label like “Remove filter Platform: Switch”.</li><li>Sort menu is a listbox: arrow keys, Enter, Esc.</li></ul></div></div></section>
+</body>
+</html>

@@ -1,0 +1,27 @@
+"""Regenerates every mockup page in design/. Usage: python3 design/_generator/build.py"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import pages_b  # noqa: E402
+import pages_other  # noqa: E402
+
+OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PAGES = {
+    "index.html": pages_other.overview,
+    "a-collection.html": pages_other.direction_a,
+    "b-collection-grid.html": pages_b.collection_grid,
+    "b-collection-list.html": pages_b.collection_list,
+    "game-detail.html": pages_b.game_detail,
+    "add-game.html": pages_b.add_game,
+    "edit-game.html": pages_b.edit_game,
+    "filters-search.html": pages_b.filters_search,
+    "wishlist.html": pages_b.wishlist,
+    "statistics.html": pages_other.statistics,
+    "empty-states.html": pages_other.empty_states,
+    "mobile.html": pages_other.mobile,
+}
+for name, fn in PAGES.items():
+    with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
+        f.write(fn())
+    print("wrote", name)

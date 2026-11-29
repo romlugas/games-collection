@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction B — Collection list — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>Direction B — Collection list</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html" aria-current="page">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a></nav>
+</div>
+<div class="app">
+<aside class="sidebar" aria-label="Navigation and filters">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>22</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <hr class="divider">
+  <fieldset class="filter-group"><legend>Status</legend><div class="filter-list"><label class="check"><input type="checkbox"><span class="dot" style="--dot:var(--owned)" aria-hidden="true"></span>Owned<span class="n">71</span></label><label class="check"><input type="checkbox"><span class="dot" style="--dot:var(--playing)" aria-hidden="true"></span>Playing<span class="n">6</span></label><label class="check"><input type="checkbox"><span class="dot" style="--dot:var(--completed)" aria-hidden="true"></span>Completed<span class="n">49</span></label></div></fieldset>
+  <fieldset class="filter-group"><legend>Platform</legend><div class="filter-list"><label class="check"><input type="radio" name="pf" checked>All platforms<span class="n">126</span></label><label class="check"><input type="radio" name="pf">Switch<span class="n">38</span></label><label class="check"><input type="radio" name="pf">PS5<span class="n">31</span></label><label class="check"><input type="radio" name="pf">PC<span class="n">29</span></label><label class="check"><input type="radio" name="pf">PS4<span class="n">18</span></label><label class="check"><input type="radio" name="pf">Xbox Series X<span class="n">7</span></label><label class="check"><input type="radio" name="pf">Switch 2<span class="n">3</span></label></div></fieldset>
+  <fieldset class="filter-group"><legend>Minimum rating</legend>
+    <div class="segmented" role="group" aria-label="Minimum rating" style="margin:0 8px"><button type="button" aria-pressed="true">Any</button><button type="button" aria-pressed="false">6+</button><button type="button" aria-pressed="false">8+</button><button type="button" aria-pressed="false">9+</button></div></fieldset>
+  <fieldset class="filter-group"><legend>Genre</legend>
+  <div class="filter-list"><label class="check"><input type="checkbox">Action<span class="n">58</span></label><label class="check"><input type="checkbox">RPG<span class="n">41</span></label><label class="check"><input type="checkbox">Adventure<span class="n">37</span></label><label class="check"><input type="checkbox">Platformer<span class="n">22</span></label><label class="check"><input type="checkbox">Indie<span class="n">19</span></label><label class="check"><input type="checkbox">Simulation<span class="n">9</span></label>
+    <button class="btn btn-ghost btn-sm" type="button" style="justify-self:start;margin-left:2px">Show all 12 genres</button>
+  </div></fieldset>
+</aside>
+<div class="main">
+<header class="topbar">
+  <button class="icon-btn mobile-only" aria-label="Open menu"><svg class="icon " aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg>
+    <label class="sr-only" for="q">Search games</label>
+    <input class="input" id="q" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd>
+  </div>
+  <span class="spacer"></span>
+  <button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <a class="btn btn-primary desktop-only" href="add-game.html"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg>Add game</a>
+</header>
+<main class="content" id="main">
+<div class="page-head">
+  <div><h1>Collection</h1><p class="sub">126 games · showing all platforms</p></div>
+  <div class="tools">
+  <button class="btn btn-sm mobile-only" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-filter"/></svg>Filters</button>
+  <label class="sort"><span class="desktop-only">Sort</span><select class="select" aria-label="Sort by"><option selected>Title (A–Z)</option><option>Recently added</option><option>Rating (high to low)</option><option>Release date (newest)</option><option>Platform</option><option>Status</option><option>Last updated</option></select></label>
+  <div class="segmented" role="group" aria-label="View">
+    <a href="b-collection-grid.html" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grid"/></svg><span class="seg-text">Grid</span></a>
+    <a href="b-collection-list.html" aria-pressed="true"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"/></svg><span class="seg-text">List</span></a>
+  </div>
+</div>
+</div>
+<div class="table-wrap">
+<table class="games">
+  <caption class="sr-only">Games in your collection, sorted by title ascending</caption>
+  <thead><tr>
+    <th scope="col" aria-sort="ascending"><button>Title <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-up"/></svg></button></th>
+    <th scope="col"><button>Platform</button></th>
+    <th scope="col"><button>Status</button></th>
+    <th scope="col"><button>Rating</button></th>
+    <th scope="col">Genres</th>
+    <th scope="col"><button>Released</button></th>
+    <th scope="col"><button>Added</button></th>
+    <th scope="col"><span class="sr-only">Actions</span></th>
+  </tr></thead>
+  <tbody><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:25" aria-hidden="true"></div></div><a href="game-detail.html">Baldur&#x27;s Gate 3</a></div></td>
+  <td>PC</td>
+  <td><span class="status playing">Playing</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">9/10</span></td>
+  <td class="genres">RPG, Strategy, Adventure</td>
+  <td class="num">2023</td>
+  <td class="num">Jan 14, 2026</td>
+  <td><button class="icon-btn" aria-label="Actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:42" aria-hidden="true"></div></div><a href="game-detail.html">Elden Ring</a></div></td>
+  <td>PS5</td>
+  <td><span class="status completed">Completed</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">10/10</span></td>
+  <td class="genres">Action, RPG</td>
+  <td class="num">2022</td>
+  <td class="num">Mar 2, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:150" aria-hidden="true"></div></div><a href="game-detail.html">The Legend of Zelda: Tears of the Kingdom</a></div></td>
+  <td>Switch</td>
+  <td><span class="status completed">Completed</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">10/10</span></td>
+  <td class="genres">Action, Adventure</td>
+  <td class="num">2023</td>
+  <td class="num">Mar 2, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:355" aria-hidden="true"></div></div><a href="game-detail.html">Hades</a></div></td>
+  <td>Switch</td>
+  <td><span class="status completed">Completed</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">9/10</span></td>
+  <td class="genres">Action, Indie, RPG</td>
+  <td class="num">2020</td>
+  <td class="num">Mar 4, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:212" aria-hidden="true"></div></div><a href="game-detail.html">Hollow Knight</a></div></td>
+  <td>Switch</td>
+  <td><span class="status owned">Owned</span></td>
+  <td class="num"><span class="unrated">Not rated</span></td>
+  <td class="genres">Action, Indie, Platformer</td>
+  <td class="num">2017</td>
+  <td class="num">Mar 4, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:192" aria-hidden="true"></div></div><a href="game-detail.html">Final Fantasy VII Rebirth</a></div></td>
+  <td>PS5</td>
+  <td><span class="status playing">Playing</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">8/10</span></td>
+  <td class="genres">Action, RPG</td>
+  <td class="num">2024</td>
+  <td class="num">Sep 21, 2026</td>
+  <td><button class="icon-btn" aria-label="Actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:0" aria-hidden="true"></div></div><a href="game-detail.html">Super Mario Odyssey</a></div></td>
+  <td>Switch</td>
+  <td><span class="status completed">Completed</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">9/10</span></td>
+  <td class="genres">Platformer, Adventure</td>
+  <td class="num">2017</td>
+  <td class="num">Mar 2, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Super Mario Odyssey"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:56" aria-hidden="true"></div></div><a href="game-detail.html">Cyberpunk 2077</a></div></td>
+  <td>PC</td>
+  <td><span class="status owned">Owned</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 7 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">7/10</span></td>
+  <td class="genres">Action, RPG, Shooter</td>
+  <td class="num">2020</td>
+  <td class="num">May 18, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Cyberpunk 2077"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:14" aria-hidden="true"></div></div><a href="game-detail.html">Red Dead Redemption 2</a></div></td>
+  <td>PS4</td>
+  <td><span class="status completed">Completed</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">10/10</span></td>
+  <td class="genres">Action, Adventure</td>
+  <td class="num">2018</td>
+  <td class="num">Mar 2, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Red Dead Redemption 2"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:108" aria-hidden="true"></div></div><a href="game-detail.html">Stardew Valley</a></div></td>
+  <td>PC</td>
+  <td><span class="status playing">Playing</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">9/10</span></td>
+  <td class="genres">Simulation, Indie, RPG</td>
+  <td class="num">2016</td>
+  <td class="num">Mar 6, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Stardew Valley"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:202" aria-hidden="true"></div></div><a href="game-detail.html">God of War Ragnarök</a></div></td>
+  <td>PS5</td>
+  <td><span class="status completed">Completed</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">9/10</span></td>
+  <td class="genres">Action, Adventure</td>
+  <td class="num">2022</td>
+  <td class="num">Apr 11, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for God of War Ragnarök"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:322" aria-hidden="true"></div></div><a href="game-detail.html">Celeste</a></div></td>
+  <td>PC</td>
+  <td><span class="status completed">Completed</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">9/10</span></td>
+  <td class="genres">Platformer, Indie</td>
+  <td class="num">2018</td>
+  <td class="num">Mar 6, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Celeste"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:10" aria-hidden="true"></div></div><a href="game-detail.html">Metroid Dread</a></div></td>
+  <td>Switch</td>
+  <td><span class="status owned">Owned</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">8/10</span></td>
+  <td class="genres">Action, Platformer</td>
+  <td class="num">2021</td>
+  <td class="num">Jun 30, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Metroid Dread"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:350" aria-hidden="true"></div></div><a href="game-detail.html">Persona 5 Royal</a></div></td>
+  <td>PS4</td>
+  <td><span class="status owned">Owned</span></td>
+  <td class="num"><span class="unrated">Not rated</span></td>
+  <td class="genres">RPG</td>
+  <td class="num">2020</td>
+  <td class="num">Nov 28, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Persona 5 Royal"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:172" aria-hidden="true"></div></div><a href="game-detail.html">Disco Elysium</a></div></td>
+  <td>PC</td>
+  <td><span class="status completed">Completed</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">10/10</span></td>
+  <td class="genres">RPG, Adventure</td>
+  <td class="num">2019</td>
+  <td class="num">Mar 6, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Disco Elysium"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:96" aria-hidden="true"></div></div><a href="game-detail.html">Animal Crossing: New Horizons</a></div></td>
+  <td>Switch</td>
+  <td><span class="status owned">Owned</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 7 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">7/10</span></td>
+  <td class="genres">Simulation</td>
+  <td class="num">2020</td>
+  <td class="num">Mar 2, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Animal Crossing: New Horizons"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:140" aria-hidden="true"></div></div><a href="game-detail.html">Halo Infinite</a></div></td>
+  <td>Xbox Series X</td>
+  <td><span class="status owned">Owned</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 6 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">6/10</span></td>
+  <td class="genres">Shooter, Action</td>
+  <td class="num">2021</td>
+  <td class="num">Aug 9, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Halo Infinite"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:282" aria-hidden="true"></div></div><a href="game-detail.html">Forza Horizon 5</a></div></td>
+  <td>Xbox Series X</td>
+  <td><span class="status playing">Playing</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">8/10</span></td>
+  <td class="genres">Racing</td>
+  <td class="num">2021</td>
+  <td class="num">Aug 9, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Forza Horizon 5"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:30" aria-hidden="true"></div></div><a href="game-detail.html">Outer Wilds</a></div></td>
+  <td>PC</td>
+  <td><span class="status completed">Completed</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">10/10</span></td>
+  <td class="genres">Adventure, Indie</td>
+  <td class="num">2019</td>
+  <td class="num">Mar 6, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Outer Wilds"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:4" aria-hidden="true"></div></div><a href="game-detail.html">Sekiro: Shadows Die Twice</a></div></td>
+  <td>PS4</td>
+  <td><span class="status owned">Owned</span></td>
+  <td class="num"><span class="unrated">Not rated</span></td>
+  <td class="genres">Action, Adventure</td>
+  <td class="num">2019</td>
+  <td class="num">Dec 26, 2025</td>
+  <td><button class="icon-btn" aria-label="Actions for Sekiro: Shadows Die Twice"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:46" aria-hidden="true"></div></div><a href="game-detail.html">Mario Kart World</a></div></td>
+  <td>Switch 2</td>
+  <td><span class="status owned">Owned</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">8/10</span></td>
+  <td class="genres">Racing</td>
+  <td class="num">2025</td>
+  <td class="num">Jun 5, 2026</td>
+  <td><button class="icon-btn" aria-label="Actions for Mario Kart World"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:34" aria-hidden="true"></div></div><a href="game-detail.html">Donkey Kong Bananza</a></div></td>
+  <td>Switch 2</td>
+  <td><span class="status playing">Playing</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">9/10</span></td>
+  <td class="genres">Platformer, Action</td>
+  <td class="num">2025</td>
+  <td class="num">Jul 20, 2026</td>
+  <td><button class="icon-btn" aria-label="Actions for Donkey Kong Bananza"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover " style="--h:262" aria-hidden="true"></div></div><a href="game-detail.html">Metaphor: ReFantazio</a></div></td>
+  <td>PS5</td>
+  <td><span class="status playing">Playing</span></td>
+  <td class="num"><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">8/10</span></td>
+  <td class="genres">RPG</td>
+  <td class="num">2024</td>
+  <td class="num">Oct 2, 2026</td>
+  <td><button class="icon-btn" aria-label="Actions for Metaphor: ReFantazio"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr><tr>
+  <td><div class="title-cell"><div class="thumb"><div class="cover missing " aria-hidden="true"><div style="display:grid;justify-items:center;gap:6px;padding:12px;text-align:center"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-image"/></svg><span style="font-size:13px;font-weight:700;color:var(--text-2)">Celeste Classic</span><span style="font-size:12px">No cover</span></div></div></div><a href="game-detail.html">Celeste Classic</a></div></td>
+  <td>PC</td>
+  <td><span class="status owned">Owned</span></td>
+  <td class="num"><span class="unrated">Not rated</span></td>
+  <td class="genres">—</td>
+  <td class="num">TBA</td>
+  <td class="num">Nov 20, 2026</td>
+  <td><button class="icon-btn" aria-label="Actions for Celeste Classic"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></td>
+</tr></tbody>
+</table>
+</div>
+</main>
+</div>
+</div>
+<nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a><section class="spec" aria-label="Design note"><h2>Collection — list view</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Dense table for large collections and quick scanning: small cover thumbnail, title, platform, status, rating, genres, release year, date added.</li><li>Column headers are sort buttons (same sort fields as the API). The active column shows an arrow and <code>aria-sort</code>.</li><li>Same sidebar filters and search as the grid; the Grid/List choice is remembered (localStorage, already in the current app).</li><li>On phones the list collapses to a compact row (thumb + title + platform/status line) — see mobile.html.</li></ul></div><div><h3>Backend data / API</h3><ul><li><code>GET /api/games</code> with <code>sort</code> ∈ title | platform | status | rating | releaseDate | createdAt and <code>order</code>.</li><li>Fields: <code>title, platform, status, rating, genres, releaseDate, createdAt, coverUrl</code>.</li></ul></div><div><h3>New backend work</h3><ul><li>None. Genres column is display-only (sorting by genre is not offered).</li></ul></div></div></section>
+</body>
+</html>

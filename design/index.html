@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+.ov { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; display: grid; gap: 28px; }
+.ov h1 { font-size: 34px; font-weight: 800; letter-spacing: -.02em; }
+.ov .lead { font-size: 17px; color: var(--text-2); max-width: 75ch; }
+.ab { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.ab .panel { display: grid; gap: 12px; align-content: start; }
+.ab .panel.rec { border: 2px solid var(--accent); }
+.ab h2 { font-size: 22px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pill-rec { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: var(--accent); color: var(--on-accent); padding: 3px 10px; border-radius: 999px; }
+.ab ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.thumbs { display: grid; gap: 8px; }
+.thumbs.b { grid-template-columns: repeat(6, 1fr); } .thumbs.a { grid-template-columns: repeat(3, 1fr); }
+.thumbs .cover .cover-title { font-size: 10px; left: 6px; right: 6px; bottom: 6px; } .thumbs .cover .cover-mark { display: none; }
+.ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.ov-card { display: grid; gap: 4px; padding: 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); text-decoration: none; color: var(--text); }
+.ov-card:hover { border-color: var(--accent); }
+.ov-card span { color: var(--text-2); font-size: 15px; }
+.ov-card code { font-size: 13px; color: var(--muted); }
+.ov-head { display: flex; align-items: flex-start; gap: 16px; }
+.ov-head .icon-btn { margin-left: auto; border: 1px solid var(--border-strong); }
+@media (max-width: 800px) { .ab { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>Overview</strong>
+  <nav aria-label="Mockup screens"><a href="index.html" aria-current="page">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a></nav>
+</div>
+<main class="ov">
+  <div class="ov-head"><div><h1>Games Collection — design mockups</h1>
+    <p class="lead">Static mockups for board review before development. Two visual directions for the main screen (A and B), then all key screens in the approved direction B. Every page supports light and dark themes: use the theme button (System → Light → Dark). The yellow “Design note” boxes are for the engineers and are not part of the UI.</p></div>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button></div>
+  <section class="ab" aria-label="Visual directions">
+    <div class="panel"><h2>Direction A — “Showcase”</h2><div class="thumbs a"><div class="cover wide" style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div><div class="cover wide" style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div><div class="cover wide" style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div></div>
+      <ul><li>Dark-first, cinematic, console-dashboard feel.</li><li>“Continue playing” hero and a “Now playing” row.</li><li>Landscape 16:9 tiles with text on the artwork.</li><li>3–4 games per row on desktop, 1 on phone.</li></ul>
+      <a class="btn" href="a-collection.html">Open Direction A <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></div>
+    <div class="panel rec"><h2>Direction B — “Shelf” <span class="pill-rec">Approved</span></h2><div class="thumbs b"><div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div><div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div><div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div><div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div><div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div><div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div></div>
+      <ul><li>Clean, calm, light-first (dark equally polished).</li><li>Portrait box-art grid: covers are the hero, text sits under them.</li><li>Sidebar filters on desktop, bottom sheet on phone.</li><li>6–7 games per row on desktop, 2–3 on phone.</li></ul>
+      <a class="btn btn-primary" href="b-collection-grid.html">Open Direction B <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></div>
+  </section>
+  <section class="panel" aria-labelledby="why-h"><h2 id="why-h">Why B</h2>
+    <ul style="margin:10px 0 0;padding-left:20px;display:grid;gap:6px">
+      <li><b>Scales with a real collection.</b> Twice as many covers per screen as A, which matters at 100+ games and on a phone.</li>
+      <li><b>Always readable.</b> Text never sits on artwork, so contrast is guaranteed in both themes, even with bright covers or missing art.</li>
+      <li><b>Covers first, without noise.</b> The box-art shelf is the familiar way to browse a collection; the UI around it stays quiet.</li>
+      <li><b>Cheapest to build.</b> Closest to the current frontend structure (grid/list, sidebar filters, modal forms). The layout itself needs no new backend work; the backend items below were added to v1 by the board.</li>
+    </ul></section>
+  <section class="panel" aria-labelledby="dec-h" style="border:2px solid var(--accent)"><h2 id="dec-h">Board decision (Nov 29, 2026)</h2>
+    <ul style="margin:10px 0 0;padding-left:20px;display:grid;gap:6px">
+      <li><b>Direction B “Shelf”, plus the “Now playing” row from Direction A</b>, restyled for B: landscape cards with the text under the art, at the top of the Collection grid (desktop and phone).</li>
+      <li><b>In v1 scope:</b> server-side genre filter (<code>genre</code> param on <code>GET /api/games</code>), and release date, genres and cover upload for manual entry (add and edit).</li>
+      <li><b>Not in v1:</b> RAWG slug link, platform-name mapping as a backend feature, <code>completedAt</code>, stats endpoint, pagination.</li>
+    </ul></section>
+  <section aria-labelledby="sc-h" style="display:grid;gap:14px"><h2 id="sc-h" style="font-size:22px">All screens</h2><div class="ov-grid"><a class="ov-card" href="a-collection.html"><b>Direction A — Showcase (not selected)</b><span>Kept for reference. Its “Now playing” row was moved into B.</span><code>a-collection.html</code></a><a class="ov-card" href="b-collection-grid.html"><b>Direction B — Shelf (approved)</b><span>Main screen: “Now playing” row, then the cover grid with sidebar filters.</span><code>b-collection-grid.html</code></a><a class="ov-card" href="b-collection-list.html"><b>Collection — list view</b><span>Dense, sortable table.</span><code>b-collection-list.html</code></a><a class="ov-card" href="game-detail.html"><b>Game detail</b><span>Cover, status, rating, notes, RAWG description.</span><code>game-detail.html</code></a><a class="ov-card" href="add-game.html"><b>Add game</b><span>RAWG search and manual entry (tabs).</span><code>add-game.html</code></a><a class="ov-card" href="edit-game.html"><b>Edit game</b><span>Edit form and delete confirmation.</span><code>edit-game.html</code></a><a class="ov-card" href="filters-search.html"><b>Filters, search &amp; sort</b><span>Active filters, chips, sort menu.</span><code>filters-search.html</code></a><a class="ov-card" href="wishlist.html"><b>Wishlist</b><span>Wanted games, “I got it” action.</span><code>wishlist.html</code></a><a class="ov-card" href="statistics.html"><b>Statistics</b><span>Dashboard with charts and tables.</span><code>statistics.html</code></a><a class="ov-card" href="empty-states.html"><b>Empty &amp; error states</b><span>First run, no results, RAWG off, loading.</span><code>empty-states.html</code></a><a class="ov-card" href="mobile.html"><b>Mobile layout</b><span>Five phone screens.</span><code>mobile.html</code></a></div></section>
+</main>
+</body>
+</html>

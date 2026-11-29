@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wishlist — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+.w-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.w-card { position: relative; display: grid; grid-template-columns: 112px 1fr; gap: 16px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.w-card:hover { border-color: var(--border-strong); }
+.w-card .cover .cover-title { font-size: 12px; }
+.w-card .cover .cover-mark { display: none; }
+.w-body { display: grid; gap: 6px; align-content: start; }
+.w-actions { position: relative; z-index: 3; display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.w-note { font-size: 14px; color: var(--text-2); font-style: italic; }
+.avail { justify-self: start; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+.avail.out { background: color-mix(in srgb, var(--completed) 18%, var(--surface)); color: var(--success); }
+.avail.tba { background: var(--surface-2); color: var(--text-2); }
+@media (max-width: 760px) { .w-grid { grid-template-columns: 1fr; } .w-card { grid-template-columns: 88px 1fr; } }
+</style>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>Wishlist</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html" aria-current="page">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a></nav>
+</div>
+<div class="app">
+<aside class="sidebar" aria-label="Navigation and filters">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="wishlist.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>22</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+</aside>
+<div class="main">
+<header class="topbar">
+  <button class="icon-btn mobile-only" aria-label="Open menu"><svg class="icon " aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg>
+    <label class="sr-only" for="q">Search games</label>
+    <input class="input" id="q" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd>
+  </div>
+  <span class="spacer"></span>
+  <button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <a class="btn btn-primary desktop-only" href="add-game.html"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg>Add game</a>
+</header>
+<main class="content" id="main">
+<div class="page-head">
+  <div><h1>Wishlist</h1><p class="sub">22 games you want · 2 not released yet</p></div>
+  <div class="tools">
+    <div class="segmented" role="group" aria-label="Show"><button aria-pressed="true">All</button><button aria-pressed="false">Out now</button><button aria-pressed="false">Not released</button></div>
+    <label class="sort"><span class="desktop-only">Sort</span><select class="select" aria-label="Sort by"><option selected>Recently added</option><option>Release date</option><option>Title (A–Z)</option><option>Platform</option></select></label>
+    <a class="btn btn-primary" href="add-game.html"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Add to wishlist</a>
+  </div>
+</div>
+<section class="w-grid" aria-label="Wishlist"><article class="w-card">
+  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight: Silksong, Switch"></a>
+  <div class="cover " style="--h:2" aria-hidden="true"><span class="cover-title">Hollow Knight: Silksong</span></div>
+  <div class="w-body">
+    <h3 class="card-title">Hollow Knight: Silksong</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>Sep 4, 2025</span></div>
+    <span class="avail out">Out now</span><p class="w-note">“Physical edition if it ever ships.”</p>
+    <div class="w-actions"><button class="btn btn-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-box"/></svg>I got it</button><button class="icon-btn" aria-label="Remove Hollow Knight: Silksong from wishlist"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+  </div>
+</article><article class="w-card">
+  <a class="card-link" href="game-detail.html" aria-label="Clair Obscur: Expedition 33, PC"></a>
+  <div class="cover " style="--h:24" aria-hidden="true"><span class="cover-title">Clair Obscur: Expedition 33</span></div>
+  <div class="w-body">
+    <h3 class="card-title">Clair Obscur: Expedition 33</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>Apr 24, 2025</span></div>
+    <span class="avail out">Out now</span><p class="w-note">“Wait for a sale.”</p>
+    <div class="w-actions"><button class="btn btn-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-box"/></svg>I got it</button><button class="icon-btn" aria-label="Remove Clair Obscur: Expedition 33 from wishlist"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+  </div>
+</article><article class="w-card">
+  <a class="card-link" href="game-detail.html" aria-label="Astro Bot, PS5"></a>
+  <div class="cover " style="--h:214" aria-hidden="true"><span class="cover-title">Astro Bot</span></div>
+  <div class="w-body">
+    <h3 class="card-title">Astro Bot</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>Sep 6, 2024</span></div>
+    <span class="avail out">Out now</span><p class="w-note">“Birthday list.”</p>
+    <div class="w-actions"><button class="btn btn-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-box"/></svg>I got it</button><button class="icon-btn" aria-label="Remove Astro Bot from wishlist"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+  </div>
+</article><article class="w-card">
+  <a class="card-link" href="game-detail.html" aria-label="Death Stranding 2: On the Beach, PS5"></a>
+  <div class="cover " style="--h:186" aria-hidden="true"><span class="cover-title">Death Stranding 2: On the Beach</span></div>
+  <div class="w-body">
+    <h3 class="card-title">Death Stranding 2: On the Beach</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>Jun 26, 2025</span></div>
+    <span class="avail out">Out now</span>
+    <div class="w-actions"><button class="btn btn-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-box"/></svg>I got it</button><button class="icon-btn" aria-label="Remove Death Stranding 2: On the Beach from wishlist"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+  </div>
+</article><article class="w-card">
+  <a class="card-link" href="game-detail.html" aria-label="Kingdom Come: Deliverance II, PC"></a>
+  <div class="cover " style="--h:38" aria-hidden="true"><span class="cover-title">Kingdom Come: Deliverance II</span></div>
+  <div class="w-body">
+    <h3 class="card-title">Kingdom Come: Deliverance II</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>Feb 4, 2025</span></div>
+    <span class="avail out">Out now</span>
+    <div class="w-actions"><button class="btn btn-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-box"/></svg>I got it</button><button class="icon-btn" aria-label="Remove Kingdom Come: Deliverance II from wishlist"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+  </div>
+</article><article class="w-card">
+  <a class="card-link" href="game-detail.html" aria-label="Split Fiction, PS5"></a>
+  <div class="cover " style="--h:300" aria-hidden="true"><span class="cover-title">Split Fiction</span></div>
+  <div class="w-body">
+    <h3 class="card-title">Split Fiction</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>Mar 6, 2025</span></div>
+    <span class="avail out">Out now</span><p class="w-note">“Co-op with Léa.”</p>
+    <div class="w-actions"><button class="btn btn-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-box"/></svg>I got it</button><button class="icon-btn" aria-label="Remove Split Fiction from wishlist"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+  </div>
+</article><article class="w-card">
+  <a class="card-link" href="game-detail.html" aria-label="The Elder Scrolls VI, Xbox Series X"></a>
+  <div class="cover " style="--h:120" aria-hidden="true"><span class="cover-title">The Elder Scrolls VI</span></div>
+  <div class="w-body">
+    <h3 class="card-title">The Elder Scrolls VI</h3>
+    <div class="card-meta"><span>Xbox Series X</span><span class="sep" aria-hidden="true">·</span><span>TBA</span></div>
+    <span class="avail tba">Not released yet</span>
+    <div class="w-actions"><button class="btn btn-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-box"/></svg>I got it</button><button class="icon-btn" aria-label="Remove The Elder Scrolls VI from wishlist"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+  </div>
+</article><article class="w-card">
+  <a class="card-link" href="game-detail.html" aria-label="The Witcher 4, PC"></a>
+  <div class="cover " style="--h:0" aria-hidden="true"><span class="cover-title">The Witcher 4</span></div>
+  <div class="w-body">
+    <h3 class="card-title">The Witcher 4</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>TBA</span></div>
+    <span class="avail tba">Not released yet</span>
+    <div class="w-actions"><button class="btn btn-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-box"/></svg>I got it</button><button class="icon-btn" aria-label="Remove The Witcher 4 from wishlist"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+  </div>
+</article></section>
+</main>
+</div>
+</div>
+<nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a><section class="spec" aria-label="Design note"><h2>Wishlist</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Games with status <i>wishlist</i>, as horizontal cards: cover, title, platform, release date, an “Out now / Not released yet” tag and the personal note (e.g. “Wait for a sale”).</li><li>“I got it” moves the game to the collection (status → owned) with an undo toast. Trash removes it.</li><li>Quick toggle All / Out now / Not released; sort by recently added (default), release date, title, platform.</li><li>“Add to wishlist” opens the Add dialog with status pre-set to Wishlist.</li></ul></div><div><h3>Backend data / API</h3><ul><li><code>GET /api/games?status=wishlist&amp;sort=createdAt&amp;order=desc</code>.</li><li>“Out now”: <code>releaseDate</code> ≤ today, computed client-side; <code>null</code> → “Not released yet / TBA”.</li><li>“I got it”: <code>PATCH /api/games/:id { status: "owned" }</code>. Remove: <code>DELETE</code>.</li></ul></div><div><h3>New backend work</h3><ul><li>None.</li><li>Ideas for later (not designed, not needed now): priority, target price, store links. Each would be a new field.</li></ul></div></div></section>
+</body>
+</html>

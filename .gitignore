@@ -24,3 +24,7 @@ Thumbs.db
 @eaDir/
 .vscode/
 .idea/
+
+# Python bytecode (design generator)
+__pycache__/
+*.pyc

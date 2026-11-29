@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edit game — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+.edit-grid { display: grid; grid-template-columns: 200px 1fr; gap: 24px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-grid .full { grid-column: 1 / -1; }
+.rating-input { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rating-input .stars .icon { width: 28px; height: 28px; }
+.stepper { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+.stepper button { width: 38px; height: 38px; border: 0; background: var(--surface); cursor: pointer; font-size: 18px; }
+.stepper button + button { border-left: 1px solid var(--border-strong); }
+.linked { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); font-size: 14px; }
+.confirm { max-width: 440px; margin: 32px auto 0; }
+@media (max-width: 760px) { .edit-grid, .form-grid { grid-template-columns: 1fr; } .edit-grid > .cover { width: 120px; } }
+</style>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>Edit game</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html" aria-current="page">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a></nav>
+</div>
+<div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ed-h">
+  <div class="dialog-head"><h1 id="ed-h">Edit game</h1><a class="icon-btn" href="game-detail.html" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></a></div>
+  <div class="dialog-body">
+    <div class="edit-grid">
+      <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
+      <form class="form-grid">
+        <div class="field full"><label for="et">Title <span class="req" aria-hidden="true">*</span></label><input class="input" id="et" value="Baldur&#x27;s Gate 3"></div>
+        <div class="field"><label for="ep">Platform <span class="req" aria-hidden="true">*</span></label><input class="input" id="ep" list="plats" value="PC"><datalist id="plats"><option>Switch</option><option>PS5</option><option>PC</option></datalist></div>
+        <div class="field"><span class="label" id="esl">Status <span class="req" aria-hidden="true">*</span></span><div class="segmented" role="radiogroup" aria-labelledby="esl"><input type="radio" name="es" id="es-owned"><label for="es-owned">Owned</label><input type="radio" name="es" id="es-playing" checked><label for="es-playing">Playing</label><input type="radio" name="es" id="es-completed"><label for="es-completed">Completed</label><input type="radio" name="es" id="es-wishlist"><label for="es-wishlist">Wishlist</label></div></div>
+        <div class="field full"><span class="label">Rating</span>
+          <div class="rating-input"><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">9/10</span><span class="stepper"><button type="button" aria-label="Lower rating">−</button><button type="button" aria-label="Raise rating">+</button></span><button class="btn btn-ghost btn-sm" type="button">Clear rating</button></div>
+          <span class="hint">Click a star’s left half for a half star. Arrow keys change the rating by one step (0.5 star).</span></div>
+        <div class="field full"><label for="en">Notes</label><textarea class="textarea" id="en">Act 3, Durge run. Karlach romance.</textarea></div>
+        <div class="linked full"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Linked to RAWG #324997 · release date, genres, description and cover come from RAWG.</span><button class="btn btn-sm" type="button" style="margin-left:auto"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh metadata</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="dialog-foot"><button class="btn btn-danger-outline left"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete game</button><a class="btn" href="game-detail.html">Cancel</a><button class="btn btn-primary">Save changes</button></div>
+</div>
+
+<div class="dialog confirm" role="alertdialog" aria-modal="true" aria-labelledby="cf-h" aria-describedby="cf-d">
+  <div class="dialog-body">
+    <h2 id="cf-h" style="font-size:19px">Delete “Baldur&#x27;s Gate 3”?</h2>
+    <p id="cf-d" class="muted">It will be removed from your collection together with its cached cover. This cannot be undone.</p>
+  </div>
+  <div class="dialog-foot"><button class="btn">Cancel</button><button class="btn btn-danger"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button></div>
+</div>
+<p class="muted" style="text-align:center;font-size:14px;margin-top:10px;color:#e3e6ec">↑ Delete confirmation, shown on top of the edit dialog when “Delete game” is pressed.</p></div><section class="spec" aria-label="Design note"><h2>Edit game + delete confirmation</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Same form as manual entry, pre-filled: title, platform, status, rating (stars + −/+ stepper + clear), notes.</li><li>This example is RAWG-linked, so release date, genres and cover come from RAWG. For a <b>manual</b> game (no <code>rawgId</code>) the RAWG box is replaced by the release date, genres and cover fields from add-game.html (Manual entry tab), plus “Remove cover”.</li><li>RAWG link box with Refresh metadata (hidden when not linked or metadata is disabled).</li><li>Delete is separated on the left in red; it always asks for confirmation (focus starts on Cancel).</li><li>Save is disabled until something changes; errors show under the field.</li></ul></div><div><h3>Backend data / API</h3><ul><li><code>GET /api/games/:id</code>, <code>PATCH /api/games/:id</code> (only changed fields), <code>DELETE /api/games/:id</code>, <code>POST /api/games/:id/refresh-metadata</code>.</li></ul></div><div><h3>New backend work</h3><ul><li><span class="flag">new</span> Manual games only: <code>PATCH</code> with <code>releaseDate</code> / <code>genres</code>, and the cover upload/remove endpoints (same v1 items as add-game.html).</li><li>Delete also removes an uploaded cover file.</li></ul></div><div><h3>Accessibility</h3><ul><li>Dialog traps focus and closes on Esc; focus returns to the Edit button.</li><li>Delete confirmation uses <code>role=alertdialog</code>.</li><li>The rating can be set without a mouse (stepper and arrow keys).</li></ul></div></div></section>
+</body>
+</html>
