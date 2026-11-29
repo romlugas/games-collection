@@ -8,6 +8,7 @@ import './shelf.css';
 import './filters.css';
 import './detail.css';
 import './wishlist.css';
+import './stats.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

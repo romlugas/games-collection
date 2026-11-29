@@ -6,6 +6,7 @@ import { ConfirmDelete } from './components/ConfirmDelete';
 import { GameDetail } from './components/GameDetail';
 import { NowPlaying } from './components/NowPlaying';
 import { Shell } from './components/Shell';
+import { Statistics } from './components/Statistics';
 import { Wishlist } from './components/Wishlist';
 import { ToastProvider, useToast } from './components/Toast';
 import { ActiveFilters } from './components/ActiveFilters';
@@ -431,7 +432,31 @@ function AppContent() {
             )}
           </>
         )}
-        {path === '/stats' && <Placeholder title="Statistics" text="The statistics page arrives in a later ticket." />}
+        {path === '/stats' && (
+          <>
+            <div className="page-head">
+              <div>
+                <h1 id="st-h" tabIndex={-1}>Statistics</h1>
+                <p className="sub">Your collection at a glance · updated live</p>
+              </div>
+            </div>
+            {!allLoaded && !allError && (
+              <div className="state" role="status">
+                <div className="spinner" aria-hidden />
+                <p>Loading your statistics…</p>
+              </div>
+            )}
+            {!allLoaded && allError && (
+              <div className="state">
+                <p className="form-error">Couldn’t load games: {allError}</p>
+                <button type="button" className="btn" onClick={reload}>
+                  Try again
+                </button>
+              </div>
+            )}
+            {allLoaded && <Statistics games={allGames} />}
+          </>
+        )}
         {path === null && (
           <Placeholder title="Page not found" text="That address does not exist. Use the navigation to get back." />
         )}
