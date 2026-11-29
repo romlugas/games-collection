@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import { buildApp } from '../src/app.js';
+import { buildApp, type AppOptions } from '../src/app.js';
 import { CoverStore } from '../src/covers.js';
 import { openDatabase, type DB } from '../src/db.js';
 import type { MetadataDetails, MetadataProvider, MetadataSearchResult } from '../src/rawg.js';
@@ -44,7 +44,7 @@ export class FakeMetadata implements MetadataProvider {
 }
 
 export async function setup(
-  opts: { metadata?: MetadataProvider; staticDir?: string; fetchFn?: typeof fetch } = {},
+  opts: { metadata?: MetadataProvider; staticDir?: string; fetchFn?: typeof fetch; appPassword?: string; trustProxy?: boolean; logger?: AppOptions['logger'] } = {},
 ): Promise<TestContext> {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'games-test-'));
   const db = openDatabase(':memory:');
@@ -53,6 +53,9 @@ export async function setup(
     dataDir,
     staticDir: opts.staticDir,
     metadata: opts.metadata,
+    appPassword: opts.appPassword,
+    trustProxy: opts.trustProxy,
+    logger: opts.logger,
     covers: new CoverStore(dataDir, opts.fetchFn ?? imageFetch),
   });
   return {

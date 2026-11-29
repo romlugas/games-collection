@@ -12,6 +12,8 @@ export interface Config {
   logLevel: string;
   /** Fastify `trustProxy`: honour X-Forwarded-For so per-IP limits see the real client. */
   trustProxy: boolean;
+  /** Enables the built-in login when set (ADR-5). Never log it. */
+  appPassword: string | undefined;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -24,6 +26,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     staticDir: path.resolve(env.STATIC_DIR || path.join(here, '..', '..', 'frontend', 'dist')),
     rawgApiKey: env.RAWG_API_KEY?.trim() || undefined,
     logLevel: env.LOG_LEVEL || 'info',
+    appPassword: env.APP_PASSWORD || undefined,
     trustProxy: ['1', 'true'].includes((env.TRUST_PROXY || '').trim().toLowerCase()),
   };
 }

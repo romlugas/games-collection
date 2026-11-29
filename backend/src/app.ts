@@ -4,6 +4,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import fastifyStatic from '@fastify/static';
 import type { DB } from './db.js';
 import { CoverStore } from './covers.js';
+import { registerAuth } from './auth.js';
 import { HttpError } from './errors.js';
 import { registerCoverRoutes } from './routes/covers.js';
 import { registerGameRoutes } from './routes/games.js';
@@ -22,6 +23,8 @@ export interface AppOptions {
   covers?: CoverStore;
   logger?: FastifyServerOptions['logger'];
   trustProxy?: boolean;
+  /** Enables the built-in login (ADR-5) when non-empty. */
+  appPassword?: string;
 }
 
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
@@ -65,6 +68,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   });
 
   await registerSecurity(app);
+  await registerAuth(app, opts.appPassword);
 
   app.get('/api/health', async () => ({ ok: true, metadataEnabled: !!opts.metadata }));
 

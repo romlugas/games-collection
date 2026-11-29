@@ -15,11 +15,12 @@ const app = await buildApp({
   metadata: config.rawgApiKey ? new RawgClient(config.rawgApiKey) : undefined,
   covers: new CoverStore(config.dataDir),
   trustProxy: config.trustProxy,
+  appPassword: config.appPassword,
   logger: { level: config.logLevel },
 });
 
 app.log.info(
-  { dataDir: config.dataDir, staticDir: config.staticDir, metadataEnabled: !!config.rawgApiKey },
+  { dataDir: config.dataDir, staticDir: config.staticDir, metadataEnabled: !!config.rawgApiKey, authEnabled: !!config.appPassword },
   'starting games-collection backend',
 );
 
