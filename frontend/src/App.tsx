@@ -185,12 +185,29 @@ function AppContent() {
         onCycleTheme={cycleTheme}
         onAdd={() => setAdding(true)}
         filters={
-          path === '/' && (
+          path === '/' && gameId == null && (
             <SidebarFilters filters={filters} facets={facets} total={allGames.length} onChange={updateFilters} />
           )
         }
       >
-        {path === '/' && (
+        {path === '/' && gameId != null && (
+          <GameDetail
+            key={gameId}
+            id={gameId}
+            initial={selected ?? allGames.find((g) => g.id === gameId)}
+            metadataEnabled={metadataEnabled}
+            platforms={platforms}
+            onClose={() => openGame(null)}
+            onChanged={reload}
+            onDeleted={(game) => {
+              openGame(null);
+              showToast(`Deleted “${game.title}”`);
+              reload();
+              document.getElementById('main')?.focus({ preventScroll: true });
+            }}
+          />
+        )}
+        {path === '/' && gameId == null && (
           <>
           <div className="page-head">
             <div>
@@ -284,7 +301,7 @@ function AppContent() {
         )}
       </Shell>
 
-      {sheetOpen && path === '/' && (
+      {sheetOpen && path === '/' && gameId == null && (
         <FilterSheet
           filters={filters}
           facets={facets}
@@ -305,23 +322,6 @@ function AppContent() {
             onCreated={(g) => {
               setAdding(false);
               showToast(`Added “${g.title}”`);
-              reload();
-            }}
-          />
-        )}
-        {gameId != null && (
-          <GameDetail
-            key={gameId}
-            id={gameId}
-            initial={selected}
-            metadataEnabled={metadataEnabled}
-            platforms={platforms}
-            onClose={() => openGame(null)}
-            onChanged={() => reload()}
-            onDeleted={(id) => {
-              openGame(null);
-              const title = list.kind === 'ready' ? list.items.find((g) => g.id === id)?.title : undefined;
-              showToast(title ? `Deleted “${title}”` : 'Game deleted');
               reload();
             }}
           />

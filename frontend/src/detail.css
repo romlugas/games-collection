@@ -1,0 +1,63 @@
+/* Game detail screen. Adapted from design/game-detail.html (and the phone layout in design/mobile.html);
+   colour values come from the tokens in theme.css. */
+
+.detail-back { justify-self: start; }
+.detail-state { display: grid; gap: 16px; justify-items: start; }
+.detail-state p { margin: 0; }
+.detail-page { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.detail-hero { height: 180px; }
+:root[data-theme="light"] .detail-hero { opacity: .9; }
+.detail-grid { display: grid; grid-template-columns: 280px 1fr; gap: 36px; padding: 0 36px 36px; margin-top: -120px; position: relative; }
+.detail-grid > *, .detail-cover > * { min-width: 0; }
+.detail-cover { display: grid; gap: 16px; align-content: start; }
+.detail-cover .shelf-cover { box-shadow: var(--pop-shadow); }
+.detail-actions { display: grid; gap: 8px; }
+.detail-actions .btn { justify-content: center; }
+.detail-main { display: grid; gap: 18px; align-content: start; padding-top: 136px; min-width: 0; }
+.detail-main ul.chips { list-style: none; margin: 0; padding: 0; }
+.detail-title { font-size: 36px; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.detail-title:focus { outline: none; }
+.detail-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.detail-block { display: grid; gap: 8px; }
+.block-h { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.block-note { font-weight: 500; font-size: 13px; letter-spacing: 0; text-transform: none; }
+.detail-block .segmented { justify-self: start; }
+.detail-block .segmented button { min-height: 40px; }
+.notes { font-size: 16px; padding: 12px 14px; background: var(--surface-2); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+.notes-form { display: grid; gap: 8px; }
+.notes-form .form-actions { margin-top: 0; }
+.desc { max-width: 70ch; font-size: 16px; color: var(--text-2); }
+.meta { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0; padding-top: 16px; border-top: 1px solid var(--border); }
+.meta dt { font-size: 13px; color: var(--muted); }
+.meta dd { margin: 0; font-weight: 600; }
+
+/* Rating editor */
+.rating-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.rstars-lg { font-size: 30px; letter-spacing: 2px; cursor: pointer; border-radius: 6px; }
+.rstars-lg[aria-disabled="true"] { cursor: default; opacity: .6; }
+.rstars-lg:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.rating-edit .rating-value { margin-left: 0; font-size: 16px; font-weight: 700; color: var(--text); min-width: 5ch; }
+.stepper { display: inline-flex; gap: 4px; }
+.stepper .icon-btn { border: 1px solid var(--border-strong); font-size: 22px; line-height: 1; }
+.stepper .icon-btn:disabled { opacity: .45; cursor: default; }
+
+/* Delete confirmation */
+.confirm-dialog {
+  width: min(440px, calc(100vw - 32px)); padding: 24px; border-radius: 16px; background: var(--surface);
+  border: 1px solid var(--border); box-shadow: var(--pop-shadow); align-self: center; margin: auto;
+}
+.confirm-dialog h2 { font-size: 20px; margin-bottom: 8px; overflow-wrap: anywhere; }
+.confirm-dialog p { margin: 0; color: var(--text-2); }
+.confirm-dialog .form-error { margin-top: 12px; }
+
+@media (max-width: 900px) {
+  .detail-grid { grid-template-columns: 1fr; padding: 0 16px 24px; gap: 20px; margin-top: -110px; }
+  .detail-cover { grid-template-columns: 150px 1fr; align-items: end; }
+  .detail-main { padding-top: 0; }
+  .detail-title { font-size: 28px; }
+  .detail-block .segmented { display: grid; grid-template-columns: 1fr 1fr; justify-self: stretch; }
+}
+@media (max-width: 480px) {
+  .detail-hero { height: 150px; }
+  .rstars-lg { font-size: 34px; }
+}

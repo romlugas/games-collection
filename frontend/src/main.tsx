@@ -5,6 +5,7 @@ import './theme.css';
 import './legacy.css';
 import './shelf.css';
 import './filters.css';
+import './detail.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

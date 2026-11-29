@@ -1,0 +1,82 @@
+import { useEffect, useRef } from 'react';
+
+/** Delete confirmation. `alertdialog`, focus starts on Cancel, Tab stays inside, Esc cancels. */
+export function ConfirmDelete({
+  title,
+  busy,
+  error,
+  onCancel,
+  onConfirm,
+}: {
+  title: string;
+  busy: boolean;
+  error: string | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef(onCancel);
+  cancelRef.current = onCancel;
+
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    cancel.current?.focus();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+      // The opener may be gone (e.g. after a delete); the caller then moves focus itself.
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      if (!busy) cancelRef.current();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    const items = Array.from(box.current?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? []);
+    if (items.length === 0) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !busy && onCancel()}>
+      <div
+        ref={box}
+        className="dialog confirm-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="cd-h"
+        aria-describedby="cd-d"
+        onKeyDown={onKeyDown}
+      >
+        <h2 id="cd-h">Delete “{title}”?</h2>
+        <p id="cd-d">
+          This removes the game, its notes and rating{' '}
+          and any uploaded cover from your collection. It can’t be undone.
+        </p>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="form-actions">
+          <button ref={cancel} type="button" className="btn" onClick={onCancel} disabled={busy}>
+            Cancel
+          </button>
+          <button type="button" className="btn btn-danger" onClick={onConfirm} disabled={busy}>
+            {busy ? 'Deleting…' : 'Delete game'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
