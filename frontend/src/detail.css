@@ -61,3 +61,10 @@
   .detail-hero { height: 150px; }
   .rstars-lg { font-size: 34px; }
 }
+
+/* Edit dialog */
+.form-actions-start { margin-right: auto; }
+.current-cover-row { display: flex; align-items: center; gap: 12px; }
+.current-cover-row .cover-thumb { width: 48px; height: 64px; object-fit: cover; border-radius: 6px; }
+.linked { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); font-size: 14px; }
+.linked .btn { margin-left: auto; }

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { STATUSES, STATUS_LABELS, type GameInput, type Status } from '../types';
 import { CoverPicker } from './CoverPicker';
 import { StarInput } from './Stars';
@@ -19,6 +19,10 @@ export function GameForm({
   platformOptions,
   submitLabel,
   manual = false,
+  requireChange = false,
+  currentCover = null,
+  extra,
+  footerStart,
   onSubmit,
   onCancel,
 }: {
@@ -27,13 +31,26 @@ export function GameForm({
   submitLabel: string;
   /** Manual entry: adds release date, genres and a cover picker. */
   manual?: boolean;
-  onSubmit: (values: GameInput, cover: File | null) => Promise<void>;
+  /** Edit mode: Save stays disabled until a value differs from `initial`. */
+  requireChange?: boolean;
+  /** Manual edit: the uploaded cover already stored, which can be removed. */
+  currentCover?: string | null;
+  /** Rendered above the buttons (e.g. the RAWG link box). */
+  extra?: ReactNode;
+  /** Rendered at the left of the buttons (e.g. Delete game). */
+  footerStart?: ReactNode;
+  onSubmit: (values: GameInput, cover: File | null, removeCover: boolean) => Promise<void>;
   onCancel?: () => void;
 }) {
   const [v, setV] = useState(initial);
   const [cover, setCover] = useState<File | null>(null);
+  const [removeCover, setRemoveCover] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const norm = (x: GameFormValues) =>
+    JSON.stringify([x.title.trim(), x.platform.trim(), x.status, x.rating, x.notes.trim(), x.releaseDate || '', x.genres ?? []]);
+  const dirty = norm(v) !== norm(initial) || cover != null || removeCover;
 
   const set = <K extends keyof GameFormValues>(k: K, val: GameFormValues[K]) =>
     setV((prev) => ({ ...prev, [k]: val }));
@@ -54,7 +71,7 @@ export function GameForm({
         input.releaseDate = v.releaseDate || null;
         input.genres = v.genres ?? [];
       }
-      await onSubmit(input, manual ? cover : null);
+      await onSubmit(input, manual ? cover : null, manual && removeCover && !cover);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed');
       setSaving(false);
@@ -120,6 +137,26 @@ export function GameForm({
             <span>Genres</span>
             <TagInput label="Genres" value={v.genres ?? []} onChange={(g) => set('genres', g)} />
           </div>
+          {currentCover && (
+            <div className="field current-cover">
+              <span>Current cover</span>
+              {removeCover && !cover ? (
+                <p className="muted">
+                  The cover will be removed when you save.{' '}
+                  <button type="button" className="link-btn" onClick={() => setRemoveCover(false)}>
+                    Keep it
+                  </button>
+                </p>
+              ) : (
+                <div className="current-cover-row">
+                  <img src={currentCover} alt="" className="cover-thumb" />
+                  <button type="button" className="btn btn-sm" onClick={() => setRemoveCover(true)}>
+                    Remove cover
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           <CoverPicker file={cover} onChange={setCover} />
         </>
       )}
@@ -128,13 +165,15 @@ export function GameForm({
         <textarea value={v.notes} onChange={(e) => set('notes', e.target.value)} rows={3} />
       </label>
       {error && <p className="form-error">{error}</p>}
+      {extra}
       <div className="form-actions">
+        {footerStart && <div className="form-actions-start">{footerStart}</div>}
         {onCancel && (
           <button type="button" className="btn" onClick={onCancel} disabled={saving}>
             Cancel
           </button>
         )}
-        <button type="submit" className="btn btn-primary" disabled={saving}>
+        <button type="submit" className="btn btn-primary" disabled={saving || (requireChange && !dirty)}>
           {saving ? 'Saving…' : submitLabel}
         </button>
       </div>

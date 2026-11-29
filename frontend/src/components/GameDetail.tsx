@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { deleteGame, getGame, refreshMetadata, updateGame } from '../api';
+import { ApiError, deleteCover, deleteGame, getGame, refreshMetadata, updateGame, uploadCover } from '../api';
 import { Icon } from '../icons';
 import { STATUS_LABELS, type Game, type GameInput, type Status } from '../types';
 import { hue } from './Cover';
 import { ConfirmDelete } from './ConfirmDelete';
-import { GameForm } from './GameForm';
+import { GameForm, type GameFormValues } from './GameForm';
 import { Modal } from './Modal';
 import { RatingEditor } from './RatingEditor';
 import { ShelfCover } from './ShelfParts';
@@ -26,6 +26,20 @@ export function formatDate(iso: string | null | undefined, withDay = true): stri
   return isNaN(d.getTime())
     ? iso
     : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', ...(withDay ? { day: 'numeric' } : {}) });
+}
+
+const EMPTY_VALUES: GameFormValues = { title: '', platform: '', status: 'owned', rating: null, notes: '' };
+
+function toFormValues(g: Game): GameFormValues {
+  return {
+    title: g.title,
+    platform: g.platform,
+    status: g.status,
+    rating: g.rating,
+    notes: g.notes ?? '',
+    releaseDate: g.releaseDate ?? '',
+    genres: g.genres,
+  };
 }
 
 type Patch = Partial<Pick<GameInput, 'status' | 'rating' | 'notes'>>;
@@ -60,6 +74,8 @@ export function GameDetail({
   const [announce, setAnnounce] = useState('');
   const title = useRef<HTMLHeadingElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
+  const editDeleteButton = useRef<HTMLButtonElement>(null);
+  const editBase = useRef<GameFormValues>(game ? toFormValues(game) : EMPTY_VALUES);
   const deleteButton = useRef<HTMLButtonElement>(null);
   const notesButton = useRef<HTMLButtonElement>(null);
 
@@ -140,6 +156,11 @@ export function GameDetail({
     );
   }
 
+  const closeEdit = () => {
+    setEditing(false);
+    requestAnimationFrame(() => editButton.current?.focus());
+  };
+
   const refresh = async () => {
     setBusy('refresh');
     try {
@@ -188,7 +209,10 @@ export function GameDetail({
           <div className="detail-cover">
             <ShelfCover game={game} />
             <div className="detail-actions">
-              <button ref={editButton} type="button" className="btn" onClick={() => setEditing(true)}>
+              <button ref={editButton} type="button" className="btn" onClick={() => {
+                editBase.current = toFormValues(game);
+                setEditing(true);
+              }}>
                 <Icon name="edit" className="icon-sm" />
                 Edit
               </button>
@@ -363,34 +387,79 @@ export function GameDetail({
       <p className="sr-only" role="status" aria-live="polite">{announce}</p>
 
       {editing && (
-        <Modal
-          title={`Edit — ${game.title}`}
-          onClose={() => {
-            setEditing(false);
-            requestAnimationFrame(() => editButton.current?.focus());
-          }}
-        >
+        <Modal title={`Edit — ${game.title}`} onClose={closeEdit}>
           <GameForm
-            initial={{
-              title: game.title,
-              platform: game.platform,
-              status: game.status,
-              rating: game.rating,
-              notes: game.notes ?? '',
-            }}
+            manual={game.rawgId == null}
+            requireChange
+            initial={editBase.current}
             platformOptions={platforms}
             submitLabel="Save changes"
-            onCancel={() => {
-              setEditing(false);
-              requestAnimationFrame(() => editButton.current?.focus());
-            }}
-            onSubmit={async (v) => {
-              const g = await updateGame(game.id, v);
-              server.current = g;
-              setGame(g);
-              onChanged(g);
-              setEditing(false);
-              requestAnimationFrame(() => editButton.current?.focus());
+            currentCover={game.rawgId == null && game.coverSource === 'upload' ? game.coverUrl : null}
+            extra={
+              game.rawgId != null && (
+                <div className="linked">
+                  <Icon name="info" className="icon-sm" />
+                  <span>
+                    Linked to RAWG #{game.rawgId} · release date, genres and description come from RAWG
+                    {game.coverSource === 'upload' ? '. Your uploaded cover is kept.' : ', and so does the cover.'}
+                  </span>
+                  {metadataEnabled && (
+                    <button type="button" className="btn btn-sm" onClick={refresh} disabled={busy !== null}>
+                      <Icon name="refresh" className="icon-sm" />
+                      {busy === 'refresh' ? 'Refreshing…' : 'Refresh metadata'}
+                    </button>
+                  )}
+                </div>
+              )
+            }
+            footerStart={
+              <button
+                ref={editDeleteButton}
+                type="button"
+                className="btn btn-danger-outline"
+                onClick={() => setConfirming(true)}
+              >
+                <Icon name="trash" className="icon-sm" />
+                Delete game
+              </button>
+            }
+            onCancel={closeEdit}
+            onSubmit={async (v, cover, removeCover) => {
+              const base = editBase.current;
+              const patch: Partial<GameInput> = {};
+              if (v.title !== base.title) patch.title = v.title;
+              if (v.platform !== base.platform) patch.platform = v.platform;
+              if (v.status !== base.status) patch.status = v.status;
+              if (v.rating !== base.rating) patch.rating = v.rating;
+              if (v.notes !== (base.notes.trim() || null)) patch.notes = v.notes;
+              if (v.releaseDate !== undefined && v.releaseDate !== (base.releaseDate || null)) patch.releaseDate = v.releaseDate;
+              if (v.genres && v.genres.join('\n') !== (base.genres ?? []).join('\n')) patch.genres = v.genres;
+              let g = server.current ?? game;
+              const apply = (next: Game) => {
+                g = next;
+                server.current = next;
+                setGame(next);
+                onChanged(next);
+              };
+              if (Object.keys(patch).length > 0) {
+                apply(await updateGame(game.id, patch));
+                editBase.current = toFormValues(g);
+              }
+              try {
+                if (cover) apply(await uploadCover(game.id, cover));
+                else if (removeCover) apply(await deleteCover(game.id));
+              } catch (e) {
+                const why =
+                  e instanceof ApiError && e.status === 413
+                    ? 'the image is larger than 5 MiB'
+                    : e instanceof ApiError && e.status === 415
+                      ? 'the file is not a JPG, PNG or WebP image'
+                      : e instanceof Error
+                        ? e.message
+                        : 'request failed';
+                throw new Error(`Your changes were saved, but the cover was not updated: ${why}.`);
+              }
+              closeEdit();
             }}
           />
         </Modal>
