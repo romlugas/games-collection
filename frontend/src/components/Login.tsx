@@ -93,7 +93,7 @@ export function Login({
 
   const fieldError = problem === 'wrong' || problem === 'failed' ? detail : '';
   const bannerText =
-    problem === 'limited' ? 'Too many attempts. Try again in a minute.' : problem === 'offline' ? 'Can’t reach the server. Check that the container is running on the NAS, then try again.' : '';
+    problem === 'limited' ? 'Too many attempts. Try again shortly.' : problem === 'offline' ? 'Can’t reach the server. Check that the container is running on the NAS, then try again.' : '';
   const note = notice && !problem ? NOTICES[notice] : null;
   const announce = busy ? 'Signing in…' : fieldError || bannerText || note?.text || '';
 
@@ -129,7 +129,7 @@ export function Login({
           </div>
           {problem === 'limited' && (
             <Banner icon="clock" warn className="login-banner">
-              <b>Too many attempts.</b> Try again in a minute.
+              <b>Too many attempts.</b> Try again in <span className="tnum">{wait > 0 ? `${wait} s` : 'a moment'}</span>.
             </Banner>
           )}
           {problem === 'offline' && (
@@ -171,8 +171,7 @@ export function Login({
                   type="button"
                   className="icon-btn pw-toggle"
                   aria-controls="login-pw"
-                  aria-pressed={show}
-                  aria-label="Show password"
+                  aria-label={show ? 'Hide password' : 'Show password'}
                   onClick={() => setShow((s) => !s)}
                 >
                   <Icon name={show ? 'eye-off' : 'eye'} />

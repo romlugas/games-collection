@@ -515,8 +515,16 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                   Keep track of games you want to buy. When you get one, move it to your collection in one tap.
                 </EmptyState>
               ) : (
-                <EmptyState art="search" title="No wishlist games match">
-                  Try another search, or show all wishlist games.
+                <EmptyState
+                  art="search"
+                  title="No wishlist games match"
+                  actions={
+                    <button type="button" className="btn" onClick={() => updateFilters({ q: '' })}>
+                      Clear search
+                    </button>
+                  }
+                >
+                  Try another search, or clear it to show all wishlist games.
                 </EmptyState>
               ))}
             {allLoaded && shownWishlist.length > 0 && (

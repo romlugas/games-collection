@@ -223,7 +223,7 @@ function MetadataSearch({
         {!loading && error && (
           <EmptyState
             art="alert"
-            title="Couldn’t reach RAWG, try again"
+            title={error.startsWith('Too many') ? 'Too many searches' : 'Couldn’t reach RAWG, try again'}
             actions={
               <>
                 <button type="button" className="btn" onClick={() => setRetry((n) => n + 1)}>
@@ -236,7 +236,7 @@ function MetadataSearch({
               </>
             }
           >
-            {error}. You can still add the game by hand.
+            {error.startsWith('Too many') ? 'Wait a moment and try again' : error}. You can still add the game by hand.
           </EmptyState>
         )}
         {!loading && !error && results && results.length === 0 && (
