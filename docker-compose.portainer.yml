@@ -10,7 +10,7 @@
 #
 # Before deploying:
 #   1. IMAGE defaults to the official image. Pin a version by setting the IMAGE
-#      variable in Portainer (e.g. ghcr.io/romlugas/games-collection:1.0.0).
+#      variable in Portainer (e.g. ghcr.io/romlugas/games-collection:0.2.0).
 #      The package is private: run `docker login ghcr.io` on the NAS first
 #      (README -> section 7).
 #   2. Create the data folder on the NAS (File Station or SSH) and make it

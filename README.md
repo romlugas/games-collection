@@ -244,7 +244,7 @@ The project ships two compose files. **You never need to edit either of them.**
 | `docker-compose.yml` | **built on the NAS** from the source (`build: .`) | `.env` next to it | the default install in [section 2](#2-install-on-synology-dsm-7) |
 | `docker-compose.portainer.yml` | **pulled** from a registry (`IMAGE`) | environment variables: Portainer's stack editor, or `.env` next to it | Portainer, or Container Manager without the source |
 
-Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:1.0.0` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
+Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:0.2.0` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
 
 In prebuilt mode you configure these variables (see the [configuration reference](#11-configuration-reference)):
 
@@ -293,7 +293,7 @@ Works with Portainer CE or BE on any Docker host, including a Synology NAS.
 2. Copy `.env.example` to `.env` on your computer and fill it in ([section 2, step 3](#step-3--create-env)). Optionally add an `IMAGE=` line to pin a version, and a `DATA_PATH=` line if your data folder is not `/volume1/docker/games-collection/data`:
 
    ```ini
-   IMAGE=ghcr.io/romlugas/games-collection:1.0.0
+   IMAGE=ghcr.io/romlugas/games-collection:0.2.0
    ```
 
 3. Upload `.env` into `docker/games-collection`. You do **not** need `Dockerfile`, `backend/`, `frontend/` or `docker-compose.yml`.
@@ -335,7 +335,7 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u <your-user> --password-stdin
 # build both architectures and push them as one multi-arch tag
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
-  -t ghcr.io/<your-user>/games-collection:1.0.0 \
+  -t ghcr.io/<your-user>/games-collection:0.2.0 \
   -t ghcr.io/<your-user>/games-collection:latest \
   --push .
 ```
