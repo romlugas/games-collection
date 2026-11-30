@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.2.1
+
+Bug fix. No change to the API, the database or the configuration.
+
+- The Edit dialog opened from a game's detail page was unstyled (bare fieldset, tiny genres input, broken rating stars, buttons crammed together). Dialogs now carry their own style scope (ROM-56).
+- Fixed a stray line in `legacy.css` that disabled the game detail layout rule (ROM-56).
+
 ## 0.2.0
 
 First release built and published by the release workflow (ADR-13). No change to the app's behaviour, API or database since 0.1.0.
