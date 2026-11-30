@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import pages_b  # noqa: E402
 import pages_other  # noqa: E402
 import pages_login  # noqa: E402
+import pages_version  # noqa: E402
 
 OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = {
@@ -22,8 +23,9 @@ PAGES = {
     "empty-states.html": pages_other.empty_states,
     "mobile.html": pages_other.mobile,
     "login.html": pages_login.login,
+    "version.html": pages_version.version,
 }
 for name, fn in PAGES.items():
-    with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
+    with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\r\n") as f:
         f.write(fn())
     print("wrote", name)

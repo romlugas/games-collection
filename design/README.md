@@ -29,6 +29,7 @@ Resize the browser below 760 px wide to see the responsive phone layout of any p
 | Empty / error / loading states | `empty-states.html` | First run, no results, empty wishlist, RAWG off, RAWG no match, skeleton, server down |
 | Mobile layout | `mobile.html` | Seven 390 × 844 phone screens (grid with Now playing row, filter sheet with genres, detail, add, list, sign in, Sign out in the "More" menu) |
 | Sign in (built-in password) | `login.html` | Only when `APP_PASSWORD` is set. One password field with show/hide, no user name, no "forgot password" (hint: the NAS owner sets it). States: default, signing in, wrong password (401), too many attempts (429, countdown from `Retry-After`), server unreachable, signed out, session ended. Light/dark, desktop/phone. "Sign out": bottom of the sidebar on desktop, "More" (⋯) menu in the phone top bar; both hidden when no password is set. API: `GET /api/session`, `POST /api/login`, `POST /api/logout` |
+| App version and update badge (ADR-14, release 0.3.0) | `version.html` | Version (`v0.3.0`, 13 px muted) as the last line of the desktop sidebar footer and of the phone "More" panel. When `updateAvailable` and not dismissed: a soft accent badge with an arrow icon, the underlined link "Update X.Y.Z available ↗" to the release notes (new tab) and a × Dismiss button. States: version only, update, update + Sign out, focus on link / Dismiss, `-dev` build; light/dark; desktop and 390 px phone. API: `GET /api/version` |
 
 Shared files: `assets/app.css` (Direction B design tokens and components, light and dark themes) and `assets/mockup.js` (theme toggle and inline icon sprite). Direction A overrides the colour tokens inline in its own page.
 
@@ -55,6 +56,16 @@ Earlier versions of this file said the board approved a design on ROM-17. That w
 - **Accessibility:** WCAG AA contrast in both themes (body text ≥ 4.5:1; the lowest text pair is 4.96:1, and control borders and stars are ≥ 3:1). Every interactive element has a visible 2 px focus ring. Body text is 15–16 px, inputs are 16 px (no iOS zoom), touch targets are ≥ 44 px, and reduced-motion and forced-colours modes are respected. Every chart has a "Show as table" view.
 - **Sign in:** a full-page screen outside the app shell, in the Direction B style (logo + three placeholder covers). No "remember me" (the session already lasts 30 days) and no confirmation before signing out. Errors stay in the card and are announced through one `role="alert"` region; busy and countdown buttons use `aria-disabled` so focus is not lost. Mockups only contain the placeholder text "sample-text", never a real password.
 - **Sample data:** a 126-game collection with 22 wishlist items. The grids show a representative subset.
+
+## Version and update badge (ROM-61, ADR-14)
+
+- **Placement:** desktop: the sidebar footer, now always rendered (badge, then Sign out when a password is set, then the version). Phone: the "More" (⋯) top-bar button is **always present**; its panel holds the badge first, then Theme, Sign out (login on only) and the version.
+- **Phone "More" becomes a disclosure, not an ARIA menu** (button with `aria-expanded`/`aria-controls` + a plain panel). A `role="menu"` cannot hold a link with its own Dismiss button or static version text. Flagged for the Frontend estimate.
+- **Discoverability on the phone:** while the badge is visible, a small accent dot sits on the "More" button and its name becomes "More, update available". Nothing else: no toast, no modal, no banner.
+- **Not colour-only:** arrow icon + words + underlined link + external-link icon; real border, so it survives forced-colours mode.
+- **Dismiss** stores `latest` in `localStorage` `gc.update.dismissed` and moves focus to the version text (`tabindex="-1"`). The badge comes back only for a different (newer) release. Announced once per page load through a polite `role="status"` region.
+- **Failures:** check off, check failed and up to date all look the same (version only). If `GET /api/version` itself fails, the version line is hidden too.
+- Sample data: running `0.3.0`, latest `0.3.1` (0.3.0 is the first release with the feature, so the first badge anyone sees will be for a later version).
 
 ## Backend work for the CTO
 
