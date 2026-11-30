@@ -9,13 +9,16 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BUILDER="games-collection-check"
+# Names are unique per checkout (short hash of $ROOT), so two worktrees can run
+# the checks at the same time without sharing volumes or a buildx builder.
+ID="$(printf '%s' "$ROOT" | cksum | cut -d' ' -f1)"
+BUILDER="games-collection-check-$ID"
 PLATFORMS="linux/amd64,linux/arm64"
 NODE_IMAGE="node:22-bookworm"
-# node_modules and the npm cache live in named volumes, not in the shared tree.
-VOL_BACKEND="games-collection-check-backend-node_modules"
-VOL_FRONTEND="games-collection-check-frontend-node_modules"
-VOL_CACHE="games-collection-check-npm-cache"
+# node_modules and the npm cache live in named volumes, not in the working tree.
+VOL_BACKEND="games-collection-check-backend-node_modules-$ID"
+VOL_FRONTEND="games-collection-check-frontend-node_modules-$ID"
+VOL_CACHE="games-collection-check-npm-cache-$ID"
 
 PASSED=()
 SKIPPED=()
