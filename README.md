@@ -432,6 +432,17 @@ Set in `.env`:
 | `PGID` | `100` | Group id the container runs as |
 | `TZ` | `UTC` | Timezone, e.g. `Europe/Paris` |
 
+Only used by `docker-compose.portainer.yml` (prebuilt image, [section 7](#7-using-a-prebuilt-image-portainer-container-manager)). Set them in Portainer's stack editor or in `.env`:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `IMAGE` | `ghcr.io/romlugas/games-collection:latest` | Image to pull. Pin a version with `:X.Y.Z` |
+| `DATA_PATH` | `/volume1/docker/games-collection/data` | Absolute host folder mounted as `/data` |
+
+Fixed inside the image (you normally don't change these): `PORT=8080`, `DATA_DIR=/data`, `STATIC_DIR=/app/public`, `NODE_ENV=production`.
+
+The container has a health check on `GET /api/health`. Container Manager shows it as *healthy* once the app is up.
+
 ### Update check
 
 The app shows its version in the UI and can tell you when a newer release exists. Once every 24 hours it makes **one call to the GitHub Releases API** of the private repository `romlugas/games-collection`. This is the only outbound call the app makes besides RAWG. Set `UPDATE_CHECK=false` to turn it off.
@@ -453,17 +464,6 @@ Where to put it:
 - **Compose / Container Manager:** `UPDATE_CHECK_TOKEN=...` in `.env`, then recreate the project.
 
 Never put the token in a compose file or commit it.
-
-Only used by `docker-compose.portainer.yml` (prebuilt image, [section 7](#7-using-a-prebuilt-image-portainer-container-manager)). Set them in Portainer's stack editor or in `.env`:
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `IMAGE` | `ghcr.io/romlugas/games-collection:latest` | Image to pull. Pin a version with `:X.Y.Z` |
-| `DATA_PATH` | `/volume1/docker/games-collection/data` | Absolute host folder mounted as `/data` |
-
-Fixed inside the image (you normally don't change these): `PORT=8080`, `DATA_DIR=/data`, `STATIC_DIR=/app/public`, `NODE_ENV=production`.
-
-The container has a health check on `GET /api/health`. Container Manager shows it as *healthy* once the app is up.
 
 ---
 
