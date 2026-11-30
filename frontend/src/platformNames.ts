@@ -13,14 +13,14 @@ const SHORT: Record<string, string> = {
   Xbox: 'Xbox',
   'Nintendo Switch': 'Switch',
   'Nintendo Switch 2': 'Switch 2',
-  'Nintendo 3DS': '3DS',
-  'Nintendo DS': 'DS',
+  'Nintendo 3DS': 'Nintendo 3DS',
+  'Nintendo DS': 'Nintendo DS',
   'Wii U': 'Wii U',
   Wii: 'Wii',
-  'Game Boy Advance': 'GBA',
+  'Game Boy Advance': 'Game Boy Advance',
   'Game Boy Color': 'Game Boy Color',
   'Game Boy': 'Game Boy',
-  'Nintendo 64': 'N64',
+  'Nintendo 64': 'Nintendo 64',
   macOS: 'Mac',
 };
 

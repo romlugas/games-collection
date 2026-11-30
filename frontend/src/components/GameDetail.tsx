@@ -49,7 +49,6 @@ export function GameDetail({
   id,
   initial,
   metadataEnabled,
-  platforms,
   onClose,
   onChanged,
   onDeleted,
@@ -57,7 +56,6 @@ export function GameDetail({
   id: number;
   initial?: Game;
   metadataEnabled: boolean;
-  platforms: string[];
   onClose: () => void;
   onChanged: (g: Game) => void;
   onDeleted: (game: Game) => void;
@@ -392,7 +390,6 @@ export function GameDetail({
             manual={game.rawgId == null}
             requireChange
             initial={editBase.current}
-            platformOptions={platforms}
             submitLabel="Save changes"
             currentCover={game.rawgId == null && game.coverSource === 'upload' ? game.coverUrl : null}
             extra={

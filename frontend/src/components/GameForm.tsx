@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { STATUSES, STATUS_LABELS, type GameInput, type Status } from '../types';
+import { PLATFORM_GROUPS, isListedPlatform } from '../platformList';
 import { CoverPicker } from './CoverPicker';
 import { StarInput } from './Stars';
 import { TagInput } from './TagInput';
@@ -16,7 +17,6 @@ export interface GameFormValues {
 
 export function GameForm({
   initial,
-  platformOptions,
   submitLabel,
   manual = false,
   requireChange = false,
@@ -27,7 +27,6 @@ export function GameForm({
   onCancel,
 }: {
   initial: GameFormValues;
-  platformOptions: string[];
   submitLabel: string;
   /** Manual entry: adds release date, genres and a cover picker. */
   manual?: boolean;
@@ -47,6 +46,7 @@ export function GameForm({
   const [removeCover, setRemoveCover] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [platformError, setPlatformError] = useState<string | null>(null);
 
   const norm = (x: GameFormValues) =>
     JSON.stringify([x.title.trim(), x.platform.trim(), x.status, x.rating, x.notes.trim(), x.releaseDate || '', x.genres ?? []]);
@@ -59,8 +59,12 @@ export function GameForm({
     e.preventDefault();
     const title = v.title.trim();
     const platform = v.platform.trim();
-    if (!title || !platform) {
-      setError('Title and platform are required.');
+    if (!title) {
+      setError('Title is required.');
+      return;
+    }
+    if (!platform) {
+      setPlatformError('Choose a platform');
       return;
     }
     setSaving(true);
@@ -78,7 +82,8 @@ export function GameForm({
     }
   };
 
-  const listId = 'platform-options';
+  // A stored value outside the list stays selectable so saving never changes it silently.
+  const legacy = initial.platform.trim() && !isListedPlatform(initial.platform) ? initial.platform : null;
   return (
     <form className="game-form" onSubmit={submit}>
       <label className="field">
@@ -90,22 +95,37 @@ export function GameForm({
           maxLength={300}
         />
       </label>
-      <label className="field">
-        <span>Platform</span>
-        <input
+      <div className="field">
+        <label htmlFor="game-platform">Platform</label>
+        <select
+          id="game-platform"
+          className="select"
           value={v.platform}
-          onChange={(e) => set('platform', e.target.value)}
-          list={listId}
-          placeholder="e.g. PS5, Switch, PC"
-          required
-          maxLength={100}
-        />
-        <datalist id={listId}>
-          {platformOptions.map((p) => (
-            <option key={p} value={p} />
+          onChange={(e) => {
+            set('platform', e.target.value);
+            setPlatformError(null);
+          }}
+          aria-invalid={platformError ? true : undefined}
+          aria-describedby={platformError ? 'game-platform-error' : undefined}
+        >
+          <option value="">Choose a platform</option>
+          {legacy && <option value={legacy}>{legacy} (current)</option>}
+          {PLATFORM_GROUPS.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.platforms.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </optgroup>
           ))}
-        </datalist>
-      </label>
+        </select>
+        {platformError && (
+          <p id="game-platform-error" className="field-error" role="alert">
+            {platformError}
+          </p>
+        )}
+      </div>
       <fieldset className="field">
         <legend>Status</legend>
         <div className="segmented">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, createGame, searchMetadata, uploadCover } from '../api';
 import { useDebounced } from '../hooks';
+import { pickListedPlatform } from '../platformList';
 import { shortPlatforms } from '../platformNames';
 import type { Game, GameInput, MetadataResult, Status } from '../types';
 import { Icon } from '../icons';
@@ -26,7 +27,6 @@ export function AddGame({
   metadataEnabled,
   initialTab,
   initialQuery = '',
-  platforms,
   games,
   initialStatus = 'owned',
   onClose,
@@ -37,7 +37,6 @@ export function AddGame({
   initialTab?: Tab;
   /** Pre-filled title, e.g. the search text that found nothing. */
   initialQuery?: string;
-  platforms: string[];
   games: Game[];
   /** Status the form starts with; the Wishlist page opens the dialog with 'wishlist'. */
   initialStatus?: Status;
@@ -122,9 +121,8 @@ export function AddGame({
                   ...EMPTY,
                   status: initialStatus,
                   title: picked.title,
-                  platform: shortPlatforms(picked.platforms).length === 1 ? shortPlatforms(picked.platforms)[0] : '',
+                  platform: pickListedPlatform(shortPlatforms(picked.platforms)),
                 }}
-                platformOptions={[...new Set([...shortPlatforms(picked.platforms), ...platforms])]}
                 submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
                 onSubmit={(v) => save(v, null, picked.rawgId)}
                 onCancel={close}
@@ -146,7 +144,6 @@ export function AddGame({
           <GameForm
             manual
             initial={{ ...EMPTY, status: initialStatus, title: query, releaseDate: '', genres: [] }}
-            platformOptions={platforms}
             submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
             onSubmit={(v, cover) => save(v, cover)}
             onCancel={close}

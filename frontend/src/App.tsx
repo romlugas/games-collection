@@ -1,6 +1,6 @@
 import { selectNowPlaying } from './nowPlaying';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiError, deleteGame, getHealth, getPlatforms, getSession, listGames, logout, setUnauthorizedHandler, updateGame } from './api';
+import { ApiError, deleteGame, getHealth, getSession, listGames, logout, setUnauthorizedHandler, updateGame } from './api';
 import { AddGame } from './components/AddGame';
 import { Collection } from './components/Collection';
 import { ConfirmDelete } from './components/ConfirmDelete';
@@ -107,7 +107,6 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   const { mode: theme, cycle: cycleTheme } = useTheme();
   const [list, setList] = useState<ListState>({ kind: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
-  const [platforms, setPlatforms] = useState<string[]>([]);
   const [metadataEnabled, setMetadataEnabled] = useState(false);
   const [adding, setAdding] = useState<{ tab?: 'search' | 'manual'; query?: string } | null>(null);
   const openAdd = (tab?: 'search' | 'manual', query?: string) => setAdding({ tab, query });
@@ -166,12 +165,6 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
       .then((h) => setMetadataEnabled(h.metadataEnabled))
       .catch(() => setMetadataEnabled(false));
   }, []);
-
-  useEffect(() => {
-    getPlatforms()
-      .then(setPlatforms)
-      .catch(() => setPlatforms([]));
-  }, [reloadKey]);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -320,7 +313,6 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
             id={gameId}
             initial={selected ?? allGames.find((g) => g.id === gameId)}
             metadataEnabled={metadataEnabled}
-            platforms={platforms}
             onClose={() => openGame(null)}
             onChanged={reload}
             onDeleted={(game) => {
@@ -596,7 +588,6 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
             metadataEnabled={metadataEnabled}
             initialTab={adding.tab}
             initialQuery={adding.query}
-            platforms={platforms}
             games={allGames}
             initialStatus={path === '/wishlist' ? 'wishlist' : 'owned'}
             onClose={() => setAdding(null)}
