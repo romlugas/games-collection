@@ -154,6 +154,18 @@ const server = createServer(async (req, res) => {
   await delay(150);
 
   if (path === '/api/session') return send(res, 200, { authRequired: !!PASSWORD, authenticated: !PASSWORD || sessions.has(sessionOf(req)) });
+  // ADR-14. MOCK_UPDATE=1 simulates a newer release; MOCK_VERSION_FAIL=1 makes the endpoint fail.
+  if (path === '/api/version' && !(PASSWORD && !sessions.has(sessionOf(req)))) {
+    if (process.env.MOCK_VERSION_FAIL) return send(res, 500, { error: 'Internal error' });
+    const upd = !!process.env.MOCK_UPDATE;
+    return send(res, 200, {
+      version: '0.3.0',
+      updateCheck: upd,
+      latest: upd ? '0.3.1' : null,
+      url: upd ? 'https://github.com/romlugas/games-collection/releases/tag/v0.3.1' : null,
+      updateAvailable: upd,
+    });
+  }
   if (path === '/api/login' && req.method === 'POST' && PASSWORD) {
     if (Date.now() < lockedUntil) {
       res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': String(Math.ceil((lockedUntil - Date.now()) / 1000)) });

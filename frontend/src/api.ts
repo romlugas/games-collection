@@ -1,4 +1,4 @@
-import type { Filters, Game, GameInput, GameList, Health, MetadataResult, Session } from './types';
+import type { Filters, Game, GameInput, GameList, Health, MetadataResult, Session, VersionInfo } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -69,6 +69,7 @@ export const login = (password: string) =>
 export const logout = () => request<void>('/api/logout', { method: 'POST' });
 
 export const getHealth = () => request<Health>('/api/health');
+export const getVersion = () => request<VersionInfo>('/api/version');
 export const getPlatforms = () => request<string[]>('/api/platforms');
 export const getGame = (id: number) => request<Game>(`/api/games/${id}`);
 

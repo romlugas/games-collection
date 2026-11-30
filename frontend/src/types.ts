@@ -86,6 +86,14 @@ export interface Health {
   metadataEnabled: boolean;
 }
 
+export interface VersionInfo {
+  version: string;
+  updateCheck: boolean;
+  latest: string | null;
+  url: string | null;
+  updateAvailable: boolean;
+}
+
 export interface Filters {
   q: string;
   platform: string;

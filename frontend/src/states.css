@@ -95,3 +95,30 @@
 /* Inside dialogs */
 .rawg-off { margin-bottom: 12px; }
 .meta-results .empty { padding: 28px 8px; }
+
+/* ---- Version footer and update badge (ADR-14, design/version.html) ---- */
+.vfoot { display: grid; gap: 6px; }
+.app-version { padding: 2px 12px 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.app-version:focus-visible { outline-offset: 0; }
+.update-badge {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: start; padding: 6px 2px 6px 8px;
+  border-radius: var(--radius-sm); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.update-badge > .icon { margin-top: 3px; color: var(--accent-text); }
+.update-link {
+  align-self: center; padding: 2px 0; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--accent-text);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+.update-link:hover { text-decoration-thickness: 2px; }
+.update-link .icon { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+.update-link .nw { white-space: nowrap; }
+.update-x { width: 32px; height: 32px; margin-top: -1px; color: var(--text-2); }
+.update-x:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.more-btn.has-update { position: relative; }
+.more-btn .upd-dot { position: absolute; top: 7px; right: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
+.more-menu.more-panel { width: 272px; gap: 2px; }
+.more-panel .update-badge { margin: 2px 2px 4px; padding: 6px 2px 6px 12px; align-items: center; }
+.more-panel .update-badge > .icon { margin-top: 0; }
+.more-panel .update-link { font-size: 15px; padding: 10px 0; }
+.more-panel .update-x { width: 44px; height: 44px; }
+.more-panel .app-version { padding: 8px 12px 6px; }
