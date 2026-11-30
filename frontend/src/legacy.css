@@ -172,7 +172,6 @@ textarea { resize: vertical; }
 .meta-result:hover, .meta-result:focus-visible { background: var(--surface-2); border-color: var(--border); }
 .meta-result-text { display: flex; flex-direction: column; min-width: 0; }
 .meta-result-text .picked { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
-.picked 
 /* Detail */
 .detail { display: grid; grid-template-columns: 220px 1fr; gap: 20px; }
 .detail-info { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
