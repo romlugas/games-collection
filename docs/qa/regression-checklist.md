@@ -17,7 +17,7 @@ Second container with `-e APP_PASSWORD=fake-qa-password` on another port for the
 - [ ] Container becomes `healthy`; `/api/health` answers `{"ok":true,...}`; `/` and a client route (`/stats`) answer 200.
 - [ ] Data survives `docker restart` (games and uploaded covers still there).
 
-## 3. Flows (browser, mobile 390 px and desktop)
+## 3. Flows (browser, mobile 390 px and desktop; layout is checked in section 4)
 | Flow | What to check | Auto |
 |---|---|---|
 | Add game | Manual add works without RAWG; the new game appears in the list | A (API) |
@@ -35,12 +35,29 @@ Second container with `-e APP_PASSWORD=fake-qa-password` on another port for the
 | RAWG disabled | No key: search and refresh say "disabled" (503), manual add/edit still work | A |
 | Login | Wrong password 401; 5 attempts per minute then 429 with a visible countdown; right password sets an HttpOnly cookie; sign out; API and `/covers` refused without cookie; `/api/health` public | A |
 
-## 4. Exploratory
+## 4. Visual check (real browser, mandatory)
+Run against the production image (section 2), never only `vite dev`. Playwright in Docker is fine: `mcr.microsoft.com/playwright` with `--network host`; `docs/qa/visual-check.mjs` is a starting script (it needs a collection with a manual game, a RAWG-linked game and a wishlist game; create them over the API with fake data).
+Screens: **Add game** (Search RAWG tab and Manual entry tab), **Edit** opened from the detail page (a RAWG-linked game and a manual game), **Detail page**, **Wishlist**, and the **Delete confirmation** (from the detail page and from the Edit dialog).
+Each screen at **390 px and 1280 px**, in **light and dark** theme (16 combinations; scroll the dialog to the bottom and take a second shot). Compare with `design/edit-game.html`, `add-game.html`, `game-detail.html`, `wishlist.html`.
+"Correct" means:
+- [ ] The dialog looks like a dialog: opaque surface with a header, a visible scrim behind it, inputs/selects/textarea with borders and padding, labels above fields, even spacing between fields. Nothing looks like raw browser defaults.
+- [ ] Status is a segmented control (pill buttons, the selected one highlighted), with no bare `<fieldset>` border or legend.
+- [ ] Rating is the half-star control: five stars on ONE line (partly filled for half steps), the value ("7/10" or "Not rated"), visible bordered −/+ stepper buttons and "Clear". No wrapped star, no large empty area around it.
+- [ ] Genres input is full width, with chips inside; the cover picker (drop zone + "Choose image", hint) is complete; the RAWG box (RAWG-linked game) shows its info icon and Refresh button where the mockup does.
+- [ ] Delete game / Cancel / Save changes are all fully visible (scroll the dialog if needed), have a gap between them, do not overlap the page behind or the mobile bottom nav, and Save is disabled until something changes.
+- [ ] Delete confirmation is a centred dialog over a scrim (it is not inline in the page), Cancel and Delete are separate buttons with a gap, text is readable.
+- [ ] Detail page: two columns on desktop (cover + Edit/Delete on the left, content on the right), single column on mobile; status segmented control and rating row on one tidy line.
+- [ ] Wishlist: no horizontal scroll at 390 px; header controls, "Add to wishlist" and rows fit inside the screen.
+- [ ] No page has horizontal scroll at 390 px (`document.documentElement.scrollWidth <= innerWidth`).
+- [ ] Both themes: text contrast readable, no light-on-light or dark-on-dark.
+Attach or list the screenshots in the report. Any deviation from the mockup is a finding; say which screen, width and theme.
+
+## 5. Exploratory
 - [ ] Mobile width 390 px: no horizontal scroll, filter sheet usable, tap targets large enough.
 - [ ] Keyboard only: every control reachable, visible focus, dialogs trap focus and close with Esc.
 - [ ] Light and dark theme: both readable; contrast and cover placeholders fine; compare with `design/`.
 - [ ] Empty collection: friendly empty states on every page.
 - [ ] Server down / slow network: error state with retry, no blank page.
 
-## 5. Report
+## 6. Report
 One report per release candidate in `docs/qa/`: commands run, result of each step (passed / failed / not run), bug tickets, verdict "OK to release" or "Not OK: <blockers>".

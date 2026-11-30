@@ -198,8 +198,13 @@ textarea { resize: vertical; }
   .game-row { gap: 10px; padding: 8px 10px; }
   .game-row .badge { display: none; }
   .game-row-rating { width: auto; }
-  .modal-backdrop { padding: 0; align-items: stretch; }
-  .modal { max-width: none; min-height: 100%; border-radius: 0; border: 0; }
+  /* Full-screen dialog: the surface is exactly the viewport tall, the header stays put and only the
+     body scrolls, so the surface (and its background) always covers the form. The bottom padding keeps the
+     last row (the footer buttons) clear of the bottom tab bar and the iOS home indicator. */
+  .modal-backdrop { padding: 0; align-items: stretch; overflow: hidden; z-index: 60; }
+  .modal { max-width: none; height: 100%; display: flex; flex-direction: column; border-radius: 0; border: 0; box-shadow: none; }
+  .modal-header { flex: none; }
+  .modal-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
   .detail { grid-template-columns: 1fr; }
   .cover-detail { max-width: 200px; margin: 0 auto; }
   .meta-results { max-height: none; }

@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { STATUSES, STATUS_LABELS, type GameInput, type Status } from '../types';
 import { PLATFORM_GROUPS, isListedPlatform } from '../platformList';
 import { CoverPicker } from './CoverPicker';
-import { StarInput } from './Stars';
+import { RatingEditor } from './RatingEditor';
 import { TagInput } from './TagInput';
 
 export interface GameFormValues {
@@ -109,7 +109,7 @@ export function GameForm({
           aria-describedby={platformError ? 'game-platform-error' : undefined}
         >
           <option value="">Choose a platform</option>
-          {legacy && <option value={legacy}>{legacy} (current)</option>}
+          {legacy && <option value={legacy}>{legacy}</option>}
           {PLATFORM_GROUPS.map((g) => (
             <optgroup key={g.label} label={g.label}>
               {g.platforms.map((p) => (
@@ -145,7 +145,7 @@ export function GameForm({
       </fieldset>
       <div className="field">
         <span>Rating</span>
-        <StarInput value={v.rating} onChange={(r) => set('rating', r)} />
+        <RatingEditor value={v.rating} onChange={(r) => set('rating', r)} />
       </div>
       {manual && (
         <>
