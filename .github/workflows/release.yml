@@ -1,11 +1,15 @@
 # Publishes the multi-arch image to ghcr.io when a vX.Y.Z tag is pushed
 # (ADR-13). Nobody pushes images by hand. workflow_dispatch runs the checks and
 # builds both architectures WITHOUT pushing, to test this workflow without a tag.
+# The pull_request trigger does the same when this file changes, so the workflow
+# is tested in its own PR (workflow_dispatch only works once the file is on main).
 name: Release
 
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  pull_request:
+    paths: ['.github/workflows/release.yml']
   workflow_dispatch:
 
 permissions:
@@ -59,7 +63,7 @@ jobs:
               fi
             done
           else
-            echo "workflow_dispatch: guards skipped, build only, nothing is pushed"
+            echo "not a tag: guards skipped, build only, nothing is pushed"
             version="$backend"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -81,7 +85,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           PUSH: ${{ github.ref_type == 'tag' && '--push' || '' }}
         run: |
-          # PUSH is empty on workflow_dispatch: build only, result stays in the cache.
+          # PUSH is empty when not a tag (pull_request, workflow_dispatch): build only, result stays in the cache.
           docker buildx build \
             --platform linux/amd64,linux/arm64 \
             --label org.opencontainers.image.source=https://github.com/romlugas/games-collection \
