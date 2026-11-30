@@ -2,6 +2,16 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.3.0
+
+New feature: app version and "update available" indicator (ADR-14). No database change. New optional settings, no breaking change.
+
+- `GET /api/version` returns the running version and, when the check is on, the latest GitHub release. It is behind the login like the rest of the API (ROM-62).
+- The backend checks the GitHub Releases API of `romlugas/games-collection` at most once every 24 hours. It only checks when `UPDATE_CHECK_TOKEN` (read-only fine-grained token, secret) is set and `UPDATE_CHECK` is not `false`. A failure never shows an error (ROM-62, ROM-63).
+- The version appears at the bottom of the sidebar on desktop and in the "More" menu on phones. The "More" menu is now there even when the login is off (ROM-64).
+- When a newer release exists, an "Update X.Y.Z available" badge links to its release notes. It can be dismissed, and it comes back for the next newer release (ROM-64).
+- New settings `UPDATE_CHECK` (default `true`) and `UPDATE_CHECK_TOKEN` (default empty) in both compose files, `.env.example` and the README (ROM-63).
+
 ## 0.2.1
 
 Bug fix. No change to the API, the database or the configuration.

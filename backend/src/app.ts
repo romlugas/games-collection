@@ -11,6 +11,7 @@ import { registerGameRoutes } from './routes/games.js';
 import { registerMetadataRoutes } from './routes/metadata.js';
 import { GameRepository } from './games.js';
 import { JSON_BODY_LIMIT, registerSecurity } from './security.js';
+import { UpdateChecker, readAppVersion, type UpdateCheckerOptions } from './updateCheck.js';
 import { MetadataError, type MetadataProvider } from './rawg.js';
 
 export interface AppOptions {
@@ -25,6 +26,10 @@ export interface AppOptions {
   trustProxy?: boolean;
   /** Enables the built-in login (ADR-5) when non-empty. */
   appPassword?: string;
+  /** Running version; defaults to backend/package.json (ADR-14). */
+  version?: string;
+  /** GitHub release check (ADR-14). Off unless `token` is set. */
+  updateCheck?: Pick<UpdateCheckerOptions, 'token' | 'fetchFn' | 'now'>;
 }
 
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
@@ -71,6 +76,12 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   await registerAuth(app, opts.appPassword);
 
   app.get('/api/health', async () => ({ ok: true, metadataEnabled: !!opts.metadata }));
+
+  const updates = new UpdateChecker({ ...opts.updateCheck, version: opts.version ?? readAppVersion(), log: app.log });
+  app.get('/api/version', async (_req, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    return updates.info();
+  });
 
   registerGameRoutes(app, { repo, covers, metadata: opts.metadata });
   registerCoverRoutes(app, { repo, covers });

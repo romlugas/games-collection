@@ -475,6 +475,7 @@ def overview():
         ("empty-states.html", "Empty & error states", "First run, no results, RAWG off, loading."),
         ("mobile.html", "Mobile layout", "Seven phone screens, including sign in and sign out."),
         ("login.html", "Sign in (built-in password)", "Only when APP_PASSWORD is set: password screen, its states, where “Sign out” goes."),
+        ("version.html", "App version and update badge", "ADR-14: version at the bottom of the sidebar and the phone “More” menu, dismissible “Update X.Y.Z available” badge."),
     ]
     cards = "".join(f'<a class="ov-card" href="{f}"><b>{e(t)}</b><span>{e(d)}</span><code>{f}</code></a>' for f, t, d in screens)
     css = '''<style>

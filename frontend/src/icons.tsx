@@ -29,6 +29,8 @@ const PATHS = {
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   'cloud-off': <path d="M3 3l18 18M8 8.2A5 5 0 0 0 7 18h10.5M17.7 13.1A4.5 4.5 0 0 0 16 9a6 6 0 0 0-5.4-3" />,
   logout: <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" />,
+  'arrow-up-circle': <><circle cx="12" cy="12" r="9" /><path d="M12 16.5v-9M8 11l4-4 4 4" /></>,
+  external: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>,
 };
 

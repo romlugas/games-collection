@@ -159,6 +159,7 @@ PAGES = [
     ("empty-states.html", "Empty states"),
     ("mobile.html", "Mobile"),
     ("login.html", "Login"),
+    ("version.html", "Version"),
 ]
 
 

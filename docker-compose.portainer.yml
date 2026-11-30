@@ -10,7 +10,7 @@
 #
 # Before deploying:
 #   1. IMAGE defaults to the official image. Pin a version by setting the IMAGE
-#      variable in Portainer (e.g. ghcr.io/romlugas/games-collection:0.2.1).
+#      variable in Portainer (e.g. ghcr.io/romlugas/games-collection:0.3.0).
 #      The package is private: run `docker login ghcr.io` on the NAS first
 #      (README -> section 7).
 #   2. Create the data folder on the NAS (File Station or SSH) and make it
@@ -23,6 +23,8 @@
 #         HOST_PORT      port of the web UI (default 8080)
 #         TZ             e.g. Europe/Paris
 #         APP_PASSWORD   login password (secret: never put it in this file)
+#         UPDATE_CHECK   false to disable the update check (default true)
+#         UPDATE_CHECK_TOKEN  GitHub token for it (secret; README -> Update check)
 #         TRUST_PROXY    true only behind a reverse proxy (see README)
 #         DATA_PATH      host folder for the database and covers
 #   Then open http://<nas-ip>:<HOST_PORT>.
@@ -44,6 +46,10 @@ services:
       APP_PASSWORD: ${APP_PASSWORD:-}
       # true only behind a reverse proxy that sends X-Forwarded-For (see README).
       TRUST_PROXY: ${TRUST_PROXY:-false}
+      # Once per 24 h the app checks GitHub Releases for a newer version. false = off.
+      UPDATE_CHECK: ${UPDATE_CHECK:-true}
+      # Optional, secret: read-only GitHub token (README -> Update check). Empty = version only.
+      UPDATE_CHECK_TOKEN: ${UPDATE_CHECK_TOKEN:-}
     volumes:
       # games.db + covers/ live here.
       - ${DATA_PATH:-/volume1/docker/games-collection/data}:/data

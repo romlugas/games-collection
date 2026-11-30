@@ -1,6 +1,6 @@
 import { selectNowPlaying } from './nowPlaying';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiError, deleteGame, getHealth, getSession, listGames, logout, setUnauthorizedHandler, updateGame } from './api';
+import { ApiError, deleteGame, getHealth, getSession, getVersion, listGames, logout, setUnauthorizedHandler, updateGame } from './api';
 import { AddGame } from './components/AddGame';
 import { Collection } from './components/Collection';
 import { ConfirmDelete } from './components/ConfirmDelete';
@@ -17,6 +17,8 @@ import { FilterSheet } from './components/FilterSheet';
 import { SidebarFilters } from './components/FilterPanel';
 import { SortMenu } from './components/SortMenu';
 import { Icon } from './icons';
+import { readDismissed, selectUpdateBadge, writeDismissed } from './updateModel';
+import type { VersionInfo } from './types';
 import { CLEAR_ALL, computeFacets, defaultOrder, isFiltered as hasFilters } from './filterModel';
 import { COLLECTION_STATUSES, STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
 import { useTheme } from './theme';
@@ -160,6 +162,20 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
     document.getElementById('main')?.focus({ preventScroll: true });
   }, []);
 
+  // ADR-14: fetched once per page load; a failure shows nothing (no version, no toast).
+  const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
+  const [dismissed, setDismissed] = useState<string | null>(readDismissed);
+  useEffect(() => {
+    let live = true;
+    getVersion()
+      .then((v) => live && setVersionInfo(v))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const updateBadge = selectUpdateBadge(versionInfo, dismissed);
+
   useEffect(() => {
     getHealth()
       .then((h) => setMetadataEnabled(h.metadataEnabled))
@@ -301,6 +317,13 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
         onCycleTheme={cycleTheme}
         onAdd={() => openAdd()}
         onSignOut={onSignOut}
+        version={versionInfo?.version ?? null}
+        badge={updateBadge}
+        onDismissUpdate={() => {
+          if (!updateBadge) return;
+          writeDismissed(updateBadge.latest);
+          setDismissed(updateBadge.latest);
+        }}
         filters={
           path === '/' && gameId == null && (
             <SidebarFilters filters={filters} facets={facets} total={collectionGames.length} onChange={updateFilters} />
