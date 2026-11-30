@@ -244,13 +244,13 @@ The project ships two compose files. **You never need to edit either of them.**
 | `docker-compose.yml` | **built on the NAS** from the source (`build: .`) | `.env` next to it | the default install in [section 2](#2-install-on-synology-dsm-7) |
 | `docker-compose.portainer.yml` | **pulled** from a registry (`IMAGE`) | environment variables: Portainer's stack editor, or `.env` next to it | Portainer, or Container Manager without the source |
 
-Pulling a prebuilt image is faster and the NAS needs no source code, but someone has to build and publish the image first. No official image is published yet, so build and push your own as described in [section 8](#8-building-and-publishing-multi-arch-images). Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
+Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:1.0.0` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
 
 In prebuilt mode you configure these variables (see the [configuration reference](#11-configuration-reference)):
 
 | Variable | Example | Notes |
 |---|---|---|
-| `IMAGE` | `ghcr.io/<your-user>/games-collection:latest` | **Required.** The default is a placeholder that does not exist |
+| `IMAGE` | `ghcr.io/romlugas/games-collection:latest` | The default. Pin a version with `ghcr.io/romlugas/games-collection:X.Y.Z` |
 | `DATA_PATH` | `/volume1/docker/games-collection/data` | Absolute host folder for `games.db` and `covers/`. This is the default, so only set it if your path differs |
 | `RAWG_API_KEY` | | Optional, secret. Empty = metadata lookup disabled |
 | `APP_PASSWORD` | | Optional, secret. Empty = no login. Set it if exposed beyond your LAN |
@@ -266,7 +266,13 @@ sudo mkdir -p /volume1/docker/games-collection/data
 sudo chown -R 1026:100 /volume1/docker/games-collection   # use your PUID:PGID
 ```
 
-If the image is in a private registry, add the registry first: in Portainer under **Registries → Add registry**, in Container Manager under **Registry → Settings → Add**, or over SSH with `sudo docker login ghcr.io`.
+The ghcr.io package is **private by default**, so log in to the registry once on the NAS before the first pull. Create a GitHub personal access token (classic) with **only the `read:packages` scope**, then either run over SSH:
+
+```sh
+sudo docker login ghcr.io -u <your-github-user>   # paste the token at the password prompt
+```
+
+or add it in Portainer under **Registries → Add registry → Custom registry** (URL `ghcr.io`), or in Container Manager under **Registry → Settings → Add**. Type the token into these screens only: never put it in `.env`, a compose file or the repo.
 
 ### With Portainer
 
@@ -284,10 +290,10 @@ Works with Portainer CE or BE on any Docker host, including a Synology NAS.
 ### With Container Manager (no build on the NAS)
 
 1. Create `docker/games-collection/data` as in [section 2, step 1](#step-1--create-the-project-folder).
-2. Copy `.env.example` to `.env` on your computer and fill it in ([section 2, step 3](#step-3--create-env)). Add an `IMAGE=` line with your published image, and a `DATA_PATH=` line if your data folder is not `/volume1/docker/games-collection/data`:
+2. Copy `.env.example` to `.env` on your computer and fill it in ([section 2, step 3](#step-3--create-env)). Optionally add an `IMAGE=` line to pin a version, and a `DATA_PATH=` line if your data folder is not `/volume1/docker/games-collection/data`:
 
    ```ini
-   IMAGE=ghcr.io/<your-user>/games-collection:latest
+   IMAGE=ghcr.io/romlugas/games-collection:1.0.0
    ```
 
 3. Upload `.env` into `docker/games-collection`. You do **not** need `Dockerfile`, `backend/`, `frontend/` or `docker-compose.yml`.
@@ -298,7 +304,7 @@ Works with Portainer CE or BE on any Docker host, including a Synology NAS.
 
 ### Over SSH
 
-Put `docker-compose.portainer.yml` and `.env` (with `IMAGE=` set, as above) in the same folder, then:
+Put `docker-compose.portainer.yml` and `.env` (optionally with `IMAGE=` set, as above) in the same folder, then:
 
 ```sh
 cd /volume1/docker/games-collection
@@ -312,9 +318,11 @@ sudo docker compose -f docker-compose.portainer.yml up -d
 
 ## 8. Building and publishing multi-arch images
 
+**Official images are built by the release workflow** (`.github/workflows/release.yml`). Nobody pushes an image by hand. Pushing a tag `vX.Y.Z` on a commit that is on `main` runs the checks, then builds `linux/amd64` and `linux/arm64` and publishes `ghcr.io/romlugas/games-collection:X.Y.Z` and `:latest` with `GITHUB_TOKEN` (no other secret). It refuses to publish if the tagged commit is not on `main` or if `version` in `backend/package.json` and `frontend/package.json` is not `X.Y.Z`. Running the workflow manually (**Actions → Release → Run workflow**) builds both architectures without pushing. The branch and release flow is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 The `Dockerfile` builds for **linux/amd64** and **linux/arm64**. The frontend and the TypeScript compile run on your machine's native architecture. Only the production `node_modules` are installed for each target platform: `better-sqlite3` ships prebuilt binaries for both, and the build falls back to compiling from source if none matches.
 
-On a machine with Docker Desktop, or Docker + buildx + QEMU:
+To build your own image, for example for a fork or a test, on a machine with Docker Desktop, or Docker + buildx + QEMU:
 
 ```sh
 # one-time: create a builder that can do multi-platform builds
@@ -385,9 +393,9 @@ scripts/check.sh
 
 It runs, in order: backend `npm ci`, typecheck and tests; frontend `npm ci`, typecheck, tests (skipped with a message until the frontend has an `npm test` script) and build; then `docker buildx build --platform linux/amd64,linux/arm64 .` without `--push` or `--load`, so nothing is published. It stops at the first failing step, prints a summary and exits non-zero.
 
-The only requirement is Docker with buildx. The npm steps run in a `node:22-bookworm` container, so the host needs no Node.js and no C toolchain (`better-sqlite3` has no prebuilt binaries and is compiled during `npm ci`). `node_modules` and the npm cache live in named Docker volumes (`games-collection-check-*`), not in your working tree. If your default builder can't do multi-platform builds, the script creates a `games-collection-check` builder.
+The only requirement is Docker with buildx. The npm steps run in a `node:22-bookworm` container, so the host needs no Node.js and no C toolchain (`better-sqlite3` has no prebuilt binaries and is compiled during `npm ci`). `node_modules` and the npm cache live in named Docker volumes (`games-collection-check-*`), not in your working tree. The volume names (and the builder, if created) end with a hash of the checkout path, so two worktrees can run `scripts/check.sh` at the same time. If your default builder can't do multi-platform builds, the script creates a `games-collection-check-<hash>` builder.
 
-The same checks run on GitHub Actions (`.github/workflows/ci.yml`) on every push to `main` and every pull request. It uses Node 22 on the hosted runner and the same commands as `scripts/check.sh`, with the same multi-arch build (QEMU + buildx) and no `--push`/`--load`. It has read-only permissions, no secrets, no registry login and no deploy. When you change a step in one of the two files, change it in the other.
+The same checks run on GitHub Actions (`.github/workflows/ci.yml`) on every push to `main` and `develop` and every pull request (see [CONTRIBUTING.md](CONTRIBUTING.md)). It uses Node 22 on the hosted runner and the same commands as `scripts/check.sh`, with the same multi-arch build (QEMU + buildx) and no `--push`/`--load`. It has read-only permissions, no secrets, no registry login and no deploy. Only the release workflow publishes, and only on `vX.Y.Z` tags; it reuses `ci.yml` as its first job. When you change a step in one of the two files, change it in the other.
 
 To run a single step by hand, for example the backend tests:
 
@@ -424,7 +432,7 @@ Only used by `docker-compose.portainer.yml` (prebuilt image, [section 7](#7-usin
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `IMAGE` | `ghcr.io/CHANGE-ME/games-collection:latest` | Image to pull. Must be set: the default is a placeholder |
+| `IMAGE` | `ghcr.io/romlugas/games-collection:latest` | Image to pull. Pin a version with `:X.Y.Z` |
 | `DATA_PATH` | `/volume1/docker/games-collection/data` | Absolute host folder mounted as `/data` |
 
 Fixed inside the image (you normally don't change these): `PORT=8080`, `DATA_DIR=/data`, `STATIC_DIR=/app/public`, `NODE_ENV=production`.

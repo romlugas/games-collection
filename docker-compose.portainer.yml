@@ -2,21 +2,22 @@
 #
 # Differences from docker-compose.yml:
 #   - No `build:`: Portainer's web editor has no access to the source code, so
-#     the stack pulls a PREBUILT image from a registry (see README -> section 8
-#     to build and push a multi-arch image).
+#     the stack pulls a PREBUILT image from a registry (built by the release
+#     workflow on vX.Y.Z tags, see README -> section 8).
 #   - No `env_file: .env`: set the values in Portainer instead, under
 #     "Environment variables" at the bottom of the stack editor.
 #   - Absolute data path: the web editor has no project folder.
 #
 # Before deploying:
-#   1. Replace IMAGE below with your published image, or set the IMAGE variable
-#      in Portainer (e.g. ghcr.io/<your-user>/games-collection:latest).
+#   1. IMAGE defaults to the official image. Pin a version by setting the IMAGE
+#      variable in Portainer (e.g. ghcr.io/romlugas/games-collection:1.0.0).
+#      The package is private: run `docker login ghcr.io` on the NAS first
+#      (README -> section 7).
 #   2. Create the data folder on the NAS (File Station or SSH) and make it
 #      writable by PUID:PGID, e.g.:
 #         sudo mkdir -p /volume1/docker/games-collection/data
 #         sudo chown -R 1026:100 /volume1/docker/games-collection
-#   3. In Portainer, add these environment variables (all optional except IMAGE
-#      if you did not edit it below):
+#   3. In Portainer, add these environment variables (all optional):
 #         RAWG_API_KEY   your RAWG key (secret: never put it in this file)
 #         PUID / PGID    NAS user and group (Synology admin is usually 1026 / 100)
 #         HOST_PORT      port of the web UI (default 8080)
@@ -27,7 +28,7 @@
 #   Then open http://<nas-ip>:<HOST_PORT>.
 services:
   app:
-    image: ${IMAGE:-ghcr.io/CHANGE-ME/games-collection:latest}
+    image: ${IMAGE:-ghcr.io/romlugas/games-collection:latest}
     container_name: games-collection
     restart: unless-stopped
     user: "${PUID:-1026}:${PGID:-100}"
