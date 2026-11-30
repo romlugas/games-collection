@@ -66,6 +66,7 @@ Git talks to GitHub through the board's GitHub CLI login on Windows (`gh.exe`, o
 ```bash
 git push -u origin feature/ROM-NN-short-slug
 
+cd /tmp   # gh.exe must run outside any worktree, see below
 gh.exe pr create --repo romlugas/games-collection \
   --base develop --head feature/ROM-NN-short-slug \
   --title "ROM-NN <short title>" \
@@ -80,9 +81,9 @@ scripts/check.sh: ...
 
 The body follows [.github/pull_request_template.md](.github/pull_request_template.md). The command prints the PR URL. Put that URL in your hand-off comment on the ticket, then set the ticket to "in review", assigned to the CTO.
 
-Always pass `--repo`, `--base` and `--head`: `gh.exe` is a Windows program and cannot read a worktree created from WSL by itself.
+Run `gh.exe` from a folder that is not a git checkout (`cd /tmp`), and always pass `--repo`, `--base` and `--head`. `gh.exe` is a Windows program: inside a worktree created from WSL it fails with `fatal: not a git repository`, even with `--repo`.
 
-Watch CI: `gh.exe pr checks <PR-number> --repo romlugas/games-collection --watch`.
+Watch CI (from `/tmp` too): `gh.exe pr checks <PR-number> --repo romlugas/games-collection --watch`.
 
 ## Review and merge (CTO)
 
