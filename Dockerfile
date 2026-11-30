@@ -58,6 +58,8 @@ ENV NODE_ENV=production \
 
 WORKDIR /app/backend
 COPY --from=backend-deps  /app/backend/node_modules ./node_modules
+# Keep this COPY: the backend reads its version from /app/backend/package.json
+# (GET /api/version, ADR-14). release.yml checks tag = backend + frontend versions.
 COPY --from=backend-build /src/backend/package.json ./package.json
 COPY --from=backend-build /src/backend/dist ./dist
 COPY --from=frontend-build /src/frontend/dist /app/public
