@@ -16,11 +16,12 @@ const app = await buildApp({
   covers: new CoverStore(config.dataDir),
   trustProxy: config.trustProxy,
   appPassword: config.appPassword,
+  updateCheck: { token: config.updateCheck ? config.updateCheckToken : undefined },
   logger: { level: config.logLevel },
 });
 
 app.log.info(
-  { dataDir: config.dataDir, staticDir: config.staticDir, metadataEnabled: !!config.rawgApiKey, authEnabled: !!config.appPassword },
+  { dataDir: config.dataDir, staticDir: config.staticDir, metadataEnabled: !!config.rawgApiKey, authEnabled: !!config.appPassword, updateCheck: config.updateCheck && !!config.updateCheckToken },
   'starting games-collection backend',
 );
 

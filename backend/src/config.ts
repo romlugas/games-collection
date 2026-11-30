@@ -14,6 +14,10 @@ export interface Config {
   trustProxy: boolean;
   /** Enables the built-in login when set (ADR-5). Never log it. */
   appPassword: string | undefined;
+  /** ADR-14: GitHub release check on unless UPDATE_CHECK is `false`/`0`. Also needs the token. */
+  updateCheck: boolean;
+  /** Read-only GitHub token for the release check. Never log it. */
+  updateCheckToken: string | undefined;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -27,6 +31,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     rawgApiKey: env.RAWG_API_KEY?.trim() || undefined,
     logLevel: env.LOG_LEVEL || 'info',
     appPassword: env.APP_PASSWORD || undefined,
+    updateCheck: !['false', '0'].includes((env.UPDATE_CHECK || '').trim().toLowerCase()),
+    updateCheckToken: env.UPDATE_CHECK_TOKEN?.trim() || undefined,
     trustProxy: ['1', 'true'].includes((env.TRUST_PROXY || '').trim().toLowerCase()),
   };
 }
