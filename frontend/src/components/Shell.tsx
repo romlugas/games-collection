@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '../icons';
 import type { ThemeMode } from '../theme';
 import type { RoutePath } from '../url';
+import type { UpdateBadge as Badge } from '../updateModel';
+import { UpdateBadge } from './UpdateBadge';
 
 const NAV: { path: RoutePath; label: string; short: string; icon: IconName }[] = [
   { path: '/', label: 'Collection', short: 'Collection', icon: 'library' },
@@ -98,15 +100,22 @@ function SearchBox({ value, onChange }: { value: string; onChange: (q: string) =
   );
 }
 
-/** Phone only, and only when a password is set: the theme button becomes a menu with Theme and Sign out. */
-function MoreMenu({ theme, onCycleTheme, onSignOut }: { theme: ThemeMode; onCycleTheme: () => void; onSignOut: () => void }) {
+/** Phone only. A disclosure (not role="menu") so it can hold the update link, its Dismiss button and the version text. */
+function MoreMenu({ theme, onCycleTheme, onSignOut, version, badge, onDismissUpdate }: {
+  theme: ThemeMode;
+  onCycleTheme: () => void;
+  onSignOut?: () => void;
+  version: string | null;
+  badge: Badge | null;
+  onDismissUpdate: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    wrap.current?.querySelector<HTMLElement>('button[role="menuitem"]')?.focus();
+    wrap.current?.querySelector<HTMLElement>('.more-panel a, .more-panel button')?.focus();
     const onDown = (e: MouseEvent) => {
       if (!wrap.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -115,52 +124,62 @@ function MoreMenu({ theme, onCycleTheme, onSignOut }: { theme: ThemeMode; onCycl
   }, [open]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && open) {
       e.stopPropagation();
       setOpen(false);
       trigger.current?.focus();
-    } else if (e.key === 'Tab') {
-      setOpen(false);
-    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      const items = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
-      const at = items.indexOf(document.activeElement as HTMLElement);
-      items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
     }
   };
 
   return (
-    <div className="more-wrap" ref={wrap} onKeyDown={onKeyDown}>
+    <div
+      className="more-wrap"
+      ref={wrap}
+      onKeyDown={onKeyDown}
+      onBlur={(e) => {
+        if (open && e.relatedTarget && !wrap.current?.contains(e.relatedTarget as Node)) setOpen(false);
+      }}
+    >
       <button
         ref={trigger}
         type="button"
-        className="icon-btn more-btn"
-        aria-label="More"
-        aria-haspopup="menu"
+        className={`icon-btn more-btn${badge ? ' has-update' : ''}`}
+        aria-label={badge ? 'More, update available' : 'More'}
         aria-expanded={open}
+        aria-controls="more-panel"
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="more" />
+        {badge && <span className="upd-dot" aria-hidden="true" />}
       </button>
       {open && (
-        <div className="more-menu" role="menu" aria-label="More">
-          <button type="button" role="menuitem" onClick={onCycleTheme}>
+        <div className="more-menu more-panel" id="more-panel">
+          {badge && <UpdateBadge badge={badge} onDismiss={onDismissUpdate} />}
+          <button type="button" onClick={onCycleTheme}>
             <Icon name={THEME_ICON[theme]} />
             Theme
             <span className="val">{THEME_LABEL[theme]}</span>
           </button>
-          <hr />
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              onSignOut();
-            }}
-          >
-            <Icon name="logout" />
-            Sign out
-          </button>
+          {onSignOut && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onSignOut();
+              }}
+            >
+              <Icon name="logout" />
+              Sign out
+            </button>
+          )}
+          {version && (
+            <>
+              <hr />
+              <p className="app-version" tabIndex={-1}>
+                <span className="sr-only">App version </span>Games Collection v{version}
+              </p>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -177,6 +196,9 @@ export function Shell({
   onAdd,
   onSignOut,
   filters,
+  version,
+  badge,
+  onDismissUpdate,
   children,
 }: {
   path: RoutePath | null;
@@ -190,10 +212,20 @@ export function Shell({
   onSignOut?: () => void;
   /** Rendered in the sidebar below the navigation (desktop only). */
   filters?: ReactNode;
+  /** Running app version from GET /api/version; null when unknown (request failed or not loaded yet). */
+  version?: string | null;
+  /** Update badge to show, or null (check off, up to date, dismissed). */
+  badge?: Badge | null;
+  onDismissUpdate?: () => void;
   children: ReactNode;
 }) {
+  const dismiss = onDismissUpdate ?? (() => {});
   return (
     <div className="app">
+      {/* Polite live region: gets the text when the badge first appears, empty after Dismiss. */}
+      <div className="sr-only" role="status">
+        {badge ? `Update ${badge.latest} available.` : ''}
+      </div>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -213,14 +245,20 @@ export function Shell({
           ))}
         </nav>
         <div className="sidebar-slot">{filters}</div>
-        {onSignOut && (
-          <div className="sidebar-foot">
+        <div className="sidebar-foot vfoot">
+          {badge && <UpdateBadge badge={badge} onDismiss={dismiss} />}
+          {onSignOut && (
             <button type="button" className="nav-btn" onClick={onSignOut}>
               <Icon name="logout" />
               Sign out
             </button>
-          </div>
-        )}
+          )}
+          {version && (
+            <p className="app-version" tabIndex={-1}>
+              <span className="sr-only">App version </span>v{version}
+            </p>
+          )}
+        </div>
       </aside>
       <div className="main">
         <header className="topbar">
@@ -228,14 +266,21 @@ export function Shell({
           <span className="spacer" />
           <button
             type="button"
-            className={`icon-btn${onSignOut ? ' desktop-only' : ''}`}
+            className="icon-btn desktop-only"
             onClick={onCycleTheme}
             aria-label={`Theme: ${THEME_LABEL[theme]}. Activate to change.`}
             title={`${THEME_LABEL[theme]} theme`}
           >
             <Icon name={THEME_ICON[theme]} />
           </button>
-          {onSignOut && <MoreMenu theme={theme} onCycleTheme={onCycleTheme} onSignOut={onSignOut} />}
+          <MoreMenu
+            theme={theme}
+            onCycleTheme={onCycleTheme}
+            onSignOut={onSignOut}
+            version={version ?? null}
+            badge={badge ?? null}
+            onDismissUpdate={dismiss}
+          />
           <button type="button" className="btn btn-primary desktop-only" onClick={onAdd}>
             <Icon name="plus" />
             Add game
