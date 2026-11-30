@@ -451,7 +451,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                     }`}
                 </p>
               </div>
-              <div className="tools">
+              <div className="tools wl-tools">
                 <div className="segmented" role="group" aria-label="Show">
                   {(
                     [

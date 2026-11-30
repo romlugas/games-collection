@@ -11,3 +11,14 @@
 .avail.tba { background: var(--surface-2); color: var(--text-2); }
 .w-empty { margin-top: 20px; }
 @media (max-width: 760px) { .w-grid { grid-template-columns: 1fr; } .w-card { grid-template-columns: 88px 1fr; } }
+
+/* Phone: theme.css keeps the Collection tools on one nowrap row, which is too wide for the three wishlist
+   controls and widened the whole page (ROM-65). Here the filter gets its own row; sort and add share the next. */
+@media (max-width: 760px) {
+  .page-head .wl-tools { flex-wrap: wrap; }
+  .page-head .wl-tools > * { flex-shrink: 1; }
+  .wl-tools .segmented { flex: 1 1 100%; }
+  .wl-tools .segmented button { flex: 1; }
+  .page-head .wl-tools .sort { flex: 1 1 120px; }
+  .wl-tools .btn-primary { flex: 1 1 auto; }
+}
