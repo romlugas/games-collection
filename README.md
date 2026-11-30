@@ -254,6 +254,8 @@ In prebuilt mode you configure these variables (see the [configuration reference
 | `DATA_PATH` | `/volume1/docker/games-collection/data` | Absolute host folder for `games.db` and `covers/`. This is the default, so only set it if your path differs |
 | `RAWG_API_KEY` | | Optional, secret. Empty = metadata lookup disabled |
 | `APP_PASSWORD` | | Optional, secret. Empty = no login. Set it if exposed beyond your LAN |
+| `UPDATE_CHECK` | `true` | `false` disables the update check ([details](#update-check)) |
+| `UPDATE_CHECK_TOKEN` | | Optional, secret. GitHub token for the update check. Empty = the UI only shows the version ([details](#update-check)) |
 | `TRUST_PROXY` | `false` | `true` only behind a reverse proxy ([section 6](#6-reverse-proxy--https-optional)) |
 | `PUID` / `PGID` | `1026` / `100` | See [section 3](#3-finding-your-puid--pgid) |
 | `HOST_PORT` | `8080` | Port of the web UI |
@@ -422,6 +424,8 @@ Set in `.env`:
 |---|---|---|
 | `RAWG_API_KEY` | *(empty)* | RAWG key. Empty = metadata lookup disabled, manual entry still works |
 | `APP_PASSWORD` | *(empty)* | Login password. Empty = no login. Set it if the app is reachable outside your LAN ([section 6](#6-reverse-proxy--https-optional)) |
+| `UPDATE_CHECK` | `true` | `false` turns the update check off. See [Update check](#update-check) |
+| `UPDATE_CHECK_TOKEN` | *(empty)* | Optional, secret. Read-only GitHub token so the app can see new releases of the private repo. Empty = the UI only shows its version. See [Update check](#update-check) |
 | `TRUST_PROXY` | `false` | `true` only behind a reverse proxy that sends `X-Forwarded-For`, when the container isn't reachable directly. Real client IP for rate limits, `Secure` cookie |
 | `HOST_PORT` | `8080` | Port published on the NAS (`http://<nas-ip>:HOST_PORT`). May include a bind address, e.g. `127.0.0.1:8080` |
 | `PUID` | `1026` | User id the container runs as. Must be able to write `data/` |
@@ -438,6 +442,28 @@ Only used by `docker-compose.portainer.yml` (prebuilt image, [section 7](#7-usin
 Fixed inside the image (you normally don't change these): `PORT=8080`, `DATA_DIR=/data`, `STATIC_DIR=/app/public`, `NODE_ENV=production`.
 
 The container has a health check on `GET /api/health`. Container Manager shows it as *healthy* once the app is up.
+
+### Update check
+
+The app shows its version in the UI and can tell you when a newer release exists. Once every 24 hours it makes **one call to the GitHub Releases API** of the private repository `romlugas/games-collection`. This is the only outbound call the app makes besides RAWG. Set `UPDATE_CHECK=false` to turn it off.
+
+The repository is private, so the call needs a token. **Without `UPDATE_CHECK_TOKEN` the UI only shows the version**, with no "update available" indicator. Everything else works the same.
+
+Create the token (read-only, limited to this one repository):
+
+1. On GitHub: **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+2. **Resource owner:** `romlugas`.
+3. **Repository access:** **Only select repositories** → `romlugas/games-collection`.
+4. **Repository permissions → Contents: Read-only**. Metadata (read-only) is added automatically. Grant nothing else.
+5. Set an **expiry date** and note it in your calendar: an expired token silently turns the indicator off, so renew it before that date and paste the new value the same way.
+6. Click **Generate token** and copy it right away (GitHub shows it once).
+
+Where to put it:
+
+- **Portainer:** stack → **Environment variables** → add `UPDATE_CHECK_TOKEN` with the token → **Update the stack**.
+- **Compose / Container Manager:** `UPDATE_CHECK_TOKEN=...` in `.env`, then recreate the project.
+
+Never put the token in a compose file or commit it.
 
 ---
 
