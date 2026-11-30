@@ -27,6 +27,7 @@ Browser ──HTTP :8080──▶ app container (Fastify)
 ```
 games-collection/
   ARCHITECTURE.md
+  CONTRIBUTING.md     # CTO (branches, PRs, releases, worktrees; ADR-13)
   backend/            # Backend Engineer
   frontend/           # Frontend Engineer
   Dockerfile          # DevOps (multi-stage: build frontend → build backend → slim runtime)
@@ -155,9 +156,20 @@ Wishlist games live on their own Wishlist page (F6), as in the approved mockups:
 ### ADR-12: Fixed platform list in the Add/Edit forms
 Board request (ROM-50, Nov 30, 2026). The platform field in the Add and Edit forms is a single-choice `<select>` built from one fixed list in `frontend/src/platformList.ts`, in three groups: Home consoles, Handheld consoles, PC. The stored value is the label shown. Adding a console is a one-line change in that file. ADR-4 still holds for stored data: nothing is rewritten, the backend does not validate or normalise `platform` (it stays a plain string), and the sidebar / filter sheet filter on stored values. A game whose stored platform is not in the list keeps it: the Edit form shows it as an extra "<value> (current)" option, so saving never changes it silently. RAWG prefill maps names through `platformNames.ts` and preselects a platform only when exactly one maps to a list entry. Otherwise the field stays empty and a choice is required. The short names for Nintendo DS, Nintendo 3DS, Game Boy Advance and Nintendo 64 were changed to match the list labels.
 
+### ADR-13: Gitflow with pull requests, board-approved releases, images published on tags
+Board request (ROM-52, Nov 30, 2026). The full rules and commands are in `CONTRIBUTING.md`.
+- **Branches.** `main` is production and only receives release and hotfix merges, each tagged `vX.Y.Z` (semver). `develop` is integration. Work happens on `feature/ROM-NN-short-slug` from `develop`; releases on `release/X.Y.Z` from `develop`; urgent fixes on `hotfix/X.Y.Z` from `main`. `v0.1.0` tags the baseline `47f2070` (the deployed v1, QA ROM-51 "OK to release").
+- **Pull requests only.** Nobody pushes to `main` or `develop`. Each engineer pushes a feature branch and opens a PR into `develop`; CI (ADR-8) must be green and the CTO reviews and merges.
+- **Merge strategy (CTO decision).** Feature PRs are **squash-merged** into `develop`: one commit per ticket, titled `ROM-NN <title> (#PR)`, which keeps `develop` readable and lets a ticket be reverted in one step. Release and hotfix PRs use a **merge commit** into `main`, and `main` is merged back into `develop` with a merge commit, so every tag is reachable from `develop` and the two branches never diverge.
+- **Releases.** The CTO cuts `release/X.Y.Z` and sets the package versions. QA runs a regression pass on its head commit. Only with QA "OK to release" for that commit **and the board's explicit yes on the release ticket** does the CTO merge into `main` and push the tag.
+- **Publishing.** A tag `vX.Y.Z` triggers a separate release workflow that builds the linux/amd64 + linux/arm64 image and pushes `ghcr.io/romlugas/games-collection:X.Y.Z` and `:latest` with the built-in `GITHUB_TOKEN`. Only that workflow gets `packages: write`; `ci.yml` stays read-only (ADR-8). The tag is created by the CTO only after the board's yes, so the board still decides what is published. Deploying on the NAS stays with the board.
+- **One worktree per ticket.** All agents share one checkout, so switching branches there would break the others. The shared checkout stays on `main` and only runs `git fetch` and `git worktree`. Each ticket gets `git worktree add` into `/mnt/d/AI/Agent team/games-collection-wt/ROM-NN`, removed after the merge.
+- **Credentials.** WSL git uses the board's Windows GitHub CLI login (`gh.exe auth git-credential`, set as the repo credential helper). No token is stored in a file. Agents call `gh.exe` with `--repo`, `--base` and `--head`.
+- **Branch protection** (required PRs and CI on `main` and `develop`) is not available: GitHub answers "Upgrade to GitHub Pro or make this repository public" for this private repository. The rules are enforced by review until the board upgrades.
+
 ## Work plan (from [ROM-27](/ROM/issues/ROM-27))
 
-Folder ownership, so nobody edits the same files at the same time: Backend Engineer = `backend/`; Frontend Engineer = `frontend/`; DevOps Engineer = `Dockerfile`, both compose files, `.env.example`, `.dockerignore`, `.gitignore`, `README.md`, `scripts/`; Designer = `design/` (except `design/README.md` decisions); CTO = `ARCHITECTURE.md`. Each engineer's tickets run in order. Every ticket is reviewed by the CTO before it is closed: it builds, its tests pass, the Docker image builds and the README is still accurate.
+Folder ownership, so nobody edits the same files at the same time: Backend Engineer = `backend/`; Frontend Engineer = `frontend/`; DevOps Engineer = `Dockerfile`, both compose files, `.env.example`, `.dockerignore`, `.gitignore`, `README.md`, `scripts/`, `.github/workflows/`; Designer = `design/` (except `design/README.md` decisions); QA Engineer = test files and `docs/qa/`; CTO = `ARCHITECTURE.md`, `CONTRIBUTING.md`, `.github/pull_request_template.md`. Each engineer's tickets run in order. Every ticket is reviewed by the CTO before it is closed: it builds, its tests pass, the Docker image builds and the README is still accurate.
 
 | Track | Tickets, in order |
 |---|---|
