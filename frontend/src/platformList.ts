@@ -1,5 +1,5 @@
-// ADR-4: the platform list is a fixed list of choices for the Add/Edit forms. The stored value is
-// the label itself, and stored data is never rewritten. Adding a console is a one-line change here.
+// ADR-12: the platform list is a fixed list of choices for the Add/Edit forms. The stored value is
+// the label itself; per ADR-4 stored data is never rewritten. Adding a console is a one-line change here.
 export interface PlatformGroup {
   label: string;
   platforms: string[];
