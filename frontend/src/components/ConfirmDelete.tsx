@@ -52,6 +52,8 @@ export function ConfirmDelete({
   };
 
   return (
+    // `.legacy` scopes the backdrop and button styles (same as Modal); without it the dialog renders inline.
+    <div className="legacy">
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !busy && onCancel()}>
       <div
         ref={box}
@@ -77,6 +79,7 @@ export function ConfirmDelete({
           </button>
         </div>
       </div>
+    </div>
     </div>
   );
 }

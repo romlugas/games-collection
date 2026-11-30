@@ -68,3 +68,17 @@
 .current-cover-row .cover-thumb { width: 48px; height: 64px; object-fit: cover; border-radius: 6px; }
 .linked { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); font-size: 14px; }
 .linked .btn { margin-left: auto; }
+
+/* Rating editor inside the Add/Edit dialog (ROM-65): the dialog's `.legacy` rules for buttons and fields
+   must not shrink the stars or hide the − / + stepper, so these are scoped one level higher. */
+.legacy .rating-edit { flex-wrap: wrap; gap: 8px 12px; }
+.legacy .rating-edit .btn-ghost { min-height: 44px; background: transparent; border-color: transparent; color: var(--accent-text); }
+.legacy .rating-edit .rstars { flex: none; white-space: nowrap; }
+.legacy .rating-edit .rstars-bg, .legacy .rating-edit .rstars-fg { white-space: nowrap; }
+.legacy .stepper { flex: none; }
+.legacy .stepper .icon-btn {
+  min-width: 44px; min-height: 44px; border: 1px solid var(--border-strong); background: var(--surface-2);
+  color: var(--text); font-size: 22px; line-height: 1;
+}
+.legacy .stepper .icon-btn:hover:not(:disabled) { background: var(--surface); border-color: var(--muted); }
+.legacy .stepper .icon-btn:disabled { opacity: .45; }
