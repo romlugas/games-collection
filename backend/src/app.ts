@@ -8,7 +8,9 @@ import { registerAuth } from './auth.js';
 import { HttpError } from './errors.js';
 import { registerCoverRoutes } from './routes/covers.js';
 import { registerGameRoutes } from './routes/games.js';
+import { registerImportRoutes } from './routes/import.js';
 import { registerMetadataRoutes } from './routes/metadata.js';
+import { OcrClient, type OcrOptions } from './ocr.js';
 import { GameRepository } from './games.js';
 import { JSON_BODY_LIMIT, registerSecurity } from './security.js';
 import { UpdateChecker, readAppVersion, type UpdateCheckerOptions } from './updateCheck.js';
@@ -22,6 +24,8 @@ export interface AppOptions {
   /** Undefined when RAWG_API_KEY is not configured. */
   metadata?: MetadataProvider;
   covers?: CoverStore;
+  /** ADR-15 photo import. Off unless `url` (OCR_URL) is set. Other fields are test hooks. */
+  ocr?: Partial<OcrOptions> & { rawgBudgetMs?: number };
   logger?: FastifyServerOptions['logger'];
   trustProxy?: boolean;
   /** Enables the built-in login (ADR-5) when non-empty. */
@@ -86,6 +90,12 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerGameRoutes(app, { repo, covers, metadata: opts.metadata });
   registerCoverRoutes(app, { repo, covers });
   registerMetadataRoutes(app, { metadata: opts.metadata });
+  const ocrUrl = opts.ocr?.url?.trim();
+  registerImportRoutes(app, {
+    ocr: ocrUrl ? new OcrClient({ ...opts.ocr, url: ocrUrl }) : undefined,
+    metadata: opts.metadata,
+    rawgBudgetMs: opts.ocr?.rawgBudgetMs,
+  });
 
   await app.register(fastifyStatic, {
     root: covers.dir,

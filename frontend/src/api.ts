@@ -1,4 +1,4 @@
-import type { Filters, Game, GameInput, GameList, Health, MetadataResult, Session, VersionInfo } from './types';
+import type { Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, Session, VersionInfo } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -94,3 +94,12 @@ export const refreshMetadata = (id: number) =>
 
 export const searchMetadata = (q: string, signal?: AbortSignal) =>
   request<{ results: MetadataResult[] }>(`/api/metadata/search?q=${encodeURIComponent(q)}`, { signal });
+
+// ADR-15. The photo goes to this one endpoint and nowhere else; the server keeps nothing.
+export const getImportStatus = () => request<{ enabled: boolean }>('/api/import/status');
+
+export function analysePhoto(file: File, signal?: AbortSignal) {
+  const body = new FormData();
+  body.append('file', file);
+  return request<{ candidates: ImportCandidate[] }>('/api/import/photo', { method: 'POST', body, signal });
+}

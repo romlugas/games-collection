@@ -2,7 +2,7 @@
 
 Static HTML/CSS mockups for the Games Collection UI. Nothing here is wired to the backend, and no frontend or backend source code was changed.
 
-**Status: direction chosen by the board on Nov 29, 2026 ([ROM-27](/ROM/issues/ROM-27)): Direction B "Shelf" plus the "Now playing" row from Direction A.** The engineering decisions that follow from it are recorded in `ARCHITECTURE.md` (section "Decisions"). Still to design: the login screen (see "Board decision" below).
+**Status: direction chosen by the board on Nov 29, 2026 ([ROM-27](/ROM/issues/ROM-27)): Direction B "Shelf" plus the "Now playing" row from Direction A.** The engineering decisions that follow from it are recorded in `ARCHITECTURE.md` (section "Decisions"). The login screen is done (`login.html`). Awaiting board review: motion and the Animations setting (`motion.html`, ROM-75).
 
 **How to view:** open `index.html` in any browser (double-click it). You don't need a server, a build step or a network connection. Every page has:
 
@@ -30,6 +30,8 @@ Resize the browser below 760 px wide to see the responsive phone layout of any p
 | Mobile layout | `mobile.html` | Seven 390 × 844 phone screens (grid with Now playing row, filter sheet with genres, detail, add, list, sign in, Sign out in the "More" menu) |
 | Sign in (built-in password) | `login.html` | Only when `APP_PASSWORD` is set. One password field with show/hide, no user name, no "forgot password" (hint: the NAS owner sets it). States: default, signing in, wrong password (401), too many attempts (429, countdown from `Retry-After`), server unreachable, signed out, session ended. Light/dark, desktop/phone. "Sign out": bottom of the sidebar on desktop, "More" (⋯) menu in the phone top bar; both hidden when no password is set. API: `GET /api/session`, `POST /api/login`, `POST /api/logout` |
 | App version and update badge (ADR-14, release 0.3.0) | `version.html` | Version (`v0.3.0`, 13 px muted) as the last line of the desktop sidebar footer and of the phone "More" panel. When `updateAvailable` and not dismissed: a soft accent badge with an arrow icon, the underlined link "Update X.Y.Z available ↗" to the release notes (new tab) and a × Dismiss button. States: version only, update, update + Sign out, focus on link / Dismiss, `-dev` build; light/dark; desktop and 390 px phone. API: `GET /api/version` |
+| Add from photo (ADR-15, release 0.4.0) | `photo-import.html` | Reduced scope (board, Dec 1): a photo of a shelf of game **spines**, rows are **suggestions**. One dialog, four steps: photo → analysing → check → adding. Entry "Add from photo" next to "Add game" (phone: the + button opens a two-option sheet), hidden when `enabled: false`. Check step: permanent notice, photo thumbnail, N of M selected, Select all / none, "Platform for all", rows with detected text, cover, title (up to 3 matches or typed), platform (ADR-12), status. Empty states, per-row adding with Retry, errors 413 / 415 / 429 / 503 / 504. Light/dark, desktop and 390 px phone. API: `GET /api/import/status`, `POST /api/import/photo`, existing `POST /api/games` |
+| Motion and the Animations setting (ROM-75, after 0.4.0) | `motion.html` | Animated, interactive mockup. A sticky preview bar switches **Full / Reduced / Off**, the width (Desktop / Phone 390) and the theme; "Slow motion ×4" is a review aid only. Shows (1) the grid: cover fade-in, hover lift, filter/sort reordering; (2) Add game, Add from photo (step change), Filters side panel / phone bottom sheet, Delete confirmation; (3) feedback: game added / deleted with Undo, status change, rating stars, toasts; (4) where the setting lives (desktop "Display" popover, phone "More" panel), light and dark; (5) the spec table. Backend: none |
 
 Shared files: `assets/app.css` (Direction B design tokens and components, light and dark themes) and `assets/mockup.js` (theme toggle and inline icon sprite). Direction A overrides the colour tokens inline in its own page.
 
@@ -67,6 +69,18 @@ Earlier versions of this file said the board approved a design on ROM-17. That w
 - **Failures:** check off, check failed and up to date all look the same (version only). If `GET /api/version` itself fails, the version line is hidden too.
 - Sample data: running `0.3.0`, latest `0.3.1` (0.3.0 is the first release with the feature, so the first badge anyone sees will be for a later version).
 
+## Add from photo (ROM-70, ADR-15)
+
+- **Kept simple:** one modal dialog in four steps, with the same look as "Add game". Full-screen on the phone, buttons pinned to the bottom. No box overlay on the photo, no second screen.
+- **The promise is narrow on purpose:** the upload step says "Photograph a shelf of game spines" and "Box fronts are not supported". The check step keeps the notice "These are suggestions. Check every row before adding." visible all the time (sticky on the phone, not dismissible).
+- **What was read is shown** under each title in small monospace ("Read: “GRAN TURISMO5”"), so a wrong match is easy to spot.
+- **Ticked by default** = backend `preselected` **and** not already in the collection (same `rawgId` and platform, checked in the SPA). Unsure rows are unticked with an "Unsure match" tag (icon + words, never colour only). Selected rows also get a 3 px accent bar.
+- **Platform:** starts from the spine hint when it is in the ADR-12 list, otherwise empty. "Platform for all" + "Apply to all" overwrites every row; later per-row edits stay. A ticked row without a platform blocks "Add N games" with a per-row "Choose a platform" message.
+- **Analysing** has no fake percentage (one request): indeterminate bar, elapsed time, "up to a minute", Cancel. 429 keeps the photo and counts down from `Retry-After`.
+- **Adding** is sequential, one `POST /api/games` per row, with per-row state, Retry on a failed row, Stop, and a summary.
+- **Phone camera:** two inputs, "Take a photo" (`capture="environment"`) and "Choose from library", because `capture` alone would force the camera.
+- Backend: nothing beyond ADR-15. New icon `camera` in `assets/mockup.js`.
+
 ## Backend work for the CTO
 
 ### In v1 scope (board decision; specified in `ARCHITECTURE.md`, "API contract — planned")
@@ -92,3 +106,70 @@ The "Now playing" row needs **no new backend work**. It filters `status = playin
 ## Regenerating
 
 The HTML files are the deliverable. They were generated from `_generator/` so that all screens share the same sample data. To apply a revision, edit the generator and run `python3 design/_generator/build.py`. Engineers can ignore this folder.
+
+## Motion (ROM-75)
+
+Board brief: subtle and fluid, 150–300 ms, fades and light slides, no bounce, never slows use. Priority: grid and cards, dialogs and panels, action feedback. **No page-to-page transitions.** Always on by default, with a per-device setting to reduce or turn it off. Implementation is a separate Frontend ticket after release 0.4.0, planned by the CTO. See `motion.html`.
+
+### Rules
+
+- **Only `transform` and `opacity` are animated.** Never width, height, top/left, colours or `box-shadow`. The bigger hover shadow is a pre-drawn layer whose opacity changes (today's frontend transitions `box-shadow` on `.card` and `.np-card`; change that).
+- **Nothing waits for an animation.** Focus moves into a dialog at once and back to the opener on close. A closing dialog or sheet stops catching clicks immediately. A new filter or sort cancels running animations and starts from the current state.
+- **Exits are shorter than entrances.** Enter with ease-out, leave with ease-in, move with ease-in-out. No spring, no overshoot, no bounce, no loops (except loading indicators).
+- **No library.** CSS transitions for hover and press; the Web Animations API (`element.animate`) for enter/exit and FLIP reordering. A ~60-line `motion.ts` helper is enough: `level()`, `play(el, keyframes, duration, easing)`, `flip(container, mutate)`. `motion.html` contains a working reference of the three functions.
+- **Phone and iPad:** FLIP only for cards in or near the viewport, and skipped above ~150 visible cards. Stagger is capped at the first 10 covers (≤ 300 ms in total). No permanent `will-change`.
+
+### Tokens
+
+```css
+:root {
+  --dur-fast: 120ms;  --dur-base: 200ms;  --dur-slow: 280ms;
+  --ease-out:  cubic-bezier(.2, .8, .2, 1);   /* things that enter */
+  --ease-in:   cubic-bezier(.4, 0, 1, 1);     /* things that leave */
+  --ease-move: cubic-bezier(.4, 0, .2, 1);    /* things that move */
+  --m-move: 1;                                 /* multiplies every translate / scale distance */
+}
+:root[data-motion="reduced"] { --m-move: 0; }
+:root[data-motion="off"] { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; --m-move: 0; }
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { transition: none !important; animation: none !important; }
+```
+
+### What animates where
+
+| What | Duration | Easing | Full (default) | Reduced | Off |
+|---|---|---|---|---|---|
+| Card hover (desktop) | 120 ms | `out` | Cover lifts 3 px; a pre-drawn shadow layer fades in; quick-action button fades in | Shadow and button fade, no lift | Instant |
+| Button / chip press | 120 ms | `out` | Scale to 97 % while pressed | None | None |
+| Cover appears (image ready) | 240 ms | `out` | Fade in + rise 8 px; space is reserved, no layout shift. Stagger 30 ms, first 10 visible covers only (≤ 300 ms) | Fade only | Instant |
+| Filter / sort / search change | 150 + 280 ms | `in, move` | Leaving cards fade + shrink to 96 % (150 ms), the others glide to their new place (FLIP, 280 ms), new ones fade in | Leaving cards fade; moved and new cards fade in (200 ms) | Instant |
+| Dialog open (Add, Edit, Add from photo) | 220 ms | `out` | Backdrop fades; dialog fades in, rises 8 px from 98 %. Phone (full screen): rises 24 px, 260 ms | Fade only | Instant |
+| Dialog close | 150 ms | `in` | Fade + 98 % (phone: drop 16 px). The page behind is usable at once | Fade only | Instant |
+| Confirmation (Delete) | 160 ms / 150 ms | `out / in` | Fade + scale from 96 % | Fade only | Instant |
+| Side panel (desktop) / filter sheet (phone) | 280 ms / 200 ms | `out / in` | Panel slides 32 px from the right + fades. Phone: sheet slides up from the bottom edge | Fade only | Instant |
+| Step change inside a dialog (photo import) | 200 ms | `out` | New step fades in, slides 12 px (forward from the right, back from the left) | Fade only | Instant |
+| Toast in / out | 200 ms / 150 ms | `out / in` | Rises 12 px + fades in; leaves by fading and dropping 8 px; other toasts glide (FLIP) | Fade only | Instant |
+| Game added | 240 ms + ring 1.6 s | `out` | New card fades/scales in at its sorted place, neighbours glide; accent ring fades out; toast | Card and ring fade | Card appears, no ring; toast still shown |
+| Game deleted / Done (Now playing) | 150 + 280 ms | `in, move` | Card fades + shrinks to 96 %, neighbours close the gap (FLIP); Undo toast | Card fades; neighbours fade in place | Instant; Undo toast still shown |
+| Status change | 180 ms | `out` | Badge cross-fades and settles from 92 % (no overshoot), on the detail and the card | Fade only | Instant |
+| Rating stars | 180 ms | `out` | Newly filled stars scale in from 80 %, 25 ms apart; number fades | Fade only | Instant |
+| Loading: skeleton / spinner / photo progress | 1.4 s loop | `linear` | Shimmer, spinner, sliding bar (unchanged) | No shimmer; spinner slowed to 2.4 s; bar pulses | Static: plain skeleton, static ring + “Loading…”, striped bar + elapsed time |
+
+Not animated on purpose: page navigation, focus rings, text, colours, layout size, scrolling.
+
+### The "Animations" setting
+
+- **Values:** Full (default) / Reduced (fades only: nothing slides, scales or moves) / Off (nothing animates; toasts, Undo and loading text still appear).
+- **Stored per device** in `localStorage` `gc.motion` = `full | reduced | off`, like the theme (`gc-theme`) and the view (`gc.view`). Applied as `<html data-motion="reduced|off">` before first paint (same place as the theme) and updated at once when it changes. No backend.
+- **Default when nothing is stored:** Full, unless the OS asks for reduced motion (`prefers-reduced-motion: reduce`), then Reduced. A stored choice always wins, Full included. This replaces the current `theme.css` rule that kills every transition under `prefers-reduced-motion`.
+- **Where it lives:** a new **"Display"** settings group with **Theme** and **Animations**, the two per-device display preferences. *Desktop:* the theme icon button in the top bar becomes a **"Display settings"** button (sliders icon) that opens a small popover (Theme: System / Light / Dark; Animations: Full / Reduced / Off; "Saved on this device only"). *Phone (390 px):* the same two groups replace the "Theme" row at the top of the "More" (⋯) panel, above Sign out and the version.
+- **Why a popover, not a settings page:** the app has no settings page and these are the only two display preferences; a page would add navigation for two controls. The cost is one more click to change the theme on desktop (two instead of one). If the board prefers to keep the one-click theme button, the alternative is to keep it and add the sliders button next to it, with the popover holding only Animations.
+- **Accessibility:** native radio groups in a `fieldset` with a `legend` (arrow keys move, visible 2 px focus ring), 36 px segments on desktop and 40 px in the phone panel (each panel row is ≥ 44 px), and a one-line description linked with `aria-describedby`. The popover is a disclosure like the phone "More" panel: Esc and an outside click close it, and focus returns to the button.
+
+### Frontend work to flag for the estimate (no backend work)
+
+1. Motion tokens and `data-motion` in `theme.css`; boot code applies the stored level before first paint.
+2. `motion.ts` helper (`level`, `play`, `flip`) on the Web Animations API.
+3. **Exit animations:** `Modal`, `FilterSheet`, `ConfirmDelete`, toasts and removed cards unmount at once today. They need a short "closing" state (stay mounted ~150 ms, then unmount; skipped in Off).
+4. FLIP on the grid, list rows and Now playing row, keyed by game id.
+5. Hover shadow as an opacity layer instead of a `box-shadow` transition.
+6. The Display popover (desktop) and the two radio groups in the phone "More" panel.

@@ -1,4 +1,4 @@
-# Publishes the multi-arch image to ghcr.io when a vX.Y.Z tag is pushed
+# Publishes the multi-arch images (app and ocr) to ghcr.io when a vX.Y.Z tag is pushed
 # (ADR-13). Nobody pushes images by hand. workflow_dispatch runs the checks and
 # builds both architectures WITHOUT pushing, to test this workflow without a tag.
 # The pull_request trigger does the same when this file changes, so the workflow
@@ -21,6 +21,7 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/romlugas/games-collection
+  OCR_IMAGE: ghcr.io/romlugas/games-collection-ocr
 
 jobs:
   # Same checks as scripts/check.sh and ci.yml. The publish job needs it.
@@ -94,3 +95,18 @@ jobs:
             -t "$IMAGE:$VERSION" \
             -t "$IMAGE:latest" \
             $PUSH .
+
+      # Second image, same vX.Y.Z tag and same login. No extra permission.
+      - name: "docker: buildx build ocr (linux/amd64,linux/arm64)"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PUSH: ${{ github.ref_type == 'tag' && '--push' || '' }}
+        run: |
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --label org.opencontainers.image.source=https://github.com/romlugas/games-collection \
+            --label org.opencontainers.image.version="$VERSION" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            -t "$OCR_IMAGE:$VERSION" \
+            -t "$OCR_IMAGE:latest" \
+            $PUSH ocr

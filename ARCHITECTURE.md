@@ -88,6 +88,8 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
 - JSON bodies over 256 KiB → `413 { error }`; only the cover upload route accepts more (5 MiB file + 1 MiB multipart envelope) (B3)
 - `GET /api/metadata/search` is limited to 30 requests/minute per client IP → `429 { error }` with `Retry-After`. The limiter is in memory (resets on restart) and opt-in per route through `rateLimitConfig()` in `backend/src/security.ts`, which B4 reuses for `POST /api/login` (B3)
 - `GET  /api/version` → `{ version: string, updateCheck: boolean, latest: string | null, url: string | null, updateAvailable: boolean }`. Same shape in every case. `updateCheck` is `false` when the check is off (no `UPDATE_CHECK_TOKEN`, or `UPDATE_CHECK=false`); then `latest` and `url` are `null` and `updateAvailable` is `false`. When the check is on but failed or has not succeeded yet, `latest`/`url` are `null` and `updateAvailable` is `false`: a failure is never an error response. Behind the login like every other non-public `/api/*` route (B4), so the version is not disclosed to anonymous visitors. Never contains the token. 24 h in-memory cache for success and failure, `Cache-Control: no-store` (ROM-62, ADR-14)
+- `GET /api/import/status` → `{ enabled: boolean }`. `true` only when `OCR_URL` is set and the `ocr` service answered `GET /health`. Probed at startup, then cached for 1 min when up and only 5 s when down, so `ocr` starting after `app` hides the photo option for a few seconds at most (a failed `/analyze` call also marks it down) (ROM-76). `Cache-Control: no-store`. Behind the login (ROM-72, ADR-15)
+- `POST /api/import/photo` multipart, one field `file` (multipart registered on this route only, as ADR-3). Behind the login, rate limited to 10 requests / 10 min per client IP through `rateLimitConfig()`. → `200 { candidates: [{ id, detectedText, confidence, platformHint: string | null, preselected: boolean, matches: [{ rawgId, title, releaseDate, coverUrl, platforms }] }] }`. `id` is the 1-based row number, `confidence` is the OCR confidence (0..1), at most 60 rows and 3 matches per row. Errors (`{ error }`): `400` not multipart, missing/empty `file` or broken body; `413` over 15 MiB (Content-Length checked before reading, then while streaming); `415` not JPEG/PNG/WebP by magic bytes; `429` another analysis is running (one at a time app-wide, `Retry-After: 10`), `ocr` busy (its `Retry-After` relayed) or rate limit; `503` feature off, `ocr` unreachable or failing; `504` the 60 s OCR timeout. RAWG step: existing client, concurrency 3, 45 s budget for the whole step; a row not searched in time, whose search failed, or with no `RAWG_API_KEY` has empty `matches` and `preselected: false`. `preselected` = a match exists **and** `titleSimilarity(detectedText, matches[0].title) >= 0.6` (Levenshtein ratio on normalised text, leading article ignored; without a shared whole word only a ratio ≥ 0.8 counts). OCR confidence does not affect `preselected` yet; the 0.4.0 QA pass tunes this on real spine photos. The photo stays in memory, is dropped as soon as `ocr` answers, and is never written, stored or logged (logs: size, type, duration, row count). A client disconnect aborts the OCR call (ROM-72, ADR-15)
 
 ## API contract — planned (approved by the board on Nov 29, 2026, [ROM-27](/ROM/issues/ROM-27))
 
@@ -111,6 +113,7 @@ Not built yet. Each item moves to the "implemented" section when its ticket is m
 | `TRUST_PROXY` | `false` | Set to `true` (or `1`) only behind a reverse proxy (e.g. DSM's) that sends `X-Forwarded-For` and when the container isn't reachable directly: rate limits then key on the real client IP (B3). From B4 it also detects HTTPS so the cookie gets `Secure` |
 | `UPDATE_CHECK` | `true` | Set to `false` to turn the GitHub release check off even when a token is set (ADR-14) |
 | `UPDATE_CHECK_TOKEN` | — | Secret. Read-only fine-grained GitHub token (repository `romlugas/games-collection` only, permission Contents: read). Unset = no update check, the UI shows only the version (ADR-14). Never logged, never returned by the API |
+| `OCR_URL` | — (compose: `http://ocr:8000`) | Base URL of the `ocr` service (ADR-15). Unset or empty = photo import off. The compose default is added by ROM-73 |
 
 Plus compose-level `HOST_PORT`, `PUID`/`PGID` (Synology defaults 1026/100) so files on the NAS share are writable.
 
@@ -181,15 +184,82 @@ Board request ([ROM-60](/ROM/issues/ROM-60), Nov 30, 2026), target release 0.3.0
 - **UI.** The version is shown discreetly at the bottom of the desktop sidebar and in the phone "More" menu (which must then exist even when the login is off). When `updateAvailable`, a small badge "Update X.Y.Z available" links to `url` (`target="_blank"`, `rel="noopener noreferrer"`) with a dismiss button. Dismissal is stored per version in `localStorage` (`gc.update.dismissed` = the dismissed version), so the badge comes back only for a newer release. It is announced once through a polite live region, is not colour-only, has a visible focus ring, and works at 390 px and in light and dark themes. Layout from the Designer's mockup in `design/`. No automatic update and no repeated prompts.
 - **Configuration.** `UPDATE_CHECK` and `UPDATE_CHECK_TOKEN` are documented in the README env table, `.env.example` (placeholder only) and both compose files, kept identical.
 
+### ADR-15: Add games from a photo of game spines (local OCR container)
+Board request [ROM-68](/ROM/issues/ROM-68) (Nov 30, 2026), target release 0.4.0. **Status: accepted (Dec 1, 2026), reduced scope.** The S1 spike ([ROM-69](/ROM/issues/ROM-69), report in `docs/spikes/ROM-68-ocr-spike.md`) missed the original go criteria. The board then approved option B: **spines only, and results are suggestions the user checks**.
+
+**Scope.** The user takes a photo of a shelf of game **spines** (several games per photo). The app suggests one row per detected title, and the user ticks, corrects or unticks each row before anything is added. **Box fronts are out of scope for 0.4.0.** At shelf distance the spike found 8-26 % of fronts, against a 70 % target. Fronts are not blocked: a photo of fronts goes through the same pipeline, but the UI does not promise anything for them. The UI says clearly that the feature is meant for spines and that every row needs checking.
+
+**Expected quality (spike, 10 photos, fuzzy-match proxy instead of RAWG).** With the settings below, about 70 % of readable spines produce a correct suggestion. There are about 0.5-1.5 wrong rows for each correct one, and the user unticks those. The figures are optimistic, because the rules were tuned on the same photos. The original noise criterion (at most 1 wrong per 3 correct) is **not** met; the board accepted this because rows are suggestions. The QA pass for 0.4.0 checks real spine photos and, if a `RAWG_API_KEY` is available to QA, the end-to-end RAWG step that the spike could not run.
+
+**Board decisions this ADR follows.** Analysis is 100 % local, in a separate container in the same stack, with no access to the database or `/data`. Detected titles are matched against RAWG, and only rows the user confirms are added. The photo is never kept. Analysis is limited in size, time and concurrency, and requires login. The app works without the OCR container. The OCR container has memory and CPU limits. The target NAS is a **Synology DS218+**: Celeron J3355, 2 cores, amd64, no GPU, 16 GB RAM. Memory is fine there, but CPU is weak.
+
+**Components.**
+```
+Browser ──multipart photo──▶ app (Fastify) ──image bytes──▶ ocr (internal network only)
+                              │   ◀── text lines + title candidates ──┘
+                              └─ RAWG search per candidate (existing client, server-side key)
+```
+- **`ocr` service**: a second image, `ghcr.io/romlugas/games-collection-ocr:X.Y.Z`. Source is in `ocr/`, with its own `ocr/Dockerfile`. It is built for linux/amd64 + linux/arm64 by the same release workflow and on the same tag as the app. amd64 is what the NAS needs; arm64 stays so the build works on dev machines. It is a stateless HTTP service: `POST /analyze` (raw image bytes) → `{ lines: [{ text, confidence, box, angle }], candidates: [{ text, confidence, box, platformHint }] }`, plus `GET /health`. It has no volume, no database, no outbound network and no secrets. It never writes the image to disk (decode, preprocessing and OCR all run in memory). It never logs image bytes, and never logs detected text above `debug`.
+- **app**: reaches the service at `OCR_URL` (e.g. `http://ocr:8000`). If `OCR_URL` is unset or the service is unreachable, the feature is off and nothing else changes.
+
+**Engine: RapidOCR** (PaddleOCR PP-OCR mobile models on ONNX Runtime, Python; spike version 1.4.4). On spines it is about 3× better than Tesseract (69 % vs 20 %), and Tesseract found 0 of 66 fronts. Full PaddleOCR and EasyOCR were rejected for size (1.5-2 GB+). This adds Python to the project, but only inside the `ocr` image: the OCR ecosystem (ONNX models, OpenCV/Pillow preprocessing) is Python-first. The main app stays Node/TypeScript. Models are baked into the image at build time, with no download at runtime.
+
+**Pipeline settings (from the spike's best configuration).**
+- Apply EXIF orientation, then downscale so the long side is at most **2048 px**. Run text detection on the whole photo, with **no tiling** (tiling is too slow for the NAS).
+- Read tall, narrow boxes rotated 90° both ways and keep the reading with the higher confidence.
+- **No stacking:** never merge lines stacked on top of each other into one candidate, because that fuses neighbouring spines. Only side-by-side fragments on the same line are merged.
+- Drop known noise: age ratings, "PEGI", publisher names, region codes, barcodes, short tokens, non-Latin-only lines. Platform words ("PS5", "PlayStation 4", "Nintendo Switch", "Xbox 360", ...) are not titles; they become a `platformHint` on the nearest candidate. Do not drop real title words ("Kinect" was a spike false positive).
+- **Candidate cap: 60 per photo**, keeping the highest-confidence candidates. A cap of 20 gave 33 % spine recall against 69 % with a cap of at least 60.
+- ONNX Runtime and OpenMP threads come from `OCR_THREADS`, with a default of 1 (see CPU below).
+
+**Cost on the NAS.**
+
+| | Figure | Source |
+|---|---|---|
+| `ocr` image | about 160-185 MB to pull, 440-520 MB on disk | spike, amd64 / arm64 |
+| Peak RAM per analysis | about 700 MB | spike, cgroup `memory.peak` |
+| Time per 12 MP photo | 1.9-2.7 s on the dev host pinned to 2 cores; **about 8-12 s estimated on the J3355** | spike, scaled by the single-thread ratio (about 4×) |
+
+Time hardly changes between 2 and 16 threads, because the pipeline is mostly single-threaded work. So the limit `cpus: 1` costs little and leaves one core free for the app, DSM and other services. The OCR ticket must **measure** time per photo with `docker run --cpus=2` and with `--cpus=1`, and record both figures here. arm64: the image builds, but the spike could not run RapidOCR under qemu. A run on a real arm64 machine (e.g. a GitHub arm64 runner) is wanted, but it is not a release gate, because the NAS is amd64. If it is not verified, the README says so.
+
+**Matching (in app).** Each candidate (at most 60 per photo) goes through the existing RAWG search (`rawg.ts`), with concurrency 3, and the top 3 results are kept. The whole RAWG step has a **45 s budget**: candidates not searched in time come back with empty `matches`, so a slow RAWG does not block the result. The response gives each row a **`preselected`** flag, computed by the app, not the SPA. A row is preselected only if it has a RAWG match **and** the normalised similarity between the detected text and the top match title is at least a threshold. The threshold is set by the backend ticket from fixtures; start at 0.6. Low-confidence rows come back unticked. `platformHint` is mapped to the fixed list of ADR-12. If there is no hint, the user picks the platform: one picker for all rows, editable per row. Platform detection is a bonus and is never trusted without the user's confirmation.
+
+**API (app).** All routes are behind the login (B4) when `APP_PASSWORD` is set.
+- `GET /api/import/status` → `{ enabled: boolean }`. `enabled` is true when `OCR_URL` is set and the `ocr` service answered `/health`. This is checked at startup, then at most once a minute while `ocr` is up and every 5 s while it is down (ROM-76). The SPA hides the "Add from photo" entry when `enabled` is false.
+- `POST /api/import/photo`: multipart, one field `file`.
+  - Formats: JPEG, PNG or WebP, detected by magic bytes (the browser file picker converts phones' HEIC to JPEG). Anything else → `415`.
+  - Size: max **15 MiB** → `413`.
+  - Concurrency: one analysis at a time for the whole app. A second request while one runs → `429 { error }` with `Retry-After`.
+  - Timeout: **60 s** for the OCR call → `504`. `ocr` down → `503`.
+  - Response: `{ candidates: [{ id, detectedText, confidence, platformHint: string | null, preselected: boolean, matches: [{ rawgId, title, releaseDate, coverUrl, platforms }] }] }`, at most 60 rows.
+  - Without `RAWG_API_KEY`, every row comes back with empty `matches` and `preselected: false`, and the user types the titles.
+- Rate limited through `rateLimitConfig()` (B3), e.g. 10 requests / 10 min per client.
+- Confirming uses the existing `POST /api/games` (with `rawgId` when a match was chosen), one call per ticked row. Validation, cover download and errors are therefore the same as in the Add dialog. The SPA shows per-row progress and lets the user retry a failed row. It warns when a row matches a game already in the collection (same `rawgId` and platform).
+
+**UI (kept simple).** "Add from photo" sits next to "Add game". The upload screen says the feature is for **spines** and gives a short photo tip. The validation screen has a permanent notice: "These are suggestions. Check every row before adding." It also shows the photo (browser copy), select all / none, and the number of ticked rows. There is no box overlay on the photo in 0.4.0.
+
+**Photo lifecycle ("never kept").** The photo is held **in memory only**, for the duration of `POST /api/import/photo`. In the app it is a multipart buffer (`@fastify/multipart` registered on this route only, as in ADR-3); in `ocr` it is an in-memory image. It is never written to `/data` or any other disk path, never stored in the database, and never logged (no bytes, no file name; only size, type and duration). The buffers are released when the request ends, whether by success, error, timeout (`AbortSignal`), cancel or client disconnect. A client disconnect aborts the OCR call. The validation screen shows the photo from the browser's own copy (an object URL, released with `URL.revokeObjectURL` on confirm, cancel or leaving the page), so the server keeps nothing between the analysis and the add/cancel step. Because no file is ever written, there are no orphaned files to clean at startup. If an implementation ever needs a temp file, it goes in the `ocr` container's `tmpfs`, is deleted in a `finally`, and the directory is wiped when the service starts.
+
+**Compose and isolation.** Both compose files get the same `ocr` service:
+- no published port, no volume, `read_only: true` with a small `tmpfs` on `/tmp`, and a non-root user;
+- **`mem_limit: 1g`** and **`cpus: 1`**, so an analysis cannot starve the app or the NAS;
+- `restart: unless-stopped` and a healthcheck;
+- an `internal: true` network shared with `app` only, so it cannot reach the internet or the LAN.
+
+`app` gets `OCR_URL: ${OCR_URL:-http://ocr:8000}`. A user who removes the `ocr` service, or sets `OCR_URL` empty, gets the app without the feature. `docker-compose.yml` builds `ocr` from `./ocr`; `docker-compose.portainer.yml` pulls `${OCR_IMAGE:-ghcr.io/romlugas/games-collection-ocr:latest}`. `scripts/check.sh` and `ci.yml` build both images for both architectures, and `release.yml` publishes both on the same tag.
+
+**CSP.** No change: the photo preview is a `blob:` URL, already allowed by `img-src` in ADR-6.
+
 ## Work plan (from [ROM-27](/ROM/issues/ROM-27))
 
-Folder ownership, so nobody edits the same files at the same time: Backend Engineer = `backend/`; Frontend Engineer = `frontend/`; DevOps Engineer = `Dockerfile`, both compose files, `.env.example`, `.dockerignore`, `.gitignore`, `README.md`, `scripts/`, `.github/workflows/`; Designer = `design/` (except `design/README.md` decisions); QA Engineer = test files and `docs/qa/`; CTO = `ARCHITECTURE.md`, `CONTRIBUTING.md`, `.github/pull_request_template.md`. Each engineer's tickets run in order. Every ticket is reviewed by the CTO before it is closed: it builds, its tests pass, the Docker image builds and the README is still accurate.
+Folder ownership, so nobody edits the same files at the same time: Backend Engineer = `backend/` and `ocr/` (ADR-15); Frontend Engineer = `frontend/`; DevOps Engineer = `Dockerfile`, both compose files, `.env.example`, `.dockerignore`, `.gitignore`, `README.md`, `scripts/`, `.github/workflows/`; Designer = `design/` (except `design/README.md` decisions); QA Engineer = test files and `docs/qa/`; CTO = `ARCHITECTURE.md`, `CONTRIBUTING.md`, `.github/pull_request_template.md`. Each engineer's tickets run in order. Every ticket is reviewed by the CTO before it is closed: it builds, its tests pass, the Docker image builds and the README is still accurate.
 
 | Track | Tickets, in order |
 |---|---|
 | Backend | B1 genre filter + date validation → B2 cover upload/delete → B3 security headers + rate limits → B4 built-in login |
 | Frontend | F0 restore the shell → F1 collection grid/list + "Now playing" → F2 filters/search/sort → F3 game detail → F4 add game (needs B2) → F5 edit game → F6 wishlist → F7 statistics → F8 empty/error/loading states + login screen (needs B4 and DS1) → F9 frontend tests + accessibility pass |
 | Designer | DS1 login screen mockup |
+| 0.4.0 photo import (ADR-15, ROM-68) | S1 spike [ROM-69](/ROM/issues/ROM-69) → board go (Dec 1, spines only) → DS mockups [ROM-70](/ROM/issues/ROM-70) → OCR service [ROM-71](/ROM/issues/ROM-71) → BE import API [ROM-72](/ROM/issues/ROM-72) → DO compose/CI/release/README [ROM-73](/ROM/issues/ROM-73) → FE screens [ROM-74](/ROM/issues/ROM-74) → release 0.4.0 + QA (real spine photos, RAWG end to end if a key is available). One owner active at a time (shared usage limit). |
 | DevOps | D1 local check command → D1b run its Node steps in a container (ADR-10) → D3 README/compose/.env.example for the new features (needs B2, B3, B4) → D4 release check (needs everything) |
 
 When D4 passes, the CTO reports to the CEO that the build is ready for the board to deploy. Nobody publishes images or deploys.

@@ -1,5 +1,5 @@
 // Dependency-free mock of the v1 API contract (ARCHITECTURE.md) for frontend development.
-// Usage: node mock-server.mjs [--no-metadata] [--empty] [--password=secret]
+// Usage: node mock-server.mjs [--no-metadata] [--no-import] [--empty] [--password=secret]
 //   --empty: start with no games (first run). --password: behave as if APP_PASSWORD is set (login, 401, 429 after 5 wrong tries).   → http://localhost:8080 (also serves ./dist)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const PORT = Number(process.env.MOCK_PORT ?? 8080);
 const METADATA = !process.argv.includes('--no-metadata');
+// ADR-15 photo import. --no-import: status says disabled. MOCK_IMPORT_ERROR=413|415|429|503|504 forces that error. MOCK_IMPORT_ROWS=0 returns no rows.
+const IMPORT = !process.argv.includes('--no-import');
 const EMPTY = process.argv.includes('--empty');
 const PASSWORD = process.argv.find((a) => a.startsWith('--password='))?.slice('--password='.length) || null;
 const sessions = new Set();
@@ -193,6 +195,31 @@ const server = createServer(async (req, res) => {
 
   if (path === '/api/health') return send(res, 200, { ok: true, metadataEnabled: METADATA });
   if (path === '/api/platforms') return send(res, 200, [...new Set([...games.values()].map((g) => g.platform))].sort());
+
+  if (path === '/api/import/status') return send(res, 200, { enabled: IMPORT });
+  if (path === '/api/import/photo' && req.method === 'POST') {
+    if (!IMPORT) return err(res, 503, 'Photo import is off');
+    for await (const _ of req) { /* discard the photo: the real server keeps it in memory only */ }
+    const forced = Number(process.env.MOCK_IMPORT_ERROR);
+    await new Promise((r) => setTimeout(r, forced ? 300 : 2500));
+    if (forced === 429) { res.setHeader('Retry-After', '10'); return err(res, 429, 'Another analysis is running'); }
+    if (forced) return err(res, forced, 'Mock import error');
+    if (process.env.MOCK_IMPORT_ROWS === '0') return send(res, 200, { candidates: [] });
+    const hints = ['PS4', 'PlayStation 4', null, 'Switch', 'PS4'];
+    const candidates = CATALOG.slice(0, 5).map((c, i) => ({
+      id: i + 1,
+      detectedText: c.title.toUpperCase(),
+      confidence: 0.9 - i * 0.1,
+      platformHint: hints[i] ?? null,
+      preselected: i !== 3,
+      matches: CATALOG.filter((x) => x.rawgId === c.rawgId || x.title[0] === c.title[0]).slice(0, 3).map((x, k) => ({
+        rawgId: x.rawgId, title: x.title, releaseDate: x.releaseDate, platforms: x.platforms,
+        coverUrl: k === 1 ? null : `data:image/svg+xml,${encodeURIComponent(svgCover(x.title, k * 50))}`,
+      })),
+    }));
+    candidates.push({ id: 6, detectedText: 'FLPLAYERS', confidence: 0.3, platformHint: null, preselected: false, matches: [] });
+    return send(res, 200, { candidates });
+  }
 
   if (path === '/api/metadata/search') {
     if (!METADATA) return err(res, 503, 'Metadata lookup disabled');

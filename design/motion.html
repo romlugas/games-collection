@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion design — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+/* ==== Motion tokens (proposed for frontend/src/theme.css) ==== */
+:root {
+  --dur-fast: 120ms;   /* hover, press, small fades, exits of small things */
+  --dur-base: 200ms;   /* toasts, dialogs, badges, cover fade-in */
+  --dur-slow: 280ms;   /* side panel, bottom sheet, grid reordering */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);   /* things that enter */
+  --ease-in: cubic-bezier(.4, 0, 1, 1);      /* things that leave */
+  --ease-move: cubic-bezier(.4, 0, .2, 1);   /* things that move on screen */
+  --m-move: 1;          /* multiplies every translate / scale distance */
+}
+:root[data-motion="reduced"] { --m-move: 0; }                 /* fades only: no slide, no scale */
+:root[data-motion="off"] { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; --m-move: 0; }
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { transition: none !important; animation: none !important; }
+
+.phones { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; padding: 32px 20px 40px; }
+.phone-wrap { display: grid; gap: 12px; justify-items: center; align-content: start; }
+.phone-wrap > p { font-weight: 700; font-size: 15px; max-width: 390px; text-align: center; }
+.phone { position: relative; width: 390px; height: 844px; border-radius: 48px; border: 12px solid #0c0d10; background: var(--bg); overflow: hidden; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .45); }
+.phone .notch { position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 110px; height: 30px; border-radius: 20px; background: #0c0d10; z-index: 60; }
+.phone .scroll { position: absolute; inset: 0; overflow-y: auto; padding-top: 44px; padding-bottom: 96px; }
+.phone .topbar { position: sticky; top: 0; padding: 8px 14px; gap: 8px; }
+.phone .search .input { min-height: 44px; }
+.phone .search kbd { display: none; }
+.phone .content { padding: 14px 14px 24px; gap: 14px; }
+.phone .page-head h1 { font-size: 24px; }
+.phone .grid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; }
+.phone .card .quick { display: none; }
+.phone .bottom-nav { display: grid; grid-template-columns: repeat(3, 1fr); position: absolute; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 8px 22px; z-index: 40; }
+.phone .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 52px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.phone .bottom-nav a[aria-current="page"] { color: var(--accent-text); }
+.phone .fab { display: inline-grid; place-items: center; position: absolute; right: 16px; bottom: 98px; width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--on-accent); box-shadow: var(--pop-shadow); z-index: 41; }
+
+.more-wrap { position: relative; }
+.more-btn { width: 44px; height: 44px; }
+.more-btn[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
+.more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; width: 220px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow); display: grid; }
+.more-menu button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.more-menu button:hover { background: var(--surface-2); }
+.more-menu .val { margin-left: auto; font-weight: 500; color: var(--muted); font-size: 14px; }
+.more-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 6px; }
+
+[hidden] { display: none !important; }
+.sec { display: grid; gap: 14px; }
+.sec-h { font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+.sec-h .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font-size: 15px; }
+.sec-sub { color: var(--text-2); margin-top: 2px; max-width: 90ch; }
+.try { font-size: 14px; color: var(--muted); }
+.try b { color: var(--text-2); }
+
+/* ---- Preview bar (sticky): the motion level, preview width, slow-motion review aid ---- */
+.pv { position: sticky; top: 0; z-index: 70; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; padding: 10px 28px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent); border-bottom: 1px solid var(--border); backdrop-filter: blur(8px); }
+.pv-group { display: flex; align-items: center; gap: 10px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.pv-group > legend, .pv-group > .lbl { float: left; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-right: 8px; padding: 0; }
+.pv .hint { font-size: 14px; color: var(--text-2); min-width: 0; }
+.pv .spacer { flex: 1; }
+.pv .check { padding: 6px 8px; }
+.segmented label { position: relative; }
+.os-note { font-size: 13px; color: var(--muted); }
+
+/* ---- Stages: bounded frames the demos play in; "Phone" narrows them to 390 px ---- */
+.stage { position: relative; container-type: inline-size; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--bg); margin: 0 auto; width: 100%; }
+body.pv-phone .stage { max-width: 390px; border-radius: 28px; border: 10px solid #0c0d10; }
+.stage-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.stage-top h3 { font-size: 17px; font-weight: 800; margin-right: 6px; }
+.stage-top .spacer { flex: 1; }
+.stage-body { padding: 18px 18px 24px; }
+.stage.tall { height: 560px; display: grid; grid-template-rows: auto 1fr; }
+.stage.tall > .stage-body { overflow: auto; min-height: 0; }
+@container (max-width: 480px) {
+  .stage-top { padding: 10px 12px; }
+  .stage-top h3 { width: 100%; }
+  .stage-body { padding: 14px 12px 20px; }
+  .mo-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 18px 12px !important; }
+  .card .quick { display: none; }
+  .btn-text-wide { display: none; }
+}
+
+/* ---- Grid demo ---- */
+.mo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 24px 18px; }
+.mo-grid .card { will-change: auto; }
+.empty-msg { padding: 30px 0; text-align: center; color: var(--muted); }
+/* Hover: transform only. The bigger shadow is a pre-painted layer whose opacity changes (no box-shadow animation). */
+.lift { position: relative; border-radius: var(--cover-radius); transition: transform var(--dur-fast) var(--ease-out); }
+.lift::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--pop-shadow); opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+.lift .cover { transition: none; }
+.card:hover .lift { transform: translateY(calc(-3px * var(--m-move))); }
+.card:hover .lift::before { opacity: 1; }
+.card:hover .cover, .np-card:hover .cover { transform: none; box-shadow: var(--cover-shadow); }
+.card .quick { transition: opacity var(--dur-fast) var(--ease-out); }
+/* Press feedback on buttons: a 2% shrink, gone in 120 ms */
+.btn, .icon-btn, .chip { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast); }
+.btn:active, .icon-btn:active, .chip:active { transform: scale(calc(1 - .03 * var(--m-move))); }
+.cover-skel { background: var(--surface-2) !important; }
+.cover-skel > * { visibility: hidden; }
+
+/* New-card highlight ring: a pre-drawn outline that fades out */
+.ring { position: absolute; inset: -4px; border-radius: 14px; outline: 3px solid var(--accent); pointer-events: none; opacity: 0; z-index: 4; }
+
+/* ---- Dialog demo ---- */
+.dlg-launch { display: flex; flex-wrap: wrap; gap: 10px; }
+.backdrop { position: absolute; inset: 0; z-index: 50; background: rgb(5 7 12 / .55); }
+.m-dialog { position: absolute; z-index: 51; left: 50%; top: 50%; width: min(560px, calc(100% - 40px)); translate: -50% -50%; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--pop-shadow); overflow: hidden; }
+.m-dialog.small { width: min(400px, calc(100% - 40px)); }
+.m-dialog .dialog-head { padding: 14px 18px; }
+.m-dialog .dialog-head h2 { font-size: 18px; }
+.m-dialog .dialog-body { padding: 16px 18px; gap: 14px; }
+.m-dialog .dialog-foot { padding: 12px 18px; }
+.m-dialog .steps { display: flex; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.m-dialog .steps span[aria-current] { color: var(--accent-text); }
+.step-pane { display: grid; gap: 12px; min-height: 150px; align-content: start; }
+.res { display: grid; grid-template-columns: 46px 1fr auto; gap: 12px; align-items: center; padding: 8px; border-radius: 10px; border: 1px solid var(--border); }
+.res .cover { width: 46px; }
+.res .cover .cover-title { display: none; }
+.res b { display: block; font-size: 15px; }
+.res small { color: var(--muted); font-size: 13px; }
+.fake-photo { height: 120px; border-radius: 10px; background: repeating-linear-gradient(90deg, hsl(210 40% 45%) 0 14px, hsl(25 60% 50%) 14px 26px, hsl(150 35% 40%) 26px 44px, hsl(350 45% 45%) 44px 58px); }
+.bar { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.bar i { display: block; width: 35%; height: 100%; border-radius: 3px; background: var(--accent); animation: bar-move 1.4s var(--ease-move) infinite; }
+@keyframes bar-move { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+:root[data-motion="reduced"] .bar i { animation: bar-pulse 1.6s ease-in-out infinite; width: 100%; }
+@keyframes bar-pulse { 50% { opacity: .35; } }
+:root[data-motion="off"] .bar i { width: 100%; background: repeating-linear-gradient(135deg, var(--accent) 0 8px, color-mix(in srgb, var(--accent) 55%, transparent) 8px 16px); }
+.side { position: absolute; z-index: 51; top: 0; right: 0; bottom: 0; width: min(340px, 86%); background: var(--surface); border-left: 1px solid var(--border); box-shadow: var(--pop-shadow); display: grid; grid-template-rows: auto 1fr auto; }
+.side .dialog-head { padding: 14px 18px; }
+.side .dialog-body { padding: 14px 18px; overflow: auto; gap: 14px; }
+.side .dialog-foot { padding: 12px 18px; }
+@container (max-width: 480px) {
+  /* Phone: dialogs are full screen and rise 24 px; the filter panel is a bottom sheet */
+  .m-dialog:not(.small) { inset: 0; width: auto; translate: none; border-radius: 0; border: 0; display: grid; grid-template-rows: auto 1fr auto; }
+  .side { top: auto; left: 0; width: auto; max-height: 82%; border-left: 0; border-top: 1px solid var(--border); border-radius: 18px 18px 0 0; }
+  .side::before { content: ""; justify-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--border-strong); margin-top: 8px; position: absolute; left: 50%; translate: -50% 0; }
+  .dlg-launch .btn { flex: 1 1 140px; }
+}
+
+/* ---- Feedback demo ---- */
+.fb { display: grid; grid-template-columns: 1fr 300px; gap: 18px; align-items: start; }
+.fb-detail { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.fb-detail h4 { font-size: 16px; font-weight: 800; }
+.fb-detail .row { display: grid; gap: 6px; }
+.fb-detail .lbl { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.fb-badge { display: inline-block; min-height: 26px; }
+.status-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.status-pick .chip { min-height: 36px; }
+.rate { display: flex; align-items: center; gap: 10px; }
+.rate-stars { display: inline-flex; gap: 0; }
+.rate-stars button { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: transparent; color: var(--star); cursor: pointer; border-radius: 8px; }
+.rate-stars button:hover { background: var(--surface-2); }
+.rate-stars .icon { width: 26px; height: 26px; stroke-width: 1.5; fill: none; stroke: var(--star-empty); }
+.rate-stars .on .icon { fill: var(--star); stroke: var(--star); }
+.rate-num { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 44px; display: inline-block; }
+.fb-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@container (max-width: 700px) { .fb { grid-template-columns: 1fr; } }
+
+/* ---- Toasts (scoped to a stage) ---- */
+.m-toasts { position: absolute; z-index: 60; left: 50%; bottom: 16px; translate: -50% 0; display: grid; gap: 8px; justify-items: center; width: max-content; max-width: calc(100% - 24px); pointer-events: none; }
+.m-toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; min-height: 48px; background: var(--text); color: var(--bg); border-radius: 999px; box-shadow: var(--pop-shadow); font-size: 15px; }
+.m-toast .icon { color: inherit; }
+.m-toast button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.m-toast button:hover { background: color-mix(in srgb, var(--bg) 18%, transparent); }
+.m-toast button:focus-visible { outline: 2px solid var(--bg); outline-offset: 1px; }
+@container (max-width: 480px) { .m-toasts { bottom: 12px; } .m-toast { font-size: 14px; } }
+
+/* ---- Settings placement frames ---- */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.frame-cap { margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.set-frame { position: relative; height: 470px; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--bg); color: var(--text); }
+.set-frame .topbar { position: relative; }
+.set-frame .content { padding: 18px; }
+.set-frame .grid { grid-template-columns: repeat(4, 1fr); gap: 18px 14px; }
+.disp-btn[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
+.pop { position: absolute; z-index: 45; right: 128px; top: 62px; width: 320px; padding: 14px; display: grid; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow); }
+.pop h3 { font-size: 15px; font-weight: 800; }
+.setting { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.setting > legend { font-size: 14px; font-weight: 700; padding: 0; margin-bottom: 8px; }
+.setting .segmented { display: grid; grid-template-columns: repeat(3, 1fr); }
+.setting .segmented label { justify-content: center; min-height: 36px; padding: 6px 8px; font-size: 14px; }
+.setting .desc { font-size: 13px; color: var(--muted); }
+.more-panel .setting { padding: 6px 10px 8px; }
+.more-panel .setting .segmented label { min-height: 40px; }
+.more-menu.more-panel { width: 290px; gap: 2px; }
+.app-version { padding: 8px 12px 6px; font-size: 13px; color: var(--muted); }
+.focus-demo { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---- Spec table ---- */
+table.spec-t { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+table.spec-t th, table.spec-t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.spec-t th { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); background: var(--surface-2); }
+table.spec-t td:nth-child(2), table.spec-t td:nth-child(3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.spec-t code { font-size: 13px; }
+.tbl-wrap { overflow-x: auto; }
+@media (max-width: 1100px) { .duo { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .pv { padding: 10px 14px; } .set-frame.desk { display: none; } }
+</style><script>
+/* ============================================================================
+   Motion mockup engine. Plain JS + the Web Animations API, no library.
+   It mirrors what a small frontend helper (e.g. src/motion.ts) would do:
+   - level(): 'full' | 'reduced' | 'off' (localStorage, else the OS setting)
+   - play(el, keyframes, dur, ease): skips transforms in Reduced, everything in Off
+   - flip(container, mutate): FLIP reordering (Full only; Reduced fades instead)
+   ========================================================================== */
+(function () {
+  var KEY = 'gc-mockup-motion';           /* the app would use gc.motion */
+  var root = document.documentElement;
+  var BASE = { fast: 120, base: 200, slow: 280 };
+  var EASE = { out: 'cubic-bezier(.2,.8,.2,1)', in: 'cubic-bezier(.4,0,1,1)', move: 'cubic-bezier(.4,0,.2,1)' };
+  var speed = 1;
+  var osReduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function level() { return root.getAttribute('data-motion') || 'full'; }
+  function D(k) { return BASE[k] * speed; }
+  function applyLevel(v, store) {
+    if (v === 'full') root.removeAttribute('data-motion'); else root.setAttribute('data-motion', v);
+    if (store) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+    document.querySelectorAll('input[data-motion-radio]').forEach(function (r) { r.checked = r.value === v; });
+    var txt = { full: 'Fades, slides and movement.', reduced: 'Fades only. Nothing slides, scales or moves.', off: 'No animations. Changes happen at once.' }[v];
+    document.querySelectorAll('[data-motion-desc]').forEach(function (d) { d.textContent = txt; });
+    var os = document.getElementById('os-note');
+    if (os) os.hidden = !(osReduce && !saved());
+  }
+  function applySpeed() {
+    var s = root.style;
+    s.setProperty('--dur-fast', D('fast') + 'ms'); s.setProperty('--dur-base', D('base') + 'ms'); s.setProperty('--dur-slow', D('slow') + 'ms');
+    if (speed === 1) { s.removeProperty('--dur-fast'); s.removeProperty('--dur-base'); s.removeProperty('--dur-slow'); }
+  }
+
+  /* play(): opacity always survives in Reduced; transforms are dropped. Off: no animation. */
+  function play(el, frames, dur, ease, delay, fill) {
+    var lv = level();
+    if (!el || lv === 'off' || !el.animate) return Promise.resolve();
+    if (lv === 'reduced') {
+      frames = frames.map(function (f) { var o = {}; if ('opacity' in f) o.opacity = f.opacity; return o; });
+      if (!frames.some(function (f) { return 'opacity' in f; })) return Promise.resolve();
+      dur = Math.min(dur, D('base'));
+    }
+    var a = el.animate(frames, { duration: dur, easing: ease || EASE.out, delay: delay || 0, fill: fill || 'backwards' });
+    return a.finished.catch(function () {});
+  }
+  /* Cancel = jump to the resting state. Called before every new change, so animations never pile up or block. */
+  function finishAll(scope) { scope.getAnimations({ subtree: true }).forEach(function (a) { a.cancel(); }); }
+
+  /* FLIP: record positions, change the DOM, then animate each item from its old place. Interruptible. */
+  function flip(container, mutate) {
+    finishAll(container);
+    var items = Array.prototype.slice.call(container.children);
+    var first = new Map(items.map(function (el) { return [el, el.getBoundingClientRect()]; }));
+    mutate();
+    var lv = level();
+    Array.prototype.forEach.call(container.children, function (el) {
+      if (el.hidden) return;
+      var f = first.get(el); if (!f || f.width === 0) return;
+      var l = el.getBoundingClientRect();
+      var dx = f.left - l.left, dy = f.top - l.top;
+      if (!dx && !dy) return;
+      if (lv === 'full') el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: D('slow'), easing: EASE.move });
+      else if (lv === 'reduced') el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D('base'), easing: EASE.out });
+    });
+  }
+  var enter = { opacity: 0, transform: 'translateY(8px) scale(.98)' };
+  function appear(el, delay) { return play(el, [enter, { opacity: 1, transform: 'none' }], D('base') + 40, EASE.out, delay); }
+  function leave(el) { return play(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], D('fast') + 30, EASE.in, 0, 'forwards'); }
+
+  /* ------------------------------------------------------------------ toasts */
+  function toast(stage, msg, undo) {
+    var box = stage.querySelector('.m-toasts');
+    var t = document.createElement('div');
+    t.className = 'm-toast'; t.setAttribute('role', 'status');
+    t.innerHTML = '<span>' + msg + '</span>' + (undo ? '<button type="button">Undo</button>' : '');
+    var close = function () {
+      if (!t.isConnected || t.dataset.closing) return; t.dataset.closing = '1';
+      play(t, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px)' }], D('fast') + 30, EASE.in, 0, 'forwards')
+        .then(function () { flip(box, function () { t.remove(); }); });
+    };
+    if (undo) t.querySelector('button').addEventListener('click', function () { close(); undo(); });
+    flip(box, function () { box.appendChild(t); while (box.children.length > 3) box.firstElementChild.remove(); });
+    play(t, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], D('base'), EASE.out);
+    setTimeout(close, undo ? 8000 : 4000);
+  }
+
+  /* ------------------------------------------------------------------ 1. grid */
+  function initGrid() {
+    var grid = document.getElementById('g1'); if (!grid) return;
+    var cards = Array.prototype.slice.call(grid.children);
+    var filterBtns = document.querySelectorAll('[data-g1-filter]');
+    var sortSel = document.getElementById('g1-sort');
+    var empty = document.getElementById('g1-empty');
+    var current = 'all';
+    function order() {
+      var k = sortSel.value;
+      var sorted = cards.slice().sort(function (a, b) {
+        if (k === 'rating') return (+b.dataset.rating || 0) - (+a.dataset.rating || 0) || a.dataset.title.localeCompare(b.dataset.title);
+        if (k === 'added') return b.dataset.added.localeCompare(a.dataset.added);
+        return a.dataset.title.localeCompare(b.dataset.title);
+      });
+      return sorted;
+    }
+    function render(filter) {
+      var match = function (c) { return filter === 'all' || c.dataset.status === filter; };
+      var leaving = cards.filter(function (c) { return !c.hidden && !match(c); });
+      var coming = cards.filter(function (c) { return c.hidden && match(c); });
+      finishAll(grid);
+      /* 1) leaving cards fade out where they are (150 ms), 2) the rest glide into place, 3) newcomers fade in */
+      Promise.all(leaving.map(leave)).then(function () {
+        flip(grid, function () {
+          cards.forEach(function (c) { c.hidden = !match(c); });
+          order().forEach(function (c) { grid.appendChild(c); });
+        });
+        coming.forEach(function (c, i) { appear(c, Math.min(i, 6) * 25); });
+        empty.hidden = cards.some(function (c) { return !c.hidden; });
+      });
+    }
+    filterBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        filterBtns.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        current = b.getAttribute('data-g1-filter'); render(current);
+      });
+    });
+    sortSel.addEventListener('change', function () { render(current); });
+    document.getElementById('g1-reload').addEventListener('click', function () {
+      /* Cover appearance: the space is reserved (no layout shift); each cover fades in and rises 8 px when its image is ready.
+         Stagger 30 ms, capped at the first 10 visible covers (max 300 ms). */
+      finishAll(grid);
+      var vis = cards.filter(function (c) { return !c.hidden; });
+      vis.forEach(function (c) { c.querySelector('.cover').classList.add('cover-skel'); c.querySelector('.card-body').style.opacity = '0'; });
+      setTimeout(function () {
+        vis.forEach(function (c, i) {
+          var cov = c.querySelector('.cover'), body = c.querySelector('.card-body');
+          cov.classList.remove('cover-skel'); body.style.opacity = '';
+          var d = Math.min(i, 10) * 30;
+          play(cov, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], D('base') + 40, EASE.out, d);
+          play(body, [{ opacity: 0 }, { opacity: 1 }], D('base'), EASE.out, d + 40);
+        });
+      }, 500 * Math.min(speed, 2));
+    });
+  }
+
+  /* ------------------------------------------------------------------ 2. dialogs */
+  function initDialogs() {
+    var stage = document.getElementById('s2'); if (!stage) return;
+    var opener = null, open = null;
+    function show(id) {
+      var tpl = document.getElementById(id);
+      var bd = document.createElement('div'); bd.className = 'backdrop';
+      var node = tpl.content.firstElementChild.cloneNode(true);
+      stage.appendChild(bd); stage.appendChild(node);
+      open = { bd: bd, node: node };
+      var narrow = stage.clientWidth <= 480;
+      play(bd, [{ opacity: 0 }, { opacity: 1 }], D('base'), EASE.out);
+      if (node.classList.contains('side')) {
+        play(node, narrow ? [{ transform: 'translateY(100%)' , opacity: 1 }, { transform: 'none', opacity: 1 }] : [{ opacity: 0, transform: 'translateX(32px)' }, { opacity: 1, transform: 'none' }], D('slow'), EASE.out);
+        if (narrow && level() === 'reduced') play(node, [{ opacity: 0 }, { opacity: 1 }], D('base'));
+      } else if (node.classList.contains('small')) {
+        play(node, [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], D('base') - 40, EASE.out);
+      } else {
+        play(node, [{ opacity: 0, transform: narrow ? 'translateY(24px)' : 'translateY(8px) scale(.98)' }, { opacity: 1, transform: 'none' }], narrow ? D('slow') - 20 : D('base') + 20, EASE.out);
+      }
+      /* Focus moves in at once: the animation never delays typing or keyboard use. */
+      var f = node.querySelector('[autofocus], input, button.btn-primary, .btn'); if (f) f.focus({ preventScroll: true });
+      node.addEventListener('click', function (ev) {
+        if (ev.target.closest('[data-close]')) close();
+        var nx = ev.target.closest('[data-step]'); if (nx) step(node, +nx.getAttribute('data-step'));
+        var del = ev.target.closest('[data-confirm-delete]'); if (del) { close(); setTimeout(function () { toast(stage, 'Cyberpunk 2077 deleted.', function () { toast(stage, 'Cyberpunk 2077 restored.'); }); }, 60); }
+        var add = ev.target.closest('[data-add]'); if (add) { close(); setTimeout(function () { toast(stage, '<b>' + add.getAttribute('data-add') + '</b> added to your collection.'); }, 60); }
+      });
+      bd.addEventListener('click', close);
+    }
+    function close() {
+      if (!open) return;
+      var o = open; open = null;
+      var narrow = stage.clientWidth <= 480;
+      var out = o.node.classList.contains('side')
+        ? (narrow ? [{ transform: 'none' }, { transform: 'translateY(100%)' }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(24px)' }])
+        : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: narrow && !o.node.classList.contains('small') ? 'translateY(16px)' : 'scale(.98)' }];
+      if (level() === 'reduced' && narrow && o.node.classList.contains('side')) out = [{ opacity: 1 }, { opacity: 0 }];
+      o.node.style.pointerEvents = 'none'; o.bd.style.pointerEvents = 'none';   /* the page behind is usable at once */
+      play(o.bd, [{ opacity: 1 }, { opacity: 0 }], D('fast') + 30, EASE.in, 0, 'forwards');
+      play(o.node, out, o.node.classList.contains('side') ? D('base') : D('fast') + 30, EASE.in, 0, 'forwards').then(function () { o.node.remove(); o.bd.remove(); });
+      if (opener) opener.focus({ preventScroll: true });
+    }
+    function step(node, n) {
+      var panes = node.querySelectorAll('.step-pane'), cur = node.querySelector('.step-pane:not([hidden])');
+      var next = panes[n]; if (!next || next === cur) return;
+      var fwd = Array.prototype.indexOf.call(panes, next) > Array.prototype.indexOf.call(panes, cur);
+      node.querySelectorAll('.steps span').forEach(function (s, i) { if (i === n) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current'); });
+      node.querySelectorAll('[data-foot]').forEach(function (f) { f.hidden = +f.getAttribute('data-foot') !== n; });
+      cur.hidden = true; next.hidden = false;
+      play(next, [{ opacity: 0, transform: 'translateX(' + (fwd ? 12 : -12) + 'px)' }, { opacity: 1, transform: 'none' }], D('base'), EASE.out);
+      var h = next.querySelector('h3, p'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+      if (n === 1) setTimeout(function () { if (node.isConnected && !next.hidden) step(node, 2); }, 1800 * speed);
+    }
+    stage.querySelectorAll('[data-open]').forEach(function (b) {
+      b.addEventListener('click', function () { if (open) return; opener = b; show(b.getAttribute('data-open')); });
+    });
+    stage.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') close(); });
+  }
+
+  /* ------------------------------------------------------------------ 3. action feedback */
+  function initFeedback() {
+    var stage = document.getElementById('s3'); if (!stage) return;
+    var grid = document.getElementById('g3');
+    var addBtn = document.getElementById('fb-add'), delBtn = document.getElementById('fb-del');
+    var newCard = document.getElementById('g3-new'); newCard.remove(); newCard.hidden = false;
+    var delCard = grid.querySelector('[data-title="Celeste"]');
+    function sortedInsert(card) {
+      var after = Array.prototype.find.call(grid.children, function (c) { return c.dataset.title.localeCompare(card.dataset.title) > 0; });
+      grid.insertBefore(card, after || null);
+    }
+    function addGame() {
+      addBtn.disabled = true;
+      flip(grid, function () { sortedInsert(newCard); });
+      appear(newCard, 60);
+      var ring = newCard.querySelector('.ring');
+      if (level() !== 'off') ring.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .6 }, { opacity: 0 }], { duration: 1600 * speed, easing: 'linear' });
+      toast(stage, '<b>Hades</b> added to your collection.', function () { removeCard(newCard, function () { addBtn.disabled = false; }); });
+    }
+    function removeCard(card, done) {
+      leave(card).then(function () { flip(grid, function () { card.remove(); }); if (done) done(); });
+    }
+    function delGame() {
+      delBtn.disabled = true;
+      removeCard(delCard);
+      toast(stage, '<b>Celeste</b> deleted.', function () { flip(grid, function () { sortedInsert(delCard); }); appear(delCard); delBtn.disabled = false; });
+    }
+    addBtn.addEventListener('click', addGame);
+    delBtn.addEventListener('click', delGame);
+
+    /* Status: the badge cross-fades and settles from 92 % (no overshoot) on the detail and on the card. */
+    var LABEL = { owned: 'Owned', playing: 'Playing', completed: 'Completed', wishlist: 'Wishlist' };
+    var picks = stage.querySelectorAll('[data-set-status]');
+    var badges = [document.getElementById('fb-badge'), grid.querySelector('[data-title="Baldur\'s Gate 3"] .status')];
+    picks.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.getAttribute('aria-pressed') === 'true') return;
+        picks.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        var s = b.getAttribute('data-set-status');
+        badges.forEach(function (el) {
+          if (!el) return;
+          el.className = 'status ' + s; el.textContent = LABEL[s];
+          play(el, [{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], D('base') - 20, EASE.out);
+        });
+        toast(stage, 'Status changed to <b>' + LABEL[s] + '</b>.');
+      });
+    });
+
+    /* Rating: stars that become filled scale in from 80 %, 25 ms apart; the number cross-fades. */
+    var starBtns = stage.querySelectorAll('.rate-stars button'), num = document.getElementById('fb-num');
+    var cur = 3;
+    function setRate(n) {
+      var prev = cur; cur = n;
+      starBtns.forEach(function (sb, i) {
+        var on = i < n; sb.classList.toggle('on', on); sb.setAttribute('aria-checked', i + 1 === n ? 'true' : 'false'); sb.tabIndex = i + 1 === n ? 0 : -1;
+        if (on && i >= prev) play(sb.querySelector('.icon'), [{ opacity: .4, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], D('base') - 20, EASE.out, (i - prev) * 25);
+      });
+      num.textContent = (n * 2) + '/10';
+      play(num, [{ opacity: 0 }, { opacity: 1 }], D('fast'));
+    }
+    starBtns.forEach(function (sb, i) { sb.addEventListener('click', function () { setRate(i + 1); }); });
+    stage.querySelector('.rate-stars').addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') { ev.preventDefault(); setRate(Math.min(5, cur + 1)); starBtns[cur - 1].focus(); }
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') { ev.preventDefault(); setRate(Math.max(1, cur - 1)); starBtns[cur - 1].focus(); }
+    });
+    document.getElementById('fb-toast').addEventListener('click', function () { toast(stage, 'Changes saved.'); });
+    document.getElementById('fb-error').addEventListener('click', function () { toast(stage, 'Could not reach the server. Try again.'); });
+  }
+
+  function init() {
+    var start = saved() || (osReduce ? 'reduced' : 'full');
+    applyLevel(start, false);
+    document.querySelectorAll('input[data-motion-radio]').forEach(function (r) {
+      r.addEventListener('change', function () { if (r.checked) applyLevel(r.value, true); });
+    });
+    var slow = document.getElementById('pv-slow');
+    if (slow) slow.addEventListener('change', function () { speed = slow.checked ? 4 : 1; applySpeed(); });
+    document.querySelectorAll('input[name="pv-width"]').forEach(function (r) {
+      r.addEventListener('change', function () { document.body.classList.toggle('pv-phone', r.value === 'phone' && r.checked); });
+    });
+    initGrid(); initDialogs(); initFeedback();
+  }
+  /* Apply the level before first paint, like the app would (no flash of animation). */
+  var s0 = saved(); if (s0 && s0 !== 'full') root.setAttribute('data-motion', s0); else if (!s0 && osReduce) root.setAttribute('data-motion', 'reduced');
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>Motion</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">Photo import</a><a href="motion.html" aria-current="page">Motion</a></nav>
+</div>
+<div class="pv" role="region" aria-label="Preview controls">
+  <fieldset class="pv-group"><legend>Animations</legend><div class="segmented"><input type="radio" name="pv" id="pv-full" value="full" data-motion-radio checked><label for="pv-full">Full</label><input type="radio" name="pv" id="pv-reduced" value="reduced" data-motion-radio><label for="pv-reduced">Reduced</label><input type="radio" name="pv" id="pv-off" value="off" data-motion-radio><label for="pv-off">Off</label></div></fieldset>
+  <span class="hint" data-motion-desc>Fades, slides and movement.</span>
+  <span class="os-note" id="os-note" hidden>(Your device asks for less motion, so Reduced was picked for you.)</span>
+  <span class="spacer"></span>
+  <fieldset class="pv-group"><legend>Width</legend><div class="segmented">
+    <input type="radio" name="pv-width" id="pvw-d" value="desktop" checked><label for="pvw-d">Desktop</label>
+    <input type="radio" name="pv-width" id="pvw-p" value="phone"><label for="pvw-p">Phone 390</label></div></fieldset>
+  <label class="check"><input type="checkbox" id="pv-slow">Slow motion ×4 <span class="sr-only">(review aid, not in the app)</span></label>
+  <button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+</div>
+<div class="content" style="max-width:1280px;margin:0 auto;width:100%">
+  <div class="page-head"><div><h1>Motion: subtle, fluid, optional</h1>
+    <p class="sub">ROM-75. Short fades and light slides (120–280 ms) on the grid, dialogs and action feedback. Only <code>transform</code> and <code>opacity</code> are animated, nothing waits for an animation to finish, and no page-to-page transitions. Use the bar above to switch <b>Full / Reduced / Off</b> (it is the same control as the app setting in section 4), the width (<b>Desktop / Phone 390</b>) and the theme. “Slow motion” only helps review the details.</p></div></div>
+
+  <section class="sec" aria-labelledby="h1s"><div><h2 class="sec-h" id="h1s"><span class="num">1</span>Games grid and cards</h2>
+    <p class="sec-sub">Hover a card (desktop): the cover lifts 3 px. Change the status filter or the sort: leaving cards fade out, the others glide to their new place, new ones fade in. “Reload covers” replays how covers appear when their images arrive.</p></div>
+    <div class="stage" id="s1">
+      <div class="stage-top"><h3>Collection</h3>
+        <div class="chips" role="group" aria-label="Status">
+          <button class="chip" type="button" aria-pressed="true" data-g1-filter="all">All</button>
+          <button class="chip" type="button" aria-pressed="false" data-g1-filter="playing">Playing</button>
+          <button class="chip" type="button" aria-pressed="false" data-g1-filter="completed">Completed</button>
+          <button class="chip" type="button" aria-pressed="false" data-g1-filter="owned">Owned</button></div>
+        <span class="spacer"></span>
+        <label class="sort"><span class="sr-only">Sort by</span><select class="select" id="g1-sort" style="min-height:36px;padding:6px 10px">
+          <option value="title">Title (A–Z)</option><option value="rating">Rating (high to low)</option><option value="added">Recently added</option></select></label>
+        <button class="btn btn-sm" type="button" id="g1-reload"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg><span class="btn-text-wide">Reload covers</span><span class="sr-only">Reload covers</span></button>
+      </div>
+      <div class="stage-body"><section class="mo-grid" id="g1" aria-label="Games"><article class="card" data-title="Baldur&#x27;s Gate 3" data-rating="9" data-added="2026-01-14" data-status="playing">
+  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="Elden Ring" data-rating="10" data-added="2025-03-02" data-status="completed">
+  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Elden Ring</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="The Legend of Zelda: Tears of the Kingdom" data-rating="10" data-added="2025-03-02" data-status="completed">
+  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="Hades" data-rating="9" data-added="2025-03-04" data-status="completed">
+  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hades</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="Hollow Knight" data-rating="0" data-added="2025-03-04" data-status="owned">
+  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hollow Knight</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="unrated">Not rated</span></div>
+  </div>
+</article><article class="card" data-title="Final Fantasy VII Rebirth" data-rating="8" data-added="2026-09-21" data-status="playing">
+  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="Super Mario Odyssey" data-rating="9" data-added="2025-03-02" data-status="completed">
+  <a class="card-link" href="game-detail.html" aria-label="Super Mario Odyssey, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Super Mario Odyssey"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:0" aria-hidden="true"><span class="cover-title">Super Mario Odyssey</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Super Mario Odyssey</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="Cyberpunk 2077" data-rating="7" data-added="2025-05-18" data-status="owned">
+  <a class="card-link" href="game-detail.html" aria-label="Cyberpunk 2077, PC, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Cyberpunk 2077"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:56" aria-hidden="true"><span class="cover-title">Cyberpunk 2077</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Cyberpunk 2077</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 7 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="Red Dead Redemption 2" data-rating="10" data-added="2025-03-02" data-status="completed">
+  <a class="card-link" href="game-detail.html" aria-label="Red Dead Redemption 2, PS4, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Red Dead Redemption 2"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:14" aria-hidden="true"><span class="cover-title">Red Dead Redemption 2</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Red Dead Redemption 2</h3>
+    <div class="card-meta"><span>PS4</span><span class="sep" aria-hidden="true">·</span><span>2018</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="Stardew Valley" data-rating="9" data-added="2025-03-06" data-status="playing">
+  <a class="card-link" href="game-detail.html" aria-label="Stardew Valley, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Stardew Valley"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:108" aria-hidden="true"><span class="cover-title">Stardew Valley</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Stardew Valley</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2016</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="God of War Ragnarök" data-rating="9" data-added="2025-04-11" data-status="completed">
+  <a class="card-link" href="game-detail.html" aria-label="God of War Ragnarök, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for God of War Ragnarök"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:202" aria-hidden="true"><span class="cover-title">God of War Ragnarök</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">God of War Ragnarök</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="Celeste" data-rating="9" data-added="2025-03-06" data-status="completed">
+  <a class="card-link" href="game-detail.html" aria-label="Celeste, PC, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Celeste"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:322" aria-hidden="true"><span class="cover-title">Celeste</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Celeste</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2018</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section><p class="empty-msg" id="g1-empty" hidden>No games match.</p></div>
+    </div></section>
+
+  <section class="sec" aria-labelledby="h2s"><div><h2 class="sec-h" id="h2s"><span class="num">2</span>Dialogs and panels</h2>
+    <p class="sec-sub">Open each one, then close it with ×, Cancel, Esc or a click on the backdrop. Focus moves into the dialog at once and goes back to the button on close. In “Add from photo”, press “Analyse photo” to see the step change. Switch the width to “Phone 390”: dialogs become full screen and the filter panel a bottom sheet.</p></div>
+    <div class="stage tall" id="s2">
+      <div class="stage-top"><h3>Open a dialog</h3></div>
+      <div class="stage-body"><div class="dlg-launch">
+        <button class="btn btn-primary" type="button" data-open="t-add"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg>Add game</button>
+        <button class="btn" type="button" data-open="t-photo"><svg class="icon " aria-hidden="true"><use href="#i-camera"/></svg>Add from photo</button>
+        <button class="btn" type="button" data-open="t-side"><svg class="icon " aria-hidden="true"><use href="#i-filter"/></svg>Filters panel</button>
+        <button class="btn btn-danger-outline" type="button" data-open="t-confirm"><svg class="icon " aria-hidden="true"><use href="#i-trash"/></svg>Delete…</button></div>
+        <section class="mo-grid" style="margin-top:20px" aria-hidden="true"><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Super Mario Odyssey, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Super Mario Odyssey"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:0" aria-hidden="true"><span class="cover-title">Super Mario Odyssey</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Super Mario Odyssey</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Cyberpunk 2077, PC, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Cyberpunk 2077"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:56" aria-hidden="true"><span class="cover-title">Cyberpunk 2077</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Cyberpunk 2077</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 7 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Red Dead Redemption 2, PS4, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Red Dead Redemption 2"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:14" aria-hidden="true"><span class="cover-title">Red Dead Redemption 2</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Red Dead Redemption 2</h3>
+    <div class="card-meta"><span>PS4</span><span class="sep" aria-hidden="true">·</span><span>2018</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Stardew Valley, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Stardew Valley"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:108" aria-hidden="true"><span class="cover-title">Stardew Valley</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Stardew Valley</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2016</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="God of War Ragnarök, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for God of War Ragnarök"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:202" aria-hidden="true"><span class="cover-title">God of War Ragnarök</span></div>
+  <div class="card-body">
+    <h3 class="card-title">God of War Ragnarök</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Celeste, PC, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Celeste"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:322" aria-hidden="true"><span class="cover-title">Celeste</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Celeste</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2018</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section></div>
+      <div class="m-toasts" role="region" aria-label="Notifications"></div>
+      
+<template id="t-add"><div class="m-dialog" role="dialog" aria-modal="true" aria-labelledby="ta-h">
+  <div class="dialog-head"><h2 id="ta-h">Add game</h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><label class="sr-only" for="ta-q">Search RAWG</label><input class="input" id="ta-q" type="search" value="Hades" autofocus><div class="res"><div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div><div><b>Hades</b><small>2020 · Switch</small></div>
+      <button class="btn btn-sm" type="button" data-add="Hades">Add</button></div><div class="res"><div class="cover " style="--h:322" aria-hidden="true"><span class="cover-title">Celeste</span></div><div><b>Celeste</b><small>2018 · PC</small></div>
+      <button class="btn btn-sm" type="button" data-add="Celeste">Add</button></div></div>
+  <div class="dialog-foot"><button class="btn" type="button" data-close>Cancel</button></div></div></template>
+<template id="t-photo"><div class="m-dialog" role="dialog" aria-modal="true" aria-labelledby="tp-h">
+  <div class="dialog-head"><div><h2 id="tp-h">Add from photo</h2><div class="steps"><span aria-current="step">1 Photo</span>·<span>2 Analysing</span>·<span>3 Check</span></div></div>
+    <button class="icon-btn" type="button" data-close aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body">
+    <div class="step-pane"><p>Photograph a shelf of game spines. Box fronts are not supported.</p><div class="fake-photo" role="img" aria-label="Sample photo of game spines"></div></div>
+    <div class="step-pane" hidden><p><b>Reading the spines…</b> This can take up to a minute.</p><div class="bar" role="progressbar" aria-label="Analysing photo"><i></i></div><p class="try">Elapsed: 0:04</p></div>
+    <div class="step-pane" hidden><h3 style="font-size:16px">3 games found</h3><p class="try">These are suggestions. Check every row before adding.</p><div class="res"><div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div><div><b>Hades</b><small>2020 · Switch</small></div>
+      <button class="btn btn-sm" type="button" data-add="Hades">Add</button></div><div class="res"><div class="cover " style="--h:322" aria-hidden="true"><span class="cover-title">Celeste</span></div><div><b>Celeste</b><small>2018 · PC</small></div>
+      <button class="btn btn-sm" type="button" data-add="Celeste">Add</button></div></div>
+  </div>
+  <div class="dialog-foot"><button class="btn" type="button" data-close>Cancel</button><span data-foot="0"><button class="btn btn-primary" type="button" data-step="1">Analyse photo</button></span>
+    <span data-foot="1" hidden><button class="btn" type="button" data-step="0">Back</button></span><span data-foot="2" hidden><button class="btn" type="button" data-step="0">Start again</button></span></div></div></template>
+<template id="t-confirm"><div class="m-dialog small" role="alertdialog" aria-modal="true" aria-labelledby="tc-h" aria-describedby="tc-d">
+  <div class="dialog-body"><h2 id="tc-h" style="font-size:18px">Delete Cyberpunk 2077?</h2><p id="tc-d" style="color:var(--text-2)">It is removed from your collection. You can undo this for a few seconds.</p></div>
+  <div class="dialog-foot"><button class="btn" type="button" data-close autofocus>Cancel</button><button class="btn btn-danger" type="button" data-confirm-delete>Delete</button></div></div></template>
+<template id="t-side"><div class="side" role="dialog" aria-modal="true" aria-labelledby="ts-h">
+  <div class="dialog-head"><h2 id="ts-h">Filters</h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><fieldset class="filter-group"><legend>Status</legend><div class="filter-list">
+    <label class="check"><input type="checkbox" checked><span class="dot" style="--dot:var(--owned)" aria-hidden="true"></span>Owned<span class="n">71</span></label>
+    <label class="check"><input type="checkbox"><span class="dot" style="--dot:var(--playing)" aria-hidden="true"></span>Playing<span class="n">6</span></label>
+    <label class="check"><input type="checkbox"><span class="dot" style="--dot:var(--completed)" aria-hidden="true"></span>Completed<span class="n">49</span></label></div></fieldset>
+    <fieldset class="filter-group"><legend>Platform</legend><div class="filter-list"><label class="check"><input type="radio" name="tsp" checked>Switch<span class="n">38</span></label><label class="check"><input type="radio" name="tsp">PS5<span class="n">31</span></label><label class="check"><input type="radio" name="tsp">PC<span class="n">29</span></label><label class="check"><input type="radio" name="tsp">PS4<span class="n">18</span></label></div></fieldset></div>
+  <div class="dialog-foot"><button class="btn" type="button" data-close>Clear</button><button class="btn btn-primary" type="button" data-close>Show 71 games</button></div></div></template>
+    </div></section>
+
+  <section class="sec" aria-labelledby="h3s"><div><h2 class="sec-h" id="h3s"><span class="num">3</span>Action feedback</h2>
+    <p class="sec-sub">Add or delete a game (try Undo in the toast), change the status of Baldur's Gate 3 (its card badge changes too), set a rating with the stars or the arrow keys, and show a toast. Toasts stack up to three and slide out of each other's way.</p></div>
+    <div class="stage" id="s3">
+      <div class="stage-top"><h3>Collection</h3><div class="fb-actions">
+        <button class="btn btn-sm btn-primary" type="button" id="fb-add"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Add “Hades”</button>
+        <button class="btn btn-sm btn-danger-outline" type="button" id="fb-del"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete “Celeste”</button>
+        <button class="btn btn-sm" type="button" id="fb-toast">Show a toast</button>
+        <button class="btn btn-sm" type="button" id="fb-error">Error toast</button></div></div>
+      <div class="stage-body" style="padding-bottom:90px"><div class="fb">
+        <section class="mo-grid" id="g3" aria-label="Games"><article class="card" data-title="Baldur&#x27;s Gate 3" data-rating="9" data-added="2026-01-14" data-status="playing">
+  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="Celeste" data-rating="9" data-added="2025-03-06" data-status="completed">
+  <a class="card-link" href="game-detail.html" aria-label="Celeste, PC, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Celeste"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:322" aria-hidden="true"><span class="cover-title">Celeste</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Celeste</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2018</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="Elden Ring" data-rating="10" data-added="2025-03-02" data-status="completed">
+  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Elden Ring</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="Hollow Knight" data-rating="0" data-added="2025-03-04" data-status="owned">
+  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hollow Knight</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="unrated">Not rated</span></div>
+  </div>
+</article><article class="card" data-title="Metroid Dread" data-rating="8" data-added="2025-06-30" data-status="owned">
+  <a class="card-link" href="game-detail.html" aria-label="Metroid Dread, Switch, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Metroid Dread"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:10" aria-hidden="true"><span class="cover-title">Metroid Dread</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Metroid Dread</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2021</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card" data-title="Outer Wilds" data-rating="10" data-added="2025-03-06" data-status="completed">
+  <a class="card-link" href="game-detail.html" aria-label="Outer Wilds, PC, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Outer Wilds"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:30" aria-hidden="true"><span class="cover-title">Outer Wilds</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Outer Wilds</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2019</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section>
+        <aside class="fb-detail" aria-label="Baldur's Gate 3 details">
+          <h4>Baldur's Gate 3</h4>
+          <div class="row"><span class="lbl">Status</span><span class="fb-badge"><span class="status playing" id="fb-badge">Playing</span></span>
+            <div class="status-pick" role="group" aria-label="Change status">
+              <button class="chip" type="button" data-set-status="owned" aria-pressed="false">Owned</button>
+              <button class="chip" type="button" data-set-status="playing" aria-pressed="true">Playing</button>
+              <button class="chip" type="button" data-set-status="completed" aria-pressed="false">Completed</button>
+              <button class="chip" type="button" data-set-status="wishlist" aria-pressed="false">Wishlist</button></div></div>
+          <div class="row"><span class="lbl" id="fb-rl">Your rating</span>
+            <div class="rate"><div class="rate-stars" role="radiogroup" aria-labelledby="fb-rl"><button type="button" role="radio" aria-checked="false" aria-label="2 out of 10" class=on tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></button><button type="button" role="radio" aria-checked="false" aria-label="4 out of 10" class=on tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></button><button type="button" role="radio" aria-checked="true" aria-label="6 out of 10" class=on tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></button><button type="button" role="radio" aria-checked="false" aria-label="8 out of 10" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></button><button type="button" role="radio" aria-checked="false" aria-label="10 out of 10" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></button></div><span class="rate-num" id="fb-num">6/10</span></div></div>
+        </aside></div>
+        <article class="card" data-title="Hades" data-rating="9" data-added="2025-03-04" data-status="completed" id="g3-new" hidden>
+  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lift"><div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div><span class="ring" aria-hidden="true"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hades</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article>
+      </div>
+      <div class="m-toasts" role="region" aria-label="Notifications"></div>
+    </div></section>
+
+  <section class="sec" aria-labelledby="h4s"><div><h2 class="sec-h" id="h4s"><span class="num">4</span>Where the setting lives</h2>
+    <p class="sec-sub">A new <b>“Display”</b> settings group holds <b>Theme</b> and <b>Animations</b>, the two per-device display preferences. <b>Desktop:</b> the theme button in the top bar becomes a “Display settings” button (sliders icon) that opens a small popover. <b>Phone:</b> the same two controls replace the “Theme” row of the “More” (⋯) panel. Both are plain radio groups (arrow keys move between options) and apply at once; the choice is saved in <code>localStorage</code> on this device. The interactive light frame below is wired to the preview.</p></div>
+    <div class="duo">
+      <div><div class="frame-cap">Desktop · light · live</div><div class="set-frame desk theme-light" role="group" aria-label="Desktop, light theme, Display settings open"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <button class="icon-btn disp-btn" type="button" aria-label="Display settings" aria-expanded="true" aria-controls="pop-d1" title="Display settings"><svg class="icon " aria-hidden="true"><use href="#i-sliders"/></svg></button>
+  <a class="btn btn-primary" href="add-game.html"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg>Add game</a>
+</header><div class="pop" id="pop-d1" role="group" aria-label="Display settings"><h3>Display</h3><fieldset class="setting"><legend>Theme</legend><div class="segmented"><input type="radio" name="th-d1" id="th-d1-system" value="system" checked><label for="th-d1-system">System</label><input type="radio" name="th-d1" id="th-d1-light" value="light"><label for="th-d1-light">Light</label><input type="radio" name="th-d1" id="th-d1-dark" value="dark"><label for="th-d1-dark">Dark</label></div></fieldset>
+      <fieldset class="setting" aria-describedby="mo-d1-d"><legend>Animations</legend><div class="segmented"><input type="radio" name="mo-d1" id="mo-d1-full" value="full" data-motion-radio checked><label for="mo-d1-full">Full</label><input type="radio" name="mo-d1" id="mo-d1-reduced" value="reduced" data-motion-radio><label for="mo-d1-reduced">Reduced</label><input type="radio" name="mo-d1" id="mo-d1-off" value="off" data-motion-radio><label for="mo-d1-off">Off</label></div><p class="desc" id="mo-d1-d" data-motion-desc>Fades, slides and movement.</p></fieldset>
+    <p class="desc" style="font-size:13px;color:var(--muted)">Saved on this device only.</p></div>
+  <div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid"><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Elden Ring</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
+  <div class="card-body">
+    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hades</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hollow Knight</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="unrated">Not rated</span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Super Mario Odyssey, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Super Mario Odyssey"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:0" aria-hidden="true"><span class="cover-title">Super Mario Odyssey</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Super Mario Odyssey</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Cyberpunk 2077, PC, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Cyberpunk 2077"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:56" aria-hidden="true"><span class="cover-title">Cyberpunk 2077</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Cyberpunk 2077</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 7 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section></div></div></div>
+      <div><div class="frame-cap">Desktop · dark · keyboard focus on “Off”</div><div class="set-frame desk theme-dark" role="group" aria-label="Desktop, dark theme, Display settings open"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <button class="icon-btn disp-btn" type="button" aria-label="Display settings" aria-expanded="true" aria-controls="pop-d2" title="Display settings"><svg class="icon " aria-hidden="true"><use href="#i-sliders"/></svg></button>
+  <a class="btn btn-primary" href="add-game.html"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg>Add game</a>
+</header><div class="pop" id="pop-d2" role="group" aria-label="Display settings"><h3>Display</h3><fieldset class="setting"><legend>Theme</legend><div class="segmented"><input type="radio" name="th-d2" id="th-d2-system" value="system" checked><label for="th-d2-system">System</label><input type="radio" name="th-d2" id="th-d2-light" value="light"><label for="th-d2-light">Light</label><input type="radio" name="th-d2" id="th-d2-dark" value="dark"><label for="th-d2-dark">Dark</label></div></fieldset>
+      <fieldset class="setting" aria-describedby="mo-d2-d"><legend>Animations</legend><div class="segmented"><input type="radio" name="mo-d2" id="mo-d2-full" value="full"><label for="mo-d2-full">Full</label><input type="radio" name="mo-d2" id="mo-d2-reduced" value="reduced"><label for="mo-d2-reduced">Reduced</label><input type="radio" name="mo-d2" id="mo-d2-off" value="off" checked><label for="mo-d2-off" class="focus-demo">Off</label></div><p class="desc" id="mo-d2-d">No animations. Changes happen at once.</p></fieldset>
+    <p class="desc" style="font-size:13px;color:var(--muted)">Saved on this device only.</p></div>
+  <div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid"><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Elden Ring</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
+  <div class="card-body">
+    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hades</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hollow Knight</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="unrated">Not rated</span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Super Mario Odyssey, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Super Mario Odyssey"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:0" aria-hidden="true"><span class="cover-title">Super Mario Odyssey</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Super Mario Odyssey</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Cyberpunk 2077, PC, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Cyberpunk 2077"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:56" aria-hidden="true"><span class="cover-title">Cyberpunk 2077</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Cyberpunk 2077</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 7 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section></div></div></div>
+    </div>
+    <div class="phones" style="padding-top:8px"><div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="Phone, light: “More” panel, Full"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar"><div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div>
+    <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="true" aria-controls="more-p1"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button><div class="more-menu more-panel" id="more-p1" style="top:calc(100% + 6px)">
+      <fieldset class="setting"><legend>Theme</legend><div class="segmented"><input type="radio" name="th-p1" id="th-p1-system" value="system" checked><label for="th-p1-system">System</label><input type="radio" name="th-p1" id="th-p1-light" value="light"><label for="th-p1-light">Light</label><input type="radio" name="th-p1" id="th-p1-dark" value="dark"><label for="th-p1-dark">Dark</label></div></fieldset>
+      <fieldset class="setting" aria-describedby="mo-p1-d"><legend>Animations</legend><div class="segmented"><input type="radio" name="mo-p1" id="mo-p1-full" value="full" checked><label for="mo-p1-full">Full</label><input type="radio" name="mo-p1" id="mo-p1-reduced" value="reduced"><label for="mo-p1-reduced">Reduced</label><input type="radio" name="mo-p1" id="mo-p1-off" value="off"><label for="mo-p1-off">Off</label></div><p class="desc" id="mo-p1-d">Fades, slides and movement.</p></fieldset>
+      <button type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button><hr><p class="app-version">Games Collection v0.4.0</p></div></div></header>
+    <div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid"><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Elden Ring</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
+  <div class="card-body">
+    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hades</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hollow Knight</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="unrated">Not rated</span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a></div><p>Phone, light: “More” panel, Full</p></div><div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Phone, dark: “More” panel, Reduced"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar"><div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div>
+    <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="true" aria-controls="more-p2"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button><div class="more-menu more-panel" id="more-p2" style="top:calc(100% + 6px)">
+      <fieldset class="setting"><legend>Theme</legend><div class="segmented"><input type="radio" name="th-p2" id="th-p2-system" value="system" checked><label for="th-p2-system">System</label><input type="radio" name="th-p2" id="th-p2-light" value="light"><label for="th-p2-light">Light</label><input type="radio" name="th-p2" id="th-p2-dark" value="dark"><label for="th-p2-dark">Dark</label></div></fieldset>
+      <fieldset class="setting" aria-describedby="mo-p2-d"><legend>Animations</legend><div class="segmented"><input type="radio" name="mo-p2" id="mo-p2-full" value="full"><label for="mo-p2-full">Full</label><input type="radio" name="mo-p2" id="mo-p2-reduced" value="reduced" checked><label for="mo-p2-reduced">Reduced</label><input type="radio" name="mo-p2" id="mo-p2-off" value="off"><label for="mo-p2-off">Off</label></div><p class="desc" id="mo-p2-d">Fades only. Nothing slides, scales or moves.</p></fieldset>
+      <button type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button><hr><p class="app-version">Games Collection v0.4.0</p></div></div></header>
+    <div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid"><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Elden Ring</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
+  <div class="card-body">
+    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hades</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hollow Knight</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="unrated">Not rated</span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a></div><p>Phone, dark: “More” panel, Reduced</p></div></div>
+  </section>
+
+  <section class="sec" aria-labelledby="h5s"><div><h2 class="sec-h" id="h5s"><span class="num">5</span>Motion spec</h2>
+    <p class="sec-sub">Tokens: <code>--dur-fast 120ms</code>, <code>--dur-base 200ms</code>, <code>--dur-slow 280ms</code>; <code>--ease-out cubic-bezier(.2,.8,.2,1)</code> for things that enter, <code>--ease-in cubic-bezier(.4,0,1,1)</code> for things that leave, <code>--ease-move cubic-bezier(.4,0,.2,1)</code> for things that move. Exits are shorter than entrances. No spring, no overshoot, no bounce. Same table in <code>design/README.md</code>.</p></div>
+    <div class="tbl-wrap"><table class="spec-t"><thead><tr><th>What</th><th>Duration</th><th>Easing</th><th>Full (default)</th><th>Reduced</th><th>Off</th></tr></thead>
+  <tbody><tr><td><b>Card hover (desktop)</b></td><td>120 ms</td><td><code>out</code></td><td>Cover lifts 3 px; a pre-drawn shadow layer fades in; quick-action button fades in</td><td>Shadow and button fade, no lift</td><td>Instant</td></tr><tr><td><b>Button / chip press</b></td><td>120 ms</td><td><code>out</code></td><td>Scale to 97 % while pressed</td><td>None</td><td>None</td></tr><tr><td><b>Cover appears (image ready)</b></td><td>240 ms</td><td><code>out</code></td><td>Fade in + rise 8 px; space is reserved, no layout shift. Stagger 30 ms, first 10 visible covers only (≤ 300 ms)</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Filter / sort / search change</b></td><td>150 + 280 ms</td><td><code>in, move</code></td><td>Leaving cards fade + shrink to 96 % (150 ms), the others glide to their new place (FLIP, 280 ms), new ones fade in</td><td>Leaving cards fade; moved and new cards fade in (200 ms)</td><td>Instant</td></tr><tr><td><b>Dialog open (Add, Edit, Add from photo)</b></td><td>220 ms</td><td><code>out</code></td><td>Backdrop fades; dialog fades in, rises 8 px from 98 %. Phone (full screen): rises 24 px, 260 ms</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Dialog close</b></td><td>150 ms</td><td><code>in</code></td><td>Fade + 98 % (phone: drop 16 px). The page behind is usable at once</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Confirmation (Delete)</b></td><td>160 ms / 150 ms</td><td><code>out / in</code></td><td>Fade + scale from 96 %</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Side panel (desktop) / filter sheet (phone)</b></td><td>280 ms / 200 ms</td><td><code>out / in</code></td><td>Panel slides 32 px from the right + fades. Phone: sheet slides up from the bottom edge</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Step change inside a dialog (photo import)</b></td><td>200 ms</td><td><code>out</code></td><td>New step fades in, slides 12 px (forward from the right, back from the left)</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Toast in / out</b></td><td>200 ms / 150 ms</td><td><code>out / in</code></td><td>Rises 12 px + fades in; leaves by fading and dropping 8 px; other toasts glide (FLIP)</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Game added</b></td><td>240 ms + ring 1.6 s</td><td><code>out</code></td><td>New card fades/scales in at its sorted place, neighbours glide; accent ring fades out; toast</td><td>Card and ring fade</td><td>Card appears, no ring; toast still shown</td></tr><tr><td><b>Game deleted / Done (Now playing)</b></td><td>150 + 280 ms</td><td><code>in, move</code></td><td>Card fades + shrinks to 96 %, neighbours close the gap (FLIP); Undo toast</td><td>Card fades; neighbours fade in place</td><td>Instant; Undo toast still shown</td></tr><tr><td><b>Status change</b></td><td>180 ms</td><td><code>out</code></td><td>Badge cross-fades and settles from 92 % (no overshoot), on the detail and the card</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Rating stars</b></td><td>180 ms</td><td><code>out</code></td><td>Newly filled stars scale in from 80 %, 25 ms apart; number fades</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Loading: skeleton / spinner / photo progress</b></td><td>1.4 s loop</td><td><code>linear</code></td><td>Shimmer, spinner, sliding bar (unchanged)</td><td>No shimmer; spinner slowed to 2.4 s; bar pulses</td><td>Static: plain skeleton, static ring + “Loading…”, striped bar + elapsed time</td></tr></tbody></table></div>
+  </section>
+</div><section class="spec" aria-label="Design note"><h2>Motion design and the Animations setting (ROM-75)</h2><div class="cols"><div><h3>What is shown</h3><ul><li><b>Grid:</b> cover fade-in when the image is ready (stagger ≤ 300 ms), hover lift, FLIP reordering on filter / sort / search, card enter and exit.</li><li><b>Dialogs:</b> Add, Edit, Add from photo (incl. step changes), Delete confirmation, side panel (desktop) and bottom sheet (phone). Backdrop fades; dialog fades and rises; full screen on the phone.</li><li><b>Feedback:</b> toast in/out and stacking, game added (ring), game deleted / Done (gap closes, Undo), status badge change, rating stars.</li><li><b>Setting:</b> “Display” popover (desktop) and “More” panel (phone) with Theme and Animations: Full / Reduced / Off. Full is the default; Reduced = fades only; Off = nothing moves.</li><li>Not animated on purpose: page-to-page navigation, focus rings, text, colours, layout size (width/height), scrolling.</li></ul></div><div><h3>Backend data / API</h3><ul><li><b>None.</b> The setting is stored per device in <code>localStorage</code> <code>gc.motion</code> = <code>full | reduced | off</code>, like the theme (<code>gc-theme</code>) and the view (<code>gc.view</code>).</li><li><b>Default:</b> no stored value → Full, unless the OS asks for reduced motion (<code>prefers-reduced-motion: reduce</code>) → Reduced. A stored choice always wins, also Full. The current <code>theme.css</code> rule that kills every transition under <code>prefers-reduced-motion</code> is replaced by this.</li><li><b>Apply at once:</b> set <code>&lt;html data-motion="reduced|off"&gt;</code> before first paint (same place the theme is applied), and update it when the setting changes. CSS reads the tokens; JS animations read the attribute.</li></ul></div><div><h3>New backend work</h3><ul><li><b>Backend:</b> none.</li><li><b>Frontend (flag for estimate, after 0.4.0):</b> (1) motion tokens + <code>data-motion</code> in <code>theme.css</code>; (2) a ~60-line <code>motion.ts</code> helper: <code>level()</code>, <code>play()</code> and <code>flip()</code> on the Web Animations API, no library; (3) <b>exit animations</b>: <code>Modal</code>, <code>FilterSheet</code>, <code>ConfirmDelete</code>, <code>Toast</code> and removed cards unmount at once today, so they need a short “closing” state (keep mounted ~150 ms, then unmount; skipped in Off); (4) FLIP on the grid keyed by game id; (5) the Display popover (desktop) replacing the theme button, and the two radio groups in the phone “More” panel.</li><li><b>Performance:</b> only <code>transform</code> and <code>opacity</code>. The bigger hover shadow is a pre-drawn layer whose opacity changes (today <code>box-shadow</code> itself is transitioned). No <code>will-change</code> left on permanently. FLIP only for cards inside or near the viewport; skip it above ~150 visible cards. Animations are cancelled when a new change comes in.</li><li><b>Never blocks:</b> no input waits for an animation. Focus moves into a dialog immediately and back on close; a closing dialog stops catching clicks at once.</li></ul></div><div><h3>Accessibility</h3><ul><li>Respects <code>prefers-reduced-motion</code> by default (→ Reduced) and offers Off for anyone who wants nothing to move.</li><li>No flashing, nothing loops except loading indicators; in Off they become static (striped bar, “Loading…” text, elapsed time).</li><li>Settings are native radio groups with a <code>legend</code>, visible 2 px focus ring, 40–44 px targets on the phone; the description under Animations is linked with <code>aria-describedby</code>.</li><li>Toasts keep the existing live-region behaviour; animation does not change what is announced or when. Undo stays reachable by keyboard for the toast's full 8 s.</li></ul></div></div></section>
+</body>
+</html>

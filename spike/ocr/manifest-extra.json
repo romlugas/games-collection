@@ -1,0 +1,1463 @@
+{
+ "description": "ROM-69 OCR spike test set. Ground truth = titles legible to a human at full resolution. Photos are NOT committed: run download.py.",
+ "photos": [
+  {
+   "id": "ps4-shelf",
+   "file": "ps4-shelf.jpg",
+   "commons": "File:PlayStation 4 Games and Accessories Walmart Edmonton 2021.jpg",
+   "licence": "CC0 1.0",
+   "kind": "fronts",
+   "note": "Walmart glass cabinet, ~50 PS4 fronts behind glass with price stickers; only titles legible to a human at full resolution are labelled.",
+   "games": [
+    {
+     "title": "Marvel's Guardians of the Galaxy",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "NBA 2K21",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "NHL 21",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Outriders",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Red Dead Redemption 2",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Sackboy: A Big Adventure",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Far Cry 6",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Marvel's Spider-Man",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "The Last of Us Part II",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Tony Hawk's Pro Skater 1 + 2",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Watch Dogs: Legion",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Dying Light",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Fallout 76",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Fortnite",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Ghost of Tsushima",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Alan Wake Remastered",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Madden NFL 22",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "FIFA 22",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "NHL 22",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "WRC 10",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Hades",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Blasphemous",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Worms Rumble",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Cobra Kai: The Karate Kid Saga Continues",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Spiritfarer",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Marvel's Avengers",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Skater XL",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Tales of Arise",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Star Wars: Squadrons",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "World War Z: Aftermath",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Everybody's Golf VR",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Crash Bandicoot 4: It's About Time",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "PAW Patrol: Adventure City Calls",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "NBA 2K22",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    }
+   ],
+   "complete": false
+  },
+  {
+   "id": "switch-shop",
+   "file": "switch-shop.jpg",
+   "commons": "File:Nintendo Switch section from iTech (2023-10-15).jpg",
+   "licence": "CC BY-SA 4.0",
+   "kind": "fronts",
+   "note": "Shop wall, ~70 Switch fronts under shrink wrap with glare, phone portrait photo; a child blocks part of it.",
+   "games": [
+    {
+     "title": "Pokémon Violet",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Pokémon Shield",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Detective Pikachu Returns",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "The Legend of Zelda: Breath of the Wild",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Assassin's Creed: The Rebel Collection",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "The Witcher 3: Wild Hunt",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Octopath Traveler",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Hello Neighbor",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Diablo III: Eternal Collection",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Metroid Dread",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "FIFA 23",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Moving Out 2",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Cross Tails",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Burnout Paradise Remastered",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Sniper Elite V2 Remastered",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Fire Emblem: Three Houses",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Everybody 1-2-Switch!",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Monster Hunter Rise: Sunbreak",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "LEGO Jurassic World",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Little Nightmares",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "AEW: Fight Forever",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    }
+   ],
+   "complete": false
+  },
+  {
+   "id": "famicom-stack",
+   "file": "famicom-stack.jpg",
+   "commons": "File:Stack of Famicom games.jpg",
+   "licence": "CC BY-SA 2.0",
+   "kind": "fronts",
+   "note": "Stack of Japanese Famicom boxes on white; bilingual titles, some at an angle; only Latin-script titles are labelled.",
+   "games": [
+    {
+     "title": "Donkey Kong",
+     "kind": "front",
+     "platform": [
+      "Famicom"
+     ]
+    },
+    {
+     "title": "Donkey Kong 3",
+     "kind": "front",
+     "platform": [
+      "Famicom"
+     ]
+    },
+    {
+     "title": "Mario Bros.",
+     "kind": "front",
+     "platform": [
+      "Famicom"
+     ]
+    },
+    {
+     "title": "Golf",
+     "kind": "front",
+     "platform": [
+      "Famicom"
+     ]
+    }
+   ],
+   "complete": false
+  },
+  {
+   "id": "x360-spines",
+   "file": "x360-spines.jpg",
+   "commons": "File:Xbox 360 Games Collection (5355704275).jpg",
+   "licence": "CC BY 2.0",
+   "kind": "spines",
+   "note": "Eight Xbox 360 cases stacked, spines horizontal; Asian-market editions with CJK text.",
+   "games": [
+    {
+     "title": "Kinect Adventures!",
+     "kind": "spine",
+     "platform": [
+      "Xbox 360"
+     ]
+    },
+    {
+     "title": "Dance Central",
+     "kind": "spine",
+     "platform": [
+      "Xbox 360"
+     ]
+    },
+    {
+     "title": "FIFA 11",
+     "kind": "spine",
+     "platform": [
+      "Xbox 360"
+     ]
+    },
+    {
+     "title": "Guitar Hero: World Tour",
+     "kind": "spine",
+     "platform": [
+      "Xbox 360"
+     ]
+    },
+    {
+     "title": "Need for Speed: Undercover",
+     "kind": "spine",
+     "platform": [
+      "Xbox 360"
+     ]
+    },
+    {
+     "title": "Halo 3: ODST",
+     "kind": "spine",
+     "platform": [
+      "Xbox 360"
+     ]
+    },
+    {
+     "title": "Super Street Fighter IV",
+     "kind": "spine",
+     "platform": [
+      "Xbox 360"
+     ]
+    },
+    {
+     "title": "Blue Dragon",
+     "kind": "spine",
+     "platform": [
+      "Xbox 360"
+     ]
+    }
+   ],
+   "complete": true
+  },
+  {
+   "id": "fifa-spines",
+   "file": "fifa-spines.jpg",
+   "commons": "File:2010 FIFA World Cup South Africa for Xbox 360 boxes at Costco, SSF ECR.JPG",
+   "licence": "CC BY-SA 3.0",
+   "kind": "spines",
+   "note": "Vertical (rotated 90 deg) spines, seven copies of the same game: tests the rotate-both-ways step, not variety.",
+   "games": [
+    {
+     "title": "2010 FIFA World Cup South Africa",
+     "kind": "spine",
+     "platform": [
+      "Xbox 360"
+     ]
+    }
+   ],
+   "complete": true
+  },
+  {
+   "id": "ffxiii-spines",
+   "file": "ffxiii-spines.jpg",
+   "commons": "File:FF XIII Xbox 360 boxes at Costco, SSF ECR.JPG",
+   "licence": "CC BY-SA 3.0",
+   "kind": "spines",
+   "note": "Tops of retail boxes, two columns, same game (PS3 and Xbox 360 copies are not both visible): single game, large clean print.",
+   "games": [
+    {
+     "title": "Final Fantasy XIII",
+     "kind": "spine",
+     "platform": [
+      "Xbox 360"
+     ]
+    }
+   ],
+   "complete": true
+  },
+  {
+   "id": "madden-mixed",
+   "file": "madden-mixed.jpg",
+   "commons": "File:Boxes of Madden NFL 11 for PS3 & Xbox 360.JPG",
+   "licence": "CC BY 3.0",
+   "kind": "mixed",
+   "note": "Two racks of the same game for two platforms: spines plus the tops of two fronts.",
+   "games": [
+    {
+     "title": "Madden NFL 11",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3",
+      "Xbox 360"
+     ]
+    }
+   ],
+   "complete": true
+  },
+  {
+   "id": "nes-mixed",
+   "file": "nes-mixed.jpg",
+   "commons": "File:Video game collection nycc2011.jpeg",
+   "licence": "CC BY 2.0",
+   "kind": "mixed",
+   "note": "Flea-market table: NES boxes in clear cases (fronts, spines, text upside down) among loose cartridges.",
+   "games": [
+    {
+     "title": "Dragon Warrior IV",
+     "kind": "front",
+     "platform": [
+      "Nintendo Entertainment System"
+     ]
+    },
+    {
+     "title": "Donkey Kong 3",
+     "kind": "front",
+     "platform": [
+      "Nintendo Entertainment System"
+     ]
+    },
+    {
+     "title": "Wheel of Fortune",
+     "kind": "front",
+     "platform": [
+      "Nintendo Entertainment System"
+     ]
+    },
+    {
+     "title": "Final Fantasy",
+     "kind": "front",
+     "platform": [
+      "Nintendo Entertainment System"
+     ]
+    },
+    {
+     "title": "Donkey Kong Classics",
+     "kind": "front",
+     "platform": [
+      "Nintendo Entertainment System"
+     ]
+    },
+    {
+     "title": "Tetris",
+     "kind": "front",
+     "platform": [
+      "Nintendo Entertainment System"
+     ]
+    }
+   ],
+   "complete": false
+  },
+  {
+   "id": "ps3-shelf",
+   "file": "ps3-shelf.jpg",
+   "commons": "File:PS3 games.jpg",
+   "licence": "CC BY-SA 2.0",
+   "kind": "spines",
+   "complete": false,
+   "note": "Three columns of ~90 stacked PS3 cases (spines horizontal, fancy logo fonts); 5 of the labelled ones are partly hidden. Only 1805x1443 px (2.6 MP). Titles legible to a human are labelled; a few unreadable spines are not.",
+   "games": [
+    {
+     "title": "Street Fighter X Tekken",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Dark Souls",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Disgaea 4: A Promise Unforgotten",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Tales of Graces f",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Star Ocean: The Last Hope International",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Resonance of Fate",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "God of War III",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "BlazBlue: Continuum Shift",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Red Dead Redemption",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "God of War Collection",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Vanquish",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Resistance: Fall of Man",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Killzone 2",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "BlazBlue: Calamity Trigger",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Midnight Club: Los Angeles",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Final Fantasy XIII",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Mass Effect 3",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "The Elder Scrolls V: Skyrim",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "God of War: Origins Collection",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Dead Space 2",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Call of Duty: Modern Warfare 3",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Resistance 3",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Atelier Rorona",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Sonic Generations",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Atelier Totori",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Batman: Arkham Asylum",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Metal Gear Solid 4",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Uncharted: Drake's Fortune",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Final Fantasy XIII-2",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Deus Ex: Human Revolution",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Fallout 3",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Assassin's Creed",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Marvel vs. Capcom 3",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Resistance 2",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Disgaea 3",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Cross Edge",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Infamous",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Ratchet & Clank Future: A Crack in Time",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Ratchet & Clank Future: Tools of Destruction",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Prince of Persia",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Call of Duty 4: Modern Warfare",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Grand Theft Auto IV",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Castlevania: Lords of Shadow",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Gran Turismo 5",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Assassin's Creed II",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Dead Space",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Soulcalibur V",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Atelier Meruru",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "The King of Fighters XIII",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Persona 4 Arena",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Madden NFL 09",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Virtua Fighter 5",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Uncharted 3: Drake's Deception",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Rayman Origins",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Catherine",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Heavy Rain",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Assassin's Creed: Brotherhood",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Call of Duty: Modern Warfare 2",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Burnout Paradise",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "MotorStorm",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Hot Shots Golf: Out of Bounds",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Uncharted 2: Among Thieves",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Killzone 3",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Metal Gear Solid HD Collection",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Demon's Souls",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Tekken 6",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Soulcalibur IV",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Grid",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Ridge Racer 7",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Valkyria Chronicles",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Ninja Gaiden Sigma",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    },
+    {
+     "title": "Resident Evil 5",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nhl-mixed",
+   "file": "nhl-mixed.jpg",
+   "commons": "File:Hockey Hall of Fame de Toronto - Juegos de Playstation 4.jpg",
+   "licence": "CC BY-SA 4.0",
+   "kind": "mixed",
+   "complete": false,
+   "note": "Museum display: one PS4 front (NHL 20), four PS4 spines (NHL 16-19), loose discs, some old Xbox/PS2 boxes behind acrylic glare.",
+   "games": [
+    {
+     "title": "NHL 20",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "NHL 19",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "NHL 18",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "NHL 17",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "NHL 16",
+     "kind": "spine",
+     "platform": [
+      "PlayStation 4"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ps4-close",
+   "file": "ps4-close.jpg",
+   "crop_of": "ps4-shelf.jpg",
+   "crop": [
+    1700,
+    1350,
+    3400,
+    2750
+   ],
+   "commons": "(crop of ps4-shelf)",
+   "licence": "CC0 1.0",
+   "kind": "fronts",
+   "complete": false,
+   "extra": true,
+   "note": "Derived: right half of the PS4 cabinet at full resolution (1700x1400 px), simulating a closer photo of ~20 boxes.",
+   "games": [
+    {
+     "title": "Ghost of Tsushima",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Alan Wake Remastered",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Madden NFL 22",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "FIFA 22",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "NHL 22",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "World War Z: Aftermath",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Crash Bandicoot 4: It's About Time",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "WRC 10",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Everybody's Golf VR",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Hades",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Blasphemous",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Worms Rumble",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Star Wars: Squadrons",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Cobra Kai: The Karate Kid Saga Continues",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Spiritfarer",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "PAW Patrol: Adventure City Calls",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Marvel's Avengers",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Skater XL",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    },
+    {
+     "title": "Tales of Arise",
+     "kind": "front",
+     "platform": [
+      "PlayStation 4"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "switch-close",
+   "file": "switch-close.jpg",
+   "crop_of": "switch-shop.jpg",
+   "crop": [
+    300,
+    1850,
+    3072,
+    3300
+   ],
+   "commons": "(crop of switch-shop)",
+   "licence": "CC BY-SA 4.0",
+   "kind": "fronts",
+   "complete": false,
+   "extra": true,
+   "note": "Derived: the three middle shelves at full resolution (2772x1450 px), simulating a closer photo of ~15 boxes.",
+   "games": [
+    {
+     "title": "Pokémon Violet",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Pokémon Shield",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Detective Pikachu Returns",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "The Legend of Zelda: Breath of the Wild",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Assassin's Creed: The Rebel Collection",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "The Witcher 3: Wild Hunt",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Octopath Traveler",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Hello Neighbor",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Diablo III: Eternal Collection",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Metroid Dread",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "FIFA 23",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Moving Out 2",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Cross Tails",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "Monster Hunter Rise: Sunbreak",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    },
+    {
+     "title": "LEGO Jurassic World",
+     "kind": "front",
+     "platform": [
+      "Nintendo Switch"
+     ]
+    }
+   ]
+  }
+ ]
+}

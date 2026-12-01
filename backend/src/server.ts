@@ -14,6 +14,7 @@ const app = await buildApp({
   staticDir: config.staticDir,
   metadata: config.rawgApiKey ? new RawgClient(config.rawgApiKey) : undefined,
   covers: new CoverStore(config.dataDir),
+  ocr: { url: config.ocrUrl },
   trustProxy: config.trustProxy,
   appPassword: config.appPassword,
   updateCheck: { token: config.updateCheck ? config.updateCheckToken : undefined },
@@ -21,7 +22,7 @@ const app = await buildApp({
 });
 
 app.log.info(
-  { dataDir: config.dataDir, staticDir: config.staticDir, metadataEnabled: !!config.rawgApiKey, authEnabled: !!config.appPassword, updateCheck: config.updateCheck && !!config.updateCheckToken },
+  { dataDir: config.dataDir, staticDir: config.staticDir, metadataEnabled: !!config.rawgApiKey, authEnabled: !!config.appPassword, photoImport: !!config.ocrUrl, updateCheck: config.updateCheck && !!config.updateCheckToken },
   'starting games-collection backend',
 );
 

@@ -1,0 +1,2685 @@
+{
+ "engine": "rapidocr",
+ "model_load_s": 0.19,
+ "peak_rss_mb": 749,
+ "rawg": false,
+ "photos": [
+  {
+   "id": "ps4-shelf",
+   "kind": "fronts",
+   "mp": 12.2,
+   "seconds": 6.47,
+   "lines": 293,
+   "candidates": [
+    {
+     "text": "PiayStation.",
+     "conf": 0.9,
+     "platformHint": "PlayStation 4",
+     "matched": []
+    },
+    {
+     "text": "PLAY HAS NO LIMITS",
+     "conf": 0.93,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "in the Electronic Department",
+     "conf": 0.87,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "emble Manette de visee",
+     "conf": 0.95,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "Aim Controller Bundle",
+     "conf": 0.92,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "ElectronicMerchandise",
+     "conf": 0.96,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "F!REWALL",
+     "conf": 0.91,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "ATTENTION!",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "PiayStotion Camera",
+     "conf": 0.92,
+     "platformHint": "PlayStation 4",
+     "matched": []
+    },
+    {
+     "text": "SPIDERMAN",
+     "conf": 0.98,
+     "platformHint": null,
+     "matched": [
+      "Marvel's Spider-Man"
+     ]
+    },
+    {
+     "text": "AOING BHEEL AP",
+     "conf": 0.81,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "Falleut 76",
+     "conf": 0.88,
+     "platformHint": null,
+     "matched": [
+      "Fallout 76"
+     ]
+    },
+    {
+     "text": "Pleasepay for",
+     "conf": 0.9,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "SKATER",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": [
+      "Skater XL"
+     ]
+    },
+    {
+     "text": "AFTERMATH",
+     "conf": 0.98,
+     "platformHint": "PlayStation 4",
+     "matched": [
+      "World War Z: Aftermath"
+     ]
+    },
+    {
+     "text": "PRO SKATERI2",
+     "conf": 0.88,
+     "platformHint": null,
+     "matched": [
+      "Tony Hawk's Pro Skater 1 + 2"
+     ]
+    },
+    {
+     "text": "WIREDIFILAIRE",
+     "conf": 0.93,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "DYINGLIGHT",
+     "conf": 0.95,
+     "platformHint": null,
+     "matched": [
+      "Dying Light"
+     ]
+    },
+    {
+     "text": "FORTNIT",
+     "conf": 0.89,
+     "platformHint": null,
+     "matched": [
+      "Fortnite"
+     ]
+    },
+    {
+     "text": "WATCHDOGS",
+     "conf": 0.98,
+     "platformHint": null,
+     "matched": [
+      "Watch Dogs: Legion"
+     ]
+    },
+    {
+     "text": "PloyStotion",
+     "conf": 0.93,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "EEOLEVR",
+     "conf": 0.69,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "ZERO HOUR",
+     "conf": 0.94,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "HADES",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": [
+      "Hades"
+     ]
+    },
+    {
+     "text": "LVL50",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "WIRELESS",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "OUTRIRERS",
+     "conf": 0.87,
+     "platformHint": "PlayStation 4",
+     "matched": [
+      "Outriders"
+     ]
+    },
+    {
+     "text": "Fallcut",
+     "conf": 0.85,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "RED DEAD",
+     "conf": 0.94,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "TRIBES",
+     "conf": 0.96,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "AVECFIL",
+     "conf": 0.92,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "LVL30",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "FARCF",
+     "conf": 0.92,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "TONYHAWKS",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "LAST",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "LVL40",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "BPS4",
+     "conf": 0.64,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "OFFROAD",
+     "conf": 0.95,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "OFUS",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "PLAY",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "WIRED",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "SANSFIL",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "FIFA22",
+     "conf": 0.98,
+     "platformHint": null,
+     "matched": [
+      "FIFA 22"
+     ]
+    },
+    {
+     "text": "aspnauuo",
+     "conf": 0.59,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "PARK",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "SNBA2",
+     "conf": 0.84,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "NHL22",
+     "conf": 0.98,
+     "platformHint": "PlayStation 4",
+     "matched": [
+      "NHL 21",
+      "NHL 22"
+     ]
+    },
+    {
+     "text": "BEMASTIRED",
+     "conf": 0.69,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "FILAIRE",
+     "conf": 0.92,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "PSSIPS4",
+     "conf": 0.74,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "ALAI",
+     "conf": 0.93,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "CHAT",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "BPSA",
+     "conf": 0.73,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "RECON",
+     "conf": 0.92,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "TALE",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "UISE",
+     "conf": 0.79,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "NOI9",
+     "conf": 0.71,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "LPSA",
+     "conf": 0.64,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "REEON",
+     "conf": 0.54,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "DPSA",
+     "conf": 0.76,
+     "platformHint": null,
+     "matched": []
+    }
+   ],
+   "gt": [
+    "Marvel's Guardians of the Galaxy",
+    "NBA 2K21",
+    "NHL 21",
+    "Outriders",
+    "Red Dead Redemption 2",
+    "Sackboy: A Big Adventure",
+    "Far Cry 6",
+    "Marvel's Spider-Man",
+    "The Last of Us Part II",
+    "Tony Hawk's Pro Skater 1 + 2",
+    "Watch Dogs: Legion",
+    "Dying Light",
+    "Fallout 76",
+    "Fortnite",
+    "Ghost of Tsushima",
+    "Alan Wake Remastered",
+    "Madden NFL 22",
+    "FIFA 22",
+    "NHL 22",
+    "WRC 10",
+    "Hades",
+    "Blasphemous",
+    "Worms Rumble",
+    "Cobra Kai: The Karate Kid Saga Continues",
+    "Spiritfarer",
+    "Marvel's Avengers",
+    "Skater XL",
+    "Tales of Arise",
+    "Star Wars: Squadrons",
+    "World War Z: Aftermath",
+    "Everybody's Golf VR",
+    "Crash Bandicoot 4: It's About Time",
+    "PAW Patrol: Adventure City Calls",
+    "NBA 2K22"
+   ],
+   "per_game": {
+    "Marvel's Guardians of the Galaxy": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "NBA 2K21": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "NHL 21": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Outriders": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Red Dead Redemption 2": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Sackboy: A Big Adventure": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Far Cry 6": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Marvel's Spider-Man": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "The Last of Us Part II": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Tony Hawk's Pro Skater 1 + 2": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Watch Dogs: Legion": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Dying Light": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Fallout 76": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Fortnite": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Ghost of Tsushima": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Alan Wake Remastered": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Madden NFL 22": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "FIFA 22": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "NHL 22": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "WRC 10": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Hades": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Blasphemous": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Worms Rumble": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Cobra Kai: The Karate Kid Saga Continues": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Spiritfarer": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Marvel's Avengers": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Skater XL": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Tales of Arise": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Star Wars: Squadrons": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "World War Z: Aftermath": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Everybody's Golf VR": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Crash Bandicoot 4: It's About Time": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "PAW Patrol: Adventure City Calls": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "NBA 2K22": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    }
+   },
+   "correct": {
+    "strict": 8,
+    "lenient": 12,
+    "rawg": 0
+   },
+   "platform_ok": 4,
+   "platform_total": 13
+  },
+  {
+   "id": "switch-shop",
+   "kind": "fronts",
+   "mp": 12.5,
+   "seconds": 2.86,
+   "lines": 85,
+   "candidates": [
+    {
+     "text": "FIREEMBLEM THREE HOUSES",
+     "conf": 0.88,
+     "platformHint": null,
+     "matched": [
+      "Fire Emblem: Three Houses"
+     ]
+    },
+    {
+     "text": "LostDemori Paradise",
+     "conf": 0.88,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "SNIPER ELITE V2",
+     "conf": 0.96,
+     "platformHint": null,
+     "matched": [
+      "Sniper Elite V2 Remastered"
+     ]
+    },
+    {
+     "text": "EVERYBODY",
+     "conf": 0.98,
+     "platformHint": null,
+     "matched": [
+      "Everybody 1-2-Switch!"
+     ]
+    },
+    {
+     "text": "ASSASSINS CREEDE",
+     "conf": 0.94,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "RISE TERHUNTER",
+     "conf": 0.94,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "ASSASSINS",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "REMASTERED",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "OeSwitch!",
+     "conf": 0.91,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "Kirby's",
+     "conf": 0.95,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "WITCHER",
+     "conf": 0.94,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "PARTY",
+     "conf": 0.98,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "BREATH WILD",
+     "conf": 0.94,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "METROID",
+     "conf": 0.96,
+     "platformHint": null,
+     "matched": [
+      "Metroid Dread"
+     ]
+    },
+    {
+     "text": "SUNBREAK",
+     "conf": 0.94,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "ILD HUNT",
+     "conf": 0.9,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "SUPER",
+     "conf": 0.98,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "SWITCR",
+     "conf": 0.74,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "DEIRCTIVE",
+     "conf": 0.9,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "SWTCH",
+     "conf": 0.67,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "CROSS",
+     "conf": 0.94,
+     "platformHint": null,
+     "matched": [
+      "Cross Tails"
+     ]
+    },
+    {
+     "text": "HUNTER",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "Crosging",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "ELDA",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "Sport",
+     "conf": 0.94,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "FAILS",
+     "conf": 0.91,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "SWTND",
+     "conf": 0.65,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "SNISSS",
+     "conf": 0.87,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "treza",
+     "conf": 0.74,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "RETURNS",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "DELUXE",
+     "conf": 0.94,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "ROGUE",
+     "conf": 0.9,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "Animal",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "PiKA",
+     "conf": 0.87,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "LEGO",
+     "conf": 0.98,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "WTAF",
+     "conf": 0.78,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "OLET",
+     "conf": 0.88,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "PoKeNe",
+     "conf": 0.76,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "ANRIOKART",
+     "conf": 0.85,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "TIVE",
+     "conf": 0.85,
+     "platformHint": null,
+     "matched": []
+    }
+   ],
+   "gt": [
+    "Pok\u00e9mon Violet",
+    "Pok\u00e9mon Shield",
+    "Detective Pikachu Returns",
+    "The Legend of Zelda: Breath of the Wild",
+    "Assassin's Creed: The Rebel Collection",
+    "The Witcher 3: Wild Hunt",
+    "Octopath Traveler",
+    "Hello Neighbor",
+    "Diablo III: Eternal Collection",
+    "Metroid Dread",
+    "FIFA 23",
+    "Moving Out 2",
+    "Cross Tails",
+    "Burnout Paradise Remastered",
+    "Sniper Elite V2 Remastered",
+    "Fire Emblem: Three Houses",
+    "Everybody 1-2-Switch!",
+    "Monster Hunter Rise: Sunbreak",
+    "LEGO Jurassic World",
+    "Little Nightmares",
+    "AEW: Fight Forever"
+   ],
+   "per_game": {
+    "Pok\u00e9mon Violet": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Pok\u00e9mon Shield": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Detective Pikachu Returns": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "The Legend of Zelda: Breath of the Wild": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Assassin's Creed: The Rebel Collection": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "The Witcher 3: Wild Hunt": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Octopath Traveler": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Hello Neighbor": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Diablo III: Eternal Collection": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Metroid Dread": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "FIFA 23": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Moving Out 2": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Cross Tails": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Burnout Paradise Remastered": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Sniper Elite V2 Remastered": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Fire Emblem: Three Houses": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Everybody 1-2-Switch!": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Monster Hunter Rise: Sunbreak": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "LEGO Jurassic World": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Little Nightmares": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "AEW: Fight Forever": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    }
+   },
+   "correct": {
+    "strict": 1,
+    "lenient": 5,
+    "rawg": 0
+   },
+   "platform_ok": 0,
+   "platform_total": 5
+  },
+  {
+   "id": "famicom-stack",
+   "kind": "fronts",
+   "mp": 5.7,
+   "seconds": 1.64,
+   "lines": 17,
+   "candidates": [
+    {
+     "text": "DONKEYKONG",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": [
+      "Donkey Kong",
+      "Donkey Kong 3"
+     ]
+    },
+    {
+     "text": "MOBROS",
+     "conf": 0.84,
+     "platformHint": null,
+     "matched": [
+      "Mario Bros."
+     ]
+    },
+    {
+     "text": "MADE",
+     "conf": 0.91,
+     "platformHint": null,
+     "matched": []
+    }
+   ],
+   "gt": [
+    "Donkey Kong",
+    "Donkey Kong 3",
+    "Mario Bros.",
+    "Golf"
+   ],
+   "per_game": {
+    "Donkey Kong": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Donkey Kong 3": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Mario Bros.": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Golf": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    }
+   },
+   "correct": {
+    "strict": 2,
+    "lenient": 2,
+    "rawg": 0
+   },
+   "platform_ok": 0,
+   "platform_total": 3
+  },
+  {
+   "id": "x360-spines",
+   "kind": "spines",
+   "mp": 5.0,
+   "seconds": 1.82,
+   "lines": 46,
+   "candidates": [
+    {
+     "text": "BLUE BLUE DRAGON",
+     "conf": 0.93,
+     "platformHint": "Xbox 360",
+     "matched": [
+      "Blue Dragon"
+     ]
+    },
+    {
+     "text": "HTAR HERO WORLD TOUR",
+     "conf": 0.89,
+     "platformHint": "Xbox 360",
+     "matched": [
+      "Guitar Hero: World Tour"
+     ]
+    },
+    {
+     "text": "SUPER SUPER STREET FIGHTER",
+     "conf": 0.98,
+     "platformHint": "Xbox 360",
+     "matched": [
+      "Super Street Fighter IV"
+     ]
+    },
+    {
+     "text": "ANCE CENTRAL",
+     "conf": 0.9,
+     "platformHint": "Xbox 360",
+     "matched": [
+      "Dance Central"
+     ]
+    },
+    {
+     "text": "HALO HALO3 30DST",
+     "conf": 0.86,
+     "platformHint": "Xbox 360",
+     "matched": []
+    },
+    {
+     "text": "FIFA1",
+     "conf": 0.86,
+     "platformHint": "Xbox 360",
+     "matched": [
+      "FIFA 11"
+     ]
+    },
+    {
+     "text": "UNDERCOVER",
+     "conf": 0.92,
+     "platformHint": "Xbox 360",
+     "matched": []
+    },
+    {
+     "text": "NEEDFOR SPESD",
+     "conf": 0.88,
+     "platformHint": "Xbox 360",
+     "matched": [
+      "Need for Speed: Undercover"
+     ]
+    },
+    {
+     "text": "PCOM",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    }
+   ],
+   "gt": [
+    "Kinect Adventures!",
+    "Dance Central",
+    "FIFA 11",
+    "Guitar Hero: World Tour",
+    "Need for Speed: Undercover",
+    "Halo 3: ODST",
+    "Super Street Fighter IV",
+    "Blue Dragon"
+   ],
+   "per_game": {
+    "Kinect Adventures!": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Dance Central": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "FIFA 11": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Guitar Hero: World Tour": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Need for Speed: Undercover": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Halo 3: ODST": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Super Street Fighter IV": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Blue Dragon": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    }
+   },
+   "correct": {
+    "strict": 5,
+    "lenient": 6,
+    "rawg": 0
+   },
+   "platform_ok": 6,
+   "platform_total": 6
+  },
+  {
+   "id": "fifa-spines",
+   "kind": "spines",
+   "mp": 12.0,
+   "seconds": 2.68,
+   "lines": 41,
+   "candidates": [
+    {
+     "text": "FIFA WORLD CUP SOUTH AFRICA 2010 FIFA W",
+     "conf": 0.93,
+     "platformHint": "Xbox 360",
+     "matched": [
+      "2010 FIFA World Cup South Africa"
+     ]
+    },
+    {
+     "text": "201O FIFA WOR FIFA WORLD CUP SOUTH AFRICA",
+     "conf": 0.91,
+     "platformHint": "Xbox 360",
+     "matched": [
+      "2010 FIFA World Cup South Africa"
+     ]
+    },
+    {
+     "text": "KBOX360",
+     "conf": 0.91,
+     "platformHint": "Xbox 360",
+     "matched": []
+    }
+   ],
+   "gt": [
+    "2010 FIFA World Cup South Africa"
+   ],
+   "per_game": {
+    "2010 FIFA World Cup South Africa": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    }
+   },
+   "correct": {
+    "strict": 1,
+    "lenient": 2,
+    "rawg": 0
+   },
+   "platform_ok": 2,
+   "platform_total": 2
+  },
+  {
+   "id": "ffxiii-spines",
+   "kind": "spines",
+   "mp": 7.5,
+   "seconds": 2.08,
+   "lines": 31,
+   "candidates": [
+    {
+     "text": "FINAL FANTASY XIII",
+     "conf": 0.9,
+     "platformHint": "Xbox 360",
+     "matched": [
+      "Final Fantasy XIII"
+     ]
+    },
+    {
+     "text": "FINALFANTASYXIII FINAI FANTA",
+     "conf": 0.96,
+     "platformHint": "Xbox 360",
+     "matched": [
+      "Final Fantasy XIII"
+     ]
+    },
+    {
+     "text": "FINALFANTAS",
+     "conf": 1.0,
+     "platformHint": "Xbox 360",
+     "matched": [
+      "Final Fantasy XIII"
+     ]
+    },
+    {
+     "text": "BOX360",
+     "conf": 0.98,
+     "platformHint": "Xbox 360",
+     "matched": []
+    }
+   ],
+   "gt": [
+    "Final Fantasy XIII"
+   ],
+   "per_game": {
+    "Final Fantasy XIII": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    }
+   },
+   "correct": {
+    "strict": 2,
+    "lenient": 3,
+    "rawg": 0
+   },
+   "platform_ok": 3,
+   "platform_total": 3
+  },
+  {
+   "id": "madden-mixed",
+   "kind": "mixed",
+   "mp": 12.0,
+   "seconds": 3.47,
+   "lines": 93,
+   "candidates": [
+    {
+     "text": "MADDEN NFL",
+     "conf": 0.98,
+     "platformHint": "Xbox 360",
+     "matched": [
+      "Madden NFL 11"
+     ]
+    },
+    {
+     "text": "NEICOVW NFL11",
+     "conf": 0.73,
+     "platformHint": "Xbox 360",
+     "matched": []
+    },
+    {
+     "text": "MADDEN NN11",
+     "conf": 0.87,
+     "platformHint": "Xbox 360",
+     "matched": [
+      "Madden NFL 11"
+     ]
+    },
+    {
+     "text": "MADDEN",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": [
+      "Madden NFL 11"
+     ]
+    },
+    {
+     "text": "SPORT",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "PJS3",
+     "conf": 0.79,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "XBOK",
+     "conf": 0.54,
+     "platformHint": "Xbox 360",
+     "matched": []
+    }
+   ],
+   "gt": [
+    "Madden NFL 11"
+   ],
+   "per_game": {
+    "Madden NFL 11": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    }
+   },
+   "correct": {
+    "strict": 2,
+    "lenient": 3,
+    "rawg": 0
+   },
+   "platform_ok": 2,
+   "platform_total": 3
+  },
+  {
+   "id": "nes-mixed",
+   "kind": "mixed",
+   "mp": 12.2,
+   "seconds": 3.26,
+   "lines": 44,
+   "candidates": [
+    {
+     "text": "NES SNES GENESIS",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "SILENTSERVICE",
+     "conf": 0.93,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "Anticipa",
+     "conf": 1.0,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "DRAGONWARRIORIV",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": [
+      "Dragon Warrior IV"
+     ]
+    },
+    {
+     "text": "Nintenclo's first",
+     "conf": 0.9,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "WHIEELOFFORTUNE",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": [
+      "Wheel of Fortune"
+     ]
+    },
+    {
+     "text": "ENTERTAINMENT",
+     "conf": 0.95,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "RetroDuo",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "system Entertainment",
+     "conf": 0.94,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "SESAME STREET",
+     "conf": 0.94,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "ECMO SUPER BOWL",
+     "conf": 0.84,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "NES &SNES",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "retro-bit.",
+     "conf": 0.98,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "DONKEYKONG",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": [
+      "Donkey Kong 3",
+      "Donkey Kong Classics"
+     ]
+    },
+    {
+     "text": "Niniendo",
+     "conf": 0.86,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "CPERATON WOLF",
+     "conf": 0.85,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "JALECO",
+     "conf": 1.0,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "COMMANDO",
+     "conf": 1.0,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "RETRON",
+     "conf": 0.93,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "CAPCOM",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "THOW TANK",
+     "conf": 0.81,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "GAMES",
+     "conf": 0.94,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "AREHION",
+     "conf": 0.82,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "SUPER",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "DIRY",
+     "conf": 0.8,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "Slual",
+     "conf": 0.73,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "EEMOE",
+     "conf": 0.58,
+     "platformHint": null,
+     "matched": []
+    }
+   ],
+   "gt": [
+    "Dragon Warrior IV",
+    "Donkey Kong 3",
+    "Wheel of Fortune",
+    "Final Fantasy",
+    "Donkey Kong Classics",
+    "Tetris"
+   ],
+   "per_game": {
+    "Dragon Warrior IV": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Donkey Kong 3": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Wheel of Fortune": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Final Fantasy": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Donkey Kong Classics": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Tetris": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    }
+   },
+   "correct": {
+    "strict": 3,
+    "lenient": 3,
+    "rawg": 0
+   },
+   "platform_ok": 0,
+   "platform_total": 4
+  },
+  {
+   "id": "ps3-shelf",
+   "kind": "spines",
+   "mp": 2.6,
+   "seconds": 2.8,
+   "lines": 179,
+   "candidates": [
+    {
+     "text": "Atelier Totori TheAdventurer of Arland",
+     "conf": 0.94,
+     "platformHint": "PlayStation 3",
+     "matched": []
+    },
+    {
+     "text": "ETG CLANK FUTURE:TOOLS OF DESTRUCTION",
+     "conf": 0.95,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Ratchet & Clank Future: Tools of Destruction"
+     ]
+    },
+    {
+     "text": "RaTCHET&CLaNK FUTURE A CRACKIN TIME",
+     "conf": 0.92,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Ratchet & Clank Future: A Crack in Time"
+     ]
+    },
+    {
+     "text": "Atelier Rorona-The Alchems of Arland",
+     "conf": 0.88,
+     "platformHint": "PlayStation 3",
+     "matched": []
+    },
+    {
+     "text": "Atelier MeruruTheApprenticeof Arland",
+     "conf": 0.93,
+     "platformHint": "PlayStation 3",
+     "matched": []
+    },
+    {
+     "text": "Disgaea 4:A Promise Unforgotten",
+     "conf": 0.94,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Disgaea 4: A Promise Unforgotten"
+     ]
+    },
+    {
+     "text": "GODOWAR ORIGINS COLLECTION",
+     "conf": 0.91,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "God of War Collection",
+      "God of War: Origins Collection"
+     ]
+    },
+    {
+     "text": "BLAZBLUE: CALAMITY TRIGGER",
+     "conf": 0.97,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "BlazBlue: Calamity Trigger"
+     ]
+    },
+    {
+     "text": "HOT SHOTS GOLF:OUT OF BOUNDS",
+     "conf": 0.96,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Hot Shots Golf: Out of Bounds"
+     ]
+    },
+    {
+     "text": "UNCHARTED DRAKE'SFORTUNE",
+     "conf": 0.97,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Uncharted: Drake's Fortune"
+     ]
+    },
+    {
+     "text": "CALLDUTY MODERN WARFARE",
+     "conf": 0.94,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Call of Duty: Modern Warfare 3",
+      "Call of Duty 4: Modern Warfare",
+      "Call of Duty: Modern Warfare 2"
+     ]
+    },
+    {
+     "text": "Disgaea 3:Absence of Justice",
+     "conf": 0.97,
+     "platformHint": "PlayStation 3",
+     "matched": []
+    },
+    {
+     "text": "THE KING OF FIGHTERSXIHI",
+     "conf": 0.91,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "The King of Fighters XIII"
+     ]
+    },
+    {
+     "text": "SONIC GENERATIONS",
+     "conf": 0.98,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Sonic Generations"
+     ]
+    },
+    {
+     "text": "THE KING OF SOUNDTRACK '94-XI",
+     "conf": 0.86,
+     "platformHint": "PlayStation 3",
+     "matched": []
+    },
+    {
+     "text": "RESISTANCE:FALL OF MAN",
+     "conf": 0.93,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Resistance: Fall of Man",
+      "Resistance 3",
+      "Resistance 2"
+     ]
+    },
+    {
+     "text": "GODOOWARCOLLECTION",
+     "conf": 0.88,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "God of War Collection"
+     ]
+    },
+    {
+     "text": "STAROCEAN THE LAST HOPE -INTERNATIONAL-",
+     "conf": 0.94,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Star Ocean: The Last Hope International"
+     ]
+    },
+    {
+     "text": "RED DEAD REDENPTION",
+     "conf": 0.94,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Red Dead Redemption"
+     ]
+    },
+    {
+     "text": "Demon's Soulse",
+     "conf": 0.84,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Demon's Souls"
+     ]
+    },
+    {
+     "text": "MARVELVS.CAPCOM3FATEOPM",
+     "conf": 0.94,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Marvel vs. Capcom 3"
+     ]
+    },
+    {
+     "text": "lan's Ps3 Game Collection",
+     "conf": 0.93,
+     "platformHint": "PlayStation 3",
+     "matched": []
+    },
+    {
+     "text": "RINCEOFERSIA",
+     "conf": 0.88,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Prince of Persia"
+     ]
+    },
+    {
+     "text": "PrCall ofDutyModomWartare",
+     "conf": 0.87,
+     "platformHint": "PlayStation 3",
+     "matched": []
+    },
+    {
+     "text": "Persona4 ARENA",
+     "conf": 0.99,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Persona 4 Arena"
+     ]
+    },
+    {
+     "text": "DDCCAEERNE",
+     "conf": 0.83,
+     "platformHint": "PlayStation 3",
+     "matched": []
+    },
+    {
+     "text": "BLAZBLUE:CONTINUUMSHIFT",
+     "conf": 0.96,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "BlazBlue: Continuum Shift"
+     ]
+    },
+    {
+     "text": "RESISTANCE3",
+     "conf": 0.96,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Resistance: Fall of Man",
+      "Resistance 3",
+      "Resistance 2"
+     ]
+    },
+    {
+     "text": "The Orange Box",
+     "conf": 0.95,
+     "platformHint": "PlayStation 3",
+     "matched": []
+    },
+    {
+     "text": "gnandtheFtautoIV",
+     "conf": 0.87,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Grand Theft Auto IV"
+     ]
+    },
+    {
+     "text": "METAIGEARSOZID",
+     "conf": 0.9,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Metal Gear Solid 4"
+     ]
+    },
+    {
+     "text": "SOULCALIBURIV",
+     "conf": 0.98,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Soulcalibur V",
+      "Soulcalibur IV"
+     ]
+    },
+    {
+     "text": "TALES OF GRACESf",
+     "conf": 0.89,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Tales of Graces f"
+     ]
+    },
+    {
+     "text": "ASSASSINS CREE",
+     "conf": 0.96,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Assassin's Creed",
+      "Assassin's Creed II",
+      "Assassin's Creed: Brotherhood"
+     ]
+    },
+    {
+     "text": "KILLZONE2",
+     "conf": 0.99,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Killzone 2",
+      "Killzone 3"
+     ]
+    },
+    {
+     "text": "Paradise",
+     "conf": 0.96,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Burnout Paradise"
+     ]
+    },
+    {
+     "text": "FINALFANTASY XIII",
+     "conf": 0.91,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Final Fantasy XIII",
+      "Final Fantasy XIII-2"
+     ]
+    },
+    {
+     "text": "DEADSPACEHMIIR",
+     "conf": 0.83,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Dead Space 2",
+      "Dead Space"
+     ]
+    },
+    {
+     "text": "METALGEAR SOLID",
+     "conf": 0.96,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Metal Gear Solid 4",
+      "Metal Gear Solid HD Collection"
+     ]
+    },
+    {
+     "text": "NINJAGAIDEN",
+     "conf": 0.98,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Ninja Gaiden Sigma"
+     ]
+    },
+    {
+     "text": "FINAL FANTASYXI1-2",
+     "conf": 0.91,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Final Fantasy XIII",
+      "Final Fantasy XIII-2"
+     ]
+    },
+    {
+     "text": "ALKYRIACHRONICLES",
+     "conf": 0.96,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Valkyria Chronicles"
+     ]
+    },
+    {
+     "text": "MADDENNFL09",
+     "conf": 0.8,
+     "platformHint": null,
+     "matched": [
+      "Madden NFL 09"
+     ]
+    },
+    {
+     "text": "RESIDENT EVIL",
+     "conf": 0.94,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Resident Evil 5"
+     ]
+    },
+    {
+     "text": "RIDGERACER",
+     "conf": 0.98,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Ridge Racer 7"
+     ]
+    },
+    {
+     "text": "UNCHARTED",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "DRAKES DECEPTION",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": [
+      "Uncharted 3: Drake's Deception"
+     ]
+    },
+    {
+     "text": "MODERN WARFARE",
+     "conf": 0.95,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Call of Duty: Modern Warfare 3",
+      "Call of Duty 4: Modern Warfare",
+      "Call of Duty: Modern Warfare 2"
+     ]
+    },
+    {
+     "text": "GODJWAR",
+     "conf": 0.95,
+     "platformHint": "PlayStation 3",
+     "matched": []
+    },
+    {
+     "text": "BAINANA RK",
+     "conf": 0.77,
+     "platformHint": "PlayStation 3",
+     "matched": []
+    },
+    {
+     "text": "ARKHAM ASYLUM",
+     "conf": 0.99,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Batman: Arkham Asylum"
+     ]
+    },
+    {
+     "text": "astleumnin",
+     "conf": 0.86,
+     "platformHint": "PlayStation 3",
+     "matched": []
+    },
+    {
+     "text": "BROTHERHOOD",
+     "conf": 0.98,
+     "platformHint": "PlayStation 3",
+     "matched": []
+    },
+    {
+     "text": "RESONANCER",
+     "conf": 0.93,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Resonance of Fate"
+     ]
+    },
+    {
+     "text": "GRAN TURISMO",
+     "conf": 0.97,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Gran Turismo 5"
+     ]
+    },
+    {
+     "text": "DARKSOULS",
+     "conf": 0.99,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Dark Souls"
+     ]
+    },
+    {
+     "text": "HEAVYRAIN",
+     "conf": 0.99,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Heavy Rain"
+     ]
+    },
+    {
+     "text": "ASSASSINS",
+     "conf": 0.95,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Assassin's Creed",
+      "Assassin's Creed II"
+     ]
+    },
+    {
+     "text": "MIDNIGHTCLUB",
+     "conf": 0.92,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Midnight Club: Los Angeles"
+     ]
+    },
+    {
+     "text": "AMONG THIEVES",
+     "conf": 0.98,
+     "platformHint": "PlayStation 3",
+     "matched": [
+      "Uncharted 2: Among Thieves"
+     ]
+    }
+   ],
+   "gt": [
+    "Street Fighter X Tekken",
+    "Dark Souls",
+    "Disgaea 4: A Promise Unforgotten",
+    "Tales of Graces f",
+    "Star Ocean: The Last Hope International",
+    "Resonance of Fate",
+    "God of War III",
+    "BlazBlue: Continuum Shift",
+    "Red Dead Redemption",
+    "God of War Collection",
+    "Vanquish",
+    "Resistance: Fall of Man",
+    "Killzone 2",
+    "BlazBlue: Calamity Trigger",
+    "Midnight Club: Los Angeles",
+    "Final Fantasy XIII",
+    "Mass Effect 3",
+    "The Elder Scrolls V: Skyrim",
+    "God of War: Origins Collection",
+    "Dead Space 2",
+    "Call of Duty: Modern Warfare 3",
+    "Resistance 3",
+    "Atelier Rorona",
+    "Sonic Generations",
+    "Atelier Totori",
+    "Batman: Arkham Asylum",
+    "Metal Gear Solid 4",
+    "Uncharted: Drake's Fortune",
+    "Final Fantasy XIII-2",
+    "Deus Ex: Human Revolution",
+    "Fallout 3",
+    "Assassin's Creed",
+    "Marvel vs. Capcom 3",
+    "Resistance 2",
+    "Disgaea 3",
+    "Cross Edge",
+    "Infamous",
+    "Ratchet & Clank Future: A Crack in Time",
+    "Ratchet & Clank Future: Tools of Destruction",
+    "Prince of Persia",
+    "Call of Duty 4: Modern Warfare",
+    "Grand Theft Auto IV",
+    "Castlevania: Lords of Shadow",
+    "Gran Turismo 5",
+    "Assassin's Creed II",
+    "Dead Space",
+    "Soulcalibur V",
+    "Atelier Meruru",
+    "The King of Fighters XIII",
+    "Persona 4 Arena",
+    "Madden NFL 09",
+    "Virtua Fighter 5",
+    "Uncharted 3: Drake's Deception",
+    "Rayman Origins",
+    "Catherine",
+    "Heavy Rain",
+    "Assassin's Creed: Brotherhood",
+    "Call of Duty: Modern Warfare 2",
+    "Burnout Paradise",
+    "MotorStorm",
+    "Hot Shots Golf: Out of Bounds",
+    "Uncharted 2: Among Thieves",
+    "Killzone 3",
+    "Metal Gear Solid HD Collection",
+    "Demon's Souls",
+    "Tekken 6",
+    "Soulcalibur IV",
+    "Grid",
+    "Ridge Racer 7",
+    "Valkyria Chronicles",
+    "Ninja Gaiden Sigma",
+    "Resident Evil 5"
+   ],
+   "per_game": {
+    "Street Fighter X Tekken": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Dark Souls": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Disgaea 4: A Promise Unforgotten": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Tales of Graces f": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Star Ocean: The Last Hope International": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Resonance of Fate": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "God of War III": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "BlazBlue: Continuum Shift": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Red Dead Redemption": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "God of War Collection": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Vanquish": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Resistance: Fall of Man": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Killzone 2": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "BlazBlue: Calamity Trigger": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Midnight Club: Los Angeles": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Final Fantasy XIII": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Mass Effect 3": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "The Elder Scrolls V: Skyrim": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "God of War: Origins Collection": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Dead Space 2": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Call of Duty: Modern Warfare 3": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Resistance 3": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Atelier Rorona": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Sonic Generations": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Atelier Totori": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Batman: Arkham Asylum": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Metal Gear Solid 4": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Uncharted: Drake's Fortune": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Final Fantasy XIII-2": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Deus Ex: Human Revolution": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Fallout 3": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Assassin's Creed": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Marvel vs. Capcom 3": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Resistance 2": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Disgaea 3": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Cross Edge": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Infamous": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Ratchet & Clank Future: A Crack in Time": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Ratchet & Clank Future: Tools of Destruction": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Prince of Persia": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Call of Duty 4: Modern Warfare": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Grand Theft Auto IV": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Castlevania: Lords of Shadow": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Gran Turismo 5": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Assassin's Creed II": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Dead Space": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Soulcalibur V": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Atelier Meruru": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "The King of Fighters XIII": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Persona 4 Arena": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Madden NFL 09": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Virtua Fighter 5": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Uncharted 3: Drake's Deception": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Rayman Origins": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Catherine": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Heavy Rain": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Assassin's Creed: Brotherhood": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Call of Duty: Modern Warfare 2": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Burnout Paradise": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "MotorStorm": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Hot Shots Golf: Out of Bounds": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Uncharted 2: Among Thieves": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Killzone 3": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Metal Gear Solid HD Collection": {
+     "strict": false,
+     "lenient": true,
+     "rawg": false
+    },
+    "Demon's Souls": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Tekken 6": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Soulcalibur IV": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Grid": {
+     "strict": false,
+     "lenient": false,
+     "rawg": false
+    },
+    "Ridge Racer 7": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Valkyria Chronicles": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Ninja Gaiden Sigma": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "Resident Evil 5": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    }
+   },
+   "correct": {
+    "strict": 38,
+    "lenient": 46,
+    "rawg": 0
+   },
+   "platform_ok": 62,
+   "platform_total": 64
+  },
+  {
+   "id": "nhl-mixed",
+   "kind": "mixed",
+   "mp": 7.3,
+   "seconds": 2.36,
+   "lines": 32,
+   "candidates": [
+    {
+     "text": "TORONTO",
+     "conf": 0.97,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "NHL18",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": [
+      "NHL 19",
+      "NHL 18",
+      "NHL 17",
+      "NHL 16"
+     ]
+    },
+    {
+     "text": "NHL17",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": [
+      "NHL 19",
+      "NHL 18",
+      "NHL 17",
+      "NHL 16"
+     ]
+    },
+    {
+     "text": "507HN",
+     "conf": 0.93,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "NHL16",
+     "conf": 0.96,
+     "platformHint": null,
+     "matched": [
+      "NHL 19",
+      "NHL 18",
+      "NHL 17",
+      "NHL 16"
+     ]
+    },
+    {
+     "text": "NHL19",
+     "conf": 0.98,
+     "platformHint": null,
+     "matched": [
+      "NHL 19",
+      "NHL 18",
+      "NHL 17",
+      "NHL 16"
+     ]
+    },
+    {
+     "text": "NHL20",
+     "conf": 0.98,
+     "platformHint": null,
+     "matched": [
+      "NHL 20"
+     ]
+    },
+    {
+     "text": "Harlem",
+     "conf": 0.93,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "BPS4",
+     "conf": 0.86,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "NHLO8",
+     "conf": 0.84,
+     "platformHint": null,
+     "matched": [
+      "NHL 18"
+     ]
+    },
+    {
+     "text": "ICNITE",
+     "conf": 0.85,
+     "platformHint": null,
+     "matched": []
+    },
+    {
+     "text": "LEAFS",
+     "conf": 0.99,
+     "platformHint": null,
+     "matched": []
+    }
+   ],
+   "gt": [
+    "NHL 20",
+    "NHL 19",
+    "NHL 18",
+    "NHL 17",
+    "NHL 16"
+   ],
+   "per_game": {
+    "NHL 20": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "NHL 19": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "NHL 18": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "NHL 17": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    },
+    "NHL 16": {
+     "strict": true,
+     "lenient": true,
+     "rawg": false
+    }
+   },
+   "correct": {
+    "strict": 6,
+    "lenient": 6,
+    "rawg": 0
+   },
+   "platform_ok": 0,
+   "platform_total": 18
+  }
+ ]
+}

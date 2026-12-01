@@ -2,6 +2,15 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.4.0
+
+New feature: add games from a photo of a shelf of game spines (ADR-15). No database change. A second, optional container `ocr`. No breaking change: without `ocr` the app works as before.
+
+- **Add from photo (spines only).** Take a photo of a shelf of spines; the app suggests the titles it reads, with RAWG matches and covers. Every row is a suggestion: low-confidence rows come unticked, and you check, correct or untick each row before anything is added. Box fronts are not supported (ROM-69 spike, ROM-70, ROM-74).
+- **100 % local OCR.** A new `ocr` service (RapidOCR) reads the photo. It has no volume, no database access, a read-only filesystem and no internet access, and is limited to 1 GB of RAM and 1 CPU. The photo is processed in memory only: never written to disk, never logged, never kept (ROM-71, ROM-73).
+- **API:** `GET /api/import/status` (feature on or off) and `POST /api/import/photo` (JPEG/PNG/WebP, 15 MiB max, one analysis at a time, 60 s timeout, rate limited, behind the login) (ROM-72, ROM-76).
+- **Settings:** `OCR_URL` (default `http://ocr:8000`, empty turns the feature off) in both compose files and `.env.example`; `OCR_IMAGE` in `docker-compose.portainer.yml`. The release workflow now also publishes `ghcr.io/romlugas/games-collection-ocr` with the same tags. Pin both images to the same version (ROM-73).
+
 ## 0.3.0
 
 New feature: app version and "update available" indicator (ADR-14). No database change. New optional settings, no breaking change.
