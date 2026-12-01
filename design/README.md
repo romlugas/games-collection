@@ -180,7 +180,7 @@ Not animated on purpose: page navigation, focus rings, text, colours, layout siz
 
 ## Consoles (ROM-82)
 
-Board brief: consoles can be owned or wished for, like games; no photo; automatic link to games by platform; a new Consoles section with its own grid and dialog; statistics cover consoles. Design only: the CTO plans the ADR, data model and API after board validation and after ROM-81.
+Board brief: consoles can be owned or wished for, like games; no photo; automatic link to games by platform; a new Consoles section with its own grid and dialog; statistics cover consoles. Validated by the board on Dec 1, 2026 (see "Board answers" below).
 
 ### Decisions
 
@@ -206,9 +206,13 @@ Board brief: consoles can be owned or wished for, like games; no photo; automati
 | Game counts | Client-side from the games list (exact `platform` match), or a `gameCount` field in `GET /api/consoles`. CTO to choose |
 | Frontend | New route + nav item (sidebar and 4-tab phone bar), console card/tile, sheet, dialog (reuse `Modal`), Wishlist tab switch, game-sheet block, stats section. New icons `console` and `copy` in the mockup sprite |
 
-### Open questions for the board
+### Board answers (Dec 1, 2026) and validation
 
-1. **Currency:** the mockups show euros. Proposal: one currency for the whole app (a setting or an env variable), no per-console currency. OK?
-2. **Backward compatibility:** the link is an exact platform match, so PS4 games do not show on a PS5, and Switch games do not show on a Switch 2. Keep it exact (simple, as briefed), or add a small fixed compatibility map later?
-3. **Xbox and PC:** “Xbox Series X” is in the sample games but not in the ADR-12 list, so an Xbox console cannot be added until the list gains Xbox entries (a one-line change). Add Xbox One / Series X|S to the list?
-4. **Serial number** is stored and shown in clear text (self-hosted, behind the optional login). It never appears on cards or in search results. OK, or hide it behind a “Show” button?
+The board validated the consoles mockups on Dec 1, 2026 with these answers. Where a mockup differs, **these answers win**:
+
+1. **Currency:** one app-wide currency, **EUR**. No per-console currency and no setting.
+2. **Backward compatibility:** exact platform match only. PS4 games do not show on a PS5, Switch games do not show on a Switch 2.
+3. **Xbox:** not added for now. Consoles use the Sony and Nintendo entries of the ADR-12 list (Home + Handheld groups). If an Xbox is needed later, a small ticket adds Xbox One and Xbox Series X|S to the list.
+4. **Serial number: hidden by default** on the console sheet behind a **Show** button; **Copy** appears only once it is shown. `console-detail.html` still shows the serial in clear text: implement the hidden version. The serial never appears on cards or in search.
+
+Implementation: ADR-16 in `ARCHITECTURE.md`, tickets under [ROM-83](/ROM/issues/ROM-83).

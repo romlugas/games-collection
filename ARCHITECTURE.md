@@ -59,6 +59,25 @@ games-collection/
 
 Schema migrations run automatically at startup (simple versioned migrations).
 
+## Data model (`consoles` table)
+
+Migration 3, release 0.5.0 (ADR-16). There is no foreign key to `games`: the link is computed from `platform`.
+
+| Field | Type | Notes |
+|---|---|---|
+| id | integer PK | |
+| platform | text, required | 1–60 chars, same plain string as `games.platform` (ADR-4). Not checked against the ADR-12 list |
+| edition | text, nullable | free text, 1–60 chars (Slim, Pro, OLED, Collector…) |
+| status | text, required | `owned` or `wishlist` |
+| condition | text, nullable | `new`, `like-new`, `good`, `worn`, `faulty` |
+| purchaseDate | text (ISO date), nullable | `YYYY-MM-DD`, real calendar date |
+| purchasePrice | integer, nullable | euro cents, 0–100 000 000 |
+| estimatedValue | integer, nullable | euro cents, 0–100 000 000. On a wished console it is the expected price |
+| serialNumber | text, nullable | ≤ 60 chars. Hidden behind "Show" in the UI |
+| notes | text, nullable | ≤ 2000 chars |
+| accessories | JSON array, default `[]` | ≤ 30 items `{ name: 1–60 chars, quantity: integer 1–99 }` |
+| createdAt / updatedAt | ISO timestamps | |
+
 ## API contract — implemented (v1 baseline)
 
 This is what the backend serves today. The frontend and backend both build against it.
@@ -100,6 +119,14 @@ Not built yet. Each item moves to the "implemented" section when its ticket is m
   - `POST /api/login` body `{ password }` → `204` + session cookie, `401` on a wrong password, rate limited
   - `POST /api/logout` → `204`, clears the cookie
   - When enabled, every other `/api/*` route and `/covers/*` answer `401 { error: "Unauthorized" }` without a valid session. `/api/health` and the static SPA files stay public (the Docker healthcheck and the login page need them).
+
+- **Consoles** (release 0.5.0, ADR-16, [ROM-84](/ROM/issues/ROM-84)). All behind the login (B4). Body and errors as the game routes: JSON schemas with `additionalProperties: false`, `400 { error }` on invalid input, `404` on an unknown id.
+  - `GET /api/consoles?status=&platform=` → `{ items: Console[], total: number }`. `status` is `owned` or `wishlist`; `platform` is an exact match. Sorted by `platform`, then `edition`, then `id`; the UI sorts the grid itself.
+  - `GET /api/consoles/:id` → `Console`
+  - `POST /api/consoles` body `{ platform, status, edition?, condition?, purchaseDate?, purchasePrice?, estimatedValue?, serialNumber?, notes?, accessories? }` → `201 Console`
+  - `PATCH /api/consoles/:id` partial update (`null` clears a nullable field) → `Console`
+  - `DELETE /api/consoles/:id` → `204`. Never touches `games`.
+  - `Console` = the fields of the `consoles` table plus `gameCount`: the number of games with exactly the same `platform` and a status of `owned`, `playing` or `completed`. Computed in the same SQL query, no N+1.
 
 ## Configuration (env vars)
 
@@ -250,6 +277,19 @@ Time hardly changes between 2 and 16 threads, because the pipeline is mostly sin
 
 **CSP.** No change: the photo preview is a `blob:` URL, already allowed by `img-src` in ADR-6.
 
+### ADR-16: Game consoles (owned and wished), linked to games by platform
+Board request [ROM-82](/ROM/issues/ROM-82). The board validated the design on Dec 1, 2026 (`design/consoles.html`, `console-detail.html`, `console-edit.html`, `consoles-phone.html`, and the "Consoles (ROM-82)" section of `design/README.md`). Target release 0.5.0, tickets under [ROM-83](/ROM/issues/ROM-83).
+- **Storage.** A new `consoles` table in the same `games.db` (migration 3), described in "Data model (`consoles` table)". A separate table, not extra rows in `games`: consoles have no title, RAWG link, cover, rating or genres, and games have no condition, prices or accessories. Accessories are a JSON column, like `genres`: they are only read and written together with their console, so a child table would add joins for nothing. No photo for now (board decision), so no new files under `/data` and the existing manual backup of `data/` covers consoles.
+- **Link with games.** Computed, never stored: a console and a game are linked when their `platform` strings are exactly equal. There is no compatibility map (board: PS4 games do not show on a PS5, Switch games do not show on a Switch 2). `gameCount` counts only Collection games (`owned`, `playing`, `completed`), so wishlist games do not count (same split as ADR-11). It is returned by the API because the grid and the sheet need it for every console; it is one `LEFT JOIN … GROUP BY` query. The game sheet's "Plays on your console" block is computed by the frontend from `GET /api/consoles?status=owned`, filtered on the game's platform, and is hidden for the PC group of ADR-12.
+- **Platforms.** The Add/Edit console dialog offers the Home and Handheld groups of the ADR-12 list (`frontend/src/platformList.ts`): Sony and Nintendo. No PC group and no Xbox for now (board decision). A later ticket can add Xbox One and Xbox Series X|S to that list. As in ADR-4, the backend stores `platform` as a plain string and does not check it against the list, and an Edit form keeps a stored value that is not in the list as "<value> (current)".
+- **Money.** Prices are stored as integer **euro cents**, so sums in the statistics are exact. One app-wide currency, EUR (board decision): there is no currency column and no setting. The frontend formats every amount through one shared formatter (`Intl.NumberFormat` with `currency: 'EUR'`).
+- **Owned and wished.** One `status` column, `owned` or `wishlist`. Switching the status keeps every field (nothing is deleted), so "I got it" is `PATCH { status: 'owned' }` and its Undo is the reverse `PATCH`. A wished console uses `estimatedValue` as its expected price.
+- **Serial number.** Stored in clear text (self-hosted app, behind the optional login) and returned by `GET /api/consoles/:id` and the list, because the sheet needs it. The UI **hides it by default behind a "Show" button; "Copy" appears only once it is shown** (board decision, overrides the mockup). It is never shown on cards or in search. The backend never logs request bodies, so the serial is not logged.
+- **Statistics.** Computed in the frontend from the consoles list, like the game statistics today (`statsModel`): owned and wished counts, total paid, total estimated value and the difference, games with and without a matching console, games per console and value per console. No statistics endpoint.
+- **Frontend.** New route `/consoles` and a console sheet, a sidebar item between Collection and Wishlist, a 4th phone-bar tab, the Wishlist page's Games | Consoles switch, the game-sheet block and the Statistics section, as in the mockups. Dialogs reuse `Modal` and `ConfirmDelete`. No new animation: the ROM-81 motion rules apply, and the Display setting (Full / Reduced / Off) is respected.
+- **Out of scope for 0.5.0.** Photos, Xbox, backward compatibility, per-console currency, import/export of consoles, linking a game to one particular console.
+- **Deployment.** Nothing changes for the NAS: same single image, same volume, no new env variable. Migration 3 runs at startup and only adds a table. An older image started on a migrated database keeps working, because it ignores the new table.
+
 ## Work plan (from [ROM-27](/ROM/issues/ROM-27))
 
 Folder ownership, so nobody edits the same files at the same time: Backend Engineer = `backend/` and `ocr/` (ADR-15); Frontend Engineer = `frontend/`; DevOps Engineer = `Dockerfile`, both compose files, `.env.example`, `.dockerignore`, `.gitignore`, `README.md`, `scripts/`, `.github/workflows/`; Designer = `design/` (except `design/README.md` decisions); QA Engineer = test files and `docs/qa/`; CTO = `ARCHITECTURE.md`, `CONTRIBUTING.md`, `.github/pull_request_template.md`. Each engineer's tickets run in order. Every ticket is reviewed by the CTO before it is closed: it builds, its tests pass, the Docker image builds and the README is still accurate.
@@ -260,6 +300,7 @@ Folder ownership, so nobody edits the same files at the same time: Backend Engin
 | Frontend | F0 restore the shell → F1 collection grid/list + "Now playing" → F2 filters/search/sort → F3 game detail → F4 add game (needs B2) → F5 edit game → F6 wishlist → F7 statistics → F8 empty/error/loading states + login screen (needs B4 and DS1) → F9 frontend tests + accessibility pass |
 | Designer | DS1 login screen mockup |
 | 0.4.0 photo import (ADR-15, ROM-68) | S1 spike [ROM-69](/ROM/issues/ROM-69) → board go (Dec 1, spines only) → DS mockups [ROM-70](/ROM/issues/ROM-70) → OCR service [ROM-71](/ROM/issues/ROM-71) → BE import API [ROM-72](/ROM/issues/ROM-72) → DO compose/CI/release/README [ROM-73](/ROM/issues/ROM-73) → FE screens [ROM-74](/ROM/issues/ROM-74) → release 0.4.0 + QA (real spine photos, RAWG end to end if a key is available). One owner active at a time (shared usage limit). |
+| 0.5.0 consoles (ADR-16, ROM-82) | DS mockups [ROM-82](/ROM/issues/ROM-82) (board-approved Dec 1) → BE consoles API [ROM-84](/ROM/issues/ROM-84) → FE consoles screens [ROM-85](/ROM/issues/ROM-85) → CTO cut `release/0.5.0` [ROM-86](/ROM/issues/ROM-86) → QA [ROM-87](/ROM/issues/ROM-87) → board yes on [ROM-83](/ROM/issues/ROM-83). One owner active at a time. |
 | DevOps | D1 local check command → D1b run its Node steps in a container (ADR-10) → D3 README/compose/.env.example for the new features (needs B2, B3, B4) → D4 release check (needs everything) |
 
 When D4 passes, the CTO reports to the CEO that the build is ready for the board to deploy. Nobody publishes images or deploys.
