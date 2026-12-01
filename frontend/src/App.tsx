@@ -1,7 +1,8 @@
 import { selectNowPlaying } from './nowPlaying';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiError, deleteGame, getHealth, getSession, getVersion, listGames, logout, setUnauthorizedHandler, updateGame } from './api';
+import { ApiError, deleteGame, getHealth, getImportStatus, getSession, getVersion, listGames, logout, setUnauthorizedHandler, updateGame } from './api';
 import { AddGame } from './components/AddGame';
+import { PhotoImport } from './components/PhotoImport';
 import { Collection } from './components/Collection';
 import { ConfirmDelete } from './components/ConfirmDelete';
 import { GameDetail } from './components/GameDetail';
@@ -110,6 +111,9 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   const [list, setList] = useState<ListState>({ kind: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const [metadataEnabled, setMetadataEnabled] = useState(false);
+  // ADR-15: "Add from photo" exists only while GET /api/import/status says enabled.
+  const [importEnabled, setImportEnabled] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [adding, setAdding] = useState<{ tab?: 'search' | 'manual'; query?: string } | null>(null);
   const openAdd = (tab?: 'search' | 'manual', query?: string) => setAdding({ tab, query });
   // Set when a background request finds the server gone; cleared by the next successful load.
@@ -175,6 +179,27 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
     };
   }, []);
   const updateBadge = selectUpdateBadge(versionInfo, dismissed);
+
+  // Read when the app loads, and again when the window regains focus (at most once a minute).
+  useEffect(() => {
+    let last = 0;
+    let live = true;
+    const read = () => {
+      last = Date.now();
+      getImportStatus()
+        .then((r) => live && setImportEnabled(r.enabled === true))
+        .catch(() => live && setImportEnabled(false));
+    };
+    read();
+    const onFocus = () => {
+      if (Date.now() - last >= 60_000) read();
+    };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      live = false;
+      window.removeEventListener('focus', onFocus);
+    };
+  }, []);
 
   useEffect(() => {
     getHealth()
@@ -316,6 +341,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
         theme={theme}
         onCycleTheme={cycleTheme}
         onAdd={() => openAdd()}
+        onAddPhoto={importEnabled ? () => setPhotoOpen(true) : undefined}
         onSignOut={onSignOut}
         version={versionInfo?.version ?? null}
         badge={updateBadge}
@@ -606,6 +632,18 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
       )}
 
       <div className="legacy">
+        {photoOpen && (
+          <PhotoImport
+            games={allGames}
+            onClose={() => setPhotoOpen(false)}
+            onFinished={(n) => {
+              setPhotoOpen(false);
+              showToast(`Added ${n} ${n === 1 ? 'game' : 'games'}`);
+              reload();
+            }}
+            onViewCollection={() => navigate('/')}
+          />
+        )}
         {adding && (
           <AddGame
             metadataEnabled={metadataEnabled}
