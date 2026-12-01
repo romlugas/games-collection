@@ -38,7 +38,8 @@ services:
       - ocr-net
 
   # Photo import (ADR-15): reads game spines in a photo, 100 percent local. Optional:
-  # remove this service (or set OCR_URL= empty) and the app works without it.
+  # remove this service block (or set OCR_URL= empty) and the app works without it.
+  # Keep the `networks:` section at the end: `app` still refers to ocr-net.
   ocr:
     build: ./ocr
     container_name: games-collection-ocr
