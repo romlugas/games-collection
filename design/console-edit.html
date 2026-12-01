@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add / edit console — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+/* ---- Consoles (ROM-82): generated tile instead of a photo ---- */
+.ctile { position: relative; aspect-ratio: 16 / 10; border-radius: var(--cover-radius); overflow: hidden; display: grid; align-content: end; gap: 0; padding: 12px 14px;
+  color: #fff; box-shadow: var(--cover-shadow);
+  background: radial-gradient(90% 120% at 85% 0%, hsl(var(--h) 70% 52% / .55), transparent 60%), linear-gradient(135deg, hsl(var(--h) 48% 30%), hsl(calc(var(--h) + 25) 42% 17%)); }
+.ctile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .10); pointer-events: none; }
+.ctile-ico { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; opacity: .55; }
+.ctile-name { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
+.ctile-ed { font-size: 13px; font-weight: 600; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctile.lg .ctile-name { font-size: 44px; } .ctile.lg .ctile-ed { font-size: 15px; } .ctile.lg .ctile-ico { width: 48px; height: 48px; }
+.ctile.sm { padding: 6px 8px; border-radius: 6px; box-shadow: none; } .ctile.sm .ctile-name { font-size: 15px; } .ctile.sm .ctile-ed, .ctile.sm .ctile-ico { display: none; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 20px; }
+.ccard { position: relative; display: grid; gap: 10px; align-content: start; }
+.ccard > .status { position: absolute; top: 8px; left: 8px; z-index: 2; }
+.ccard .quick { position: absolute; top: 6px; right: 6px; z-index: 3; opacity: 0; }
+.ccard:hover .quick, .ccard:focus-within .quick { opacity: 1; }
+.ccard .quick .icon-btn { background: var(--surface); box-shadow: var(--cover-shadow); }
+.ccard .card-title { font-size: 16px; }
+.ccard .ced { font-weight: 500; color: var(--text-2); }
+.ccard .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cgames { position: relative; z-index: 3; justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; padding: 2px 0; }
+.cgames.none { color: var(--muted); text-decoration: none; font-weight: 600; }
+.cond { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+.cond::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .7; }
+.cond-new::before, .cond-like-new::before { background: var(--completed); opacity: 1; }
+.cond-worn::before { background: var(--playing); opacity: 1; }
+.cond-faulty { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); } .cond-faulty::before { background: var(--danger); opacity: 1; }
+.runs-on { display: grid; gap: 8px; }
+.runs-on ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.runs-on a.rc { display: grid; grid-template-columns: 64px auto; gap: 10px; align-items: center; padding: 6px 12px 6px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-decoration: none; min-height: 48px; }
+.runs-on a.rc:hover { border-color: var(--border-strong); }
+.runs-on a.rc b { display: block; font-size: 14px; } .runs-on a.rc small { font-size: 13px; color: var(--muted); }
+.runs-on .none { font-size: 14px; color: var(--muted); }
+@media (max-width: 760px) { .cgrid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; } .ctile { padding: 8px 10px; } .ctile-name { font-size: 22px; } .ctile-ico { width: 26px; height: 26px; top: 8px; right: 8px; } .ctile-ed { font-size: 12px; } }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-grid .full { grid-column: 1 / -1; }
+.fsec { display: grid; gap: 14px; padding-top: 4px; }
+.fsec + .fsec { border-top: 1px solid var(--border); padding-top: 18px; }
+.fsec > h2 { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.money { position: relative; }
+.money > span { position: absolute; left: 12px; top: 50%; translate: 0 -50%; color: var(--muted); font-weight: 600; pointer-events: none; }
+.money .input { padding-left: 28px; font-variant-numeric: tabular-nums; }
+.acc-rows { display: grid; gap: 8px; }
+.acc-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+.stepper button { width: 40px; height: 40px; border: 0; background: var(--surface); color: var(--text); cursor: pointer; font-size: 18px; }
+.stepper output { min-width: 32px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.quick-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.quick-add > span { font-size: 14px; color: var(--muted); }
+.link-note { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: 14px; }
+.link-note .icon { color: var(--accent-text); flex: none; }
+.preview-row { display: grid; grid-template-columns: 200px 1fr; gap: 20px; align-items: center; }
+.state-cap { max-width: 920px; margin: 0 auto 10px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #e6e8ee; }
+.scrim + .scrim { border-top: 1px solid var(--border); }
+.confirm { max-width: 460px; }
+.wish-dlg { max-width: 640px; }
+@media (max-width: 760px) { .form-grid, .preview-row { grid-template-columns: 1fr; } .preview-row .ctile { max-width: 220px; } }
+</style>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>Add / edit console</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">Photo import</a><a href="motion.html">Motion</a><a href="consoles.html">Consoles</a><a href="console-detail.html">Console sheet</a><a href="console-edit.html" aria-current="page">Console add/edit</a><a href="consoles-phone.html">Consoles · phone</a></nav>
+</div>
+<div class="scrim"><p class="state-cap">1 · Add (from the Consoles page or the phone + button)</p><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="add-h">
+  <div class="dialog-head"><h1 id="add-h">Add a console</h1><a class="icon-btn" href="consoles.html" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></a></div>
+  <div class="dialog-body">
+    <div class="preview-row"><div class="ctile " style="--h:222" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">PS5</span><span class="ctile-ed">Slim · Disc edition</span></div>
+      <div class="form-grid">
+        <div class="field"><label for="ad-pl">Platform <span class="req" aria-hidden="true">*</span></label><select class="select" id="ad-pl" required><option value="">Choose a platform…</option><optgroup label="Home consoles"><option>PS1</option><option>PS2</option><option>PS3</option><option>PS4</option><option selected>PS5</option><option>NES</option><option>SNES</option><option>Nintendo 64</option><option>GameCube</option><option>Wii</option><option>Wii U</option><option>Switch</option><option>Switch 2</option></optgroup><optgroup label="Handheld consoles"><option>PSP</option><option>PS Vita</option><option>Game Boy</option><option>Game Boy Color</option><option>Game Boy Advance</option><option>Nintendo DS</option><option>Nintendo 3DS</option></optgroup></select>
+          <span class="hint">Same list as for games.</span></div>
+        <div class="field"><label for="ad-ed">Edition / model</label><input class="input" id="ad-ed" value="Slim · Disc edition" list="ed-sugg" placeholder="Slim, OLED, Pro, Collector…">
+          <datalist id="ed-sugg"><option>Slim</option><option>Pro</option><option>Digital edition</option><option>OLED</option><option>Lite</option><option>Collector</option></datalist></div>
+        <div class="field full"><span class="label" id="ad-stl">Status <span class="req" aria-hidden="true">*</span></span><div class="segmented" role="radiogroup" aria-labelledby="ad-stl"><input type="radio" name="ad-st" id="ad-st-owned" checked><label for="ad-st-owned">Owned</label><input type="radio" name="ad-st" id="ad-st-wishlist"><label for="ad-st-wishlist">Wishlist</label></div></div>
+      </div>
+    </div>
+    <p class="link-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg><span><b>31 PS5 games</b> in your collection will show on this console. Nothing to link by hand.</span></p>
+    <section class="fsec" aria-labelledby="ad-ph"><h2 id="ad-ph">Condition and purchase</h2>
+      <div class="form-grid">
+        <div class="field full"><span class="label" id="ad-cl">Condition</span><div class="segmented" role="radiogroup" aria-labelledby="ad-cl"><input type="radio" name="ad-c" id="ad-c-new"><label for="ad-c-new">New (sealed)</label><input type="radio" name="ad-c" id="ad-c-like-new"><label for="ad-c-like-new">Like new</label><input type="radio" name="ad-c" id="ad-c-good" checked><label for="ad-c-good">Good</label><input type="radio" name="ad-c" id="ad-c-worn"><label for="ad-c-worn">Worn</label><input type="radio" name="ad-c" id="ad-c-faulty"><label for="ad-c-faulty">Faulty</label></div></div>
+        <div class="field"><label for="ad-d">Purchase date</label><input class="input" id="ad-d" type="date" value="2024-03-15"></div>
+        <div class="field"><label for="ad-p">Price paid</label><div class="money"><span aria-hidden="true">€</span><input class="input" id="ad-p" inputmode="decimal" value="449"></div></div>
+        <div class="field"><label for="ad-v">Estimated value</label><div class="money"><span aria-hidden="true">€</span><input class="input" id="ad-v" inputmode="decimal" value="380" aria-describedby="ad-vh"></div>
+          <span class="hint" id="ad-vh">What it would sell for today. Your own estimate.</span></div>
+        <div class="field"><label for="ad-s">Serial number</label><input class="input" id="ad-s" value="S01-F4321 9874B" style="font-family:ui-monospace,Consolas,monospace" autocomplete="off" spellcheck="false"></div>
+      </div></section>
+    <section class="fsec" aria-labelledby="ad-ah"><h2 id="ad-ah">Accessories you own</h2><div class="acc-rows"><div class="acc-row"><label class="sr-only" for="ad-a0">Accessory 1</label><input class="input" id="ad-a0" value="Controller (DualSense)" list="acc-sugg">
+  <span class="stepper" role="group" aria-label="Quantity of Controller (DualSense)"><button type="button" aria-label="Fewer">−</button><output aria-live="polite">1</output><button type="button" aria-label="More">+</button></span>
+  <button class="icon-btn" type="button" aria-label="Remove Controller (DualSense)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="acc-row"><label class="sr-only" for="ad-a1">Accessory 2</label><input class="input" id="ad-a1" value="HDMI cable" list="acc-sugg">
+  <span class="stepper" role="group" aria-label="Quantity of HDMI cable"><button type="button" aria-label="Fewer">−</button><output aria-live="polite">1</output><button type="button" aria-label="More">+</button></span>
+  <button class="icon-btn" type="button" aria-label="Remove HDMI cable"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+  <div class="quick-add"><span>Quick add:</span><button class="chip" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Controller</button><button class="chip" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Original box</button><button class="chip" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Manual</button><button class="chip" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Power cable</button><button class="chip" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Charger</button><button class="chip" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Dock</button><button class="chip" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Memory card</button><button class="btn btn-ghost btn-sm" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Other accessory</button></div>
+  <datalist id="acc-sugg"><option>Controller</option><option>Original box</option><option>Manual</option><option>Power cable</option><option>HDMI cable</option><option>AV cable</option><option>Dock</option><option>Charger</option><option>Memory card</option><option>Stylus</option></datalist></section>
+    <section class="fsec" aria-labelledby="ad-nh"><h2 id="ad-nh">Notes</h2><label class="sr-only" for="ad-n">Notes</label><textarea class="textarea" id="ad-n" placeholder="Where you bought it, repairs, who borrowed it…"></textarea></section>
+  </div>
+  <div class="dialog-foot"><a class="btn" href="consoles.html">Cancel</a><button class="btn btn-primary"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Add console</button></div>
+</div></div><div class="scrim"><p class="state-cap">2 · Edit (from the sheet or the card ⋯ menu)</p><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ed-h">
+  <div class="dialog-head"><h2 id="ed-h">Edit console</h2><a class="icon-btn" href="console-detail.html" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></a></div>
+  <div class="dialog-body">
+    <div class="preview-row"><div class="ctile " style="--h:222" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">PS5</span><span class="ctile-ed">Slim · Disc edition</span></div>
+      <div class="form-grid">
+        <div class="field"><label for="ed-pl">Platform <span class="req" aria-hidden="true">*</span></label><select class="select" id="ed-pl" required><option value="">Choose a platform…</option><optgroup label="Home consoles"><option>PS1</option><option>PS2</option><option>PS3</option><option>PS4</option><option selected>PS5</option><option>NES</option><option>SNES</option><option>Nintendo 64</option><option>GameCube</option><option>Wii</option><option>Wii U</option><option>Switch</option><option>Switch 2</option></optgroup><optgroup label="Handheld consoles"><option>PSP</option><option>PS Vita</option><option>Game Boy</option><option>Game Boy Color</option><option>Game Boy Advance</option><option>Nintendo DS</option><option>Nintendo 3DS</option></optgroup></select>
+          <span class="hint">Same list as for games.</span></div>
+        <div class="field"><label for="ed-ed">Edition / model</label><input class="input" id="ed-ed" value="Slim · Disc edition" list="ed-sugg" placeholder="Slim, OLED, Pro, Collector…">
+          <datalist id="ed-sugg"><option>Slim</option><option>Pro</option><option>Digital edition</option><option>OLED</option><option>Lite</option><option>Collector</option></datalist></div>
+        <div class="field full"><span class="label" id="ed-stl">Status <span class="req" aria-hidden="true">*</span></span><div class="segmented" role="radiogroup" aria-labelledby="ed-stl"><input type="radio" name="ed-st" id="ed-st-owned" checked><label for="ed-st-owned">Owned</label><input type="radio" name="ed-st" id="ed-st-wishlist"><label for="ed-st-wishlist">Wishlist</label></div></div>
+      </div>
+    </div>
+    <p class="link-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg><span><b>31 PS5 games</b> in your collection will show on this console. Nothing to link by hand.</span></p>
+    <section class="fsec" aria-labelledby="ed-ph"><h2 id="ed-ph">Condition and purchase</h2>
+      <div class="form-grid">
+        <div class="field full"><span class="label" id="ed-cl">Condition</span><div class="segmented" role="radiogroup" aria-labelledby="ed-cl"><input type="radio" name="ed-c" id="ed-c-new"><label for="ed-c-new">New (sealed)</label><input type="radio" name="ed-c" id="ed-c-like-new"><label for="ed-c-like-new">Like new</label><input type="radio" name="ed-c" id="ed-c-good" checked><label for="ed-c-good">Good</label><input type="radio" name="ed-c" id="ed-c-worn"><label for="ed-c-worn">Worn</label><input type="radio" name="ed-c" id="ed-c-faulty"><label for="ed-c-faulty">Faulty</label></div></div>
+        <div class="field"><label for="ed-d">Purchase date</label><input class="input" id="ed-d" type="date" value="2024-03-15"></div>
+        <div class="field"><label for="ed-p">Price paid</label><div class="money"><span aria-hidden="true">€</span><input class="input" id="ed-p" inputmode="decimal" value="449"></div></div>
+        <div class="field"><label for="ed-v">Estimated value</label><div class="money"><span aria-hidden="true">€</span><input class="input" id="ed-v" inputmode="decimal" value="380" aria-describedby="ed-vh"></div>
+          <span class="hint" id="ed-vh">What it would sell for today. Your own estimate.</span></div>
+        <div class="field"><label for="ed-s">Serial number</label><input class="input" id="ed-s" value="S01-F4321 9874B" style="font-family:ui-monospace,Consolas,monospace" autocomplete="off" spellcheck="false"></div>
+      </div></section>
+    <section class="fsec" aria-labelledby="ed-ah"><h2 id="ed-ah">Accessories you own</h2><div class="acc-rows"><div class="acc-row"><label class="sr-only" for="ed-a0">Accessory 1</label><input class="input" id="ed-a0" value="Controller (DualSense)" list="acc-sugg">
+  <span class="stepper" role="group" aria-label="Quantity of Controller (DualSense)"><button type="button" aria-label="Fewer">−</button><output aria-live="polite">2</output><button type="button" aria-label="More">+</button></span>
+  <button class="icon-btn" type="button" aria-label="Remove Controller (DualSense)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="acc-row"><label class="sr-only" for="ed-a1">Accessory 2</label><input class="input" id="ed-a1" value="HDMI cable" list="acc-sugg">
+  <span class="stepper" role="group" aria-label="Quantity of HDMI cable"><button type="button" aria-label="Fewer">−</button><output aria-live="polite">1</output><button type="button" aria-label="More">+</button></span>
+  <button class="icon-btn" type="button" aria-label="Remove HDMI cable"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="acc-row"><label class="sr-only" for="ed-a2">Accessory 3</label><input class="input" id="ed-a2" value="Power cable" list="acc-sugg">
+  <span class="stepper" role="group" aria-label="Quantity of Power cable"><button type="button" aria-label="Fewer">−</button><output aria-live="polite">1</output><button type="button" aria-label="More">+</button></span>
+  <button class="icon-btn" type="button" aria-label="Remove Power cable"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="acc-row"><label class="sr-only" for="ed-a3">Accessory 4</label><input class="input" id="ed-a3" value="Vertical stand" list="acc-sugg">
+  <span class="stepper" role="group" aria-label="Quantity of Vertical stand"><button type="button" aria-label="Fewer">−</button><output aria-live="polite">1</output><button type="button" aria-label="More">+</button></span>
+  <button class="icon-btn" type="button" aria-label="Remove Vertical stand"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="acc-row"><label class="sr-only" for="ed-a4">Accessory 5</label><input class="input" id="ed-a4" value="Original box" list="acc-sugg">
+  <span class="stepper" role="group" aria-label="Quantity of Original box"><button type="button" aria-label="Fewer">−</button><output aria-live="polite">1</output><button type="button" aria-label="More">+</button></span>
+  <button class="icon-btn" type="button" aria-label="Remove Original box"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+  <div class="quick-add"><span>Quick add:</span><button class="chip" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Controller</button><button class="chip" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Manual</button><button class="chip" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Charger</button><button class="chip" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Dock</button><button class="chip" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Memory card</button><button class="btn btn-ghost btn-sm" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Other accessory</button></div>
+  <datalist id="acc-sugg"><option>Controller</option><option>Original box</option><option>Manual</option><option>Power cable</option><option>HDMI cable</option><option>AV cable</option><option>Dock</option><option>Charger</option><option>Memory card</option><option>Stylus</option></datalist></section>
+    <section class="fsec" aria-labelledby="ed-nh"><h2 id="ed-nh">Notes</h2><label class="sr-only" for="ed-n">Notes</label><textarea class="textarea" id="ed-n" placeholder="Where you bought it, repairs, who borrowed it…">Bought at launch of the Slim. Vertical stand in the box.</textarea></section>
+  </div>
+  <div class="dialog-foot"><button class="btn btn-danger-outline left"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button><a class="btn" href="console-detail.html">Cancel</a><button class="btn btn-primary">Save</button></div>
+</div></div><div class="scrim"><p class="state-cap">3 · Add from the Wishlist “Consoles” tab: status pre-set to Wishlist, short form</p><div class="dialog wish-dlg" role="dialog" aria-modal="true" aria-labelledby="wi-h">
+  <div class="dialog-head"><h2 id="wi-h">Add a console to the wishlist</h2><a class="icon-btn" href="wishlist.html" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></a></div>
+  <div class="dialog-body">
+    <div class="preview-row"><div class="ctile " style="--h:222" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">PS5</span><span class="ctile-ed">Pro</span></div>
+      <div class="form-grid">
+        <div class="field"><label for="wi-pl">Platform <span class="req" aria-hidden="true">*</span></label><select class="select" id="wi-pl" required><option value="">Choose a platform…</option><optgroup label="Home consoles"><option>PS1</option><option>PS2</option><option>PS3</option><option>PS4</option><option selected>PS5</option><option>NES</option><option>SNES</option><option>Nintendo 64</option><option>GameCube</option><option>Wii</option><option>Wii U</option><option>Switch</option><option>Switch 2</option></optgroup><optgroup label="Handheld consoles"><option>PSP</option><option>PS Vita</option><option>Game Boy</option><option>Game Boy Color</option><option>Game Boy Advance</option><option>Nintendo DS</option><option>Nintendo 3DS</option></optgroup></select>
+          <span class="hint">Same list as for games.</span></div>
+        <div class="field"><label for="wi-ed">Edition / model</label><input class="input" id="wi-ed" value="Pro" list="ed-sugg" placeholder="Slim, OLED, Pro, Collector…">
+          <datalist id="ed-sugg"><option>Slim</option><option>Pro</option><option>Digital edition</option><option>OLED</option><option>Lite</option><option>Collector</option></datalist></div>
+        <div class="field full"><span class="label" id="wi-stl">Status <span class="req" aria-hidden="true">*</span></span><div class="segmented" role="radiogroup" aria-labelledby="wi-stl"><input type="radio" name="wi-st" id="wi-st-owned"><label for="wi-st-owned">Owned</label><input type="radio" name="wi-st" id="wi-st-wishlist" checked><label for="wi-st-wishlist">Wishlist</label></div></div>
+      </div>
+    </div>
+    <p class="link-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg><span><b>31 PS5 games</b> in your collection will show on this console. Nothing to link by hand.</span></p>
+    
+    <section class="fsec" aria-labelledby="wi-ph"><h2 id="wi-ph">Price</h2>
+      <div class="form-grid"><div class="field"><label for="wi-v">Expected price</label><div class="money"><span aria-hidden="true">€</span><input class="input" id="wi-v" inputmode="decimal" value="799" aria-describedby="wi-vh"></div>
+        <span class="hint" id="wi-vh">Stored as the estimated value. Condition, purchase and accessories appear when you mark it as owned.</span></div></div></section>
+    <section class="fsec" aria-labelledby="wi-nh"><h2 id="wi-nh">Notes</h2><label class="sr-only" for="wi-n">Notes</label><textarea class="textarea" id="wi-n" placeholder="Where you bought it, repairs, who borrowed it…">Only if a good bundle shows up.</textarea></section>
+  </div>
+  <div class="dialog-foot"><a class="btn" href="wishlist.html">Cancel</a><button class="btn btn-primary"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-heart"/></svg>Add to wishlist</button></div>
+</div></div><div class="scrim" style="min-height:0"><p class="state-cap" style="max-width:460px">4 · Delete confirmation</p><div class="dialog confirm" role="alertdialog" aria-modal="true" aria-labelledby="del-h" aria-describedby="del-d" id="delete">
+  <div class="dialog-body"><h2 id="del-h" style="font-size:20px">Delete “PS5 Slim · Disc edition”?</h2>
+    <p id="del-d">The console, its accessories and notes are removed. <b>Your 31 PS5 games stay in your collection.</b></p></div>
+  <div class="dialog-foot"><button class="btn">Cancel</button><button class="btn btn-danger"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete console</button></div>
+</div></div><section class="spec" aria-label="Design note"><h2>Add / edit a console</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Reuses the game dialog (same header, footer, fields, focus handling and phone full-screen layout). No RAWG tab: consoles have no metadata or cover.</li><li>Top: a live preview of the generated tile, <b>Platform</b> (required, the ADR-12 list without the PC group: Home consoles, Handheld consoles), <b>Edition / model</b> (free text with suggestions) and <b>Status</b> Owned / Wishlist.</li><li>A blue note says how many games will be linked (“31 PS5 games in your collection will show on this console”), updated when the platform changes, so the automatic link is clear before saving.</li><li><b>Owned:</b> condition (New (sealed), Like new, Good, Worn, Faulty), purchase date, price paid, estimated value, serial number, then the accessories editor: one row per accessory with a quantity stepper and remove, plus quick-add chips for common items and “Other accessory”.</li><li><b>Wishlist:</b> only platform, edition, expected price (stored as estimated value) and notes. The other fields appear when the console is marked as owned (from the dialog, the sheet or “I got it”).</li><li>Only the platform is required. Money fields accept “449”, “449.99” and “449,99”. Duplicates are allowed (two Switch consoles are normal).</li><li>Delete confirmation says the games are not affected.</li></ul></div><div><h3>Backend data / API</h3><ul><li>Create: <code>POST /api/consoles { platform, edition?, status, condition?, purchaseDate?, purchasePrice?, estimatedValue?, serialNumber?, notes?, accessories? }</code>.</li><li>Edit: <code>PATCH /api/consoles/:id</code> (partial). Delete: <code>DELETE /api/consoles/:id</code>.</li><li>Link note: game count for the selected platform, from the games list already loaded.</li></ul></div><div><h3>New backend work</h3><ul><li><span class="flag">new</span> Validation: <code>platform</code> non-empty string (not checked against the list, as for games, ADR-4/ADR-12). <code>status</code> ∈ owned | wishlist. <code>condition</code> ∈ new | like-new | good | worn | faulty | null. Prices: integer cents ≥ 0 or null. <code>purchaseDate</code>: real calendar date or null. <code>accessories</code>: ≤ 30 items, <code>name</code> 1–60 chars, <code>quantity</code> 1–99. <code>serialNumber</code> ≤ 60, <code>notes</code> ≤ 2000.</li><li>Switching Owned → Wishlist keeps the stored condition/purchase/accessories (hidden, not deleted), so an accidental switch loses nothing.</li></ul></div><div><h3>Motion (ROM-75)</h3><ul><li>Dialog open 220 ms (fade + rise 8 px from 98 %), close 150 ms; phone full-screen rises 24 px. Delete confirmation 160 / 150 ms. Exactly the existing Modal and ConfirmDelete animations, no new ones.</li><li>When Status switches to Wishlist, the hidden sections collapse at once (layout is never animated); new fields fade in 120 ms in Full and Reduced, instant in Off.</li><li>After Add: the new card fades/scales in at its sorted place with the accent ring, neighbours glide (same as “game added”), toast “PS5 added to Consoles”.</li><li>Accessibility: every field has a visible label; quantity steppers are labelled per accessory (“Quantity of HDMI cable”); the € sign is decorative and the label says “Price paid”; 16 px inputs; Delete is an <code>alertdialog</code> with focus on Cancel.</li></ul></div></div></section>
+</body>
+</html>

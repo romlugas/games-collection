@@ -2,7 +2,7 @@
 
 Static HTML/CSS mockups for the Games Collection UI. Nothing here is wired to the backend, and no frontend or backend source code was changed.
 
-**Status: direction chosen by the board on Nov 29, 2026 ([ROM-27](/ROM/issues/ROM-27)): Direction B "Shelf" plus the "Now playing" row from Direction A.** The engineering decisions that follow from it are recorded in `ARCHITECTURE.md` (section "Decisions"). The login screen is done (`login.html`). Awaiting board review: motion and the Animations setting (`motion.html`, ROM-75).
+**Status: direction chosen by the board on Nov 29, 2026 ([ROM-27](/ROM/issues/ROM-27)): Direction B "Shelf" plus the "Now playing" row from Direction A.** The engineering decisions that follow from it are recorded in `ARCHITECTURE.md` (section "Decisions"). The login screen is done (`login.html`). Awaiting board review: consoles (`consoles.html`, `console-detail.html`, `console-edit.html`, `consoles-phone.html`, ROM-82).
 
 **How to view:** open `index.html` in any browser (double-click it). You don't need a server, a build step or a network connection. Every page has:
 
@@ -32,6 +32,10 @@ Resize the browser below 760 px wide to see the responsive phone layout of any p
 | App version and update badge (ADR-14, release 0.3.0) | `version.html` | Version (`v0.3.0`, 13 px muted) as the last line of the desktop sidebar footer and of the phone "More" panel. When `updateAvailable` and not dismissed: a soft accent badge with an arrow icon, the underlined link "Update X.Y.Z available ↗" to the release notes (new tab) and a × Dismiss button. States: version only, update, update + Sign out, focus on link / Dismiss, `-dev` build; light/dark; desktop and 390 px phone. API: `GET /api/version` |
 | Add from photo (ADR-15, release 0.4.0) | `photo-import.html` | Reduced scope (board, Dec 1): a photo of a shelf of game **spines**, rows are **suggestions**. One dialog, four steps: photo → analysing → check → adding. Entry "Add from photo" next to "Add game" (phone: the + button opens a two-option sheet), hidden when `enabled: false`. Check step: permanent notice, photo thumbnail, N of M selected, Select all / none, "Platform for all", rows with detected text, cover, title (up to 3 matches or typed), platform (ADR-12), status. Empty states, per-row adding with Retry, errors 413 / 415 / 429 / 503 / 504. Light/dark, desktop and 390 px phone. API: `GET /api/import/status`, `POST /api/import/photo`, existing `POST /api/games` |
 | Motion and the Animations setting (ROM-75, after 0.4.0) | `motion.html` | Animated, interactive mockup. A sticky preview bar switches **Full / Reduced / Off**, the width (Desktop / Phone 390) and the theme; "Slow motion ×4" is a review aid only. Shows (1) the grid: cover fade-in, hover lift, filter/sort reordering; (2) Add game, Add from photo (step change), Filters side panel / phone bottom sheet, Delete confirmation; (3) feedback: game added / deleted with Undo, status change, rating stars, toasts; (4) where the setting lives (desktop "Display" popover, phone "More" panel), light and dark; (5) the spec table. Backend: none |
+| **Consoles** grid (ROM-82) | `consoles.html` | New section between Collection and Wishlist. Generated tiles (no photo), condition, year, estimated value, “N games” link to the Collection filtered by platform, totals strip, sort, mockup-only motion preview (Full / Reduced / Off) |
+| Console sheet | `console-detail.html` | Status Owned / Wishlist, condition, purchase date, price, estimated value, serial (Copy), accessories with quantities, notes, “Your games for this console” |
+| Add / edit console + delete | `console-edit.html` | Reuses the game dialog: owned form, wishlist short form, accessories editor, “N games will show on this console” note, delete confirmation (“your games stay”) |
+| Consoles on the phone | `consoles-phone.html` | 12 phone screens, light and dark: 4-tab bottom bar, grid, sheet, add, Wishlist › Consoles, “I got it” toast, game sheet, statistics |
 
 Shared files: `assets/app.css` (Direction B design tokens and components, light and dark themes) and `assets/mockup.js` (theme toggle and inline icon sprite). Direction A overrides the colour tokens inline in its own page.
 
@@ -48,7 +52,7 @@ Earlier versions of this file said the board approved a design on ROM-17. That w
 
 ## Design decisions
 
-- **Navigation:** three areas: Collection (owned + playing + completed), Wishlist (status = wishlist) and Statistics. On desktop they sit in the sidebar; on phones they move to a bottom tab bar, with a floating "+" button for Add.
+- **Navigation:** four areas: Collection (owned + playing + completed), Consoles (owned consoles, ROM-82), Wishlist (games and consoles with status = wishlist) and Statistics. On desktop they sit in the sidebar; on phones they move to a bottom tab bar, with a floating "+" button for Add.
 - **Status** always shows a coloured dot or icon **and** a text label, never colour alone. The four status colours were run through a colour-blind separation check in both themes. Owned = blue, Playing = orange ▶, Completed = green ✓, Wishlist = violet ♥.
 - **Rating:** stored as 1–10 and shown as 5 stars with halves. To set it, use the stars (left half of a star = half star), the −/+ stepper or the arrow keys.
 - **Cover format:** portrait 3:4 with a centre crop. RAWG images are mostly landscape, so some art will be cropped. Direction A avoids this by using 16:9 tiles.
@@ -173,3 +177,38 @@ Not animated on purpose: page navigation, focus rings, text, colours, layout siz
 4. FLIP on the grid, list rows and Now playing row, keyed by game id.
 5. Hover shadow as an opacity layer instead of a `box-shadow` transition.
 6. The Display popover (desktop) and the two radio groups in the phone "More" panel.
+
+## Consoles (ROM-82)
+
+Board brief: consoles can be owned or wished for, like games; no photo; automatic link to games by platform; a new Consoles section with its own grid and dialog; statistics cover consoles. Design only: the CTO plans the ADR, data model and API after board validation and after ROM-81.
+
+### Decisions
+
+- **Navigation:** Consoles sits between Collection and Wishlist in the sidebar (count = owned consoles) and becomes the **4th tab of the phone bar** (Collection, Consoles, Wishlist, Stats), so it is one tap away. The phone “More” menu is unchanged. The + button adds a console on the Consoles tab and a game everywhere else. The desktop top-bar button reads “Add console” on Consoles pages.
+- **No photo → generated tile:** 16:10 tile with the platform label in large white type, the edition under it, a console icon, on a colour band per family (PlayStation blue, Nintendo red, Super Nintendo / GameCube violet, Game Boy green). No logos or artwork. White text on the bands is ≥ 5.8:1 (Game Boy green, the lightest), ≥ 8:1 for the others.
+- **Name = platform + edition.** The platform comes from the ADR-12 list (Home + Handheld groups; the PC group Steam / Emulation / Hack is left out for consoles). Edition / model is free text with suggestions (Slim, Pro, Digital edition, OLED, Lite, Collector). Two consoles of the same platform are allowed.
+- **Condition:** New (sealed), Like new, Good, Worn, Faulty. Shown as a badge with a dot and the word, never colour only.
+- **Accessories:** a list of `{ name, quantity }` the user owns (“Controller (DualSense) × 2”, “Original box × 1”), edited as rows with a stepper, plus quick-add chips. Not listed = not owned, so there is no “missing” state to maintain.
+- **Link with games:** exact match on the stored `platform` string. Console card and sheet: “31 games” (link to the Collection filtered on the platform, existing filter) and the first 5 covers on the sheet. Game sheet: a “Plays on your console” block with the matching owned consoles, or “No Switch console in your collection. Add a console”. Hidden for the PC group. The Add/Edit dialog says “31 PS5 games will show on this console” before saving, so the automatic link is visible.
+- **Wishlist:** a **Games | Consoles** switch on the Wishlist page (`wishlist.html#consoles` opens the Consoles tab). The game filters and sort only show on the Games tab. Wished consoles have a short form (platform, edition, expected price stored as `estimatedValue`, notes). “I got it” sets the status to owned at once; the toast offers **Add details** (opens Edit on the purchase section) and **Undo**. The sidebar Wishlist count is games + consoles (24).
+- **Owned → Wishlist** keeps the hidden purchase fields and accessories (nothing is deleted by a status switch).
+- **Delete** says “Your 31 PS5 games stay in your collection”. Games are never touched by console actions.
+- **Statistics:** a “Consoles” section at the end of `statistics.html`: consoles owned (+ wished), total paid, estimated value with the difference (arrow + sign + words), games with / without a console, “Games per console” bars and “Value per console” paired bars (paid grey, estimated accent, legend, tooltips, “Show as table”). Hidden when there are no consoles.
+- **Motion (ROM-75):** no new animation. Console cards use the game-card rules (hover lift 3 px with a pre-drawn shadow layer, appear fade + 8 px rise with a 30 ms stagger, FLIP on sort, removal fade + 96 % with Undo). Add/Edit and Delete use the existing Modal / ConfirmDelete animations; the phone full-screen dialog rises 24 px. Reduced = fades only, Off = instant. `consoles.html` has a mockup-only preview bar to switch the level and replay the grid.
+
+### Backend work for the CTO (flagged **NEW** in the screen notes)
+
+| Item | Notes |
+|---|---|
+| Table `consoles` | `id, platform, edition, status (owned \| wishlist), condition (new \| like-new \| good \| worn \| faulty \| null), purchaseDate, purchasePrice, estimatedValue, serialNumber, notes, accessories (JSON [{ name, quantity }]), createdAt, updatedAt` |
+| Routes | `GET/POST /api/consoles`, `GET/PATCH/DELETE /api/consoles/:id`, optional `?status=` filter. Behind the login like the game routes |
+| Validation | `platform` non-empty string, not checked against the list (ADR-4 / ADR-12). Money as integer cents ≥ 0 or null. Real calendar date or null. ≤ 30 accessories, name 1–60 chars, quantity 1–99. Serial ≤ 60, notes ≤ 2000 |
+| Game counts | Client-side from the games list (exact `platform` match), or a `gameCount` field in `GET /api/consoles`. CTO to choose |
+| Frontend | New route + nav item (sidebar and 4-tab phone bar), console card/tile, sheet, dialog (reuse `Modal`), Wishlist tab switch, game-sheet block, stats section. New icons `console` and `copy` in the mockup sprite |
+
+### Open questions for the board
+
+1. **Currency:** the mockups show euros. Proposal: one currency for the whole app (a setting or an env variable), no per-console currency. OK?
+2. **Backward compatibility:** the link is an exact platform match, so PS4 games do not show on a PS5, and Switch games do not show on a Switch 2. Keep it exact (simple, as briefed), or add a small fixed compatibility map later?
+3. **Xbox and PC:** “Xbox Series X” is in the sample games but not in the ADR-12 list, so an Xbox console cannot be added until the list gains Xbox entries (a one-line change). Add Xbox One / Series X|S to the list?
+4. **Serial number** is stored and shown in clear text (self-hosted, behind the optional login). It never appears on cards or in search results. OK, or hide it behind a “Show” button?

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consoles — grid — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+/* ---- Consoles (ROM-82): generated tile instead of a photo ---- */
+.ctile { position: relative; aspect-ratio: 16 / 10; border-radius: var(--cover-radius); overflow: hidden; display: grid; align-content: end; gap: 0; padding: 12px 14px;
+  color: #fff; box-shadow: var(--cover-shadow);
+  background: radial-gradient(90% 120% at 85% 0%, hsl(var(--h) 70% 52% / .55), transparent 60%), linear-gradient(135deg, hsl(var(--h) 48% 30%), hsl(calc(var(--h) + 25) 42% 17%)); }
+.ctile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .10); pointer-events: none; }
+.ctile-ico { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; opacity: .55; }
+.ctile-name { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
+.ctile-ed { font-size: 13px; font-weight: 600; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctile.lg .ctile-name { font-size: 44px; } .ctile.lg .ctile-ed { font-size: 15px; } .ctile.lg .ctile-ico { width: 48px; height: 48px; }
+.ctile.sm { padding: 6px 8px; border-radius: 6px; box-shadow: none; } .ctile.sm .ctile-name { font-size: 15px; } .ctile.sm .ctile-ed, .ctile.sm .ctile-ico { display: none; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 20px; }
+.ccard { position: relative; display: grid; gap: 10px; align-content: start; }
+.ccard > .status { position: absolute; top: 8px; left: 8px; z-index: 2; }
+.ccard .quick { position: absolute; top: 6px; right: 6px; z-index: 3; opacity: 0; }
+.ccard:hover .quick, .ccard:focus-within .quick { opacity: 1; }
+.ccard .quick .icon-btn { background: var(--surface); box-shadow: var(--cover-shadow); }
+.ccard .card-title { font-size: 16px; }
+.ccard .ced { font-weight: 500; color: var(--text-2); }
+.ccard .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cgames { position: relative; z-index: 3; justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; padding: 2px 0; }
+.cgames.none { color: var(--muted); text-decoration: none; font-weight: 600; }
+.cond { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+.cond::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .7; }
+.cond-new::before, .cond-like-new::before { background: var(--completed); opacity: 1; }
+.cond-worn::before { background: var(--playing); opacity: 1; }
+.cond-faulty { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); } .cond-faulty::before { background: var(--danger); opacity: 1; }
+.runs-on { display: grid; gap: 8px; }
+.runs-on ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.runs-on a.rc { display: grid; grid-template-columns: 64px auto; gap: 10px; align-items: center; padding: 6px 12px 6px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-decoration: none; min-height: 48px; }
+.runs-on a.rc:hover { border-color: var(--border-strong); }
+.runs-on a.rc b { display: block; font-size: 14px; } .runs-on a.rc small { font-size: 13px; color: var(--muted); }
+.runs-on .none { font-size: 14px; color: var(--muted); }
+@media (max-width: 760px) { .cgrid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; } .ctile { padding: 8px 10px; } .ctile-name { font-size: 22px; } .ctile-ico { width: 26px; height: 26px; top: 8px; right: 8px; } .ctile-ed { font-size: 12px; } }
+
+/* ==== Motion tokens (proposed for frontend/src/theme.css) ==== */
+:root {
+  --dur-fast: 120ms;   /* hover, press, small fades, exits of small things */
+  --dur-base: 200ms;   /* toasts, dialogs, badges, cover fade-in */
+  --dur-slow: 280ms;   /* side panel, bottom sheet, grid reordering */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);   /* things that enter */
+  --ease-in: cubic-bezier(.4, 0, 1, 1);      /* things that leave */
+  --ease-move: cubic-bezier(.4, 0, .2, 1);   /* things that move on screen */
+  --m-move: 1;          /* multiplies every translate / scale distance */
+}
+:root[data-motion="reduced"] { --m-move: 0; }                 /* fades only: no slide, no scale */
+:root[data-motion="off"] { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; --m-move: 0; }
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { transition: none !important; animation: none !important; }
+
+.ccard .ctile, .ccard .lift-shadow { transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+.ccard .lift-shadow { position: absolute; inset: 0 0 auto 0; aspect-ratio: 16 / 10; border-radius: var(--cover-radius); box-shadow: var(--pop-shadow); opacity: 0; pointer-events: none; }
+.ccard:hover .ctile, .ccard:focus-within .ctile, .ccard:hover .lift-shadow, .ccard:focus-within .lift-shadow { transform: translateY(calc(-3px * var(--m-move))); }
+.ccard:hover .lift-shadow, .ccard:focus-within .lift-shadow { opacity: 1; }
+.ccard .quick { transition: opacity var(--dur-fast) var(--ease-out); }
+.preview-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--border-strong); background: var(--surface-2); font-size: 14px; }
+.preview-bar b { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+.csum { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 0; padding: 14px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.csum dt { font-size: 13px; color: var(--muted); font-weight: 600; }
+.csum dd { margin: 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.csum .delta { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 600; color: var(--text-2); vertical-align: 3px; }
+.hint-line { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; color: var(--muted); }
+.hint-line .icon { flex: none; margin-top: 2px; }
+@media (max-width: 760px) { .csum { gap: 8px 20px; padding: 12px 14px; } .csum dd { font-size: 18px; } }
+</style><script>
+/* Mockup only: preview the Display > Animations level and replay the console grid motion (ROM-75 rules). */
+(function () {
+  var root = document.documentElement;
+  function lvl() { return root.getAttribute('data-motion') || 'full'; }
+  function play(el, kf, dur, ease, delay) {
+    if (lvl() === 'off' || !el.animate) return;
+    if (lvl() === 'reduced') kf = kf.map(function (k) { return { opacity: k.opacity }; });
+    el.animate(kf, { duration: dur, easing: ease, delay: delay || 0, fill: 'backwards' });
+  }
+  function appear(grid) {
+    Array.prototype.slice.call(grid.children, 0, 10).forEach(function (c, i) {
+      play(c, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 240, 'cubic-bezier(.2,.8,.2,1)', i * 30);
+    });
+  }
+  function flip(grid, mutate) {
+    var cards = Array.prototype.slice.call(grid.children), first = new Map();
+    cards.forEach(function (c) { first.set(c, c.getBoundingClientRect()); });
+    mutate();
+    cards.forEach(function (c) {
+      var a = first.get(c), b = c.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+      if (!dx && !dy) return;
+      if (lvl() === 'full') play(c, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], 280, 'cubic-bezier(.4,0,.2,1)');
+      else play(c, [{ opacity: 0 }, { opacity: 1 }], 200, 'cubic-bezier(.2,.8,.2,1)');
+    });
+  }
+  document.addEventListener('change', function (ev) {
+    var r = ev.target.closest('[data-motion-radio]');
+    if (r) { if (r.value === 'full') root.removeAttribute('data-motion'); else root.setAttribute('data-motion', r.value); return; }
+    var s = ev.target.closest('[data-sort]');
+    if (s) {
+      var grid = document.getElementById(s.getAttribute('data-sort')), key = s.value;
+      flip(grid, function () {
+        var cs = Array.prototype.slice.call(grid.children);
+        cs.sort(function (a, b) {
+          if (/games/i.test(key)) return b.dataset.games - a.dataset.games;
+          if (/value/i.test(key)) return b.dataset.value - a.dataset.value;
+          if (/Purchase/i.test(key)) return (b.dataset.bought > a.dataset.bought) ? 1 : -1;
+          if (/Recently/i.test(key)) return b.dataset.id - a.dataset.id;
+          return a.dataset.name.localeCompare(b.dataset.name);
+        });
+        cs.forEach(function (c) { grid.appendChild(c); });
+      });
+    }
+  });
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-replay]');
+    if (b) appear(document.getElementById(b.getAttribute('data-replay')));
+  });
+  window.addEventListener('load', function () { var g = document.getElementById('cg'); if (g) appear(g); });
+})();
+</script>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>Consoles — grid</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">Photo import</a><a href="motion.html">Motion</a><a href="consoles.html" aria-current="page">Consoles</a><a href="console-detail.html">Console sheet</a><a href="console-edit.html">Console add/edit</a><a href="consoles-phone.html">Consoles · phone</a></nav>
+</div>
+<div class="app">
+<aside class="sidebar" aria-label="Navigation and filters">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+</aside>
+<div class="main">
+<header class="topbar">
+  <button class="icon-btn mobile-only" aria-label="Open menu"><svg class="icon " aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg>
+    <label class="sr-only" for="q">Search consoles</label>
+    <input class="input" id="q" type="search" placeholder="Search your consoles…"><kbd aria-hidden="true">/</kbd>
+  </div>
+  <span class="spacer"></span>
+  <button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <a class="btn btn-primary desktop-only" href="console-edit.html"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg>Add console</a>
+</header>
+<main class="content" id="main">
+<div class="page-head">
+  <div><h1>Consoles</h1><p class="sub">6 consoles you own · 2 consoles on the <a href="wishlist.html#consoles">wishlist</a></p></div>
+  <div class="tools"><label class="sort"><span class="desktop-only">Sort</span><select class="select" aria-label="Sort consoles by" data-sort="cg"><option selected>Platform (A–Z)</option><option>Recently added</option><option>Most games</option><option>Estimated value (high to low)</option><option>Purchase date (newest)</option></select></label><a class="btn btn-primary mobile-only" href="console-edit.html"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Add</a></div>
+</div>
+<dl class="csum" aria-label="Console totals">
+  <div><dt>Consoles</dt><dd>6</dd></div>
+  <div><dt>Total paid</dt><dd>€1,995</dd></div>
+  <div><dt>Estimated value</dt><dd>€1,590 <span class="delta"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-down"/></svg>−€405 vs paid</span></dd></div>
+  <div><dt>Games for them</dt><dd>90</dd></div>
+</dl>
+<div class="preview-bar" role="group" aria-label="Mockup only: motion preview"><b>Mockup only</b><span>Animations (Display setting):</span><label class="check" style="display:inline-flex;gap:6px;align-items:center"><input type="radio" name="pm" value="full" data-motion-radio checked>Full</label><label class="check" style="display:inline-flex;gap:6px;align-items:center"><input type="radio" name="pm" value="reduced" data-motion-radio>Reduced</label><label class="check" style="display:inline-flex;gap:6px;align-items:center"><input type="radio" name="pm" value="off" data-motion-radio>Off</label>
+  <button class="btn btn-sm" type="button" data-replay="cg"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Replay appear</button><span class="muted">Change the sort to see the cards glide (FLIP).</span></div>
+<h2 class="sr-only">Your consoles</h2>
+<section class="cgrid" id="cg" aria-label="Consoles"><article class="ccard" data-id="5" data-games="0" data-value="180" data-bought="2016-04-09" data-name="Nintendo 3DS New 3DS XL · Galaxy"><span class="lift-shadow" aria-hidden="true"></span>
+  <a class="card-link" href="console-detail.html" aria-label="Nintendo 3DS New 3DS XL · Galaxy, 0 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Nintendo 3DS New 3DS XL · Galaxy"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="ctile " style="--h:352" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">Nintendo 3DS</span><span class="ctile-ed">New 3DS XL · Galaxy</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Nintendo 3DS <span class="ced">New 3DS XL · Galaxy</span></h3>
+    <div class="card-meta"><span class="cond cond-good">Good</span><span>2016</span><span class="sep" aria-hidden="true">·</span><span>Est. €180</span></div>
+    <span class="cgames none"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>No games yet</span>
+  </div>
+</article>
+<article class="ccard" data-id="4" data-games="18" data-value="150" data-bought="2017-12-20" data-name="PS4 Pro · 1 TB"><span class="lift-shadow" aria-hidden="true"></span>
+  <a class="card-link" href="console-detail.html" aria-label="PS4 Pro · 1 TB, 18 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for PS4 Pro · 1 TB"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="ctile " style="--h:222" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">PS4</span><span class="ctile-ed">Pro · 1 TB</span></div>
+  <div class="card-body">
+    <h3 class="card-title">PS4 <span class="ced">Pro · 1 TB</span></h3>
+    <div class="card-meta"><span class="cond cond-worn">Worn</span><span>2017</span><span class="sep" aria-hidden="true">·</span><span>Est. €150</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=PS4"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>18 games</a>
+  </div>
+</article>
+<article class="ccard" data-id="1" data-games="31" data-value="380" data-bought="2024-03-15" data-name="PS5 Slim · Disc edition"><span class="lift-shadow" aria-hidden="true"></span>
+  <a class="card-link" href="console-detail.html" aria-label="PS5 Slim · Disc edition, 31 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for PS5 Slim · Disc edition"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="ctile " style="--h:222" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">PS5</span><span class="ctile-ed">Slim · Disc edition</span></div>
+  <div class="card-body">
+    <h3 class="card-title">PS5 <span class="ced">Slim · Disc edition</span></h3>
+    <div class="card-meta"><span class="cond cond-good">Good</span><span>2024</span><span class="sep" aria-hidden="true">·</span><span>Est. €380</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=PS5"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>31 games</a>
+  </div>
+</article>
+<article class="ccard" data-id="6" data-games="0" data-value="140" data-bought="2019-05-11" data-name="SNES PAL"><span class="lift-shadow" aria-hidden="true"></span>
+  <a class="card-link" href="console-detail.html" aria-label="SNES PAL, 0 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for SNES PAL"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="ctile " style="--h:262" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">SNES</span><span class="ctile-ed">PAL</span></div>
+  <div class="card-body">
+    <h3 class="card-title">SNES <span class="ced">PAL</span></h3>
+    <div class="card-meta"><span class="cond cond-worn">Worn</span><span>2019</span><span class="sep" aria-hidden="true">·</span><span>Est. €140</span></div>
+    <span class="cgames none"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>No games yet</span>
+  </div>
+</article>
+<article class="ccard" data-id="3" data-games="3" data-value="480" data-bought="2025-06-05" data-name="Switch 2 Mario Kart World bundle"><span class="lift-shadow" aria-hidden="true"></span>
+  <a class="card-link" href="console-detail.html" aria-label="Switch 2 Mario Kart World bundle, 3 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Switch 2 Mario Kart World bundle"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="ctile " style="--h:352" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">Switch 2</span><span class="ctile-ed">Mario Kart World bundle</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Switch 2 <span class="ced">Mario Kart World bundle</span></h3>
+    <div class="card-meta"><span class="cond cond-new">New (sealed)</span><span>2025</span><span class="sep" aria-hidden="true">·</span><span>Est. €480</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=Switch 2"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>3 games</a>
+  </div>
+</article>
+<article class="ccard" data-id="2" data-games="38" data-value="260" data-bought="2022-10-02" data-name="Switch OLED · White"><span class="lift-shadow" aria-hidden="true"></span>
+  <a class="card-link" href="console-detail.html" aria-label="Switch OLED · White, 38 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Switch OLED · White"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="ctile " style="--h:352" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">Switch</span><span class="ctile-ed">OLED · White</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Switch <span class="ced">OLED · White</span></h3>
+    <div class="card-meta"><span class="cond cond-like-new">Like new</span><span>2022</span><span class="sep" aria-hidden="true">·</span><span>Est. €260</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=Switch"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>38 games</a>
+  </div>
+</article></section>
+<p class="hint-line"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg> Games are linked by platform: a console shows every game in your collection with the same platform. 7 Xbox Series X games have no console here.</p>
+</main>
+</div>
+</div>
+<nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="console-edit.html" aria-label="Add console"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a><section class="spec" aria-label="Design note"><h2>Consoles — grid (new section)</h2><div class="cols"><div><h3>What is shown</h3><ul><li>New <b>Consoles</b> section between Collection and Wishlist (sidebar on desktop, 4th tab of the phone bar). The count is the number of owned consoles.</li><li>No photo (board decision): each console gets a <b>generated tile</b>, 16:10, with the platform label in large type and the edition under it, on a colour band per family (PlayStation blue, Nintendo red, Super Nintendo violet, Game Boy green). No logos, no artwork.</li><li>Under the tile: platform + edition, condition badge (dot + word), purchase year, estimated value, and <b>“31 games”</b> as a link to the Collection filtered on that platform. “No games yet” when nothing matches.</li><li>A totals strip: consoles owned, total paid, estimated value with the difference to what was paid (arrow + sign + words, never colour only), and the number of games that match.</li><li>Sort: platform (default), recently added, most games, estimated value, purchase date. Search in the top bar filters on platform, edition, serial number and notes (client-side). No filter sidebar: a collection has 5–20 consoles.</li><li>Card quick actions (⋯): Edit, Move to wishlist, Delete. Same hover and focus behaviour as game cards.</li></ul></div><div><h3>Backend data / API</h3><ul><li><code>GET /api/consoles</code> → <code>[{ id, platform, edition, status, condition, purchaseDate, purchasePrice, estimatedValue, serialNumber, notes, accessories, createdAt, updatedAt }]</code>. Owned only on this page (<code>status = owned</code>).</li><li>Game counts: computed client-side from the games list (<code>platform</code> exact match, the same string as stored on the game), or returned as <code>gameCount</code> by the API. CTO to choose.</li><li>Totals: client-side sums. Empty money fields are left out of the sums and the strip says “3 of 6 consoles have a price” when some are missing.</li></ul></div><div><h3>New backend work</h3><ul><li><span class="flag">new</span> New table <code>consoles</code> and CRUD routes <code>GET/POST /api/consoles</code>, <code>GET/PATCH/DELETE /api/consoles/:id</code> (ADR and migration by the CTO).</li><li><span class="flag">new</span> <code>accessories</code>: JSON array <code>[{ name, quantity }]</code> on the console row (like <code>genres</code> on games). No separate table.</li><li>Money as integer cents plus one currency for the whole app. The mockup shows euros; see the open question in README.</li><li>No cover, no RAWG, no upload for consoles.</li></ul></div><div><h3>Motion (ROM-75)</h3><ul><li>Same rules as the game grid: tile lifts 3 px on hover/focus with a pre-drawn shadow layer (opacity), cards fade in + rise 8 px with a 30 ms stagger (first 10), sort change glides with FLIP (280 ms).</li><li>Reduced: fades only. Off: instant. Respect <code>data-motion</code> from the Display setting; try the mockup-only preview bar above the grid.</li><li>Accessibility: whole card is one link (name includes edition and game count); the “N games” link and ⋯ button sit above it with their own focus rings. Tile text is white on ≤ 30 % lightness bands: ≥ 5.8:1 (Game Boy green, the lightest) and ≥ 8:1 for the others, in both themes.</li></ul></div></div></section>
+</body>
+</html>
