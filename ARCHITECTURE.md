@@ -181,10 +181,14 @@ Board request ([ROM-60](/ROM/issues/ROM-60), Nov 30, 2026), target release 0.3.0
 - **UI.** The version is shown discreetly at the bottom of the desktop sidebar and in the phone "More" menu (which must then exist even when the login is off). When `updateAvailable`, a small badge "Update X.Y.Z available" links to `url` (`target="_blank"`, `rel="noopener noreferrer"`) with a dismiss button. Dismissal is stored per version in `localStorage` (`gc.update.dismissed` = the dismissed version), so the badge comes back only for a newer release. It is announced once through a polite live region, is not colour-only, has a visible focus ring, and works at 390 px and in light and dark themes. Layout from the Designer's mockup in `design/`. No automatic update and no repeated prompts.
 - **Configuration.** `UPDATE_CHECK` and `UPDATE_CHECK_TOKEN` are documented in the README env table, `.env.example` (placeholder only) and both compose files, kept identical.
 
-### ADR-15: Add games from a photo of game boxes (local OCR container)
-Board request ([ROM-68](/ROM/issues/ROM-68), Nov 30, 2026), target release 0.4.0. **Status: proposed.** The OCR engine and the second image are confirmed only after the spike (S1) and the board's go. Until then nothing below is built except the spike.
+### ADR-15: Add games from a photo of game spines (local OCR container)
+Board request [ROM-68](/ROM/issues/ROM-68) (Nov 30, 2026), target release 0.4.0. **Status: accepted (Dec 1, 2026), reduced scope.** The S1 spike ([ROM-69](/ROM/issues/ROM-69), report in `docs/spikes/ROM-68-ocr-spike.md`) missed the original go criteria. The board then approved option B: **spines only, and results are suggestions the user checks**.
 
-**Board decisions this ADR follows.** Photos of fronts and/or spines, several games per photo. Analysis 100% local, in a separate container in the same stack, with no access to the database or `/data`. Detected titles are matched against RAWG and the user confirms them on a validation screen; only confirmed games are added. The photo is never kept.
+**Scope.** The user takes a photo of a shelf of game **spines** (several games per photo). The app suggests one row per detected title, and the user ticks, corrects or unticks each row before anything is added. **Box fronts are out of scope for 0.4.0.** At shelf distance the spike found 8-26 % of fronts, against a 70 % target. Fronts are not blocked: a photo of fronts goes through the same pipeline, but the UI does not promise anything for them. The UI says clearly that the feature is meant for spines and that every row needs checking.
+
+**Expected quality (spike, 10 photos, fuzzy-match proxy instead of RAWG).** With the settings below, about 70 % of readable spines produce a correct suggestion. There are about 0.5-1.5 wrong rows for each correct one, and the user unticks those. The figures are optimistic, because the rules were tuned on the same photos. The original noise criterion (at most 1 wrong per 3 correct) is **not** met; the board accepted this because rows are suggestions. The QA pass for 0.4.0 checks real spine photos and, if a `RAWG_API_KEY` is available to QA, the end-to-end RAWG step that the spike could not run.
+
+**Board decisions this ADR follows.** Analysis is 100 % local, in a separate container in the same stack, with no access to the database or `/data`. Detected titles are matched against RAWG, and only rows the user confirms are added. The photo is never kept. Analysis is limited in size, time and concurrency, and requires login. The app works without the OCR container. The OCR container has memory and CPU limits. The target NAS is a **Synology DS218+**: Celeron J3355, 2 cores, amd64, no GPU, 16 GB RAM. Memory is fine there, but CPU is weak.
 
 **Components.**
 ```
@@ -192,41 +196,56 @@ Browser ──multipart photo──▶ app (Fastify) ──image bytes──▶ 
                               │   ◀── text lines + title candidates ──┘
                               └─ RAWG search per candidate (existing client, server-side key)
 ```
-- **`ocr` service**: a second image, `ghcr.io/romlugas/games-collection-ocr:X.Y.Z`, source in `ocr/` with its own `ocr/Dockerfile`, built for linux/amd64 + linux/arm64 by the same release workflow and tag as the app. Stateless HTTP service: `POST /analyze` (raw image bytes) → `{ lines: [{ text, confidence, box, angle }], candidates: [{ text, confidence, box, platformHint }] }`, plus `GET /health`. No volume, no database, no outbound network, no secrets. It never writes the image to disk (decode, preprocess and OCR in memory) and never logs image bytes or detected text above `debug`.
-- **app**: talks to it at `OCR_URL` (e.g. `http://ocr:8000`). Unset or unreachable = feature off, everything else unchanged.
+- **`ocr` service**: a second image, `ghcr.io/romlugas/games-collection-ocr:X.Y.Z`. Source is in `ocr/`, with its own `ocr/Dockerfile`. It is built for linux/amd64 + linux/arm64 by the same release workflow and on the same tag as the app. amd64 is what the NAS needs; arm64 stays so the build works on dev machines. It is a stateless HTTP service: `POST /analyze` (raw image bytes) → `{ lines: [{ text, confidence, box, angle }], candidates: [{ text, confidence, box, platformHint }] }`, plus `GET /health`. It has no volume, no database, no outbound network and no secrets. It never writes the image to disk (decode, preprocessing and OCR all run in memory). It never logs image bytes, and never logs detected text above `debug`.
+- **app**: reaches the service at `OCR_URL` (e.g. `http://ocr:8000`). If `OCR_URL` is unset or the service is unreachable, the feature is off and nothing else changes.
 
-**Engine (to be confirmed by S1).** Candidates:
-| Engine | Fit for spines / stylised fonts | Image size (approx.) | RAM per analysis (approx.) | arm64 |
-|---|---|---|---|---|
-| **RapidOCR** (PaddleOCR PP-OCR mobile models on ONNX Runtime, Python) | Good: a text *detector* finds boxes at any angle, plus an angle classifier | ~350–500 MB | ~300–700 MB | Yes (ONNX Runtime wheels) |
-| Tesseract 5 (`tesseract-ocr` apt package) | Poor: built for scanned documents; needs page segmentation and hand-made crops/rotations, weak on logo fonts | ~60–120 MB | ~100–250 MB | Yes (Debian package) |
-| Full PaddleOCR (PaddlePaddle) | Same models as RapidOCR | 1.5 GB+ | 1 GB+ | Weak arm64 support |
-| EasyOCR (PyTorch) | Similar | 2 GB+ | 1 GB+ | Heavy |
-Full PaddleOCR and EasyOCR are rejected for size and arm64. **Starting assumption: RapidOCR, with Tesseract as the fallback** if RapidOCR does not run well on arm64 or is too heavy. S1 measures both and records real numbers here. This adds Python to the project, inside the `ocr` image only: the OCR ecosystem (ONNX models, image preprocessing with OpenCV/Pillow) is Python-first, and the main app stays Node/TypeScript. Board approval of this ADR covers that language and the second image.
+**Engine: RapidOCR** (PaddleOCR PP-OCR mobile models on ONNX Runtime, Python; spike version 1.4.4). On spines it is about 3× better than Tesseract (69 % vs 20 %), and Tesseract found 0 of 66 fronts. Full PaddleOCR and EasyOCR were rejected for size (1.5-2 GB+). This adds Python to the project, but only inside the `ocr` image: the OCR ecosystem (ONNX models, OpenCV/Pillow preprocessing) is Python-first. The main app stays Node/TypeScript. Models are baked into the image at build time, with no download at runtime.
 
-**Preprocessing (in `ocr`).** Apply EXIF orientation, then downscale so the long side is at most 2048 px (bounds RAM and time; a phone photo is 12–48 MP). Run text detection on the whole photo. Each detected box is cropped; tall, narrow boxes (spines) are rotated 90° both ways and the higher-confidence reading is kept. Lines are grouped into **title candidates** by geometry (same spine or same box front: aligned, similar text height, close together). Known noise is dropped (age ratings, "PEGI", "Only on", publisher names, barcodes, short tokens). Platform words ("PS5", "PlayStation 4", "Nintendo Switch", "Xbox Series X", ...) are not titles: they become a `platformHint` on the nearest candidate.
+**Pipeline settings (from the spike's best configuration).**
+- Apply EXIF orientation, then downscale so the long side is at most **2048 px**. Run text detection on the whole photo, with **no tiling** (tiling is too slow for the NAS).
+- Read tall, narrow boxes rotated 90° both ways and keep the reading with the higher confidence.
+- **No stacking:** never merge lines stacked on top of each other into one candidate, because that fuses neighbouring spines. Only side-by-side fragments on the same line are merged.
+- Drop known noise: age ratings, "PEGI", publisher names, region codes, barcodes, short tokens, non-Latin-only lines. Platform words ("PS5", "PlayStation 4", "Nintendo Switch", "Xbox 360", ...) are not titles; they become a `platformHint` on the nearest candidate. Do not drop real title words ("Kinect" was a spike false positive).
+- **Candidate cap: 60 per photo**, keeping the highest-confidence candidates. A cap of 20 gave 33 % spine recall against 69 % with a cap of at least 60.
+- ONNX Runtime and OpenMP threads come from `OCR_THREADS`, with a default of 1 (see CPU below).
 
-**Matching (in app).** Each candidate (at most 20 per photo) goes through the existing RAWG search with concurrency 3; the top 3 results are kept. `platformHint` is mapped to the fixed list of ADR-12; when there is none, the validation screen asks the user to pick the platform (one picker for all rows, editable per row). Platform detection is a bonus and is not trusted without the user's confirmation.
+**Cost on the NAS.**
 
-**Honest expectation.** Box fronts with a large printed title should match well. Spines (small rotated text, logos instead of letters) will often fail or give partial titles. No feature ships unless S1 meets the go criteria below; if it does not, the CTO reports the numbers and options to the board.
+| | Figure | Source |
+|---|---|---|
+| `ocr` image | about 160-185 MB to pull, 440-520 MB on disk | spike, amd64 / arm64 |
+| Peak RAM per analysis | about 700 MB | spike, cgroup `memory.peak` |
+| Time per 12 MP photo | 1.9-2.7 s on the dev host pinned to 2 cores; **about 8-12 s estimated on the J3355** | spike, scaled by the single-thread ratio (about 4×) |
 
-**S1 spike, go criteria.** On a labelled set of at least 10 photos (at least 3 fronts only, 3 spines only, 3 mixed), measured end-to-end (OCR + candidate grouping + RAWG search):
-- recall: the correct game is in the top 3 RAWG results for at least 70% of the visible fronts and at least 50% of the visible spines;
-- noise: at most one wrong candidate for every three correct ones;
-- cost: peak RAM of the OCR container at most 1 GB; analysis of one 12 MP photo at most 20 s on the dev host, with an estimate for a NAS CPU (e.g. Celeron J4125 / Realtek RTD1619B), and the arm64 image builds.
-If the criteria are missed, options for the board include: fronts only (no spines), one game per photo, user crops the area per game in the browser, or not building the feature.
+Time hardly changes between 2 and 16 threads, because the pipeline is mostly single-threaded work. So the limit `cpus: 1` costs little and leaves one core free for the app, DSM and other services. The OCR ticket must **measure** time per photo with `docker run --cpus=2` and with `--cpus=1`, and record both figures here. arm64: the image builds, but the spike could not run RapidOCR under qemu. A run on a real arm64 machine (e.g. a GitHub arm64 runner) is wanted, but it is not a release gate, because the NAS is amd64. If it is not verified, the README says so.
 
-**API (app).** All behind the login (B4) when `APP_PASSWORD` is set.
-- `GET /api/import/status` → `{ enabled: boolean }`. `enabled` is true when `OCR_URL` is set and the `ocr` service answered `/health` (checked at startup and then at most once a minute). The SPA hides the "Add from photo" entry when `false`.
-- `POST /api/import/photo` multipart, one field `file`; JPEG/PNG/WebP detected by magic bytes (phones' HEIC is converted to JPEG by the browser file picker; anything else → `415`); max **15 MiB** (`413`). One analysis at a time for the whole app: a second request while one runs → `429 { error }` with `Retry-After`. Timeout **60 s** for the OCR call → `504`; `ocr` down → `503`. → `{ candidates: [{ id, detectedText, platformHint: string | null, matches: [{ rawgId, title, releaseDate, coverUrl, platforms }] }] }`. Without `RAWG_API_KEY`, candidates come back with empty `matches` and the user types or edits titles.
+**Matching (in app).** Each candidate (at most 60 per photo) goes through the existing RAWG search (`rawg.ts`), with concurrency 3, and the top 3 results are kept. The whole RAWG step has a **45 s budget**: candidates not searched in time come back with empty `matches`, so a slow RAWG does not block the result. The response gives each row a **`preselected`** flag, computed by the app, not the SPA. A row is preselected only if it has a RAWG match **and** the normalised similarity between the detected text and the top match title is at least a threshold. The threshold is set by the backend ticket from fixtures; start at 0.6. Low-confidence rows come back unticked. `platformHint` is mapped to the fixed list of ADR-12. If there is no hint, the user picks the platform: one picker for all rows, editable per row. Platform detection is a bonus and is never trusted without the user's confirmation.
+
+**API (app).** All routes are behind the login (B4) when `APP_PASSWORD` is set.
+- `GET /api/import/status` → `{ enabled: boolean }`. `enabled` is true when `OCR_URL` is set and the `ocr` service answered `/health`. This is checked at startup, then at most once a minute. The SPA hides the "Add from photo" entry when `enabled` is false.
+- `POST /api/import/photo`: multipart, one field `file`.
+  - Formats: JPEG, PNG or WebP, detected by magic bytes (the browser file picker converts phones' HEIC to JPEG). Anything else → `415`.
+  - Size: max **15 MiB** → `413`.
+  - Concurrency: one analysis at a time for the whole app. A second request while one runs → `429 { error }` with `Retry-After`.
+  - Timeout: **60 s** for the OCR call → `504`. `ocr` down → `503`.
+  - Response: `{ candidates: [{ id, detectedText, confidence, platformHint: string | null, preselected: boolean, matches: [{ rawgId, title, releaseDate, coverUrl, platforms }] }] }`, at most 60 rows.
+  - Without `RAWG_API_KEY`, every row comes back with empty `matches` and `preselected: false`, and the user types the titles.
 - Rate limited through `rateLimitConfig()` (B3), e.g. 10 requests / 10 min per client.
-- Confirming uses the existing `POST /api/games` (with `rawgId` when a match was chosen), one call per confirmed row, so validation, cover download and errors are the same as the Add dialog. The SPA shows per-row progress and lets the user retry a failed row; it warns when a row matches a game already in the collection (same `rawgId` and platform).
+- Confirming uses the existing `POST /api/games` (with `rawgId` when a match was chosen), one call per ticked row. Validation, cover download and errors are therefore the same as in the Add dialog. The SPA shows per-row progress and lets the user retry a failed row. It warns when a row matches a game already in the collection (same `rawgId` and platform).
 
-**Photo lifecycle ("never kept").** The photo is held **in memory only**, in the app (multipart buffer, `@fastify/multipart` registered on this route only, as ADR-3) and in `ocr`, for the duration of `POST /api/import/photo`. It is never written to `/data` or any other disk path, never stored in the database, never logged (no bytes, no file name; only size, type and duration). When the request ends (success, error, timeout via `AbortSignal`, or the client disconnecting) the buffers are released. The validation screen shows the photo from the browser's own copy (object URL, `URL.revokeObjectURL` on confirm, cancel or leaving the page), so the server keeps nothing between the analysis and the add/cancel step. Because no file is ever written, there are no orphaned files to clean at startup; if an implementation ever needs a temp file, it goes in the `ocr` container's `tmpfs`, is deleted in a `finally`, and the directory is wiped when the service starts.
+**UI (kept simple).** "Add from photo" sits next to "Add game". The upload screen says the feature is for **spines** and gives a short photo tip. The validation screen has a permanent notice: "These are suggestions. Check every row before adding." It also shows the photo (browser copy), select all / none, and the number of ticked rows. There is no box overlay on the photo in 0.4.0.
 
-**Compose and isolation.** Both compose files get the same `ocr` service: no published port, no volume, `read_only: true` with a small `tmpfs` on `/tmp`, `mem_limit` (1 GB unless S1 says otherwise), `cpus` limit, non-root user, `restart: unless-stopped`, healthcheck. It sits on an `internal: true` network shared with `app` only, so it cannot reach the internet or the LAN. `app` gets `OCR_URL: ${OCR_URL:-http://ocr:8000}`; a user who removes the `ocr` service (or sets `OCR_URL` empty) gets the app without the feature. `docker-compose.yml` builds `ocr` from `./ocr`; `docker-compose.portainer.yml` pulls `${OCR_IMAGE:-ghcr.io/romlugas/games-collection-ocr:latest}`. `scripts/check.sh` and `ci.yml` build both images for both architectures; `release.yml` publishes both on the same tag.
+**Photo lifecycle ("never kept").** The photo is held **in memory only**, for the duration of `POST /api/import/photo`. In the app it is a multipart buffer (`@fastify/multipart` registered on this route only, as in ADR-3); in `ocr` it is an in-memory image. It is never written to `/data` or any other disk path, never stored in the database, and never logged (no bytes, no file name; only size, type and duration). The buffers are released when the request ends, whether by success, error, timeout (`AbortSignal`), cancel or client disconnect. A client disconnect aborts the OCR call. The validation screen shows the photo from the browser's own copy (an object URL, released with `URL.revokeObjectURL` on confirm, cancel or leaving the page), so the server keeps nothing between the analysis and the add/cancel step. Because no file is ever written, there are no orphaned files to clean at startup. If an implementation ever needs a temp file, it goes in the `ocr` container's `tmpfs`, is deleted in a `finally`, and the directory is wiped when the service starts.
 
-**CSP.** No change: the photo preview is a `blob:` URL, already allowed by ADR-6 `img-src`.
+**Compose and isolation.** Both compose files get the same `ocr` service:
+- no published port, no volume, `read_only: true` with a small `tmpfs` on `/tmp`, and a non-root user;
+- **`mem_limit: 1g`** and **`cpus: 1`**, so an analysis cannot starve the app or the NAS;
+- `restart: unless-stopped` and a healthcheck;
+- an `internal: true` network shared with `app` only, so it cannot reach the internet or the LAN.
+
+`app` gets `OCR_URL: ${OCR_URL:-http://ocr:8000}`. A user who removes the `ocr` service, or sets `OCR_URL` empty, gets the app without the feature. `docker-compose.yml` builds `ocr` from `./ocr`; `docker-compose.portainer.yml` pulls `${OCR_IMAGE:-ghcr.io/romlugas/games-collection-ocr:latest}`. `scripts/check.sh` and `ci.yml` build both images for both architectures, and `release.yml` publishes both on the same tag.
+
+**CSP.** No change: the photo preview is a `blob:` URL, already allowed by `img-src` in ADR-6.
 
 ## Work plan (from [ROM-27](/ROM/issues/ROM-27))
 
@@ -237,7 +256,7 @@ Folder ownership, so nobody edits the same files at the same time: Backend Engin
 | Backend | B1 genre filter + date validation → B2 cover upload/delete → B3 security headers + rate limits → B4 built-in login |
 | Frontend | F0 restore the shell → F1 collection grid/list + "Now playing" → F2 filters/search/sort → F3 game detail → F4 add game (needs B2) → F5 edit game → F6 wishlist → F7 statistics → F8 empty/error/loading states + login screen (needs B4 and DS1) → F9 frontend tests + accessibility pass |
 | Designer | DS1 login screen mockup |
-| 0.4.0 photo import (ADR-15, ROM-68) | S1 spike [ROM-69](/ROM/issues/ROM-69) → **board go/no-go** → DS mockups [ROM-70](/ROM/issues/ROM-70) → OCR service [ROM-71](/ROM/issues/ROM-71) → BE import API [ROM-72](/ROM/issues/ROM-72) and DO compose/CI/release/README [ROM-73](/ROM/issues/ROM-73) → FE screens [ROM-74](/ROM/issues/ROM-74) → release 0.4.0 + QA. One owner active at a time (shared usage limit). |
+| 0.4.0 photo import (ADR-15, ROM-68) | S1 spike [ROM-69](/ROM/issues/ROM-69) → board go (Dec 1, spines only) → DS mockups [ROM-70](/ROM/issues/ROM-70) → OCR service [ROM-71](/ROM/issues/ROM-71) → BE import API [ROM-72](/ROM/issues/ROM-72) → DO compose/CI/release/README [ROM-73](/ROM/issues/ROM-73) → FE screens [ROM-74](/ROM/issues/ROM-74) → release 0.4.0 + QA (real spine photos, RAWG end to end if a key is available). One owner active at a time (shared usage limit). |
 | DevOps | D1 local check command → D1b run its Node steps in a container (ADR-10) → D3 README/compose/.env.example for the new features (needs B2, B3, B4) → D4 release check (needs everything) |
 
 When D4 passes, the CTO reports to the CEO that the build is ready for the board to deploy. Nobody publishes images or deploys.
