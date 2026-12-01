@@ -30,6 +30,7 @@ Resize the browser below 760 px wide to see the responsive phone layout of any p
 | Mobile layout | `mobile.html` | Seven 390 × 844 phone screens (grid with Now playing row, filter sheet with genres, detail, add, list, sign in, Sign out in the "More" menu) |
 | Sign in (built-in password) | `login.html` | Only when `APP_PASSWORD` is set. One password field with show/hide, no user name, no "forgot password" (hint: the NAS owner sets it). States: default, signing in, wrong password (401), too many attempts (429, countdown from `Retry-After`), server unreachable, signed out, session ended. Light/dark, desktop/phone. "Sign out": bottom of the sidebar on desktop, "More" (⋯) menu in the phone top bar; both hidden when no password is set. API: `GET /api/session`, `POST /api/login`, `POST /api/logout` |
 | App version and update badge (ADR-14, release 0.3.0) | `version.html` | Version (`v0.3.0`, 13 px muted) as the last line of the desktop sidebar footer and of the phone "More" panel. When `updateAvailable` and not dismissed: a soft accent badge with an arrow icon, the underlined link "Update X.Y.Z available ↗" to the release notes (new tab) and a × Dismiss button. States: version only, update, update + Sign out, focus on link / Dismiss, `-dev` build; light/dark; desktop and 390 px phone. API: `GET /api/version` |
+| Add from photo (ADR-15, release 0.4.0) | `photo-import.html` | Reduced scope (board, Dec 1): a photo of a shelf of game **spines**, rows are **suggestions**. One dialog, four steps: photo → analysing → check → adding. Entry "Add from photo" next to "Add game" (phone: the + button opens a two-option sheet), hidden when `enabled: false`. Check step: permanent notice, photo thumbnail, N of M selected, Select all / none, "Platform for all", rows with detected text, cover, title (up to 3 matches or typed), platform (ADR-12), status. Empty states, per-row adding with Retry, errors 413 / 415 / 429 / 503 / 504. Light/dark, desktop and 390 px phone. API: `GET /api/import/status`, `POST /api/import/photo`, existing `POST /api/games` |
 
 Shared files: `assets/app.css` (Direction B design tokens and components, light and dark themes) and `assets/mockup.js` (theme toggle and inline icon sprite). Direction A overrides the colour tokens inline in its own page.
 
@@ -66,6 +67,18 @@ Earlier versions of this file said the board approved a design on ROM-17. That w
 - **Dismiss** stores `latest` in `localStorage` `gc.update.dismissed` and moves focus to the version text (`tabindex="-1"`). The badge comes back only for a different (newer) release. Announced once per page load through a polite `role="status"` region.
 - **Failures:** check off, check failed and up to date all look the same (version only). If `GET /api/version` itself fails, the version line is hidden too.
 - Sample data: running `0.3.0`, latest `0.3.1` (0.3.0 is the first release with the feature, so the first badge anyone sees will be for a later version).
+
+## Add from photo (ROM-70, ADR-15)
+
+- **Kept simple:** one modal dialog in four steps, with the same look as "Add game". Full-screen on the phone, buttons pinned to the bottom. No box overlay on the photo, no second screen.
+- **The promise is narrow on purpose:** the upload step says "Photograph a shelf of game spines" and "Box fronts are not supported". The check step keeps the notice "These are suggestions. Check every row before adding." visible all the time (sticky on the phone, not dismissible).
+- **What was read is shown** under each title in small monospace ("Read: “GRAN TURISMO5”"), so a wrong match is easy to spot.
+- **Ticked by default** = backend `preselected` **and** not already in the collection (same `rawgId` and platform, checked in the SPA). Unsure rows are unticked with an "Unsure match" tag (icon + words, never colour only). Selected rows also get a 3 px accent bar.
+- **Platform:** starts from the spine hint when it is in the ADR-12 list, otherwise empty. "Platform for all" + "Apply to all" overwrites every row; later per-row edits stay. A ticked row without a platform blocks "Add N games" with a per-row "Choose a platform" message.
+- **Analysing** has no fake percentage (one request): indeterminate bar, elapsed time, "up to a minute", Cancel. 429 keeps the photo and counts down from `Retry-After`.
+- **Adding** is sequential, one `POST /api/games` per row, with per-row state, Retry on a failed row, Stop, and a summary.
+- **Phone camera:** two inputs, "Take a photo" (`capture="environment"`) and "Choose from library", because `capture` alone would force the camera.
+- Backend: nothing beyond ADR-15. New icon `camera` in `assets/mockup.js`.
 
 ## Backend work for the CTO
 
