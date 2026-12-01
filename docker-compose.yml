@@ -27,6 +27,44 @@ services:
       UPDATE_CHECK: ${UPDATE_CHECK:-true}
       # Optional, secret: read-only GitHub token (README -> Update check). Empty = version only.
       UPDATE_CHECK_TOKEN: ${UPDATE_CHECK_TOKEN:-}
+      # Photo import: URL of the ocr service. Unset = default below. Set it EMPTY
+      # (OCR_URL=) to turn the feature off. No ":-" on purpose: ":-" would turn empty back into the default.
+      OCR_URL: ${OCR_URL-http://ocr:8000}
     volumes:
       # games.db + covers/ live here. Create the folder before first start.
       - ./data:/data
+    networks:
+      - default
+      - ocr-net
+
+  # Photo import (ADR-15): reads game spines in a photo, 100 percent local. Optional:
+  # remove this service (or set OCR_URL= empty) and the app works without it.
+  ocr:
+    build: ./ocr
+    container_name: games-collection-ocr
+    restart: unless-stopped
+    # No published port, no volume. Reachable from `app` only (internal network).
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # Caps so an analysis cannot starve the app or the NAS (2-core DS218+).
+    mem_limit: 1g
+    cpus: 1
+    environment:
+      OCR_THREADS: "1"
+    networks:
+      - ocr-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  # internal: no route to the internet or the LAN. Shared by app and ocr only.
+  ocr-net:
+    internal: true
