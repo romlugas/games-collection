@@ -161,6 +161,7 @@ PAGES = [
     ("login.html", "Login"),
     ("version.html", "Version"),
     ("photo-import.html", "Photo import"),
+    ("motion.html", "Motion"),
 ]
 
 
