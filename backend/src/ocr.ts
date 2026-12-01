@@ -4,6 +4,8 @@ import type { OcrCandidate } from './importMatch.js';
 
 export const OCR_TIMEOUT_MS = 60_000;
 export const OCR_HEALTH_TTL_MS = 60_000;
+/** A failed probe is retried soon: `ocr` often starts after `app`, and the photo option must not stay hidden for a minute. */
+export const OCR_UNHEALTHY_TTL_MS = 5_000;
 const HEALTH_TIMEOUT_MS = 3_000;
 
 export interface OcrOptions {
@@ -11,6 +13,7 @@ export interface OcrOptions {
   fetchFn?: typeof fetch;
   timeoutMs?: number;
   healthTtlMs?: number;
+  unhealthyTtlMs?: number;
 }
 
 export class OcrClient {
@@ -18,6 +21,7 @@ export class OcrClient {
   private readonly fetchFn: typeof fetch;
   private readonly timeoutMs: number;
   private readonly healthTtlMs: number;
+  private readonly unhealthyTtlMs: number;
   private healthy: boolean | undefined;
   private checkedAt = 0;
   private inflight: Promise<boolean> | undefined;
@@ -27,11 +31,13 @@ export class OcrClient {
     this.fetchFn = opts.fetchFn ?? fetch;
     this.timeoutMs = opts.timeoutMs ?? OCR_TIMEOUT_MS;
     this.healthTtlMs = opts.healthTtlMs ?? OCR_HEALTH_TTL_MS;
+    this.unhealthyTtlMs = Math.min(opts.unhealthyTtlMs ?? OCR_UNHEALTHY_TTL_MS, this.healthTtlMs);
   }
 
-  /** True when `/health` answers. Cached for at most `healthTtlMs`; concurrent callers share one probe. */
+  /** True when `/health` answers. Cached for `healthTtlMs` when up, only `unhealthyTtlMs` when down; concurrent callers share one probe. */
   isHealthy(): Promise<boolean> {
-    if (this.healthy !== undefined && Date.now() - this.checkedAt < this.healthTtlMs) {
+    const ttl = this.healthy ? this.healthTtlMs : this.unhealthyTtlMs;
+    if (this.healthy !== undefined && Date.now() - this.checkedAt < ttl) {
       return Promise.resolve(this.healthy);
     }
     this.inflight ??= this.probe().finally(() => {
