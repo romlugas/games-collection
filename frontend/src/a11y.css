@@ -35,8 +35,4 @@
   .skel-card i { background: GrayText; }
 }
 
-/* Reduced motion also covers smooth scrolling in the Now playing row and spinners. */
-@media (prefers-reduced-motion: reduce) {
-  .np-row { scroll-behavior: auto; }
-  .spinner, .spinner-sm { animation: none !important; }
-}
+/* Reduced and Off motion are handled by <html data-motion> (theme.css, motion.css), not the OS setting. */

@@ -29,11 +29,9 @@
 .skel-card i:nth-child(2) { height: 14px; }
 .skel-card i:nth-child(3) { height: 12px; width: 60%; }
 @keyframes skel-shimmer { to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .skel-card i { animation: none; } }
 
 /* Small inline spinner (buttons) */
 .spinner-sm { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; flex: none; }
-@media (prefers-reduced-motion: reduce) { .spinner-sm { animation-duration: 2.4s !important; } }
 
 /* Form bits used by the login screen */
 .input[aria-invalid="true"] { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }

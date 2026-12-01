@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '../icons';
 import type { ThemeMode } from '../theme';
+import type { MotionLevel } from '../motion';
+import { useExit } from '../useMotion';
+import { DisplayGroups, DisplayPopover } from './DisplaySettings';
 import type { RoutePath } from '../url';
 import type { UpdateBadge as Badge } from '../updateModel';
 import { UpdateBadge } from './UpdateBadge';
@@ -10,9 +13,6 @@ const NAV: { path: RoutePath; label: string; short: string; icon: IconName }[] =
   { path: '/wishlist', label: 'Wishlist', short: 'Wishlist', icon: 'heart' },
   { path: '/stats', label: 'Statistics', short: 'Stats', icon: 'chart' },
 ];
-
-const THEME_LABEL: Record<ThemeMode, string> = { system: 'System', light: 'Light', dark: 'Dark' };
-const THEME_ICON: Record<ThemeMode, IconName> = { system: 'monitor', light: 'sun', dark: 'moon' };
 
 function NavLink({ path, current, onNavigate, className, children }: {
   path: RoutePath;
@@ -101,9 +101,11 @@ function SearchBox({ value, onChange }: { value: string; onChange: (q: string) =
 }
 
 /** Phone only. A disclosure (not role="menu") so it can hold the update link, its Dismiss button and the version text. */
-function MoreMenu({ theme, onCycleTheme, onSignOut, version, badge, onDismissUpdate }: {
+function MoreMenu({ theme, onTheme, motion, onMotion, onSignOut, version, badge, onDismissUpdate }: {
   theme: ThemeMode;
-  onCycleTheme: () => void;
+  onTheme: (m: ThemeMode) => void;
+  motion: MotionLevel;
+  onMotion: (m: MotionLevel) => void;
   onSignOut?: () => void;
   version: string | null;
   badge: Badge | null;
@@ -115,7 +117,7 @@ function MoreMenu({ theme, onCycleTheme, onSignOut, version, badge, onDismissUpd
 
   useEffect(() => {
     if (!open) return;
-    wrap.current?.querySelector<HTMLElement>('.more-panel a, .more-panel button')?.focus();
+    wrap.current?.querySelector<HTMLElement>('.more-panel a, .more-panel button, .more-panel input:checked')?.focus();
     const onDown = (e: MouseEvent) => {
       if (!wrap.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -155,11 +157,10 @@ function MoreMenu({ theme, onCycleTheme, onSignOut, version, badge, onDismissUpd
       {open && (
         <div className="more-menu more-panel" id="more-panel">
           {badge && <UpdateBadge badge={badge} onDismiss={onDismissUpdate} />}
-          <button type="button" onClick={onCycleTheme}>
-            <Icon name={THEME_ICON[theme]} />
-            Theme
-            <span className="val">{THEME_LABEL[theme]}</span>
-          </button>
+          <div className="more-display">
+            <DisplayGroups theme={theme} onTheme={onTheme} motion={motion} onMotion={onMotion} prefix="mm" />
+            <p className="disp-note">Saved on this device only.</p>
+          </div>
           {onSignOut && (
             <button
               type="button"
@@ -187,8 +188,9 @@ function MoreMenu({ theme, onCycleTheme, onSignOut, version, badge, onDismissUpd
 }
 
 /** Phone: the + button opens this two-option sheet when "Add from photo" is available (design/photo-import.html). */
-function AddChoice({ onClose, onAdd, onAddPhoto }: { onClose: () => void; onAdd: () => void; onAddPhoto: () => void }) {
+function AddChoice({ onClose: closeNow, onAdd, onAddPhoto }: { onClose: () => void; onAdd: () => void; onAddPhoto: () => void }) {
   const box = useRef<HTMLDivElement>(null);
+  const { closing, close: onClose } = useExit(closeNow);
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     box.current?.querySelector<HTMLElement>('button')?.focus();
@@ -215,8 +217,8 @@ function AddChoice({ onClose, onAdd, onAddPhoto }: { onClose: () => void; onAdd:
   };
   return (
     <>
-      <div className="pi-scrim" onClick={onClose} aria-hidden="true" />
-      <div ref={box} className="pi-sheet" role="dialog" aria-modal="true" aria-labelledby="pi-sheet-h" onKeyDown={onKeyDown}>
+      <div className={`pi-scrim${closing ? ' is-closing' : ''}`} onClick={onClose} aria-hidden="true" />
+      <div ref={box} className={`pi-sheet${closing ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-labelledby="pi-sheet-h" onKeyDown={onKeyDown}>
         <span className="pi-grab" aria-hidden="true" />
         <h2 id="pi-sheet-h">Add games</h2>
         <button type="button" className="pi-opt" onClick={onAdd}>
@@ -244,7 +246,9 @@ export function Shell({
   onSearch,
   onNavigate,
   theme,
-  onCycleTheme,
+  onTheme,
+  motion,
+  onMotion,
   onAdd,
   onAddPhoto,
   onSignOut,
@@ -259,7 +263,9 @@ export function Shell({
   onSearch: (q: string) => void;
   onNavigate: (path: RoutePath) => void;
   theme: ThemeMode;
-  onCycleTheme: () => void;
+  onTheme: (m: ThemeMode) => void;
+  motion: MotionLevel;
+  onMotion: (m: MotionLevel) => void;
   onAdd: () => void;
   /** ADR-15: set only when GET /api/import/status says enabled. Adds the "Add from photo" entry. */
   onAddPhoto?: () => void;
@@ -320,18 +326,12 @@ export function Shell({
         <header className="topbar">
           <SearchBox value={q} onChange={onSearch} />
           <span className="spacer" />
-          <button
-            type="button"
-            className="icon-btn desktop-only"
-            onClick={onCycleTheme}
-            aria-label={`Theme: ${THEME_LABEL[theme]}. Activate to change.`}
-            title={`${THEME_LABEL[theme]} theme`}
-          >
-            <Icon name={THEME_ICON[theme]} />
-          </button>
+          <DisplayPopover theme={theme} onTheme={onTheme} motion={motion} onMotion={onMotion} />
           <MoreMenu
             theme={theme}
-            onCycleTheme={onCycleTheme}
+            onTheme={onTheme}
+            motion={motion}
+            onMotion={onMotion}
             onSignOut={onSignOut}
             version={version ?? null}
             badge={badge ?? null}

@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { usePlayOnChange } from '../useMotion';
 import { clampRating, ratingFillPercent, ratingFromFraction } from '../ratingModel';
 
 /**
@@ -16,6 +17,8 @@ export function RatingEditor({
   disabled?: boolean;
 }) {
   const stars = useRef<HTMLSpanElement>(null);
+  const fg = useRef<HTMLSpanElement>(null);
+  usePlayOnChange(fg, value, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], 180);
   const set = (v: number) => onChange(clampRating(v));
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -54,7 +57,7 @@ export function RatingEditor({
         onClick={onClick}
       >
         <span className="rstars-bg" aria-hidden="true">★★★★★</span>
-        <span className="rstars-fg" aria-hidden="true" style={{ width: `${ratingFillPercent(value)}%` }}>★★★★★</span>
+        <span ref={fg} className="rstars-fg" aria-hidden="true" style={{ width: `${ratingFillPercent(value)}%` }}>★★★★★</span>
       </span>
       <span className="rating-num rating-value">{value == null ? 'Not rated' : `${value}/10`}</span>
       <span className="stepper" role="group" aria-label="Adjust rating">

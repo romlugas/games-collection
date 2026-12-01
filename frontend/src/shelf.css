@@ -37,14 +37,12 @@
 .shelf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 28px 20px; }
 .card { position: relative; display: grid; gap: 10px; align-content: start; }
 .card-link { position: absolute; inset: 0; z-index: 2; border-radius: var(--cover-radius); }
-.card .shelf-cover { transition: transform .18s ease, box-shadow .18s ease; }
-.card:hover .shelf-cover { transform: translateY(-3px); box-shadow: var(--pop-shadow); }
 .card > .status { position: absolute; top: 8px; left: 8px; z-index: 1; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
 .card-body { display: grid; gap: 3px; padding: 0 2px; }
 .card-title { font-size: 15px; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .card-meta { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .card-meta .sep { opacity: .6; }
-.card .quick { position: absolute; top: 8px; right: 8px; z-index: 3; opacity: 0; transition: opacity .15s; }
+.card .quick { position: absolute; top: 8px; right: 8px; z-index: 3; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
 .card:hover .quick, .card:focus-within .quick, .card .quick:has([aria-expanded="true"]) { opacity: 1; }
 .quick .icon-btn { width: 34px; height: 34px; background: var(--surface); color: var(--text); box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
 
@@ -92,8 +90,6 @@ table.games .quick-menu { z-index: 15; }
 .np-row { min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 290px); gap: 18px; overflow-x: auto; padding: 4px 4px 10px; margin: -4px -4px 0; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
 .np-row[hidden] { display: none; }
 .np-card { position: relative; display: grid; gap: 8px; align-content: start; scroll-snap-align: start; }
-.np-card .shelf-cover { transition: transform .18s ease, box-shadow .18s ease; }
-.np-card:hover .shelf-cover { transform: translateY(-3px); box-shadow: var(--pop-shadow); }
 .np-card > .status { position: absolute; top: 8px; left: 8px; z-index: 1; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
 .np-card .np-meta { display: flex; align-items: center; gap: 8px; }
 .np-card .np-meta > div { display: grid; gap: 2px; min-width: 0; flex: 1; }

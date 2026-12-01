@@ -1,3 +1,5 @@
+import { exitDelay } from '../motion';
+import { useFlipList } from '../useMotion';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 export interface ToastAction {
@@ -10,6 +12,8 @@ interface ToastItem {
   message: string;
   action?: ToastAction;
   tone: 'info' | 'error';
+  /** Leaving: plays the exit animation, then is removed. */
+  closing?: boolean;
 }
 
 interface ShowOptions {
@@ -29,7 +33,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
 
-  const dismiss = useCallback((id: number) => setItems((all) => all.filter((t) => t.id !== id)), []);
+  const box = useRef<HTMLDivElement>(null);
+  const remove = useCallback((id: number) => setItems((all) => all.filter((t) => t.id !== id)), []);
+  const dismiss = useCallback(
+    (id: number) => {
+      const ms = exitDelay();
+      if (!ms) return remove(id);
+      setItems((all) => all.map((t) => (t.id === id ? { ...t, closing: true } : t)));
+      window.setTimeout(() => remove(id), ms);
+    },
+    [remove],
+  );
 
   const show = useCallback<Show>((message, options = {}) => {
     const id = nextId.current++;
@@ -41,11 +55,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, [dismiss]);
 
   const value = useMemo(() => show, [show]);
+  // The other toasts glide into the freed place.
+  useFlipList(box, items.map((t) => t.id).join(','), { enter: false, ghosts: false });
 
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="toasts" role="region" aria-label="Notifications">
+      <div className="toasts" role="region" aria-label="Notifications" ref={box}>
         {items.map((t) => (
           <ToastView key={t.id} item={t} onDismiss={dismiss} />
         ))}
@@ -59,7 +75,7 @@ function ToastView({ item, onDismiss }: { item: ToastItem; onDismiss: (id: numbe
   const [shown, setShown] = useState(false);
   useEffect(() => setShown(true), []);
   return (
-    <div className={`toast toast-${item.tone}`} role={item.tone === 'error' ? 'alert' : 'status'}>
+    <div data-flip={item.id} className={`toast toast-${item.tone}${item.closing ? ' is-closing' : ''}`} role={item.tone === 'error' ? 'alert' : 'status'}>
       <span className="toast-msg">{shown ? item.message : ''}</span>
       {item.action && (
         <button
