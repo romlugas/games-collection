@@ -3,6 +3,7 @@
 A self-hosted manager for your video game collection, built to run on a **Synology NAS** (DSM 7, Container Manager) or any Docker host.
 
 - Track every game you own or want: title, platform, status (`owned`, `wishlist`, `playing`, `completed`), a 1–10 rating and notes.
+- Track your consoles too: model, condition, accessories, price paid and estimated value, with the serial number hidden until you choose to show it. Games link to the console they play on.
 - Search, filter by platform, status or rating, and sort the collection. Works on a phone too.
 - Optional **RAWG** lookup: type a title, pick the match, and the release date, genres, description and cover art are filled in. Covers are downloaded once and stored on your NAS.
 - Add games by hand with a release date, genres and **your own cover image** (JPG, PNG or WebP, up to 5 MiB), or replace a RAWG cover with your own.
