@@ -477,6 +477,7 @@ def overview():
         ("login.html", "Sign in (built-in password)", "Only when APP_PASSWORD is set: password screen, its states, where “Sign out” goes."),
         ("version.html", "App version and update badge", "ADR-14: version at the bottom of the sidebar and the phone “More” menu, dismissible “Update X.Y.Z available” badge."),
         ("photo-import.html", "Add from photo (spines)", "ADR-15, 0.4.0: photo of a shelf of spines → analysing → check the suggested rows → adding; errors and empty states."),
+        ("motion.html", "Motion (animated)", "ROM-75, after 0.4.0: grid, dialogs and action feedback with a live Full / Reduced / Off switch; where the Animations setting lives; motion spec."),
     ]
     cards = "".join(f'<a class="ov-card" href="{f}"><b>{e(t)}</b><span>{e(d)}</span><code>{f}</code></a>' for f, t, d in screens)
     css = '''<style>

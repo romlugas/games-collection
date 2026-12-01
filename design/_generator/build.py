@@ -8,6 +8,7 @@ import pages_other  # noqa: E402
 import pages_login  # noqa: E402
 import pages_version  # noqa: E402
 import pages_photo  # noqa: E402
+import pages_motion  # noqa: E402
 
 OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = {
@@ -26,6 +27,7 @@ PAGES = {
     "login.html": pages_login.login,
     "version.html": pages_version.version,
     "photo-import.html": pages_photo.photo_import,
+    "motion.html": pages_motion.motion,
 }
 for name, fn in PAGES.items():
     with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\r\n") as f:
