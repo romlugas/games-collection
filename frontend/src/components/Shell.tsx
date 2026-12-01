@@ -186,6 +186,58 @@ function MoreMenu({ theme, onCycleTheme, onSignOut, version, badge, onDismissUpd
   );
 }
 
+/** Phone: the + button opens this two-option sheet when "Add from photo" is available (design/photo-import.html). */
+function AddChoice({ onClose, onAdd, onAddPhoto }: { onClose: () => void; onAdd: () => void; onAddPhoto: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    box.current?.querySelector<HTMLElement>('button')?.focus();
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      onClose();
+    } else if (e.key === 'Tab') {
+      const items = Array.from(box.current?.querySelectorAll<HTMLElement>('button') ?? []);
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  };
+  return (
+    <>
+      <div className="pi-scrim" onClick={onClose} aria-hidden="true" />
+      <div ref={box} className="pi-sheet" role="dialog" aria-modal="true" aria-labelledby="pi-sheet-h" onKeyDown={onKeyDown}>
+        <span className="pi-grab" aria-hidden="true" />
+        <h2 id="pi-sheet-h">Add games</h2>
+        <button type="button" className="pi-opt" onClick={onAdd}>
+          <span className="ic"><Icon name="search" /></span>
+          <span>
+            <b>Add game</b>
+            <span>Search RAWG or type a title</span>
+          </span>
+        </button>
+        <button type="button" className="pi-opt" onClick={onAddPhoto}>
+          <span className="ic"><Icon name="camera" /></span>
+          <span>
+            <b>Add from photo</b>
+            <span>Photograph a shelf of game spines</span>
+          </span>
+        </button>
+      </div>
+    </>
+  );
+}
+
 export function Shell({
   path,
   q,
@@ -194,6 +246,7 @@ export function Shell({
   theme,
   onCycleTheme,
   onAdd,
+  onAddPhoto,
   onSignOut,
   filters,
   version,
@@ -208,6 +261,8 @@ export function Shell({
   theme: ThemeMode;
   onCycleTheme: () => void;
   onAdd: () => void;
+  /** ADR-15: set only when GET /api/import/status says enabled. Adds the "Add from photo" entry. */
+  onAddPhoto?: () => void;
   /** Set only when APP_PASSWORD is configured: shows "Sign out". */
   onSignOut?: () => void;
   /** Rendered in the sidebar below the navigation (desktop only). */
@@ -220,6 +275,7 @@ export function Shell({
   children: ReactNode;
 }) {
   const dismiss = onDismissUpdate ?? (() => {});
+  const [choose, setChoose] = useState(false);
   return (
     <div className="app">
       {/* Polite live region: gets the text when the badge first appears, empty after Dismiss. */}
@@ -281,6 +337,12 @@ export function Shell({
             badge={badge ?? null}
             onDismissUpdate={dismiss}
           />
+          {onAddPhoto && (
+            <button type="button" className="btn desktop-only" onClick={onAddPhoto}>
+              <Icon name="camera" />
+              Add from photo
+            </button>
+          )}
           <button type="button" className="btn btn-primary desktop-only" onClick={onAdd}>
             <Icon name="plus" />
             Add game
@@ -298,9 +360,28 @@ export function Shell({
           </NavLink>
         ))}
       </nav>
-      <button type="button" className="fab" onClick={onAdd} aria-label="Add game">
+      <button
+        type="button"
+        className="fab"
+        onClick={onAddPhoto ? () => setChoose(true) : onAdd}
+        aria-label={onAddPhoto ? 'Add games' : 'Add game'}
+        aria-haspopup={onAddPhoto ? 'dialog' : undefined}
+      >
         <Icon name="plus" />
       </button>
+      {choose && onAddPhoto && (
+        <AddChoice
+          onClose={() => setChoose(false)}
+          onAdd={() => {
+            setChoose(false);
+            onAdd();
+          }}
+          onAddPhoto={() => {
+            setChoose(false);
+            onAddPhoto();
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -104,3 +104,22 @@ export interface Filters {
   order: Order;
   view: 'grid' | 'list';
 }
+
+/** ADR-15: one suggested row from POST /api/import/photo. */
+export interface ImportMatch {
+  rawgId: number;
+  title: string;
+  releaseDate: string | null;
+  coverUrl: string | null;
+  platforms: string[];
+}
+
+export interface ImportCandidate {
+  /** 1-based row number. */
+  id: number;
+  detectedText: string;
+  confidence: number;
+  platformHint: string | null;
+  preselected: boolean;
+  matches: ImportMatch[];
+}

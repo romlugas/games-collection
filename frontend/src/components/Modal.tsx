@@ -5,11 +5,14 @@ export function Modal({
   onClose,
   children,
   wide = false,
+  className = '',
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  /** Extra class on the dialog surface (e.g. a wider max-width for one dialog). */
+  className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -35,7 +38,7 @@ export function Modal({
     <div className="legacy">
       <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
         <div
-          className={`modal ${wide ? 'modal-wide' : ''}`}
+          className={`modal ${wide ? 'modal-wide' : ''} ${className}`.trim()}
           role="dialog"
           aria-modal="true"
           aria-label={title}

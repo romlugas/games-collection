@@ -10,6 +10,7 @@ import './detail.css';
 import './wishlist.css';
 import './stats.css';
 import './states.css';
+import './photoImport.css';
 import './a11y.css';
 
 createRoot(document.getElementById('root')!).render(
