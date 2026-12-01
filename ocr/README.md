@@ -88,6 +88,6 @@ Measured on the dev host (16 cores, amd64), container started with `--read-only 
 
 Idle RAM is about 90 MB after model load. The NAS (DS218+, Celeron J3355) is expected to be about 4x slower than the dev host per core, so plan for roughly 8-12 s per photo there; this has not been measured on the NAS itself.
 
-Image size: see the hand-off (uncompressed on disk and compressed pull size, per architecture).
+Image size (`runtime` target): amd64 **640 MB on disk**, about **164 MB compressed** (`docker save | gzip`, the pull size is about the same or less); arm64 about **137 MB compressed**.
 
-arm64: the image builds for linux/arm64. See the hand-off for whether it was also run on an arm64 machine; the NAS is amd64, so this is not a release gate.
+arm64: the image builds for linux/arm64 and, run under qemu emulation on an amd64 host, gives the same result as amd64 on the test photo (40 lines, 23 candidates; 340 s, which says nothing about real speed). It has **not** been run on a real arm64 machine. The NAS is amd64, so this is not a release gate.
