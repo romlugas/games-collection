@@ -31,3 +31,13 @@ export function pickListedPlatform(names: string[]): string {
   const hits = [...new Set(names.filter(isListedPlatform))];
   return hits.length === 1 ? hits[0] : '';
 }
+
+/** ADR-16: consoles use the Home and Handheld groups only (no PC, no Xbox for now). */
+export const CONSOLE_PLATFORM_GROUPS: PlatformGroup[] = PLATFORM_GROUPS.filter((g) => g.label !== 'PC');
+
+export const CONSOLE_PLATFORMS: string[] = CONSOLE_PLATFORM_GROUPS.flatMap((g) => g.platforms);
+
+/** The PC group (Steam, Emulation, Hack): there is no console to play those games on. */
+export function isPcPlatform(platform: string): boolean {
+  return PLATFORM_GROUPS.find((g) => g.label === 'PC')?.platforms.includes(platform) ?? false;
+}

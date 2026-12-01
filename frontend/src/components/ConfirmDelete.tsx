@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useExit } from '../useMotion';
 
 /** Delete confirmation. `alertdialog`, focus starts on Cancel, Tab stays inside, Esc cancels. */
@@ -8,12 +8,19 @@ export function ConfirmDelete({
   error,
   onCancel: cancelNow,
   onConfirm,
+  heading,
+  body,
+  confirmLabel,
 }: {
   title: string;
   busy: boolean;
   error: string | null;
   onCancel: () => void;
   onConfirm: () => void;
+  /** Defaults to the game wording; the console dialog (ADR-16) passes its own. */
+  heading?: string;
+  body?: ReactNode;
+  confirmLabel?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -66,10 +73,13 @@ export function ConfirmDelete({
         aria-describedby="cd-d"
         onKeyDown={onKeyDown}
       >
-        <h2 id="cd-h">Delete “{title}”?</h2>
+        <h2 id="cd-h">{heading ?? `Delete “${title}”?`}</h2>
         <p id="cd-d">
-          This removes the game, its notes and rating{' '}
-          and any uploaded cover from your collection. It can’t be undone.
+          {body ?? (
+            <>
+              This removes the game, its notes and rating and any uploaded cover from your collection. It can’t be undone.
+            </>
+          )}
         </p>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="form-actions">
@@ -77,7 +87,7 @@ export function ConfirmDelete({
             Cancel
           </button>
           <button type="button" className="btn btn-danger" onClick={onConfirm} disabled={busy}>
-            {busy ? 'Deleting…' : 'Delete game'}
+            {busy ? 'Deleting…' : (confirmLabel ?? 'Delete game')}
           </button>
         </div>
       </div>

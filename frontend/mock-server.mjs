@@ -1,5 +1,5 @@
 // Dependency-free mock of the v1 API contract (ARCHITECTURE.md) for frontend development.
-// Usage: node mock-server.mjs [--no-metadata] [--no-import] [--empty] [--password=secret]
+// Usage: node mock-server.mjs [--no-metadata] [--no-import] [--empty] [--no-consoles] [--password=secret]
 //   --empty: start with no games (first run). --password: behave as if APP_PASSWORD is set (login, 401, 429 after 5 wrong tries).   → http://localhost:8080 (also serves ./dist)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -63,6 +63,84 @@ for (const [title, platform, status, rating] of EMPTY ? [] : [
 ]) {
   const id = nextId++;
   games.set(id, { id, title, platform, status, rating, notes: null, coverUrl: null, coverSource: null, rawgId: null, releaseDate: null, genres: [], description: null, createdAt: now(), updatedAt: now() });
+}
+
+
+// ---- ADR-16 consoles: same validation rules as backend/src/routes/consoles.ts (money in integer cents) ----
+const CONDITIONS = ['new', 'like-new', 'good', 'worn', 'faulty'];
+const consoles = new Map();
+let nextConsoleId = 1;
+const withCount = (c) => ({
+  ...c,
+  gameCount: [...games.values()].filter((g) => g.platform === c.platform && ['owned', 'playing', 'completed'].includes(g.status)).length,
+});
+function addConsole(c) {
+  const id = nextConsoleId++;
+  const t = now();
+  consoles.set(id, { id, edition: null, condition: null, purchaseDate: null, purchasePrice: null, estimatedValue: null, serialNumber: null, notes: null, accessories: [], createdAt: t, updatedAt: t, ...c });
+}
+if (!process.argv.includes('--no-consoles')) {
+  addConsole({ platform: 'PS5', edition: 'Slim · Disc edition', status: 'owned', condition: 'good', purchaseDate: '2024-03-15', purchasePrice: 44900, estimatedValue: 38000, serialNumber: 'S01-F4321 9874B', notes: 'Vertical stand in the box.', accessories: [{ name: 'Controller (DualSense)', quantity: 2 }, { name: 'HDMI cable', quantity: 1 }, { name: 'Original box', quantity: 1 }] });
+  addConsole({ platform: 'Switch', edition: 'OLED · White', status: 'owned', condition: 'like-new', purchaseDate: '2022-10-02', purchasePrice: 34900, estimatedValue: 26000, serialNumber: 'XTW7 0012 3456 7', accessories: [{ name: 'Joy-Con pair', quantity: 2 }, { name: 'Dock', quantity: 1 }] });
+  addConsole({ platform: 'Game Boy Advance', edition: 'SP', status: 'owned', condition: 'worn', purchasePrice: null, estimatedValue: 9000 });
+  addConsole({ platform: 'Switch 2', edition: null, status: 'wishlist', estimatedValue: 46900, notes: 'When the bundle is in stock.' });
+}
+const isRealDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(v).toISOString().startsWith(v);
+function validateConsole(b, partial) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return 'Invalid JSON body';
+  const allowed = ['platform', 'edition', 'status', 'condition', 'purchaseDate', 'purchasePrice', 'estimatedValue', 'serialNumber', 'notes', 'accessories'];
+  for (const k of Object.keys(b)) if (!allowed.includes(k)) return `body must NOT have additional properties (${k})`;
+  if (!partial && (typeof b.platform !== 'string' || !b.platform.trim())) return 'body must have required property platform';
+  if ('platform' in b && (typeof b.platform !== 'string' || !b.platform.trim() || b.platform.length > 60)) return 'body/platform is invalid';
+  if (!partial && !['owned', 'wishlist'].includes(b.status)) return 'body must have required property status';
+  if ('status' in b && !['owned', 'wishlist'].includes(b.status)) return 'body/status is invalid';
+  if (b.condition != null && !CONDITIONS.includes(b.condition)) return 'body/condition is invalid';
+  for (const k of ['purchasePrice', 'estimatedValue']) if (b[k] != null && (!Number.isInteger(b[k]) || b[k] < 0 || b[k] > 100000000)) return `body/${k} must be integer euro cents`;
+  if (b.purchaseDate != null && (typeof b.purchaseDate !== 'string' || !isRealDay(b.purchaseDate))) return 'body/purchaseDate must be a real calendar date (YYYY-MM-DD)';
+  if (b.serialNumber != null && (typeof b.serialNumber !== 'string' || b.serialNumber.length > 60)) return 'body/serialNumber is too long';
+  if (b.notes != null && (typeof b.notes !== 'string' || b.notes.length > 2000)) return 'body/notes is too long';
+  if ('accessories' in b) {
+    if (!Array.isArray(b.accessories) || b.accessories.length > 30) return 'body/accessories must have at most 30 items';
+    for (const a of b.accessories) if (!a || typeof a.name !== 'string' || !a.name.trim() || a.name.length > 60 || !Number.isInteger(a.quantity) || a.quantity < 1 || a.quantity > 99) return 'body/accessories item is invalid';
+  }
+  return null;
+}
+async function handleConsoles(req, res, url, path) {
+  const id = Number(path.split('/')[3]);
+  if (path === '/api/consoles' && req.method === 'GET') {
+    let items = [...consoles.values()];
+    const status = url.searchParams.get('status');
+    const platform = url.searchParams.get('platform');
+    if (status) items = items.filter((c) => c.status === status);
+    if (platform) items = items.filter((c) => c.platform === platform);
+    items.sort((a, b) => a.platform.localeCompare(b.platform) || (a.edition ?? '').localeCompare(b.edition ?? '') || a.id - b.id);
+    return send(res, 200, { items: items.map(withCount), total: items.length });
+  }
+  if (path === '/api/consoles' && req.method === 'POST') {
+    const b = await readJson(req);
+    const bad = validateConsole(b, false);
+    if (bad) return err(res, 400, bad);
+    const nid = nextConsoleId++;
+    const t = now();
+    const c = { id: nid, edition: null, condition: null, purchaseDate: null, purchasePrice: null, estimatedValue: null, serialNumber: null, notes: null, accessories: [], ...b, platform: b.platform.trim(), createdAt: t, updatedAt: t };
+    consoles.set(nid, c);
+    return send(res, 201, withCount(c));
+  }
+  const c = Number.isInteger(id) ? consoles.get(id) : undefined;
+  if (!c) return err(res, 404, 'Console not found');
+  if (req.method === 'GET') return send(res, 200, withCount(c));
+  if (req.method === 'DELETE') {
+    consoles.delete(id);
+    return send(res, 204);
+  }
+  if (req.method === 'PATCH') {
+    const b = await readJson(req);
+    const bad = validateConsole(b, true);
+    if (bad) return err(res, 400, bad);
+    Object.assign(c, b, { updatedAt: now() });
+    return send(res, 200, withCount(c));
+  }
+  return err(res, 405, 'Method not allowed');
 }
 
 const send = (res, status, body) => {
@@ -230,6 +308,9 @@ const server = createServer(async (req, res) => {
     }));
     return send(res, 200, { results });
   }
+
+  // ADR-16 consoles (--no-consoles: start with none, to see the empty states).
+  if (path === '/api/consoles' || path.startsWith('/api/consoles/')) return handleConsoles(req, res, url, path);
 
   if (path === '/api/games' && req.method === 'GET') {
     const p = url.searchParams;

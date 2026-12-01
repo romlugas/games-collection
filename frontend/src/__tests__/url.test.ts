@@ -10,7 +10,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('readUrl', () => {
   it('returns defaults for a bare path', () => {
     at('/');
-    expect(readUrl()).toEqual({ path: '/', filters: DEFAULT_FILTERS, gameId: null });
+    expect(readUrl()).toEqual({ path: '/', filters: DEFAULT_FILTERS, gameId: null, consoleId: null });
   });
 
   it('reads every filter', () => {

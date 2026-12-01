@@ -47,16 +47,13 @@ export function Rating({ rating, showNumber = false }: { rating: number | null; 
   );
 }
 
-/** Quick actions: change status or open the game. Delete stays in the detail dialog, which asks for confirmation. */
-export function QuickMenu({
-  game,
-  onStatus,
-  onOpen,
-}: {
-  game: Game;
-  onStatus: (g: Game, s: Status) => void;
-  onOpen: (g: Game) => void;
-}) {
+export interface MenuItem {
+  label: string;
+  onClick: () => void;
+}
+
+/** "⋯" button with a menu of actions (arrow keys, Home/End, Esc). Shared by game and console cards. */
+export function ActionMenu({ label, menuLabel, items }: { label: string; menuLabel: string; items: MenuItem[] }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -88,11 +85,11 @@ export function QuickMenu({
     }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
     e.preventDefault();
-    const items = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
-    const at = items.indexOf(document.activeElement as HTMLElement);
+    const els = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const at = els.indexOf(document.activeElement as HTMLElement);
     const to =
-      e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-    items[to]?.focus();
+      e.key === 'Home' ? 0 : e.key === 'End' ? els.length - 1 : (at + (e.key === 'ArrowDown' ? 1 : -1) + els.length) % els.length;
+    els[to]?.focus();
   };
 
   return (
@@ -101,7 +98,7 @@ export function QuickMenu({
         ref={trigger}
         type="button"
         className="icon-btn"
-        aria-label={`Quick actions for ${game.title}`}
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
@@ -109,33 +106,48 @@ export function QuickMenu({
         <Icon name="more" />
       </button>
       {open && (
-        <div className="quick-menu" role="menu" aria-label={`Actions for ${game.title}`}>
-          {STATUSES.filter((s) => s !== game.status).map((s) => (
+        <div className="quick-menu" role="menu" aria-label={menuLabel}>
+          {items.map((it) => (
             <button
-              key={s}
+              key={it.label}
               type="button"
               role="menuitem"
               onClick={() => {
                 close(false);
-                onStatus(game, s);
+                it.onClick();
               }}
             >
-              Mark as {STATUS_LABELS[s].toLowerCase()}
+              {it.label}
             </button>
           ))}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              close(false);
-              onOpen(game);
-            }}
-          >
-            Edit or delete…
-          </button>
         </div>
       )}
     </div>
+  );
+}
+
+/** Quick actions: change status or open the game. Delete stays in the detail dialog, which asks for confirmation. */
+export function QuickMenu({
+  game,
+  onStatus,
+  onOpen,
+}: {
+  game: Game;
+  onStatus: (g: Game, s: Status) => void;
+  onOpen: (g: Game) => void;
+}) {
+  return (
+    <ActionMenu
+      label={`Quick actions for ${game.title}`}
+      menuLabel={`Actions for ${game.title}`}
+      items={[
+        ...STATUSES.filter((s) => s !== game.status).map((s) => ({
+          label: `Mark as ${STATUS_LABELS[s].toLowerCase()}`,
+          onClick: () => onStatus(game, s),
+        })),
+        { label: 'Edit or delete…', onClick: () => onOpen(game) },
+      ]}
+    />
   );
 }
 

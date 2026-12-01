@@ -1,0 +1,305 @@
+import { useEffect, useRef, useState } from 'react';
+import { consoleHue, gamesOnPlatform } from '../consoleModel';
+import { Icon } from '../icons';
+import { formatEur } from '../money';
+import { isPcPlatform, PLATFORM_GROUPS } from '../platformList';
+import { CONSOLE_STATUSES, type Console, type ConsoleInput, type Game } from '../types';
+import { collectionHref, CondBadge, ConsoleTile } from './ConsoleParts';
+import { DeltaText } from './Consoles';
+import { formatDate } from './GameDetail';
+import { gameHref, onLinkClick, ShelfCover } from './ShelfParts';
+import { useToast } from './Toast';
+
+const STATUS_NAME = { owned: 'Owned', wishlist: 'Wishlist' } as const;
+
+/** Serial number: hidden until "Show" is pressed (board decision, ADR-16); "Copy" exists only while it is shown. */
+export function SerialNumber({ serial, onAnnounce }: { serial: string; onAnnounce?: (msg: string) => void }) {
+  const [shown, setShown] = useState(false);
+  const showToast = useToast();
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(serial);
+      onAnnounce?.('Serial number copied');
+    } catch {
+      showToast('Couldn’t copy. Select the number and copy it by hand.', { tone: 'error' });
+    }
+  };
+  return (
+    <span className="serial">
+      {shown ? <span className="serial-val">{serial}</span> : <span className="serial-hidden" aria-label="Serial number hidden">••••••••</span>}
+      <button type="button" className="btn btn-sm" aria-pressed={shown} onClick={() => setShown((s) => !s)}>
+        <Icon name={shown ? 'eye-off' : 'eye'} className="icon-sm" />
+        {shown ? 'Hide' : 'Show'}
+        <span className="sr-only"> serial number</span>
+      </button>
+      {shown && (
+        <button type="button" className="icon-btn" aria-label="Copy serial number" title="Copy" onClick={() => void copy()}>
+          <Icon name="copy" className="icon-sm" />
+        </button>
+      )}
+    </span>
+  );
+}
+
+export function ConsoleDetail({
+  console: c,
+  loaded,
+  error,
+  games,
+  backLabel,
+  onClose,
+  onEdit,
+  onDelete,
+  onPatch,
+  onOpenGame,
+  onShowGames,
+  onAddGame,
+  onRetry,
+}: {
+  console: Console | undefined;
+  loaded: boolean;
+  error: string | null;
+  games: Game[];
+  backLabel: string;
+  onClose: () => void;
+  onEdit: (c: Console) => void;
+  onDelete: (c: Console) => void;
+  onPatch: (c: Console, patch: ConsoleInput) => Promise<void>;
+  onOpenGame: (g: Game) => void;
+  onShowGames: (platform: string) => void;
+  onAddGame: () => void;
+  onRetry: () => void;
+}) {
+  const title = useRef<HTMLHeadingElement>(null);
+  const notesButton = useRef<HTMLButtonElement>(null);
+  const [editingNotes, setEditingNotes] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [announce, setAnnounce] = useState('');
+  const shown = c != null;
+  useEffect(() => {
+    if (shown) title.current?.focus({ preventScroll: true });
+  }, [shown]);
+
+  if (!c) {
+    return (
+      <div className="detail-state" role={error || loaded ? 'alert' : 'status'}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
+          <Icon name="chevron-left" className="icon-sm" />
+          {backLabel}
+        </button>
+        {error ? (
+          <>
+            <p className="form-error">Couldn’t load this console: {error}</p>
+            <button type="button" className="btn" onClick={onRetry}>Try again</button>
+          </>
+        ) : loaded ? (
+          <p>This console no longer exists.</p>
+        ) : (
+          <p className="muted">Loading…</p>
+        )}
+      </div>
+    );
+  }
+
+  const isOwned = c.status === 'owned';
+  const own = gamesOnPlatform(games, c.platform);
+  const pc = isPcPlatform(c.platform);
+  const group = PLATFORM_GROUPS.find((g) => g.platforms.includes(c.platform))?.label.replace(' consoles', ' console');
+  const diff = c.purchasePrice != null && c.estimatedValue != null ? c.estimatedValue - c.purchasePrice : null;
+  const closeNotes = () => {
+    setEditingNotes(false);
+    requestAnimationFrame(() => notesButton.current?.focus());
+  };
+
+  return (
+    <>
+      <button type="button" className="btn btn-ghost btn-sm detail-back" onClick={onClose}>
+        <Icon name="chevron-left" className="icon-sm" />
+        {backLabel}
+      </button>
+      <article className="cdetail" aria-labelledby="cd-title" style={{ '--h': consoleHue(c.platform) } as React.CSSProperties}>
+        <div className="cdetail-hero" aria-hidden="true" />
+        <div className="cdetail-grid">
+          <div className="cdetail-side">
+            <ConsoleTile console={c} size="lg" />
+            <div className="cdetail-actions">
+              <button type="button" className="btn" onClick={() => onEdit(c)}>
+                <Icon name="edit" className="icon-sm" />
+                Edit
+              </button>
+              <button type="button" className="btn btn-danger-outline" onClick={() => onDelete(c)}>
+                <Icon name="trash" className="icon-sm" />
+                Delete
+              </button>
+            </div>
+          </div>
+
+          <div className="cdetail-info">
+            <div className="chips">
+              <span className="chip chip-static">
+                <Icon name="console" className="icon-sm" />
+                {c.platform}
+              </span>
+              {group && <span className="chip chip-static">{group}</span>}
+            </div>
+            <h1 id="cd-title" className="cdetail-title" tabIndex={-1} ref={title}>
+              {c.platform}
+              {c.edition && <span>{c.edition}</span>}
+            </h1>
+
+            <section className="cblock" aria-labelledby="cs-h">
+              <h2 id="cs-h" className="block-h">Status</h2>
+              <div className="segmented" role="group" aria-labelledby="cs-h">
+                {CONSOLE_STATUSES.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={c.status === s}
+                    onClick={() => {
+                      if (c.status === s) return;
+                      void onPatch(c, { status: s }).then(() => setAnnounce(`Status: ${STATUS_NAME[s]}`));
+                    }}
+                  >
+                    <span className={`status ${s}`} style={{ border: 0, background: 'none', padding: 0 }}>{STATUS_NAME[s]}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="cblock" aria-labelledby="cf-h">
+              <h2 id="cf-h" className="block-h">Details</h2>
+              <dl className="facts">
+                {isOwned && c.condition && (
+                  <div><dt>Condition</dt><dd><CondBadge condition={c.condition} /></dd></div>
+                )}
+                {isOwned && c.purchaseDate && <div><dt>Purchased</dt><dd>{formatDate(c.purchaseDate)}</dd></div>}
+                {isOwned && <div><dt>Paid</dt><dd>{c.purchasePrice != null ? formatEur(c.purchasePrice) : '—'}</dd></div>}
+                <div>
+                  <dt>{isOwned ? 'Estimated value' : 'Expected price'}</dt>
+                  <dd>
+                    {c.estimatedValue != null ? formatEur(c.estimatedValue) : '—'}
+                    {isOwned && diff != null && <small><DeltaText diff={diff} /></small>}
+                  </dd>
+                </div>
+                {c.serialNumber && (
+                  <div>
+                    <dt>Serial number</dt>
+                    <dd><SerialNumber key={c.id} serial={c.serialNumber} onAnnounce={setAnnounce} /></dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+
+            {isOwned && (
+              <section className="cblock" aria-labelledby="ca-h">
+                <h2 id="ca-h" className="block-h">
+                  Accessories <span className="block-note">· what you own</span>
+                </h2>
+                {c.accessories.length ? (
+                  <ul className="acc">
+                    {c.accessories.map((a, i) => (
+                      <li key={`${a.name}-${i}`}>
+                        <Icon name="check" className="icon-sm" />
+                        {a.name}
+                        <span className="qty"><span aria-hidden="true">× </span><span className="sr-only">quantity </span>{a.quantity}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="muted">No accessories listed. Add the ones you own from Edit.</p>
+                )}
+              </section>
+            )}
+
+            <section className="cblock" aria-labelledby="cn-h">
+              <h2 id="cn-h" className="block-h">
+                Notes
+                {!editingNotes && (
+                  <button
+                    ref={notesButton}
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => {
+                      setDraft(c.notes ?? '');
+                      setEditingNotes(true);
+                    }}
+                  >
+                    <Icon name="edit" className="icon-sm" />
+                    {c.notes ? 'Edit notes' : 'Add notes'}
+                  </button>
+                )}
+              </h2>
+              {editingNotes ? (
+                <form
+                  className="notes-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const next = draft.trim() === '' ? null : draft;
+                    if (next !== c.notes) void onPatch(c, { notes: next });
+                    closeNotes();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.stopPropagation();
+                      closeNotes();
+                    }
+                  }}
+                >
+                  <label className="sr-only" htmlFor="cn-ta">Notes</label>
+                  <textarea id="cn-ta" className="textarea" value={draft} autoFocus maxLength={2000} onChange={(e) => setDraft(e.target.value)} />
+                  <div className="form-actions">
+                    <button type="button" className="btn" onClick={closeNotes}>Cancel</button>
+                    <button type="submit" className="btn btn-primary">Save notes</button>
+                  </div>
+                </form>
+              ) : c.notes ? (
+                <p className="notes prewrap">{c.notes}</p>
+              ) : (
+                <p className="muted">No notes yet.</p>
+              )}
+            </section>
+
+            <section className="cblock" aria-labelledby="cg-h">
+              <h2 id="cg-h" className="block-h">
+                <Icon name="library" className="icon-sm" />
+                Your games for this console <span className="gcount">{c.gameCount}</span>
+              </h2>
+              {c.gameCount > 0 ? (
+                <div className="cgames-row">
+                  {own.slice(0, 5).map((g) => (
+                    <article className="card" key={g.id}>
+                      <a className="card-link" href={gameHref(g.id)} aria-label={`${g.title}, ${g.platform}`} onClick={(e) => onLinkClick(e, () => onOpenGame(g))} />
+                      <ShelfCover game={g} />
+                      <div className="card-body"><h3 className="card-title" title={g.title}>{g.title}</h3></div>
+                    </article>
+                  ))}
+                  <a className="see-all" href={collectionHref(c.platform)} onClick={(e) => onLinkClick(e, () => onShowGames(c.platform))}>
+                    <span>
+                      See all {c.gameCount}
+                      <br />
+                      {c.platform} {c.gameCount === 1 ? 'game' : 'games'} <Icon name="arrow-right" className="icon-sm" />
+                    </span>
+                  </a>
+                </div>
+              ) : (
+                <p className="muted">
+                  No {c.platform} games in your collection yet.{' '}
+                  <button type="button" className="link-btn" onClick={onAddGame}>Add a game</button>
+                </p>
+              )}
+              <p className="hint-line">
+                {pc ? '' : `Every game in your collection with the platform “${c.platform}”. Nothing to enter: the link follows the platform.`}
+              </p>
+            </section>
+
+            <dl className="cmeta">
+              <div><dt>Added</dt><dd>{formatDate(c.createdAt)}</dd></div>
+              <div><dt>Last updated</dt><dd>{formatDate(c.updatedAt)}</dd></div>
+            </dl>
+          </div>
+        </div>
+      </article>
+      <p className="sr-only" role="status" aria-live="polite">{announce}</p>
+    </>
+  );
+}

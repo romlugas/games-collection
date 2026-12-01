@@ -123,3 +123,48 @@ export interface ImportCandidate {
   preselected: boolean;
   matches: ImportMatch[];
 }
+
+/** ADR-16: consoles. Money is integer euro cents; platform is the same plain string as on games. */
+export const CONSOLE_STATUSES = ['owned', 'wishlist'] as const;
+export type ConsoleStatus = (typeof CONSOLE_STATUSES)[number];
+
+export const CONDITIONS = ['new', 'like-new', 'good', 'worn', 'faulty'] as const;
+export type Condition = (typeof CONDITIONS)[number];
+
+export const CONDITION_LABELS: Record<Condition, string> = {
+  new: 'New (sealed)',
+  'like-new': 'Like new',
+  good: 'Good',
+  worn: 'Worn',
+  faulty: 'Faulty',
+};
+
+export interface Accessory {
+  name: string;
+  quantity: number;
+}
+
+export interface Console {
+  id: number;
+  platform: string;
+  edition: string | null;
+  status: ConsoleStatus;
+  condition: Condition | null;
+  purchaseDate: string | null;
+  purchasePrice: number | null;
+  estimatedValue: number | null;
+  serialNumber: string | null;
+  notes: string | null;
+  accessories: Accessory[];
+  /** Games in the Collection (owned, playing, completed) with exactly the same platform. */
+  gameCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConsoleList {
+  items: Console[];
+  total: number;
+}
+
+export type ConsoleInput = Partial<Omit<Console, 'id' | 'gameCount' | 'createdAt' | 'updatedAt'>>;
