@@ -1,0 +1,12 @@
+# Runtime dependencies, pinned. All have manylinux wheels for amd64 and arm64 (no compiler in the image).
+# rapidocr-onnxruntime==1.4.4 is installed with --no-deps in the Dockerfile (its opencv-python dependency pulls GUI libs).
+numpy==2.2.6
+pillow==11.3.0
+rapidfuzz==3.14.6
+opencv-python-headless==4.10.0.84
+onnxruntime==1.22.1
+pyclipper==1.4.0
+Shapely==2.1.2
+PyYAML==6.0.3
+six==1.17.0
+tqdm==4.67.1
