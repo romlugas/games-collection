@@ -181,15 +181,63 @@ Board request ([ROM-60](/ROM/issues/ROM-60), Nov 30, 2026), target release 0.3.0
 - **UI.** The version is shown discreetly at the bottom of the desktop sidebar and in the phone "More" menu (which must then exist even when the login is off). When `updateAvailable`, a small badge "Update X.Y.Z available" links to `url` (`target="_blank"`, `rel="noopener noreferrer"`) with a dismiss button. Dismissal is stored per version in `localStorage` (`gc.update.dismissed` = the dismissed version), so the badge comes back only for a newer release. It is announced once through a polite live region, is not colour-only, has a visible focus ring, and works at 390 px and in light and dark themes. Layout from the Designer's mockup in `design/`. No automatic update and no repeated prompts.
 - **Configuration.** `UPDATE_CHECK` and `UPDATE_CHECK_TOKEN` are documented in the README env table, `.env.example` (placeholder only) and both compose files, kept identical.
 
+### ADR-15: Add games from a photo of game boxes (local OCR container)
+Board request ([ROM-68](/ROM/issues/ROM-68), Nov 30, 2026), target release 0.4.0. **Status: proposed.** The OCR engine and the second image are confirmed only after the spike (S1) and the board's go. Until then nothing below is built except the spike.
+
+**Board decisions this ADR follows.** Photos of fronts and/or spines, several games per photo. Analysis 100% local, in a separate container in the same stack, with no access to the database or `/data`. Detected titles are matched against RAWG and the user confirms them on a validation screen; only confirmed games are added. The photo is never kept.
+
+**Components.**
+```
+Browser ──multipart photo──▶ app (Fastify) ──image bytes──▶ ocr (internal network only)
+                              │   ◀── text lines + title candidates ──┘
+                              └─ RAWG search per candidate (existing client, server-side key)
+```
+- **`ocr` service**: a second image, `ghcr.io/romlugas/games-collection-ocr:X.Y.Z`, source in `ocr/` with its own `ocr/Dockerfile`, built for linux/amd64 + linux/arm64 by the same release workflow and tag as the app. Stateless HTTP service: `POST /analyze` (raw image bytes) → `{ lines: [{ text, confidence, box, angle }], candidates: [{ text, confidence, box, platformHint }] }`, plus `GET /health`. No volume, no database, no outbound network, no secrets. It never writes the image to disk (decode, preprocess and OCR in memory) and never logs image bytes or detected text above `debug`.
+- **app**: talks to it at `OCR_URL` (e.g. `http://ocr:8000`). Unset or unreachable = feature off, everything else unchanged.
+
+**Engine (to be confirmed by S1).** Candidates:
+| Engine | Fit for spines / stylised fonts | Image size (approx.) | RAM per analysis (approx.) | arm64 |
+|---|---|---|---|---|
+| **RapidOCR** (PaddleOCR PP-OCR mobile models on ONNX Runtime, Python) | Good: a text *detector* finds boxes at any angle, plus an angle classifier | ~350–500 MB | ~300–700 MB | Yes (ONNX Runtime wheels) |
+| Tesseract 5 (`tesseract-ocr` apt package) | Poor: built for scanned documents; needs page segmentation and hand-made crops/rotations, weak on logo fonts | ~60–120 MB | ~100–250 MB | Yes (Debian package) |
+| Full PaddleOCR (PaddlePaddle) | Same models as RapidOCR | 1.5 GB+ | 1 GB+ | Weak arm64 support |
+| EasyOCR (PyTorch) | Similar | 2 GB+ | 1 GB+ | Heavy |
+Full PaddleOCR and EasyOCR are rejected for size and arm64. **Starting assumption: RapidOCR, with Tesseract as the fallback** if RapidOCR does not run well on arm64 or is too heavy. S1 measures both and records real numbers here. This adds Python to the project, inside the `ocr` image only: the OCR ecosystem (ONNX models, image preprocessing with OpenCV/Pillow) is Python-first, and the main app stays Node/TypeScript. Board approval of this ADR covers that language and the second image.
+
+**Preprocessing (in `ocr`).** Apply EXIF orientation, then downscale so the long side is at most 2048 px (bounds RAM and time; a phone photo is 12–48 MP). Run text detection on the whole photo. Each detected box is cropped; tall, narrow boxes (spines) are rotated 90° both ways and the higher-confidence reading is kept. Lines are grouped into **title candidates** by geometry (same spine or same box front: aligned, similar text height, close together). Known noise is dropped (age ratings, "PEGI", "Only on", publisher names, barcodes, short tokens). Platform words ("PS5", "PlayStation 4", "Nintendo Switch", "Xbox Series X", ...) are not titles: they become a `platformHint` on the nearest candidate.
+
+**Matching (in app).** Each candidate (at most 20 per photo) goes through the existing RAWG search with concurrency 3; the top 3 results are kept. `platformHint` is mapped to the fixed list of ADR-12; when there is none, the validation screen asks the user to pick the platform (one picker for all rows, editable per row). Platform detection is a bonus and is not trusted without the user's confirmation.
+
+**Honest expectation.** Box fronts with a large printed title should match well. Spines (small rotated text, logos instead of letters) will often fail or give partial titles. No feature ships unless S1 meets the go criteria below; if it does not, the CTO reports the numbers and options to the board.
+
+**S1 spike, go criteria.** On a labelled set of at least 10 photos (at least 3 fronts only, 3 spines only, 3 mixed), measured end-to-end (OCR + candidate grouping + RAWG search):
+- recall: the correct game is in the top 3 RAWG results for at least 70% of the visible fronts and at least 50% of the visible spines;
+- noise: at most one wrong candidate for every three correct ones;
+- cost: peak RAM of the OCR container at most 1 GB; analysis of one 12 MP photo at most 20 s on the dev host, with an estimate for a NAS CPU (e.g. Celeron J4125 / Realtek RTD1619B), and the arm64 image builds.
+If the criteria are missed, options for the board include: fronts only (no spines), one game per photo, user crops the area per game in the browser, or not building the feature.
+
+**API (app).** All behind the login (B4) when `APP_PASSWORD` is set.
+- `GET /api/import/status` → `{ enabled: boolean }`. `enabled` is true when `OCR_URL` is set and the `ocr` service answered `/health` (checked at startup and then at most once a minute). The SPA hides the "Add from photo" entry when `false`.
+- `POST /api/import/photo` multipart, one field `file`; JPEG/PNG/WebP detected by magic bytes (phones' HEIC is converted to JPEG by the browser file picker; anything else → `415`); max **15 MiB** (`413`). One analysis at a time for the whole app: a second request while one runs → `429 { error }` with `Retry-After`. Timeout **60 s** for the OCR call → `504`; `ocr` down → `503`. → `{ candidates: [{ id, detectedText, platformHint: string | null, matches: [{ rawgId, title, releaseDate, coverUrl, platforms }] }] }`. Without `RAWG_API_KEY`, candidates come back with empty `matches` and the user types or edits titles.
+- Rate limited through `rateLimitConfig()` (B3), e.g. 10 requests / 10 min per client.
+- Confirming uses the existing `POST /api/games` (with `rawgId` when a match was chosen), one call per confirmed row, so validation, cover download and errors are the same as the Add dialog. The SPA shows per-row progress and lets the user retry a failed row; it warns when a row matches a game already in the collection (same `rawgId` and platform).
+
+**Photo lifecycle ("never kept").** The photo is held **in memory only**, in the app (multipart buffer, `@fastify/multipart` registered on this route only, as ADR-3) and in `ocr`, for the duration of `POST /api/import/photo`. It is never written to `/data` or any other disk path, never stored in the database, never logged (no bytes, no file name; only size, type and duration). When the request ends (success, error, timeout via `AbortSignal`, or the client disconnecting) the buffers are released. The validation screen shows the photo from the browser's own copy (object URL, `URL.revokeObjectURL` on confirm, cancel or leaving the page), so the server keeps nothing between the analysis and the add/cancel step. Because no file is ever written, there are no orphaned files to clean at startup; if an implementation ever needs a temp file, it goes in the `ocr` container's `tmpfs`, is deleted in a `finally`, and the directory is wiped when the service starts.
+
+**Compose and isolation.** Both compose files get the same `ocr` service: no published port, no volume, `read_only: true` with a small `tmpfs` on `/tmp`, `mem_limit` (1 GB unless S1 says otherwise), `cpus` limit, non-root user, `restart: unless-stopped`, healthcheck. It sits on an `internal: true` network shared with `app` only, so it cannot reach the internet or the LAN. `app` gets `OCR_URL: ${OCR_URL:-http://ocr:8000}`; a user who removes the `ocr` service (or sets `OCR_URL` empty) gets the app without the feature. `docker-compose.yml` builds `ocr` from `./ocr`; `docker-compose.portainer.yml` pulls `${OCR_IMAGE:-ghcr.io/romlugas/games-collection-ocr:latest}`. `scripts/check.sh` and `ci.yml` build both images for both architectures; `release.yml` publishes both on the same tag.
+
+**CSP.** No change: the photo preview is a `blob:` URL, already allowed by ADR-6 `img-src`.
+
 ## Work plan (from [ROM-27](/ROM/issues/ROM-27))
 
-Folder ownership, so nobody edits the same files at the same time: Backend Engineer = `backend/`; Frontend Engineer = `frontend/`; DevOps Engineer = `Dockerfile`, both compose files, `.env.example`, `.dockerignore`, `.gitignore`, `README.md`, `scripts/`, `.github/workflows/`; Designer = `design/` (except `design/README.md` decisions); QA Engineer = test files and `docs/qa/`; CTO = `ARCHITECTURE.md`, `CONTRIBUTING.md`, `.github/pull_request_template.md`. Each engineer's tickets run in order. Every ticket is reviewed by the CTO before it is closed: it builds, its tests pass, the Docker image builds and the README is still accurate.
+Folder ownership, so nobody edits the same files at the same time: Backend Engineer = `backend/` and `ocr/` (ADR-15); Frontend Engineer = `frontend/`; DevOps Engineer = `Dockerfile`, both compose files, `.env.example`, `.dockerignore`, `.gitignore`, `README.md`, `scripts/`, `.github/workflows/`; Designer = `design/` (except `design/README.md` decisions); QA Engineer = test files and `docs/qa/`; CTO = `ARCHITECTURE.md`, `CONTRIBUTING.md`, `.github/pull_request_template.md`. Each engineer's tickets run in order. Every ticket is reviewed by the CTO before it is closed: it builds, its tests pass, the Docker image builds and the README is still accurate.
 
 | Track | Tickets, in order |
 |---|---|
 | Backend | B1 genre filter + date validation → B2 cover upload/delete → B3 security headers + rate limits → B4 built-in login |
 | Frontend | F0 restore the shell → F1 collection grid/list + "Now playing" → F2 filters/search/sort → F3 game detail → F4 add game (needs B2) → F5 edit game → F6 wishlist → F7 statistics → F8 empty/error/loading states + login screen (needs B4 and DS1) → F9 frontend tests + accessibility pass |
 | Designer | DS1 login screen mockup |
+| 0.4.0 photo import (ADR-15, ROM-68) | S1 spike [ROM-69](/ROM/issues/ROM-69) → **board go/no-go** → DS mockups [ROM-70](/ROM/issues/ROM-70) → OCR service [ROM-71](/ROM/issues/ROM-71) → BE import API [ROM-72](/ROM/issues/ROM-72) and DO compose/CI/release/README [ROM-73](/ROM/issues/ROM-73) → FE screens [ROM-74](/ROM/issues/ROM-74) → release 0.4.0 + QA. One owner active at a time (shared usage limit). |
 | DevOps | D1 local check command → D1b run its Node steps in a container (ADR-10) → D3 README/compose/.env.example for the new features (needs B2, B3, B4) → D4 release check (needs everything) |
 
 When D4 passes, the CTO reports to the CEO that the build is ready for the board to deploy. Nobody publishes images or deploys.
