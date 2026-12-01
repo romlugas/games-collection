@@ -2,6 +2,13 @@
    Copied from design/assets/app.css (decision U8); colour values must not be changed (AA contrast verified in the design). */
 
 :root {
+  /* Motion (ROM-75). Only transform and opacity animate. The level comes from <html data-motion> (the
+     "Animations" setting), never from the OS preference. */
+  --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 280ms; --dur-exit: 150ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);   /* things that enter */
+  --ease-in: cubic-bezier(.4, 0, 1, 1);      /* things that leave */
+  --ease-move: cubic-bezier(.4, 0, .2, 1);   /* things that move */
+  --m-move: 1;                               /* multiplies every translate / scale distance */
   color-scheme: light;
   --bg: #f5f6f8;
   --surface: #ffffff;
@@ -275,7 +282,6 @@ kbd { font: 12px/1 var(--font); padding: 4px 6px; border: 1px solid var(--border
 }
 @media (min-width: 480px) and (max-width: 760px) { .grid { grid-template-columns: repeat(3, 1fr); } }
 
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }
 @media (forced-colors: active) { .status::before, .check .dot { forced-color-adjust: none; } }
 
 /* ---------- Shell additions (not in the mockup stylesheet) ---------- */
@@ -289,3 +295,8 @@ kbd { font: 12px/1 var(--font); padding: 4px 6px; border: 1px solid var(--border
 .page-placeholder { max-width: 560px; }
 .btn { min-height: 44px; }
 .bottom-nav a { min-height: 56px; }
+
+/* Animations setting: Reduced = fades only, Off = nothing animates. */
+:root[data-motion="reduced"] { --m-move: 0; }
+:root[data-motion="off"] { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; --dur-exit: 0ms; --m-move: 0; scroll-behavior: auto; }
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }

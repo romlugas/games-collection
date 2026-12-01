@@ -23,6 +23,7 @@ import type { VersionInfo } from './types';
 import { CLEAR_ALL, computeFacets, defaultOrder, isFiltered as hasFilters } from './filterModel';
 import { COLLECTION_STATUSES, STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
 import { useTheme } from './theme';
+import { useMotionSetting } from './useMotion';
 import {
   filterWishlist,
   sortWishlist,
@@ -107,7 +108,8 @@ function AuthGate() {
 function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   const showToast = useToast();
   const [{ path, filters, gameId }, setRoute] = useState(readUrl);
-  const { mode: theme, cycle: cycleTheme } = useTheme();
+  const { mode: theme, set: setTheme } = useTheme();
+  const { mode: motion, set: setMotion } = useMotionSetting();
   const [list, setList] = useState<ListState>({ kind: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const [metadataEnabled, setMetadataEnabled] = useState(false);
@@ -339,7 +341,9 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
         onSearch={(q) => updateFilters({ q })}
         onNavigate={navigate}
         theme={theme}
-        onCycleTheme={cycleTheme}
+        onTheme={setTheme}
+        motion={motion}
+        onMotion={setMotion}
         onAdd={() => openAdd()}
         onAddPhoto={importEnabled ? () => setPhotoOpen(true) : undefined}
         onSignOut={onSignOut}

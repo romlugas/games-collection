@@ -37,6 +37,16 @@ export function useTheme() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
+  const set = useCallback((next: ThemeMode) => {
+    setMode(next);
+    try {
+      if (next === 'system') localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY, next);
+    } catch {
+      /* storage unavailable: the choice lasts for this page view only */
+    }
+  }, []);
+
   const cycle = useCallback(() => {
     setMode((m) => {
       const next = ORDER[(ORDER.indexOf(m) + 1) % ORDER.length];
@@ -50,5 +60,5 @@ export function useTheme() {
     });
   }, []);
 
-  return { mode, cycle };
+  return { mode, cycle, set };
 }

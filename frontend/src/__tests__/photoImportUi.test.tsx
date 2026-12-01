@@ -6,7 +6,7 @@ import { PhotoImport } from '../components/PhotoImport';
 const noop = () => {};
 const shell = (onAddPhoto?: () => void) =>
   renderToStaticMarkup(
-    <Shell path="/" q="" onSearch={noop} onNavigate={noop} theme="system" onCycleTheme={noop} onAdd={noop} onAddPhoto={onAddPhoto}>
+    <Shell path="/" q="" onSearch={noop} onNavigate={noop} theme="system" onTheme={noop} motion="full" onMotion={noop} onAdd={noop} onAddPhoto={onAddPhoto}>
       <p>x</p>
     </Shell>,
   );

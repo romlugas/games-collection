@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
+import { useExit } from '../useMotion';
 
 /** Delete confirmation. `alertdialog`, focus starts on Cancel, Tab stays inside, Esc cancels. */
 export function ConfirmDelete({
   title,
   busy,
   error,
-  onCancel,
+  onCancel: cancelNow,
   onConfirm,
 }: {
   title: string;
@@ -16,6 +17,7 @@ export function ConfirmDelete({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
+  const { closing, close: onCancel } = useExit(cancelNow);
   const cancelRef = useRef(onCancel);
   cancelRef.current = onCancel;
 
@@ -54,7 +56,7 @@ export function ConfirmDelete({
   return (
     // `.legacy` scopes the backdrop and button styles (same as Modal); without it the dialog renders inline.
     <div className="legacy">
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !busy && onCancel()}>
+    <div className={`modal-backdrop${closing ? ' is-closing' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && !busy && onCancel()}>
       <div
         ref={box}
         className="dialog confirm-dialog"
