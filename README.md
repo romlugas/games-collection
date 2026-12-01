@@ -35,6 +35,7 @@ Browser ──HTTP :8080──▶ games-collection container
 10. [Local development](#10-local-development)
 11. [Configuration reference](#11-configuration-reference)
 12. [Troubleshooting](#12-troubleshooting)
+13. [Add games from a photo of spines](#13-add-games-from-a-photo-of-spines)
 
 ---
 
@@ -252,6 +253,8 @@ In prebuilt mode you configure these variables (see the [configuration reference
 |---|---|---|
 | `IMAGE` | `ghcr.io/romlugas/games-collection:latest` | The default. Pin a version with `ghcr.io/romlugas/games-collection:X.Y.Z` |
 | `DATA_PATH` | `/volume1/docker/games-collection/data` | Absolute host folder for `games.db` and `covers/`. This is the default, so only set it if your path differs |
+| `OCR_IMAGE` | `ghcr.io/romlugas/games-collection-ocr:latest` | Image of the photo-import service. Pin `:X.Y.Z` to match `IMAGE` ([section 13](#13-add-games-from-a-photo-of-spines)) |
+| `OCR_URL` | `http://ocr:8000` | Empty = photo import off ([section 13](#13-add-games-from-a-photo-of-spines)) |
 | `RAWG_API_KEY` | | Optional, secret. Empty = metadata lookup disabled |
 | `APP_PASSWORD` | | Optional, secret. Empty = no login. Set it if exposed beyond your LAN |
 | `UPDATE_CHECK` | `true` | `false` disables the update check ([details](#update-check)) |
@@ -393,7 +396,7 @@ Run one command from the repo root before a release:
 scripts/check.sh
 ```
 
-It runs, in order: backend `npm ci`, typecheck and tests; frontend `npm ci`, typecheck, tests (skipped with a message until the frontend has an `npm test` script) and build; then `docker buildx build --platform linux/amd64,linux/arm64 .` without `--push` or `--load`, so nothing is published. It stops at the first failing step, prints a summary and exits non-zero.
+It runs, in order: backend `npm ci`, typecheck and tests; frontend `npm ci`, typecheck, tests (skipped with a message until the frontend has an `npm test` script) and build; then the `ocr` tests (`docker build --target test ocr`), then `docker buildx build --platform linux/amd64,linux/arm64` of the app (`.`) and of `ocr`, without `--push` or `--load`, so nothing is published. It stops at the first failing step, prints a summary and exits non-zero.
 
 The only requirement is Docker with buildx. The npm steps run in a `node:22-bookworm` container, so the host needs no Node.js and no C toolchain (`better-sqlite3` has no prebuilt binaries and is compiled during `npm ci`). `node_modules` and the npm cache live in named Docker volumes (`games-collection-check-*`), not in your working tree. The volume names (and the builder, if created) end with a hash of the checkout path, so two worktrees can run `scripts/check.sh` at the same time. If your default builder can't do multi-platform builds, the script creates a `games-collection-check-<hash>` builder.
 
@@ -427,6 +430,7 @@ Set in `.env`:
 | `UPDATE_CHECK` | `true` | `false` turns the update check off. See [Update check](#update-check) |
 | `UPDATE_CHECK_TOKEN` | *(empty)* | Optional, secret. Read-only GitHub token so the app can see new releases of the private repo. Empty = the UI only shows its version. See [Update check](#update-check) |
 | `TRUST_PROXY` | `false` | `true` only behind a reverse proxy that sends `X-Forwarded-For`, when the container isn't reachable directly. Real client IP for rate limits, `Secure` cookie |
+| `OCR_URL` | `http://ocr:8000` | URL of the `ocr` service (photo import). Empty = feature off. See [section 13](#13-add-games-from-a-photo-of-spines) |
 | `HOST_PORT` | `8080` | Port published on the NAS (`http://<nas-ip>:HOST_PORT`). May include a bind address, e.g. `127.0.0.1:8080` |
 | `PUID` | `1026` | User id the container runs as. Must be able to write `data/` |
 | `PGID` | `100` | Group id the container runs as |
@@ -438,6 +442,7 @@ Only used by `docker-compose.portainer.yml` (prebuilt image, [section 7](#7-usin
 |---|---|---|
 | `IMAGE` | `ghcr.io/romlugas/games-collection:latest` | Image to pull. Pin a version with `:X.Y.Z` |
 | `DATA_PATH` | `/volume1/docker/games-collection/data` | Absolute host folder mounted as `/data` |
+| `OCR_IMAGE` | `ghcr.io/romlugas/games-collection-ocr:latest` | Photo-import image to pull. Pin a version with `:X.Y.Z` |
 
 Fixed inside the image (you normally don't change these): `PORT=8080`, `DATA_DIR=/data`, `STATIC_DIR=/app/public`, `NODE_ENV=production`.
 
@@ -524,3 +529,18 @@ Container Manager → **Container** → `games-collection` → **Log**, or over 
 ```sh
 sudo docker logs --tail 100 games-collection
 ```
+
+---
+
+## 13. Add games from a photo of spines
+
+Take a photo of a shelf of games and the app suggests the titles it reads on the **spines**. You see one row per suggestion, tick or correct the ones you want, and only those are added. **Results are suggestions: always check them.** Only spines are supported (not front covers, not boxes lying flat), and reading is best with a sharp, well-lit photo taken straight on.
+
+- **100 % local.** The photo is read by the `ocr` container of your own stack. Nothing is sent to the internet, and the container has no network access except to the app. The photo is processed in memory and **is not kept**: it is not saved to disk or the database and not logged. Only the titles you confirm are looked up on RAWG (if you set a key) and added.
+- **Needs login if you set `APP_PASSWORD`**, like the rest of the app.
+- **Resources.** The `ocr` service is limited to **1 GB of RAM and 1 CPU** in both compose files (`mem_limit: 1g`, `cpus: 1`), so it cannot starve the app or the NAS. A photo uses about 700 MB of RAM at peak and about 90 MB when idle. Measured on a 12 MP test photo with 1 CPU: about 2.5 s on a fast 16-core PC. A DS218+ is expected to be roughly 4x slower, so allow about 8-12 s per photo (not measured on the NAS itself). Only one photo is analysed at a time. The image is about 164 MB to pull.
+- **Turn it off.** Either remove the `ocr:` service block from the compose file, or set `OCR_URL=` (empty) in `.env` or in Portainer. The app then works as before and the photo option is hidden. Check with `GET /api/import/status`: `{"enabled": false}`. If you remove the service, keep the `networks:` section at the end of the file: `app` still uses `ocr-net`, and deleting that section alone makes the stack fail with `service "app" refers to undefined network ocr-net`. To remove the network too, also delete `- ocr-net` under `app`. After a restart the app may report `{"enabled": false}` for up to a minute while `ocr` starts.
+- **Portainer variables** (`docker-compose.portainer.yml`): `OCR_URL` (default `http://ocr:8000`, empty = off) and `OCR_IMAGE` (default `ghcr.io/romlugas/games-collection-ocr:latest`; pin `:X.Y.Z` to the same version as `IMAGE`). Do not set `OCR_URL=` unless you want the feature off.
+- **Registry login.** The `ocr` image is published to ghcr.io on the same `vX.Y.Z` tag as the app and is private too. The `docker login ghcr.io` (or Portainer registry) you did in [section 7](#7-using-a-prebuilt-image-portainer-container-manager) covers both images.
+- **Architectures.** amd64 (the NAS) is the target. The image also builds for arm64 and gave the same result under emulation on an amd64 host, but it has **not been run on a real arm64 machine**.
+- **Network.** `ocr` is on an `internal` Docker network shared with `app` only. It publishes no port, has no volume and runs read-only as a non-root user.

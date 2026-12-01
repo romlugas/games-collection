@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Local check before a release; .github/workflows/ci.yml mirrors it (ADR-8).
-# Runs backend + frontend checks, then a multi-arch docker build that is
-# never pushed or loaded. Stops at the first failure.
+# Runs backend + frontend checks, the ocr tests, then multi-arch docker builds
+# (app and ocr) that are never pushed or loaded. Stops at the first failure.
 #
 # The npm steps run in a node:22-bookworm container (ADR-10): better-sqlite3
 # has no prebuilt binaries, so `npm ci` compiles it and needs python3/make/g++,
@@ -97,6 +97,14 @@ else
 fi
 step "frontend: build"        frontend npm run build
 
+# ocr service (ADR-15): its pytest suite runs as the `test` stage of ocr/Dockerfile,
+# so a failing test fails the build. Same two steps as ci.yml.
+CURRENT="ocr: tests (docker build --target test)"
+echo
+echo "==> $CURRENT"
+(cd "$ROOT" && docker build --target test ocr) || fail
+PASSED+=("$CURRENT")
+
 CURRENT="docker: builder setup"
 DRIVER="$(docker buildx inspect 2>/dev/null | sed -n 's/^Driver:[[:space:]]*//p' | head -n1)"
 BUILDER_ARGS=()
@@ -112,6 +120,12 @@ CURRENT="docker: buildx build ($PLATFORMS)"
 echo
 echo "==> $CURRENT"
 (cd "$ROOT" && docker buildx build ${BUILDER_ARGS[@]+"${BUILDER_ARGS[@]}"} --platform "$PLATFORMS" .) || fail
+PASSED+=("$CURRENT")
+
+CURRENT="docker: buildx build ocr ($PLATFORMS)"
+echo
+echo "==> $CURRENT"
+(cd "$ROOT" && docker buildx build ${BUILDER_ARGS[@]+"${BUILDER_ARGS[@]}"} --platform "$PLATFORMS" ocr) || fail
 PASSED+=("$CURRENT")
 
 summary
