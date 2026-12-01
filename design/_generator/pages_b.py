@@ -135,6 +135,12 @@ def game_detail():
         <div class="rating-big">{stars(r)}</div>
       </section>
 
+      <section class="detail-block" aria-labelledby="po-h">
+        <h2 id="po-h" class="block-h">Plays on your console</h2>
+        {runs_on("Switch")}
+        <p class="muted" style="font-size:13px">Sample: this game is on PC, so the block is hidden in the real app. Shown here with a Switch game’s data.</p>
+      </section>
+
       <section class="detail-block" aria-labelledby="nt-h">
         <h2 id="nt-h" class="block-h">Notes <button class="btn btn-ghost btn-sm">{icon("edit", "icon-sm")}Edit</button></h2>
         <p class="notes">{e(notes)}</p>
@@ -190,16 +196,18 @@ def game_detail():
         ["Large cover over a colour band derived from the cover (blurred cover image in the real app — no extra data).",
          "Title, platform, release date, genres. Status is a one-tap segmented control; rating is editable in place (stars, 1–10 with halves).",
          "Personal notes, RAWG description, added / updated dates and a link to the RAWG page.",
-         "Actions: Edit (opens the edit form), Refresh metadata, Delete (with confirmation, see edit-game.html)."],
+         "Actions: Edit (opens the edit form), Refresh metadata, Delete (with confirmation, see edit-game.html).",
+         "<b>Plays on your console (ROM-82):</b> the user’s owned consoles with exactly the same platform as the game, as small tiles linking to the console sheet. None: “No Switch console in your collection. Add a console”. Hidden for the PC group (Steam, Emulation, Hack) and for wishlist games without a matching console. Nothing to enter."],
         ["<code>GET /api/games/:id</code> — all fields.",
          "Status/rating/notes changes: <code>PATCH /api/games/:id</code>.",
          "<code>POST /api/games/:id/refresh-metadata</code>, <code>DELETE /api/games/:id</code>.",
+         "Consoles block: <code>GET /api/consoles?status=owned</code> (cached list), filtered on <code>platform</code> client-side.",
          "Refresh is hidden when <code>rawgId</code> is null or <code>/api/health</code> says <code>metadataEnabled: false</code>."],
         ["RAWG link: the page URL uses a slug (<code>rawg.io/games/baldurs-gate-3</code>). Either store the RAWG <code>slug</code> (small schema add) or confirm that <code>rawg.io/games/&lt;id&gt;</code> redirects. Not in the board’s v1 scope: use the id redirect if it works, otherwise drop the link.",
          "Optional, not shown: developer, publisher, Metacritic score (RAWG has them, the schema does not)."],
         ("Accessibility", ["Status control is a button group with <code>aria-pressed</code>; labels are always visible.",
                            "Rating control: arrow keys change by 1 (half-star); also editable as a number in the edit form."]))
-    return doc("game-detail.html", "Game detail", body, head_extra=css)
+    return doc("game-detail.html", "Game detail", body, head_extra=css.replace("<style>", "<style>" + CONSOLE_CSS, 1))
 
 
 # ------------------------------------------------------------------ add
@@ -496,26 +504,50 @@ def wishlist():
 .avail { justify-self: start; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
 .avail.out { background: color-mix(in srgb, var(--completed) 18%, var(--surface)); color: var(--success); }
 .avail.tba { background: var(--surface-2); color: var(--text-2); }
-@media (max-width: 760px) { .w-grid { grid-template-columns: 1fr; } .w-card { grid-template-columns: 88px 1fr; } }
-</style>'''
-    main = f'''<div class="page-head">
-  <div><h1>Wishlist</h1><p class="sub">{TOTALS["wishlist"]} games you want · 2 not released yet</p></div>
+.w-card.is-console { grid-template-columns: 168px 1fr; }
+.wt-radio { position: absolute; opacity: 0; pointer-events: none; }
+.wtabs { display: inline-flex; }
+#wt-games:checked ~ .wt-cons, #wt-cons:checked ~ .wt-games { display: none; }
+#wt-cons:checked ~ .page-head .tools { display: none; }
+#wt-games:checked ~ .wtabs label[for="wt-games"], #wt-cons:checked ~ .wtabs label[for="wt-cons"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .15); font-weight: 700; }
+#wt-games:focus-visible ~ .wtabs label[for="wt-games"], #wt-cons:focus-visible ~ .wtabs label[for="wt-cons"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wtabs .n { font-weight: 600; color: var(--muted); margin-left: 4px; }
+@media (max-width: 760px) { .w-grid { grid-template-columns: 1fr; } .w-card { grid-template-columns: 88px 1fr; } .w-card.is-console { grid-template-columns: 120px 1fr; } .wtabs { display: grid; grid-template-columns: 1fr 1fr; } }
+</style><script>if (location.hash === '#consoles') document.addEventListener('DOMContentLoaded', function () { document.getElementById('wt-cons').checked = true; });</script>'''
+    crow = "".join(f'''<article class="w-card is-console">
+  <a class="card-link" href="console-detail.html" aria-label="{e(console_name(c))}, wishlist"></a>
+  {console_tile(c)}
+  <div class="w-body">
+    <h3 class="card-title">{e(c["platform"])} <span style="font-weight:500;color:var(--text-2)">{e(c["edition"])}</span></h3>
+    <div class="card-meta"><span>Expected {eur(c["value"])}</span><span class="sep" aria-hidden="true">·</span><span>{plural(c["games"])} you own for it</span></div>
+    <p class="w-note">“{e(c["notes"])}”</p>
+    <div class="w-actions"><button class="btn btn-sm">{icon("box", "icon-sm")}I got it</button><button class="icon-btn" aria-label="Remove {e(console_name(c))} from wishlist">{icon("trash", "icon-sm")}</button></div>
+  </div>
+</article>''' for c in WISH_CONSOLES)
+    main = f'''<input class="wt-radio" type="radio" name="wt" id="wt-games" checked><input class="wt-radio" type="radio" name="wt" id="wt-cons">
+<div class="page-head">
+  <div><h1>Wishlist</h1><p class="sub">{TOTALS["wishlist"]} games and {len(WISH_CONSOLES)} consoles you want</p></div>
   <div class="tools">
     <div class="segmented" role="group" aria-label="Show"><button aria-pressed="true">All</button><button aria-pressed="false">Out now</button><button aria-pressed="false">Not released</button></div>
     <label class="sort"><span class="desktop-only">Sort</span><select class="select" aria-label="Sort by"><option selected>Recently added</option><option>Release date</option><option>Title (A–Z)</option><option>Platform</option></select></label>
     <a class="btn btn-primary" href="add-game.html">{icon("plus", "icon-sm")}Add to wishlist</a>
   </div>
 </div>
-<section class="w-grid" aria-label="Wishlist">{"".join(rows)}</section>'''
+<div class="segmented wtabs" role="radiogroup" aria-label="Show on the wishlist"><label for="wt-games">{icon("library", "icon-sm")}Games<span class="n">{TOTALS["wishlist"]}</span></label><label for="wt-cons">{icon("console", "icon-sm")}Consoles<span class="n">{len(WISH_CONSOLES)}</span></label></div>
+<section class="w-grid wt-games" aria-label="Wished games">{"".join(rows)}</section>
+<div class="wt-cons" style="display:grid;gap:14px"><div style="display:flex;justify-content:flex-end"><a class="btn btn-primary" href="console-edit.html">{icon("plus", "icon-sm")}Add a console to the wishlist</a></div>
+<section class="w-grid" aria-label="Wished consoles">{crow}</section></div>'''
+    main = main  # noqa
     body = app("wishlist", main, filters=False) + spec(
         "Wishlist",
         ["Games with status <i>wishlist</i>, as horizontal cards: cover, title, platform, release date, an “Out now / Not released yet” tag and the personal note (e.g. “Wait for a sale”).",
          "“I got it” moves the game to the collection (status → owned) with an undo toast. Trash removes it.",
          "Quick toggle All / Out now / Not released; sort by recently added (default), release date, title, platform.",
-         "“Add to wishlist” opens the Add dialog with status pre-set to Wishlist."],
-        ["<code>GET /api/games?status=wishlist&amp;sort=createdAt&amp;order=desc</code>.",
+         "“Add to wishlist” opens the Add dialog with status pre-set to Wishlist.",
+         "<b>Consoles (ROM-82):</b> a <b>Games | Consoles</b> switch under the title (click “Consoles”, or open <code>wishlist.html#consoles</code>). Console cards use the generated tile, the expected price, how many of your games already run on it, the note, and “I got it” / remove. “I got it” sets status to owned and shows a toast with <b>Add details</b> (opens Edit on the purchase section) and Undo. The Games filters and sort apply to the Games tab only. The sidebar count is games + consoles (24)."],
+        ["<code>GET /api/games?status=wishlist&amp;sort=createdAt&amp;order=desc</code>. Consoles tab: <code>GET /api/consoles?status=wishlist</code> (or filter the full list client-side); “I got it” → <code>PATCH /api/consoles/:id { status: \"owned\" }</code>.",
          "“Out now”: <code>releaseDate</code> ≤ today, computed client-side; <code>null</code> → “Not released yet / TBA”.",
          "“I got it”: <code>PATCH /api/games/:id { status: \"owned\" }</code>. Remove: <code>DELETE</code>."],
         ["None.",
          "Ideas for later (not designed, not needed now): priority, target price, store links. Each would be a new field."])
-    return doc("wishlist.html", "Wishlist", body, head_extra=css)
+    return doc("wishlist.html", "Wishlist", body, head_extra=css.replace("<style>", "<style>" + CONSOLE_CSS, 1))

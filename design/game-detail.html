@@ -7,6 +7,40 @@
 <link rel="stylesheet" href="assets/app.css">
 <script src="assets/mockup.js"></script>
 <style>
+/* ---- Consoles (ROM-82): generated tile instead of a photo ---- */
+.ctile { position: relative; aspect-ratio: 16 / 10; border-radius: var(--cover-radius); overflow: hidden; display: grid; align-content: end; gap: 0; padding: 12px 14px;
+  color: #fff; box-shadow: var(--cover-shadow);
+  background: radial-gradient(90% 120% at 85% 0%, hsl(var(--h) 70% 52% / .55), transparent 60%), linear-gradient(135deg, hsl(var(--h) 48% 30%), hsl(calc(var(--h) + 25) 42% 17%)); }
+.ctile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .10); pointer-events: none; }
+.ctile-ico { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; opacity: .55; }
+.ctile-name { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
+.ctile-ed { font-size: 13px; font-weight: 600; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctile.lg .ctile-name { font-size: 44px; } .ctile.lg .ctile-ed { font-size: 15px; } .ctile.lg .ctile-ico { width: 48px; height: 48px; }
+.ctile.sm { padding: 6px 8px; border-radius: 6px; box-shadow: none; } .ctile.sm .ctile-name { font-size: 15px; } .ctile.sm .ctile-ed, .ctile.sm .ctile-ico { display: none; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 20px; }
+.ccard { position: relative; display: grid; gap: 10px; align-content: start; }
+.ccard > .status { position: absolute; top: 8px; left: 8px; z-index: 2; }
+.ccard .quick { position: absolute; top: 6px; right: 6px; z-index: 3; opacity: 0; }
+.ccard:hover .quick, .ccard:focus-within .quick { opacity: 1; }
+.ccard .quick .icon-btn { background: var(--surface); box-shadow: var(--cover-shadow); }
+.ccard .card-title { font-size: 16px; }
+.ccard .ced { font-weight: 500; color: var(--text-2); }
+.ccard .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cgames { position: relative; z-index: 3; justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; padding: 2px 0; }
+.cgames.none { color: var(--muted); text-decoration: none; font-weight: 600; }
+.cond { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+.cond::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .7; }
+.cond-new::before, .cond-like-new::before { background: var(--completed); opacity: 1; }
+.cond-worn::before { background: var(--playing); opacity: 1; }
+.cond-faulty { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); } .cond-faulty::before { background: var(--danger); opacity: 1; }
+.runs-on { display: grid; gap: 8px; }
+.runs-on ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.runs-on a.rc { display: grid; grid-template-columns: 64px auto; gap: 10px; align-items: center; padding: 6px 12px 6px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-decoration: none; min-height: 48px; }
+.runs-on a.rc:hover { border-color: var(--border-strong); }
+.runs-on a.rc b { display: block; font-size: 14px; } .runs-on a.rc small { font-size: 13px; color: var(--muted); }
+.runs-on .none { font-size: 14px; color: var(--muted); }
+@media (max-width: 760px) { .cgrid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; } .ctile { padding: 8px 10px; } .ctile-name { font-size: 22px; } .ctile-ico { width: 26px; height: 26px; top: 8px; right: 8px; } .ctile-ed { font-size: 12px; } }
+
 .detail { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
 .detail-hero { height: 180px; background:
   radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .55), transparent 60%),
@@ -41,12 +75,12 @@
 <body>
 <div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
   <span class="tag">Mockup</span><strong>Game detail</strong>
-  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html" aria-current="page">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">Photo import</a><a href="motion.html">Motion</a></nav>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html" aria-current="page">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">Photo import</a><a href="motion.html">Motion</a><a href="consoles.html">Consoles</a><a href="console-detail.html">Console sheet</a><a href="console-edit.html">Console add/edit</a><a href="consoles-phone.html">Consoles · phone</a></nav>
 </div>
 <div class="app">
 <aside class="sidebar" aria-label="Navigation and filters">
   <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
-  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>22</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
 </aside>
 <div class="main">
 <header class="topbar">
@@ -86,6 +120,12 @@
         <div class="rating-big"><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span><span class="rating-num">9/10</span></div>
       </section>
 
+      <section class="detail-block" aria-labelledby="po-h">
+        <h2 id="po-h" class="block-h">Plays on your console</h2>
+        <div class="runs-on"><ul aria-label="Your Switch consoles"><li><a class="rc" href="console-detail.html"><div class="ctile sm" style="--h:352" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">Switch</span><span class="ctile-ed">OLED · White</span></div><span><b>Switch OLED · White</b><small>Like new</small></span></a></li></ul></div>
+        <p class="muted" style="font-size:13px">Sample: this game is on PC, so the block is hidden in the real app. Shown here with a Switch game’s data.</p>
+      </section>
+
       <section class="detail-block" aria-labelledby="nt-h">
         <h2 id="nt-h" class="block-h">Notes <button class="btn btn-ghost btn-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button></h2>
         <p class="notes">Act 3, Durge run. Karlach romance.</p>
@@ -108,6 +148,6 @@
 </main>
 </div>
 </div>
-<nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a><section class="spec" aria-label="Design note"><h2>Game detail</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Large cover over a colour band derived from the cover (blurred cover image in the real app — no extra data).</li><li>Title, platform, release date, genres. Status is a one-tap segmented control; rating is editable in place (stars, 1–10 with halves).</li><li>Personal notes, RAWG description, added / updated dates and a link to the RAWG page.</li><li>Actions: Edit (opens the edit form), Refresh metadata, Delete (with confirmation, see edit-game.html).</li></ul></div><div><h3>Backend data / API</h3><ul><li><code>GET /api/games/:id</code> — all fields.</li><li>Status/rating/notes changes: <code>PATCH /api/games/:id</code>.</li><li><code>POST /api/games/:id/refresh-metadata</code>, <code>DELETE /api/games/:id</code>.</li><li>Refresh is hidden when <code>rawgId</code> is null or <code>/api/health</code> says <code>metadataEnabled: false</code>.</li></ul></div><div><h3>New backend work</h3><ul><li>RAWG link: the page URL uses a slug (<code>rawg.io/games/baldurs-gate-3</code>). Either store the RAWG <code>slug</code> (small schema add) or confirm that <code>rawg.io/games/&lt;id&gt;</code> redirects. Not in the board’s v1 scope: use the id redirect if it works, otherwise drop the link.</li><li>Optional, not shown: developer, publisher, Metacritic score (RAWG has them, the schema does not).</li></ul></div><div><h3>Accessibility</h3><ul><li>Status control is a button group with <code>aria-pressed</code>; labels are always visible.</li><li>Rating control: arrow keys change by 1 (half-star); also editable as a number in the edit form.</li></ul></div></div></section>
+<nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a><section class="spec" aria-label="Design note"><h2>Game detail</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Large cover over a colour band derived from the cover (blurred cover image in the real app — no extra data).</li><li>Title, platform, release date, genres. Status is a one-tap segmented control; rating is editable in place (stars, 1–10 with halves).</li><li>Personal notes, RAWG description, added / updated dates and a link to the RAWG page.</li><li>Actions: Edit (opens the edit form), Refresh metadata, Delete (with confirmation, see edit-game.html).</li><li><b>Plays on your console (ROM-82):</b> the user’s owned consoles with exactly the same platform as the game, as small tiles linking to the console sheet. None: “No Switch console in your collection. Add a console”. Hidden for the PC group (Steam, Emulation, Hack) and for wishlist games without a matching console. Nothing to enter.</li></ul></div><div><h3>Backend data / API</h3><ul><li><code>GET /api/games/:id</code> — all fields.</li><li>Status/rating/notes changes: <code>PATCH /api/games/:id</code>.</li><li><code>POST /api/games/:id/refresh-metadata</code>, <code>DELETE /api/games/:id</code>.</li><li>Consoles block: <code>GET /api/consoles?status=owned</code> (cached list), filtered on <code>platform</code> client-side.</li><li>Refresh is hidden when <code>rawgId</code> is null or <code>/api/health</code> says <code>metadataEnabled: false</code>.</li></ul></div><div><h3>New backend work</h3><ul><li>RAWG link: the page URL uses a slug (<code>rawg.io/games/baldurs-gate-3</code>). Either store the RAWG <code>slug</code> (small schema add) or confirm that <code>rawg.io/games/&lt;id&gt;</code> redirects. Not in the board’s v1 scope: use the id redirect if it works, otherwise drop the link.</li><li>Optional, not shown: developer, publisher, Metacritic score (RAWG has them, the schema does not).</li></ul></div><div><h3>Accessibility</h3><ul><li>Status control is a button group with <code>aria-pressed</code>; labels are always visible.</li><li>Rating control: arrow keys change by 1 (half-star); also editable as a number in the edit form.</li></ul></div></div></section>
 </body>
 </html>

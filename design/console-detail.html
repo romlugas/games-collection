@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Console sheet — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+/* ---- Consoles (ROM-82): generated tile instead of a photo ---- */
+.ctile { position: relative; aspect-ratio: 16 / 10; border-radius: var(--cover-radius); overflow: hidden; display: grid; align-content: end; gap: 0; padding: 12px 14px;
+  color: #fff; box-shadow: var(--cover-shadow);
+  background: radial-gradient(90% 120% at 85% 0%, hsl(var(--h) 70% 52% / .55), transparent 60%), linear-gradient(135deg, hsl(var(--h) 48% 30%), hsl(calc(var(--h) + 25) 42% 17%)); }
+.ctile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .10); pointer-events: none; }
+.ctile-ico { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; opacity: .55; }
+.ctile-name { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
+.ctile-ed { font-size: 13px; font-weight: 600; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctile.lg .ctile-name { font-size: 44px; } .ctile.lg .ctile-ed { font-size: 15px; } .ctile.lg .ctile-ico { width: 48px; height: 48px; }
+.ctile.sm { padding: 6px 8px; border-radius: 6px; box-shadow: none; } .ctile.sm .ctile-name { font-size: 15px; } .ctile.sm .ctile-ed, .ctile.sm .ctile-ico { display: none; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 20px; }
+.ccard { position: relative; display: grid; gap: 10px; align-content: start; }
+.ccard > .status { position: absolute; top: 8px; left: 8px; z-index: 2; }
+.ccard .quick { position: absolute; top: 6px; right: 6px; z-index: 3; opacity: 0; }
+.ccard:hover .quick, .ccard:focus-within .quick { opacity: 1; }
+.ccard .quick .icon-btn { background: var(--surface); box-shadow: var(--cover-shadow); }
+.ccard .card-title { font-size: 16px; }
+.ccard .ced { font-weight: 500; color: var(--text-2); }
+.ccard .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cgames { position: relative; z-index: 3; justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; padding: 2px 0; }
+.cgames.none { color: var(--muted); text-decoration: none; font-weight: 600; }
+.cond { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+.cond::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .7; }
+.cond-new::before, .cond-like-new::before { background: var(--completed); opacity: 1; }
+.cond-worn::before { background: var(--playing); opacity: 1; }
+.cond-faulty { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); } .cond-faulty::before { background: var(--danger); opacity: 1; }
+.runs-on { display: grid; gap: 8px; }
+.runs-on ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.runs-on a.rc { display: grid; grid-template-columns: 64px auto; gap: 10px; align-items: center; padding: 6px 12px 6px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-decoration: none; min-height: 48px; }
+.runs-on a.rc:hover { border-color: var(--border-strong); }
+.runs-on a.rc b { display: block; font-size: 14px; } .runs-on a.rc small { font-size: 13px; color: var(--muted); }
+.runs-on .none { font-size: 14px; color: var(--muted); }
+@media (max-width: 760px) { .cgrid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; } .ctile { padding: 8px 10px; } .ctile-name { font-size: 22px; } .ctile-ico { width: 26px; height: 26px; top: 8px; right: 8px; } .ctile-ed { font-size: 12px; } }
+
+.cdetail { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.cdetail-hero { height: 150px; background: radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .5), transparent 60%), linear-gradient(120deg, hsl(var(--h) 50% 30%), hsl(calc(var(--h) + 30) 45% 16%)); }
+.cdetail-grid { display: grid; grid-template-columns: 340px 1fr; gap: 36px; padding: 0 36px 36px; margin-top: -96px; position: relative; }
+.cdetail-side { display: grid; gap: 14px; align-content: start; }
+.cdetail-side .ctile { box-shadow: var(--pop-shadow); }
+.cdetail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cdetail-info { display: grid; gap: 20px; align-content: start; padding-top: 112px; }
+.cdetail-title { font-size: 34px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.cdetail-title span { display: block; font-size: 20px; font-weight: 600; color: var(--text-2); letter-spacing: 0; margin-top: 4px; }
+.block-h { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cblock { display: grid; gap: 10px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px 24px; margin: 0; }
+.facts dt { font-size: 13px; color: var(--muted); }
+.facts dd { margin: 0; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.facts dd small { display: block; font-weight: 500; font-size: 13px; color: var(--text-2); }
+.serial { display: inline-flex; align-items: center; gap: 6px; font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 15px; }
+.acc { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 16px; }
+.acc li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+.acc li .icon { color: var(--success); }
+.acc li .qty { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.notes { font-size: 16px; padding: 12px 14px; background: var(--surface-2); border-radius: var(--radius-sm); }
+.cgames-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 12px; align-items: start; }
+.cgames-row .card-title { font-size: 13px; }
+.see-all { display: grid; place-items: center; align-self: stretch; padding: 0 16px; border-radius: var(--cover-radius); border: 1px dashed var(--border-strong); font-weight: 700; color: var(--accent-text); text-decoration: none; text-align: center; min-width: 110px; }
+.see-all:hover { background: var(--accent-soft); }
+.cmeta { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0; padding-top: 16px; border-top: 1px solid var(--border); }
+.cmeta dt { font-size: 13px; color: var(--muted); } .cmeta dd { margin: 0; font-weight: 600; }
+@media (max-width: 900px) {
+  .cdetail-grid { grid-template-columns: 1fr; padding: 0 16px 24px; gap: 18px; margin-top: -90px; }
+  .cdetail-info { padding-top: 0; } .cdetail-title { font-size: 28px; }
+  .cgames-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cgames-row .card:nth-child(n+4) { display: none; } .see-all { grid-column: 1 / -1; min-height: 48px; }
+}
+
+.csum { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 0; padding: 14px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.csum dt { font-size: 13px; color: var(--muted); font-weight: 600; }
+.csum dd { margin: 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.csum .delta { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 600; color: var(--text-2); vertical-align: 3px; }
+.hint-line { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; color: var(--muted); }
+.hint-line .icon { flex: none; margin-top: 2px; }
+@media (max-width: 760px) { .csum { gap: 8px 20px; padding: 12px 14px; } .csum dd { font-size: 18px; } }
+</style>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>Console sheet</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">Photo import</a><a href="motion.html">Motion</a><a href="consoles.html">Consoles</a><a href="console-detail.html" aria-current="page">Console sheet</a><a href="console-edit.html">Console add/edit</a><a href="consoles-phone.html">Consoles · phone</a></nav>
+</div>
+<div class="app">
+<aside class="sidebar" aria-label="Navigation and filters">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+</aside>
+<div class="main">
+<header class="topbar">
+  <button class="icon-btn mobile-only" aria-label="Open menu"><svg class="icon " aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg>
+    <label class="sr-only" for="q">Search games</label>
+    <input class="input" id="q" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd>
+  </div>
+  <span class="spacer"></span>
+  <button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+  <a class="btn btn-primary desktop-only" href="console-edit.html"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg>Add console</a>
+</header>
+<main class="content" id="main">
+<a class="btn btn-ghost btn-sm" href="consoles.html" style="justify-self:start"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"/></svg>Back to consoles</a>
+<article class="cdetail">
+  <div class="cdetail-hero" style="--h:222" aria-hidden="true"></div>
+  <div class="cdetail-grid">
+    <div class="cdetail-side"><div class="ctile lg" style="--h:222" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">PS5</span><span class="ctile-ed">Slim · Disc edition</span></div>
+      <div class="cdetail-actions"><a class="btn" href="console-edit.html"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</a><a class="btn btn-danger-outline" href="console-edit.html#delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</a></div>
+    </div>
+    <div class="cdetail-info">
+      <div class="chips"><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-console"/></svg>PS5</span><span class="chip chip-static">Home console</span></div>
+      <h1 class="cdetail-title">PS5<span>Slim · Disc edition</span></h1>
+      <section class="cblock" aria-labelledby="cs-h"><h2 id="cs-h" class="block-h">Status</h2>
+        <div class="segmented" role="group" aria-label="Status" style="justify-self:start"><button type="button" aria-pressed="true"><span class="status owned" style="border:0;background:none;padding:0">Owned</span></button><button type="button" aria-pressed="false"><span class="status wishlist" style="border:0;background:none;padding:0">Wishlist</span></button></div></section>
+      <section class="cblock" aria-labelledby="cf-h"><h2 id="cf-h" class="block-h">Details</h2><dl class="facts">
+  <div><dt>Condition</dt><dd><span class="cond cond-good">Good</span></dd></div>
+  <div><dt>Purchased</dt><dd>Mar 15, 2024</dd></div>
+  <div><dt>Paid</dt><dd>€449</dd></div>
+  <div><dt>Estimated value</dt><dd>€380<small>−€69 vs paid</small></dd></div>
+  <div><dt>Serial number</dt><dd><span class="serial">S01-F4321 9874B<button class="icon-btn" type="button" aria-label="Copy serial number" title="Copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg></button></span></dd></div>
+</dl></section>
+      <section class="cblock" aria-labelledby="ca-h"><h2 id="ca-h" class="block-h">Accessories <span style="font-weight:500;text-transform:none;letter-spacing:0">· what you own</span></h2><ul class="acc"><li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Controller (DualSense)<span class="qty">× 2</span></li><li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>HDMI cable<span class="qty">× 1</span></li><li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Power cable<span class="qty">× 1</span></li><li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Vertical stand<span class="qty">× 1</span></li><li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Original box<span class="qty">× 1</span></li></ul></section>
+      <section class="cblock" aria-labelledby="cn-h"><h2 id="cn-h" class="block-h">Notes <button class="btn btn-ghost btn-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button></h2><p class="notes">Bought at launch of the Slim. Vertical stand in the box.</p></section>
+      <section class="cblock" aria-labelledby="cg-h"><h2 id="cg-h" class="block-h"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>Your games for this console <span class="count" style="font-weight:700;color:var(--text)">31</span></h2>
+        <div class="cgames-row"><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Elden Ring</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="God of War Ragnarök, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for God of War Ragnarök"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:202" aria-hidden="true"><span class="cover-title">God of War Ragnarök</span></div>
+  <div class="card-body">
+    <h3 class="card-title">God of War Ragnarök</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Metaphor: ReFantazio, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Metaphor: ReFantazio"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:262" aria-hidden="true"><span class="cover-title">Metaphor: ReFantazio</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Metaphor: ReFantazio</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><a class="see-all" href="b-collection-grid.html?platform=PS5">See all 31<br>PS5 games <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></div>
+        <p class="hint-line">Every game in your collection with the platform “PS5”. Nothing to enter: the link follows the platform.</p></section>
+      <dl class="cmeta"><div><dt>Added</dt><dd>Nov 18, 2026</dd></div><div><dt>Last updated</dt><dd>Nov 27, 2026</dd></div></dl>
+    </div>
+  </div>
+</article>
+</main>
+</div>
+</div>
+<nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="console-edit.html" aria-label="Add console"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a><section class="spec" aria-label="Design note"><h2>Console sheet</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Same structure as the game sheet: colour band, the large generated tile, Edit and Delete under it.</li><li>Title = platform, edition on the second line. Status Owned / Wishlist as a one-tap control (moving to the wishlist keeps all fields).</li><li>Details: condition, purchase date, price paid, estimated value with the difference to the price (sign + words), serial number in monospace with a Copy button.</li><li>Accessories: what the user owns, with quantities (“Controller (DualSense) × 2”, “Original box × 1”). An accessory that is not listed is simply not owned.</li><li><b>Your games for this console:</b> count + the first 5 covers (most recently updated) + “See all 31 PS5 games”, which opens the Collection filtered on the platform (existing filter, URL <code>?platform=PS5</code>).</li><li>Empty fields are hidden, not shown as “—” (except Paid / Estimated value, which show “—” to invite filling them in). A console with no games shows “No PS5 games in your collection yet” and an “Add game” link.</li></ul></div><div><h3>Backend data / API</h3><ul><li><code>GET /api/consoles/:id</code>.</li><li>Games: <code>GET /api/games?platform=PS5&amp;sort=updatedAt&amp;order=desc</code> (existing filter), or the list already in memory.</li><li>Status / notes inline: <code>PATCH /api/consoles/:id</code>. Delete: <code>DELETE /api/consoles/:id</code> (games are never touched).</li></ul></div><div><h3>New backend work</h3><ul><li><span class="flag">new</span> Same routes as the grid. Nothing else.</li><li>Serial number is stored in clear text (self-hosted, behind the optional login). It is not shown on cards or in search results, only here and in the edit form.</li></ul></div><div><h3>Motion (ROM-75)</h3><ul><li>No page transition (rule). Status change: the pressed segment cross-fades (180 ms, as game status). Delete uses the existing confirmation animation, then returns to the grid where the card is already gone, with an Undo toast.</li><li>Accessibility: headings for every block; Copy button named “Copy serial number”, announces “Copied” in the polite live region; the game covers are normal game cards (keyboard and screen reader as in the Collection).</li></ul></div></div></section>
+</body>
+</html>
