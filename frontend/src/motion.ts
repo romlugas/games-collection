@@ -84,12 +84,15 @@ export const STAGGER_STEP = 30;
 interface Spot {
   x: number;
   y: number;
+  /** Size recorded while the node is attached: a removed node reports 0 x 0 by the time we need it. */
+  w: number;
+  h: number;
 }
 
 /** Position of an element relative to its container's content box, independent of page scroll. */
 function spot(el: Element, box: DOMRect, c: Element): Spot {
   const r = el.getBoundingClientRect();
-  return { x: r.left - box.left + c.scrollLeft, y: r.top - box.top + c.scrollTop };
+  return { x: r.left - box.left + c.scrollLeft, y: r.top - box.top + c.scrollTop, w: r.width, h: r.height };
 }
 
 export function cancelMotion(scope: Element) {
@@ -193,8 +196,7 @@ export function flipItems(container: HTMLElement, items: Map<string, HTMLElement
     if (!from) return;
     const left = box.left + from.x - container.scrollLeft;
     const top = box.top + from.y - container.scrollTop;
-    const w = node.offsetWidth;
-    const h = node.offsetHeight;
+    const { w, h } = from;
     if (!w || top + h < -window.innerHeight || top > window.innerHeight * 2) return;
     const ghost = node.cloneNode(true) as HTMLElement;
     ghost.setAttribute('aria-hidden', 'true');

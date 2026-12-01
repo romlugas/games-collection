@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyMotion, exitDelay, flip, level, play, readMotion, storeMotion, MOTION_KEY } from '../motion';
+import { applyMotion, exitDelay, flip, flipItems, newFlipMemory, level, play, readMotion, storeMotion, MOTION_KEY } from '../motion';
 import boot from '../../public/theme-init.js?raw';
 
 // The suite runs in Node: stub the few browser globals motion.ts touches.
@@ -113,6 +113,48 @@ describe('flip', () => {
       left = 100;
     });
     expect(child.animate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('flipItems ghosts', () => {
+  const card = () => {
+    const ghostAnimate = vi.fn(() => ({ finished: Promise.resolve() }));
+    const ghost = { style: {} as Record<string, string>, setAttribute: vi.fn(), removeAttribute: vi.fn(), querySelectorAll: () => [], remove: vi.fn(), animate: ghostAnimate };
+    // Like a node React detached: offsetWidth/offsetHeight are 0, the rect is only valid while attached.
+    const node = { offsetWidth: 0, offsetHeight: 0, animate: vi.fn(() => ({ id: '' })), cloneNode: () => ghost, getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 130, width: 100, height: 130 }) };
+    return { node: node as unknown as HTMLElement, ghost, ghostAnimate };
+  };
+  const setup = () => {
+    stubBrowser();
+    const append = vi.fn();
+    vi.stubGlobal('document', { documentElement: (document as unknown as { documentElement: unknown }).documentElement, body: { appendChild: append } });
+    vi.stubGlobal('window', { innerHeight: 800 });
+    const container = { animate: vi.fn(), getAnimations: () => [], scrollLeft: 0, scrollTop: 0, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 600 }) } as unknown as HTMLElement;
+    return { append, container };
+  };
+
+  it('draws and animates a ghost for a removed card in Full', () => {
+    const { append, container } = setup();
+    const a = card();
+    const b = card();
+    const mem = newFlipMemory();
+    flipItems(container, new Map([['a', a.node], ['b', b.node]]), mem);
+    flipItems(container, new Map([['a', a.node]]), mem);
+    expect(append).toHaveBeenCalledWith(b.ghost);
+    expect(b.ghostAnimate).toHaveBeenCalledTimes(1);
+    expect(b.ghost.style).toMatchObject({ width: '100px', height: '130px' });
+  });
+
+  it('draws no ghost in Off', () => {
+    const { append, container } = setup();
+    applyMotion('off');
+    const a = card();
+    const b = card();
+    const mem = newFlipMemory();
+    flipItems(container, new Map([['a', a.node], ['b', b.node]]), mem);
+    flipItems(container, new Map([['a', a.node]]), mem);
+    expect(append).not.toHaveBeenCalled();
+    expect(b.ghostAnimate).not.toHaveBeenCalled();
   });
 });
 
