@@ -10,6 +10,7 @@ import { UpdateBadge } from './UpdateBadge';
 
 const NAV: { path: RoutePath; label: string; short: string; icon: IconName }[] = [
   { path: '/', label: 'Collection', short: 'Collection', icon: 'library' },
+  { path: '/consoles', label: 'Consoles', short: 'Consoles', icon: 'console' },
   { path: '/wishlist', label: 'Wishlist', short: 'Wishlist', icon: 'heart' },
   { path: '/stats', label: 'Statistics', short: 'Stats', icon: 'chart' },
 ];
@@ -38,7 +39,7 @@ function NavLink({ path, current, onNavigate, className, children }: {
   );
 }
 
-function SearchBox({ value, onChange }: { value: string; onChange: (q: string) => void }) {
+function SearchBox({ value, onChange, noun }: { value: string; onChange: (q: string) => void; noun: 'games' | 'consoles' }) {
   const [text, setText] = useState(value);
   const input = useRef<HTMLInputElement>(null);
   const first = useRef(true);
@@ -74,14 +75,14 @@ function SearchBox({ value, onChange }: { value: string; onChange: (q: string) =
     <div className="search" role="search">
       <Icon name="search" />
       <label className="sr-only" htmlFor="global-search">
-        Search games
+        Search {noun}
       </label>
       <input
         ref={input}
         id="global-search"
         className="input"
         type="search"
-        placeholder="Search your games…"
+        placeholder={`Search your ${noun}…`}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -256,6 +257,9 @@ export function Shell({
   version,
   badge,
   onDismissUpdate,
+  counts,
+  addKind = 'game',
+  searchNoun = 'games',
   children,
 }: {
   path: RoutePath | null;
@@ -278,6 +282,11 @@ export function Shell({
   /** Update badge to show, or null (check off, up to date, dismissed). */
   badge?: Badge | null;
   onDismissUpdate?: () => void;
+  /** Navigation counts: owned consoles, and wished games plus wished consoles (ADR-16). Hidden until loaded. */
+  counts?: { consoles: number; wishlist: number } | null;
+  /** The + button adds a console on the Consoles page and a game everywhere else. */
+  addKind?: 'game' | 'console';
+  searchNoun?: 'games' | 'consoles';
   children: ReactNode;
 }) {
   const dismiss = onDismissUpdate ?? (() => {});
@@ -303,6 +312,8 @@ export function Shell({
             <NavLink key={n.path} path={n.path} current={path} onNavigate={onNavigate}>
               <Icon name={n.icon} />
               {n.label}
+              {counts && n.path === '/consoles' && <span className="count">{counts.consoles}</span>}
+              {counts && n.path === '/wishlist' && <span className="count">{counts.wishlist}</span>}
             </NavLink>
           ))}
         </nav>
@@ -324,7 +335,7 @@ export function Shell({
       </aside>
       <div className="main">
         <header className="topbar">
-          <SearchBox value={q} onChange={onSearch} />
+          <SearchBox value={q} onChange={onSearch} noun={searchNoun} />
           <span className="spacer" />
           <DisplayPopover theme={theme} onTheme={onTheme} motion={motion} onMotion={onMotion} />
           <MoreMenu
@@ -337,7 +348,7 @@ export function Shell({
             badge={badge ?? null}
             onDismissUpdate={dismiss}
           />
-          {onAddPhoto && (
+          {onAddPhoto && addKind === 'game' && (
             <button type="button" className="btn desktop-only" onClick={onAddPhoto}>
               <Icon name="camera" />
               Add from photo
@@ -345,7 +356,7 @@ export function Shell({
           )}
           <button type="button" className="btn btn-primary desktop-only" onClick={onAdd}>
             <Icon name="plus" />
-            Add game
+            {addKind === 'console' ? 'Add console' : 'Add game'}
           </button>
         </header>
         <main className="content" id="main" tabIndex={-1}>
@@ -363,9 +374,9 @@ export function Shell({
       <button
         type="button"
         className="fab"
-        onClick={onAddPhoto ? () => setChoose(true) : onAdd}
-        aria-label={onAddPhoto ? 'Add games' : 'Add game'}
-        aria-haspopup={onAddPhoto ? 'dialog' : undefined}
+        onClick={onAddPhoto && addKind === 'game' ? () => setChoose(true) : onAdd}
+        aria-label={addKind === 'console' ? 'Add console' : onAddPhoto ? 'Add games' : 'Add game'}
+        aria-haspopup={onAddPhoto && addKind === 'game' ? 'dialog' : undefined}
       >
         <Icon name="plus" />
       </button>

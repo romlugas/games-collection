@@ -1,6 +1,6 @@
 import { selectNowPlaying } from './nowPlaying';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiError, deleteGame, getHealth, getImportStatus, getSession, getVersion, listGames, logout, setUnauthorizedHandler, updateGame } from './api';
+import { ApiError, createConsole, deleteConsole, deleteGame, getHealth, getImportStatus, getSession, getVersion, listConsoles, listGames, logout, setUnauthorizedHandler, updateConsole, updateGame } from './api';
 import { AddGame } from './components/AddGame';
 import { PhotoImport } from './components/PhotoImport';
 import { Collection } from './components/Collection';
@@ -11,7 +11,11 @@ import { BootScreen, Login, type LoginNotice } from './components/Login';
 import { Shell } from './components/Shell';
 import { Banner, EmptyState, ServerBanner, SkeletonGrid } from './components/States';
 import { Statistics } from './components/Statistics';
-import { Wishlist } from './components/Wishlist';
+import { Wishlist, WishlistConsoles, WishlistTabs } from './components/Wishlist';
+import { ConsoleDetail } from './components/ConsoleDetail';
+import { ConsoleDialog, type ConsoleDialogProps } from './components/ConsoleDialog';
+import { ConsoleGrid, ConsoleSummary, SortConsoles } from './components/Consoles';
+import { consoleName, filterConsoles, navCounts, owned as ownedOf, sortConsoles, wished as wishedOf, type ConsoleSort } from './consoleModel';
 import { ToastProvider, useToast } from './components/Toast';
 import { ActiveFilters } from './components/ActiveFilters';
 import { FilterSheet } from './components/FilterSheet';
@@ -19,7 +23,7 @@ import { SidebarFilters } from './components/FilterPanel';
 import { SortMenu } from './components/SortMenu';
 import { Icon } from './icons';
 import { readDismissed, selectUpdateBadge, writeDismissed } from './updateModel';
-import type { VersionInfo } from './types';
+import type { Console, ConsoleInput, VersionInfo } from './types';
 import { CLEAR_ALL, computeFacets, defaultOrder, isFiltered as hasFilters } from './filterModel';
 import { COLLECTION_STATUSES, STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
 import { useTheme } from './theme';
@@ -27,8 +31,11 @@ import { useMotionSetting } from './useMotion';
 import {
   filterWishlist,
   sortWishlist,
+  hashForTab,
+  tabFromHash,
   WISHLIST_SORTS,
   type Availability,
+  type WishlistTab,
   type WishlistSort,
 } from './wishlistModel';
 import { buildUrl, DEFAULT_FILTERS, readUrl, storeView, type RoutePath } from './url';
@@ -107,7 +114,7 @@ function AuthGate() {
 
 function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   const showToast = useToast();
-  const [{ path, filters, gameId }, setRoute] = useState(readUrl);
+  const [{ path, filters, gameId, consoleId }, setRoute] = useState(readUrl);
   const { mode: theme, set: setTheme } = useTheme();
   const { mode: motion, set: setMotion } = useMotionSetting();
   const [list, setList] = useState<ListState>({ kind: 'loading' });
@@ -127,6 +134,16 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   const [allError, setAllError] = useState<string | null>(null);
   const [wlShow, setWlShow] = useState<Availability>('all');
   const [wlSort, setWlSort] = useState<WishlistSort>('createdAt');
+  // ADR-16: consoles. The whole list (owned and wished); every console screen reads from it.
+  const [consoles, setConsoles] = useState<Console[]>([]);
+  const [consolesLoaded, setConsolesLoaded] = useState(false);
+  const [consolesError, setConsolesError] = useState<string | null>(null);
+  const [consoleSort, setConsoleSort] = useState<ConsoleSort>('platform');
+  const [wlTab, setWlTab] = useState<WishlistTab>(() => tabFromHash(window.location.hash));
+  const [consoleDialog, setConsoleDialog] = useState<Omit<ConsoleDialogProps, 'countGames' | 'onClose' | 'onSaved' | 'onDelete'> | null>(null);
+  const [consoleRemoving, setConsoleRemoving] = useState<Console | null>(null);
+  const [consoleRemoveBusy, setConsoleRemoveBusy] = useState(false);
+  const [consoleRemoveError, setConsoleRemoveError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Game | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -135,7 +152,10 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
 
   // Back/forward navigation restores filters and the open game.
   useEffect(() => {
-    const onPop = () => setRoute(readUrl());
+    const onPop = () => {
+      setRoute(readUrl());
+      setWlTab(tabFromHash(window.location.hash));
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -145,7 +165,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
     setRoute((r) => {
       const next = { ...r, filters: { ...r.filters, ...patch } };
       if (next.filters.q === r.filters.q && Object.keys(patch).length === 1 && 'q' in patch) return r;
-      window.history.replaceState(null, '', buildUrl(window.location.pathname, next.filters, next.gameId));
+      window.history.replaceState(null, '', buildUrl(window.location.pathname, next.filters, next.gameId, next.consoleId));
       return next;
     });
   }, []);
@@ -153,20 +173,40 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   const openGame = (id: number | null) => {
     setRoute((r) => {
       const next = { ...r, gameId: id };
-      const url = buildUrl(window.location.pathname, next.filters, id);
+      const url = buildUrl(window.location.pathname, next.filters, id, next.consoleId);
       if (id != null && r.gameId == null) window.history.pushState(null, '', url);
       else window.history.replaceState(null, '', url);
       return next;
     });
   };
 
+  const openConsole = (id: number | null) => {
+    setRoute((r) => {
+      const next = { ...r, consoleId: id };
+      const url = buildUrl(window.location.pathname, next.filters, next.gameId, id);
+      if (id != null && r.consoleId == null) window.history.pushState(null, '', url);
+      else window.history.replaceState(null, '', url);
+      return next;
+    });
+  };
+
   // Section change: new history entry, clean query string, focus moves to the new page.
-  const navigate = useCallback((to: RoutePath) => {
-    window.history.pushState(null, '', buildUrl(to, DEFAULT_FILTERS, null));
+  const goTo = useCallback((url: string) => {
+    window.history.pushState(null, '', url);
     setRoute(readUrl());
+    setWlTab(tabFromHash(window.location.hash));
     window.scrollTo(0, 0);
     document.getElementById('main')?.focus({ preventScroll: true });
   }, []);
+  const navigate = useCallback((to: RoutePath) => goTo(buildUrl(to, DEFAULT_FILTERS, null)), [goTo]);
+  /** The Collection filtered on one platform (the existing `?platform=` filter). */
+  const showGames = useCallback((platform: string) => goTo(buildUrl('/', { ...DEFAULT_FILTERS, platform }, null)), [goTo]);
+  const showConsole = useCallback((c: Console) => goTo(buildUrl('/consoles', DEFAULT_FILTERS, null, c.id)), [goTo]);
+  const showGame = useCallback((g: Game) => goTo(buildUrl('/', DEFAULT_FILTERS, g.id)), [goTo]);
+  const changeTab = (t: WishlistTab) => {
+    setWlTab(t);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search + hashForTab(t));
+  };
 
   // ADR-14: fetched once per page load; a failure shows nothing (no version, no toast).
   const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
@@ -225,6 +265,108 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
       });
     return () => ctl.abort();
   }, [reloadKey]);
+
+  useEffect(() => {
+    const ctl = new AbortController();
+    listConsoles(ctl.signal)
+      .then((r) => {
+        setConsoles(r.items);
+        setConsolesLoaded(true);
+        setConsolesError(null);
+      })
+      .catch((e: unknown) => {
+        if (ctl.signal.aborted) return;
+        setConsolesError(e instanceof Error ? e.message : 'Failed to load');
+      });
+    return () => ctl.abort();
+  }, [reloadKey]);
+
+  const applyConsole = useCallback((c: Console) => setConsoles((prev) => prev.map((x) => (x.id === c.id ? c : x))), []);
+
+  const patchConsole = useCallback(
+    async (c: Console, patch: ConsoleInput) => {
+      try {
+        applyConsole(await updateConsole(c.id, patch));
+        reload();
+      } catch (e) {
+        showToast(`Couldn’t update “${consoleName(c)}”: ${e instanceof Error ? e.message : 'request failed'}`, { tone: 'error' });
+      }
+    },
+    [applyConsole, reload, showToast],
+  );
+
+  /** Move a console between Collection (owned) and Wishlist. Nothing is deleted by a status switch, so Undo is the reverse PATCH. */
+  const moveConsole = useCallback(
+    async (c: Console, status: Console['status'], after?: () => void) => {
+      const previous = c.status;
+      const name = consoleName(c);
+      try {
+        applyConsole(await updateConsole(c.id, { status }));
+      } catch (e) {
+        showToast(`Couldn’t update “${name}”: ${e instanceof Error ? e.message : 'request failed'}`, { tone: 'error' });
+        return;
+      }
+      reload();
+      after?.();
+      const undo = {
+        label: 'Undo',
+        onClick: () => {
+          updateConsole(c.id, { status: previous })
+            .then((x) => {
+              applyConsole(x);
+              reload();
+            })
+            .catch(() => showToast(`Couldn’t undo the change to “${name}”`, { tone: 'error' }));
+        },
+      };
+      showToast(
+        status === 'owned' ? `${name} moved to Consoles` : `${name} moved to the wishlist`,
+        {
+          actions:
+            status === 'owned'
+              ? [{ label: 'Add details', onClick: () => setConsoleDialog({ console: { ...c, status: 'owned' }, focusPurchase: true }) }, undo]
+              : [undo],
+        },
+      );
+    },
+    [applyConsole, reload, showToast],
+  );
+
+  const confirmRemoveConsole = async () => {
+    if (!consoleRemoving) return;
+    const c = consoleRemoving;
+    setConsoleRemoveBusy(true);
+    setConsoleRemoveError(null);
+    try {
+      await deleteConsole(c.id);
+    } catch (e) {
+      setConsoleRemoveError(e instanceof Error ? e.message : 'Could not delete the console');
+      setConsoleRemoveBusy(false);
+      return;
+    }
+    setConsoleRemoving(null);
+    setConsoleRemoveBusy(false);
+    setConsoles((prev) => prev.filter((x) => x.id !== c.id));
+    if (consoleId === c.id) openConsole(null);
+    reload();
+    document.getElementById(path === '/wishlist' ? 'wl-h' : 'co-h')?.focus({ preventScroll: true });
+    showToast(`Deleted “${consoleName(c)}”`, {
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          const { id: _id, gameCount: _g, createdAt: _c, updatedAt: _u, ...fields } = c;
+          createConsole(fields)
+            .then(() => reload())
+            .catch(() => showToast(`Couldn’t restore “${consoleName(c)}”`, { tone: 'error' }));
+        },
+      },
+    });
+  };
+
+  const gamesByPlatform = useCallback(
+    (platform: string) => allGames.filter((g) => g.platform === platform && g.status !== 'wishlist').length,
+    [allGames],
+  );
 
   // ADR-11: the Collection page covers owned/playing/completed; wishlist games have their own page.
   const collectionGames = useMemo(() => allGames.filter((g) => g.status !== 'wishlist'), [allGames]);
@@ -323,6 +465,8 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
 
   const shownWishlist = sortWishlist(filterWishlist(wishlistGames, wlShow, filters.q), wlSort);
   const notReleased = filterWishlist(wishlistGames, 'tba', '').length;
+  const wishedConsoles = wishedOf(consoles);
+  const shownWishedConsoles = filterConsoles(sortConsoles(wishedConsoles, 'createdAt'), filters.q);
 
   const isFiltered = hasFilters(filters);
   const activeCount =
@@ -344,7 +488,10 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
         onTheme={setTheme}
         motion={motion}
         onMotion={setMotion}
-        onAdd={() => openAdd()}
+        onAdd={() => (path === '/consoles' ? setConsoleDialog({}) : openAdd())}
+        addKind={path === '/consoles' ? 'console' : 'game'}
+        searchNoun={path === '/consoles' || (path === '/wishlist' && wlTab === 'consoles') ? 'consoles' : 'games'}
+        counts={allLoaded && consolesLoaded ? navCounts(allGames, consoles) : null}
         onAddPhoto={importEnabled ? () => setPhotoOpen(true) : undefined}
         onSignOut={onSignOut}
         version={versionInfo?.version ?? null}
@@ -366,6 +513,10 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
             id={gameId}
             initial={selected ?? allGames.find((g) => g.id === gameId)}
             metadataEnabled={metadataEnabled}
+            consoles={consoles}
+            consolesLoaded={consolesLoaded}
+            onOpenConsole={showConsole}
+            onAddConsole={(platform) => setConsoleDialog({ platform })}
             onClose={() => openGame(null)}
             onChanged={reload}
             onDeleted={(game) => {
@@ -492,19 +643,135 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
           )}
           </>
         )}
-        {path === '/wishlist' && gameId == null && (
+        {(path === '/consoles' || path === '/wishlist') && consoleId != null && (
+          <ConsoleDetail
+            key={consoleId}
+            console={consoles.find((c) => c.id === consoleId)}
+            loaded={consolesLoaded}
+            error={consolesError}
+            games={allGames}
+            backLabel={path === '/wishlist' ? 'Back to wishlist' : 'Back to consoles'}
+            onClose={() => openConsole(null)}
+            onEdit={(c) => setConsoleDialog({ console: c })}
+            onDelete={(c) => {
+              setConsoleRemoveError(null);
+              setConsoleRemoving(c);
+            }}
+            onPatch={patchConsole}
+            onOpenGame={showGame}
+            onShowGames={showGames}
+            onAddGame={() => openAdd()}
+            onRetry={reload}
+          />
+        )}
+        {path === '/consoles' && consoleId == null && (() => {
+          const mine = ownedOf(consoles);
+          const shown = filterConsoles(sortConsoles(mine, consoleSort), filters.q);
+          const wishCount = wishedOf(consoles).length;
+          return (
+            <>
+              <div className="page-head">
+                <div>
+                  <h1 id="co-h" tabIndex={-1}>Consoles</h1>
+                  <p className="sub" aria-live="polite" aria-atomic="true">
+                    {consolesLoaded && (
+                      <>
+                        {filters.q ? `${shown.length} of ${mine.length} ${mine.length === 1 ? 'console matches' : 'consoles match'}` : `${mine.length} ${mine.length === 1 ? 'console' : 'consoles'} you own`}
+                        {' · '}
+                        {wishCount} {wishCount === 1 ? 'console' : 'consoles'} on the{' '}
+                        <a
+                          href="/wishlist#consoles"
+                          onClick={(e) => {
+                            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                            e.preventDefault();
+                            goTo('/wishlist#consoles');
+                          }}
+                        >
+                          wishlist
+                        </a>
+                      </>
+                    )}
+                  </p>
+                </div>
+                <div className="tools">
+                  <SortConsoles sort={consoleSort} onChange={setConsoleSort} />
+                  <button type="button" className="btn btn-primary desktop-only" onClick={() => setConsoleDialog({})}>
+                    <Icon name="plus" className="icon-sm" />
+                    Add console
+                  </button>
+                </div>
+              </div>
+              {!consolesLoaded && !consolesError && <SkeletonGrid label="Loading your consoles" count={4} />}
+              {!consolesLoaded && consolesError &&
+                (offline ? (
+                  <ServerBanner onRetry={reload} />
+                ) : (
+                  <Banner icon="alert" warn role="alert">
+                    <b>Couldn’t load your consoles.</b> {consolesError}.{' '}
+                    <button type="button" className="btn btn-sm banner-btn" onClick={reload}>Try again</button>
+                  </Banner>
+                ))}
+              {consolesLoaded && offline && <ServerBanner onRetry={reload} />}
+              {consolesLoaded && mine.length > 0 && <ConsoleSummary owned={mine} />}
+              {consolesLoaded && mine.length === 0 && (
+                <EmptyState
+                  art="console"
+                  title="No consoles yet"
+                  actions={
+                    <button type="button" className="btn btn-primary" onClick={() => setConsoleDialog({})}>
+                      <Icon name="plus" className="icon-sm" />
+                      Add console
+                    </button>
+                  }
+                >
+                  Keep the consoles you own, with what you paid and what they are worth. Your games with the same platform show up on each one automatically.
+                </EmptyState>
+              )}
+              {consolesLoaded && mine.length > 0 && shown.length === 0 && (
+                <EmptyState
+                  art="search"
+                  title={`No consoles match “${filters.q}”`}
+                  actions={<button type="button" className="btn" onClick={() => updateFilters({ q: '' })}>Clear search</button>}
+                >
+                  Try another spelling, or clear the search to show every console.
+                </EmptyState>
+              )}
+              {consolesLoaded && shown.length > 0 && (
+                <>
+                  <h2 className="sr-only">All consoles</h2>
+                  <ConsoleGrid
+                    items={shown}
+                    onOpen={(c) => openConsole(c.id)}
+                    onEdit={(c) => setConsoleDialog({ console: c })}
+                    onToWishlist={(c) => void moveConsole(c, 'wishlist')}
+                    onDelete={(c) => {
+                      setConsoleRemoveError(null);
+                      setConsoleRemoving(c);
+                    }}
+                    onShowGames={showGames}
+                  />
+                </>
+              )}
+            </>
+          );
+        })()}
+        {path === '/wishlist' && gameId == null && consoleId == null && (
           <>
             <div className="page-head">
               <div>
                 <h1 id="wl-h" tabIndex={-1}>Wishlist</h1>
                 <p className="sub" aria-live="polite" aria-atomic="true">
-                  {allLoaded &&
-                    `${wishlistGames.length} ${wishlistGames.length === 1 ? 'game' : 'games'} you want${
-                      notReleased ? ` · ${notReleased} not released yet` : ''
-                    }`}
+                  {wlTab === 'consoles'
+                    ? consolesLoaded && `${wishedConsoles.length} ${wishedConsoles.length === 1 ? 'console' : 'consoles'} you want`
+                    : allLoaded &&
+                      `${wishlistGames.length} ${wishlistGames.length === 1 ? 'game' : 'games'} you want${
+                        notReleased ? ` · ${notReleased} not released yet` : ''
+                      }`}
                 </p>
               </div>
               <div className="tools wl-tools">
+                {wlTab === 'games' && (
+                <>
                 <div className="segmented" role="group" aria-label="Show">
                   {(
                     [
@@ -530,8 +797,67 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                   <Icon name="plus" className="icon-sm" />
                   Add to wishlist
                 </button>
+                </>
+                )}
+                {wlTab === 'consoles' && (
+                  <button type="button" className="btn btn-primary" onClick={() => setConsoleDialog({ status: 'wishlist' })}>
+                    <Icon name="plus" className="icon-sm" />
+                    Add a console to the wishlist
+                  </button>
+                )}
               </div>
             </div>
+            <WishlistTabs tab={wlTab} games={wishlistGames.length} consoles={wishedConsoles.length} onChange={changeTab} />
+            <div id="wl-panel" role="tabpanel" aria-labelledby={`wl-tab-${wlTab}`} className="wl-panel">
+            {wlTab === 'consoles' && (
+              <>
+                {!consolesLoaded && !consolesError && <SkeletonGrid label="Loading your wished consoles" count={2} />}
+                {!consolesLoaded && consolesError && (
+                  <Banner icon="alert" warn role="alert">
+                    <b>Couldn’t load your consoles.</b> {consolesError}.{' '}
+                    <button type="button" className="btn btn-sm banner-btn" onClick={reload}>Try again</button>
+                  </Banner>
+                )}
+                {consolesLoaded && shownWishedConsoles.length === 0 &&
+                  (wishedConsoles.length === 0 ? (
+                    <EmptyState
+                      art="console"
+                      title="No consoles on your wishlist"
+                      actions={
+                        <button type="button" className="btn btn-primary" onClick={() => setConsoleDialog({ status: 'wishlist' })}>
+                          <Icon name="plus" className="icon-sm" />
+                          Add a console to the wishlist
+                        </button>
+                      }
+                    >
+                      Note the consoles you want, with the price you expect. When you get one, move it to Consoles in one tap.
+                    </EmptyState>
+                  ) : (
+                    <EmptyState
+                      art="search"
+                      title="No wished consoles match"
+                      actions={<button type="button" className="btn" onClick={() => updateFilters({ q: '' })}>Clear search</button>}
+                    >
+                      Try another search, or clear it to show all wished consoles.
+                    </EmptyState>
+                  ))}
+                {consolesLoaded && shownWishedConsoles.length > 0 && (
+                  <WishlistConsoles
+                    items={shownWishedConsoles}
+                    onOpen={(c) => openConsole(c.id)}
+                    onGotIt={(c) =>
+                      void moveConsole(c, 'owned', () => (document.getElementById('wl-h') ?? document.getElementById('main'))?.focus({ preventScroll: true }))
+                    }
+                    onRemove={(c) => {
+                      setConsoleRemoveError(null);
+                      setConsoleRemoving(c);
+                    }}
+                  />
+                )}
+              </>
+            )}
+            {wlTab === 'games' && (
+              <>
             {!allLoaded && !allError && <SkeletonGrid label="Loading your wishlist" count={6} />}
             {!allLoaded && allError &&
               (offline ? (
@@ -583,6 +909,9 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                 }}
               />
             )}
+              </>
+            )}
+            </div>
           </>
         )}
         {path === '/stats' && (
@@ -605,7 +934,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                   </button>
                 </Banner>
               ))}
-            {allLoaded && <Statistics games={allGames} onGoCollection={() => navigate('/')} />}
+            {allLoaded && <Statistics games={allGames} consoles={consoles} onGoCollection={() => navigate('/')} onGoConsoles={() => navigate('/consoles')} />}
           </>
         )}
         {path === null && (
@@ -632,6 +961,49 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
           error={removeError}
           onCancel={() => setRemoving(null)}
           onConfirm={() => void confirmRemove()}
+        />
+      )}
+
+      {consoleDialog && (
+        <ConsoleDialog
+          {...consoleDialog}
+          countGames={gamesByPlatform}
+          onClose={() => setConsoleDialog(null)}
+          onDelete={(c) => {
+            setConsoleDialog(null);
+            setConsoleRemoveError(null);
+            setConsoleRemoving(c);
+          }}
+          onSaved={(c, created) => {
+            setConsoleDialog(null);
+            setConsoles((prev) => (created ? [...prev, c] : prev.map((x) => (x.id === c.id ? c : x))));
+            showToast(
+              created ? (c.status === 'wishlist' ? `${consoleName(c)} added to the wishlist` : `${consoleName(c)} added to Consoles`) : `Saved “${consoleName(c)}”`,
+            );
+            reload();
+          }}
+        />
+      )}
+
+      {consoleRemoving && (
+        <ConfirmDelete
+          title={consoleName(consoleRemoving)}
+          heading={`Delete “${consoleName(consoleRemoving)}”?`}
+          body={
+            <>
+              The console, its accessories and notes are removed.{' '}
+              <b>
+                {consoleRemoving.gameCount > 0
+                  ? `Your ${consoleRemoving.gameCount} ${consoleRemoving.platform} ${consoleRemoving.gameCount === 1 ? 'game stays' : 'games stay'} in your collection.`
+                  : 'Your games are never touched.'}
+              </b>
+            </>
+          }
+          confirmLabel="Delete console"
+          busy={consoleRemoveBusy}
+          error={consoleRemoveError}
+          onCancel={() => setConsoleRemoving(null)}
+          onConfirm={() => void confirmRemoveConsole()}
         />
       )}
 

@@ -18,7 +18,7 @@ export function storeView(view: Filters['view']): void {
   }
 }
 
-export const ROUTES = ['/', '/wishlist', '/stats'] as const;
+export const ROUTES = ['/', '/consoles', '/wishlist', '/stats'] as const;
 export type RoutePath = (typeof ROUTES)[number];
 
 export const DEFAULT_FILTERS: Filters = {
@@ -37,6 +37,8 @@ export interface RouteState {
   path: RoutePath | null;
   filters: Filters;
   gameId: number | null;
+  /** ADR-16: `?console=<id>` opens the console sheet on /consoles and /wishlist. */
+  consoleId: number | null;
 }
 
 function normalizePath(pathname: string): string {
@@ -48,6 +50,7 @@ export function readUrl(): RouteState {
   const sort = p.get('sort');
   const minRating = Number(p.get('minRating'));
   const id = Number(p.get('game'));
+  const cid = Number(p.get('console'));
   const path = normalizePath(window.location.pathname);
   return {
     path: (ROUTES as readonly string[]).includes(path) ? (path as RoutePath) : null,
@@ -67,10 +70,11 @@ export function readUrl(): RouteState {
       view: readStoredView(),
     },
     gameId: Number.isInteger(id) && id > 0 ? id : null,
+    consoleId: Number.isInteger(cid) && cid > 0 ? cid : null,
   };
 }
 
-export function buildUrl(path: string, f: Filters, gameId: number | null): string {
+export function buildUrl(path: string, f: Filters, gameId: number | null, consoleId: number | null = null): string {
   const p = new URLSearchParams();
   if (f.q) p.set('q', f.q);
   if (f.platform) p.set('platform', f.platform);
@@ -80,6 +84,7 @@ export function buildUrl(path: string, f: Filters, gameId: number | null): strin
   if (f.sort !== DEFAULT_FILTERS.sort) p.set('sort', f.sort);
   if (f.order !== DEFAULT_FILTERS.order) p.set('order', f.order);
   if (gameId != null) p.set('game', String(gameId));
+  if (consoleId != null) p.set('console', String(consoleId));
   const s = p.toString();
   return path + (s ? `?${s}` : '');
 }

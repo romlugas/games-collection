@@ -63,3 +63,9 @@ export function sortWishlist(games: Game[], sort: WishlistSort): Game[] {
       return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
   }
 }
+
+/** Wishlist page: Games | Consoles switch. `/wishlist#consoles` opens the Consoles tab. */
+export type WishlistTab = 'games' | 'consoles';
+
+export const tabFromHash = (hash: string): WishlistTab => (hash === '#consoles' ? 'consoles' : 'games');
+export const hashForTab = (tab: WishlistTab): string => (tab === 'consoles' ? '#consoles' : '');

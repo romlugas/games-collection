@@ -1,5 +1,6 @@
 import { selectNowPlaying } from './nowPlaying';
-import { COLLECTION_STATUSES, STATUSES, type Game, type Status } from './types';
+import { consoleName, owned, wished } from './consoleModel';
+import { COLLECTION_STATUSES, STATUSES, type Console, type Game, type Status } from './types';
 
 export interface Count {
   label: string;
@@ -91,4 +92,58 @@ export function computeStats(games: Game[], now = new Date()): Stats {
 
 export function pct(part: number, total: number): number {
   return total ? Math.round((part / total) * 100) : 0;
+}
+
+export interface ConsoleStats {
+  owned: number;
+  wished: number;
+  paid: number;
+  paidCount: number;
+  value: number;
+  valueCount: number;
+  /** Estimated value minus price paid, over consoles that have both. */
+  diff: number | null;
+  diffPct: number | null;
+  /** Collection games whose platform matches an owned console, and the rest. */
+  gamesWith: number;
+  gamesWithout: number;
+  collection: number;
+  /** Platforms of the games without a console, most games first. */
+  without: Count[];
+  perConsole: Count[];
+  valuePerConsole: { label: string; paid: number | null; value: number | null }[];
+}
+
+/** ADR-16: computed client-side from the consoles list and the games list. Null when there are no consoles at all. */
+export function computeConsoleStats(consoles: Console[], games: Game[]): ConsoleStats | null {
+  if (consoles.length === 0) return null;
+  const mine = owned(consoles);
+  const platforms = new Set(mine.map((c) => c.platform));
+  const coll = games.filter((g) => (COLLECTION_STATUSES as readonly string[]).includes(g.status));
+  const withConsole = coll.filter((g) => platforms.has(g.platform));
+  let paid = 0, paidCount = 0, value = 0, valueCount = 0, pairPaid = 0, pairValue = 0, pairs = 0;
+  for (const c of mine) {
+    if (c.purchasePrice != null) { paid += c.purchasePrice; paidCount++; }
+    if (c.estimatedValue != null) { value += c.estimatedValue; valueCount++; }
+    if (c.purchasePrice != null && c.estimatedValue != null) { pairPaid += c.purchasePrice; pairValue += c.estimatedValue; pairs++; }
+  }
+  const diff = pairs ? pairValue - pairPaid : null;
+  return {
+    owned: mine.length,
+    wished: wished(consoles).length,
+    paid, paidCount, value, valueCount,
+    diff,
+    diffPct: diff != null && pairPaid > 0 ? Math.round((diff / pairPaid) * 100) : null,
+    gamesWith: withConsole.length,
+    gamesWithout: coll.length - withConsole.length,
+    collection: coll.length,
+    without: tally(coll.filter((g) => !platforms.has(g.platform)).map((g) => g.platform)),
+    perConsole: mine
+      .map((c) => ({ label: consoleName(c), count: c.gameCount }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
+    valuePerConsole: mine
+      .filter((c) => c.purchasePrice != null || c.estimatedValue != null)
+      .map((c) => ({ label: consoleName(c), paid: c.purchasePrice, value: c.estimatedValue }))
+      .sort((a, b) => (b.value ?? b.paid ?? 0) - (a.value ?? a.paid ?? 0) || a.label.localeCompare(b.label)),
+  };
 }

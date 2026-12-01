@@ -1,4 +1,4 @@
-import type { Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, Session, VersionInfo } from './types';
+import type { Console, ConsoleInput, ConsoleList, Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, Session, VersionInfo } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -103,3 +103,12 @@ export function analysePhoto(file: File, signal?: AbortSignal) {
   body.append('file', file);
   return request<{ candidates: ImportCandidate[] }>('/api/import/photo', { method: 'POST', body, signal });
 }
+
+// ADR-16: consoles. Money travels as integer euro cents.
+export const listConsoles = (signal?: AbortSignal) => request<ConsoleList>('/api/consoles', { signal });
+export const getConsole = (id: number) => request<Console>(`/api/consoles/${id}`);
+export const createConsole = (input: ConsoleInput & Pick<Console, 'platform' | 'status'>) =>
+  request<Console>('/api/consoles', { method: 'POST', body: JSON.stringify(input) });
+export const updateConsole = (id: number, patch: ConsoleInput) =>
+  request<Console>(`/api/consoles/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+export const deleteConsole = (id: number) => request<void>(`/api/consoles/${id}`, { method: 'DELETE' });

@@ -9,6 +9,11 @@ import { Modal } from './Modal';
 import { RatingEditor } from './RatingEditor';
 import { ShelfCover } from './ShelfParts';
 import { useToast } from './Toast';
+import { consoleName, playsOn } from '../consoleModel';
+import { isPcPlatform } from '../platformList';
+import { ConsoleTile, consoleHref } from './ConsoleParts';
+import { onLinkClick } from './ShelfParts';
+import { CONDITION_LABELS, type Console } from '../types';
 
 /** Status order of the mockup's segmented control. */
 const STATUS_ORDER: Status[] = ['owned', 'playing', 'completed', 'wishlist'];
@@ -52,6 +57,10 @@ export function GameDetail({
   onClose,
   onChanged,
   onDeleted,
+  consoles = [],
+  consolesLoaded = false,
+  onOpenConsole,
+  onAddConsole,
 }: {
   id: number;
   initial?: Game;
@@ -59,6 +68,11 @@ export function GameDetail({
   onClose: () => void;
   onChanged: (g: Game) => void;
   onDeleted: (game: Game) => void;
+  /** ADR-16: the consoles list, for the "Plays on your console" block. */
+  consoles?: Console[];
+  consolesLoaded?: boolean;
+  onOpenConsole?: (c: Console) => void;
+  onAddConsole?: (platform: string) => void;
 }) {
   const showToast = useToast();
   const [game, setGame] = useState<Game | null>(initial ?? null);
@@ -292,6 +306,39 @@ export function GameDetail({
                 }}
               />
             </section>
+
+            {consolesLoaded && !isPcPlatform(game.platform) && (() => {
+              const mine = playsOn(consoles, game.platform);
+              // A wished game with no matching console has nothing useful to say here.
+              if (mine.length === 0 && game.status === 'wishlist') return null;
+              return (
+                <section className="detail-block" aria-labelledby="po-h">
+                  <h2 id="po-h" className="block-h">Plays on your console</h2>
+                  <div className="runs-on">
+                    {mine.length > 0 ? (
+                      <ul aria-label={`Your ${game.platform} consoles`}>
+                        {mine.map((c) => (
+                          <li key={c.id}>
+                            <a className="rc" href={consoleHref(c.id, '/consoles')} onClick={(e) => onLinkClick(e, () => onOpenConsole?.(c))}>
+                              <ConsoleTile console={c} size="sm" />
+                              <span>
+                                <b>{consoleName(c)}</b>
+                                {c.condition && <small>{CONDITION_LABELS[c.condition]}</small>}
+                              </span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="none">
+                        No {game.platform} console in your collection.{' '}
+                        <button type="button" className="link-btn" onClick={() => onAddConsole?.(game.platform)}>Add a console</button>
+                      </p>
+                    )}
+                  </div>
+                </section>
+              );
+            })()}
 
             <section className="detail-block" aria-labelledby="nt-h">
               <h2 id="nt-h" className="block-h">
