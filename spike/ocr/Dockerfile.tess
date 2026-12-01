@@ -1,0 +1,7 @@
+FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra \
+ && rm -rf /var/lib/apt/lists/* \
+ && pip install --no-cache-dir opencv-python-headless pillow rapidfuzz numpy
+WORKDIR /spike
+COPY spike.py /spike/
+ENTRYPOINT ["python","-u","/spike/spike.py"]
