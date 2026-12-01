@@ -99,7 +99,11 @@ def usable(line: Dict[str, Any]) -> bool:
         return False
     if not re.search(r"[A-Za-z]{2}", t):
         return False
-    if sum(c.isdigit() for c in alnum) > 0.4 * len(alnum):  # barcodes, serial numbers, prices
+    # Barcodes, serial numbers, prices. Trade-off: this is one digit-ratio cut for many serial formats.
+    # Serials with more letters than digits pass as noise rows (the user unticks them, ADR-15), and titles
+    # that are mostly digits ("2K24", "F1 22") are lost. A lower cut would lose more titles, a higher one
+    # would let more serials through.
+    if sum(c.isdigit() for c in alnum) > 0.4 * len(alnum):
         return False
     if HARD_NOISE.search(t) and len(alnum) < 28:  # legal/publisher lines are short; a long line may hold a title
         return False
