@@ -60,7 +60,7 @@ The logic of steps 3-5 is in `app/textlogic.py` (pure Python, no OCR), the OCR i
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | `8000` | listen port |
-| `OCR_THREADS` | `1` | ONNX Runtime / OpenCV threads. Time hardly changes between 1 and 2 threads, so 1 leaves a core free |
+| `OCR_THREADS` | `1` | ONNX Runtime / OpenCV threads. One thread is about 20-25 % slower than two (see the table below) but leaves a core free for the app and DSM |
 | `LOG_LEVEL` | `INFO` | `DEBUG` is the only level that may ever show more (currently nothing logs text) |
 
 ## Build, test, run

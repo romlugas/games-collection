@@ -44,7 +44,7 @@ export class FakeMetadata implements MetadataProvider {
 }
 
 export async function setup(
-  opts: { metadata?: MetadataProvider; staticDir?: string; fetchFn?: typeof fetch; appPassword?: string; trustProxy?: boolean; version?: string; updateCheck?: AppOptions['updateCheck']; logger?: AppOptions['logger'] } = {},
+  opts: { metadata?: MetadataProvider; staticDir?: string; fetchFn?: typeof fetch; appPassword?: string; trustProxy?: boolean; version?: string; updateCheck?: AppOptions['updateCheck']; logger?: AppOptions['logger']; ocr?: AppOptions['ocr'] } = {},
 ): Promise<TestContext> {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'games-test-'));
   const db = openDatabase(':memory:');
@@ -56,6 +56,7 @@ export async function setup(
     appPassword: opts.appPassword,
     trustProxy: opts.trustProxy,
     logger: opts.logger,
+    ocr: opts.ocr,
     version: opts.version ?? '0.2.0',
     updateCheck: opts.updateCheck,
     covers: new CoverStore(dataDir, opts.fetchFn ?? imageFetch),
