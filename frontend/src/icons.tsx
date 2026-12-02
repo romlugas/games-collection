@@ -38,6 +38,7 @@ const PATHS = {
   'arrow-right': <path d="M5 12h14M13 6l6 6-6 6" />,
   console: <><rect x="3" y="8" width="18" height="9" rx="2" /><path d="M7 12.5h4M16 11.5h.01M18 13.5h.01M7 17v2M17 17v2" /></>,
   copy: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>,
+  link: <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>,
 };
 

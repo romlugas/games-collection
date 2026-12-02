@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { analysePhoto, ApiError, createGame } from '../api';
 import {
+  applyPick,
   applyPlatformToAll,
   type AddState,
   checkedRows,
@@ -24,6 +25,7 @@ import { PLATFORM_GROUPS } from '../platformList';
 import { STATUS_LABELS, STATUSES, type Game } from '../types';
 import { Cover } from './Cover';
 import { Modal } from './Modal';
+import { RawgSearch } from './RawgSearch';
 import { Banner, EmptyState } from './States';
 
 type Step = 'upload' | 'analysing' | 'check' | 'adding';
@@ -102,12 +104,15 @@ function addError(e: unknown): string {
 
 export function PhotoImport({
   games,
+  metadataEnabled = true,
   onClose,
   onFinished,
   onViewCollection,
 }: {
   /** The whole collection, for the duplicate warning. */
   games: Game[];
+  /** ADR-17: "Search something else" needs the RAWG key; hidden without it. */
+  metadataEnabled?: boolean;
   onClose: () => void;
   /** Called when the dialog closes after at least one game was added, so the app can reload. */
   onFinished: (added: number) => void;
@@ -122,6 +127,7 @@ export function PhotoImport({
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [attempted, setAttempted] = useState(false);
   const [discard, setDiscard] = useState(false);
+  const [searching, setSearching] = useState<number | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [running, setRunning] = useState(false);
   const stepRef = useRef<HTMLDivElement>(null);
@@ -290,6 +296,7 @@ export function PhotoImport({
     } else onClose();
   };
 
+  const searchingRow = rows.find((r) => r.id === searching) ?? null;
   const states = items.map((it) => it.state);
   const sum = summarise(states);
   const done = sum.added + sum.failed + sum.stopped;
@@ -317,6 +324,8 @@ export function PhotoImport({
               rows={rows}
               setRows={setRows}
               games={games}
+              metadataEnabled={metadataEnabled}
+              onSearchRow={setSearching}
               previewUrl={previewUrl}
               attempted={attempted}
               onAnother={() => {
@@ -344,6 +353,17 @@ export function PhotoImport({
           )}
         </div>
       </Modal>
+      {searchingRow && (
+        <RawgSearch
+          target={{
+            kind: 'row',
+            detectedText: searchingRow.detectedText,
+            onPick: (m) => setRows((rs) => rs.map((r) => (r.id === searchingRow.id ? applyPick(r, m) : r))),
+          }}
+          initialQuery={searchingRow.detectedText}
+          onClose={() => setSearching(null)}
+        />
+      )}
       {discard && (
         <DiscardConfirm
           onCancel={() => setDiscard(false)}
@@ -515,6 +535,8 @@ function CheckStep({
   rows,
   setRows,
   games,
+  metadataEnabled,
+  onSearchRow,
   previewUrl,
   attempted,
   onAnother,
@@ -523,6 +545,8 @@ function CheckStep({
   rows: ImportRow[];
   setRows: (fn: (rows: ImportRow[]) => ImportRow[]) => void;
   games: Game[];
+  metadataEnabled: boolean;
+  onSearchRow: (id: number) => void;
   previewUrl: string | null;
   attempted: boolean;
   onAnother: () => void;
@@ -670,8 +694,20 @@ function CheckStep({
                   <span className="pi-read" id={`${p}-read`}>
                     Read: <q>{r.detectedText}</q>
                   </span>
+                  {metadataEnabled && (
+                    <button type="button" className="pi-research" onClick={() => onSearchRow(r.id)}>
+                      <Icon name="search" />
+                      Search something else<span className="sr-only"> for “{r.detectedText}”</span>
+                    </button>
+                  )}
                   <div className="pi-tags">
-                    {r.unsure && (
+                    {r.picked && (
+                      <span className="pi-mini picked">
+                        <Icon name="check" />
+                        Picked by you
+                      </span>
+                    )}
+                    {r.unsure && !r.picked && (
                       <span className="pi-mini">
                         <Icon name="info" />
                         Unsure match

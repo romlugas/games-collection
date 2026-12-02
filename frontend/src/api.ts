@@ -1,4 +1,4 @@
-import type { Console, ConsoleInput, ConsoleList, Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, Session, VersionInfo } from './types';
+import type { Console, ConsoleInput, ConsoleList, Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, RawgGamePreview, Session, VersionInfo } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -94,6 +94,11 @@ export const refreshMetadata = (id: number) =>
 
 export const searchMetadata = (q: string, signal?: AbortSignal) =>
   request<{ results: MetadataResult[] }>(`/api/metadata/search?q=${encodeURIComponent(q)}`, { signal });
+
+// ADR-17: preview of one RAWG game (read only), then apply it to a game.
+export const getRawgGame = (rawgId: number, signal?: AbortSignal) => request<RawgGamePreview>(`/api/metadata/games/${rawgId}`, { signal });
+export const linkRawg = (id: number, rawgId: number, keepTitle: boolean) =>
+  request<Game>(`/api/games/${id}/rawg-link`, { method: 'POST', body: JSON.stringify({ rawgId, keepTitle }) });
 
 // ADR-15. The photo goes to this one endpoint and nowhere else; the server keeps nothing.
 export const getImportStatus = () => request<{ enabled: boolean }>('/api/import/status');
