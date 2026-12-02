@@ -62,6 +62,8 @@ export function AddGame({
   const [discard, setDiscard] = useState(false);
   const [picked, setPicked] = useState<MetadataResult | null>(null);
   const [query, setQuery] = useState(initialQuery);
+  // What the user typed in Manual entry; null while untouched (then the Search RAWG query prefills it).
+  const [manualTitle, setManualTitle] = useState<string | null>(null);
   // Set once the game exists but its cover upload failed: retries must not create a duplicate.
   const created = useRef<Game | null>(null);
   // Mirrors created.current so the other tab can be disabled: a pick there would be ignored.
@@ -267,7 +269,8 @@ export function AddGame({
             <div role="tabpanel" id="panel-manual" aria-labelledby="tab-manual" className="tp">
               <GameForm
                 manual
-                initial={{ ...EMPTY, status: initialStatus, title: query, releaseDate: '', genres: [] }}
+                initial={{ ...EMPTY, status: initialStatus, title: manualTitle?.trim() ? manualTitle : query, releaseDate: '', genres: [] }}
+                onTitleChange={setManualTitle}
                 submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
                 onSubmit={(v, cover) => save(v, cover)}
                 onCancel={close}
