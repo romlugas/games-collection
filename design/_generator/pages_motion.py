@@ -91,6 +91,15 @@ body.pv-phone .stage { max-width: 390px; border-radius: 28px; border: 10px solid
 .m-dialog .dialog-foot { padding: 12px 18px; }
 .m-dialog .steps { display: flex; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
 .m-dialog .steps span[aria-current] { color: var(--accent-text); }
+.m-tabs { display: flex; padding: 0 12px; border-bottom: 1px solid var(--border); }
+.m-tabs [role=tab] { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; padding: 10px 10px; min-height: 44px; font-weight: 700; font-size: 14.5px; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+.m-tabs [role=tab][aria-selected=true] { color: var(--accent-text); border-bottom-color: var(--accent); }
+.m-tabs [role=tab]:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 6px; }
+.tab-ind:empty { display: none; }
+.tab-ind { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 800; }
+.tab-ind.busy { min-width: 0; width: 14px; height: 14px; padding: 0; background: none; border-radius: 50%; border: 2px solid var(--surface-3); border-top-color: var(--accent); animation: tspin .9s linear infinite; }
+@keyframes tspin { to { transform: rotate(360deg); } }
+:root[data-motion="off"] .tab-ind.busy { animation: none; }
 .step-pane { display: grid; gap: 12px; min-height: 150px; align-content: start; }
 .res { display: grid; grid-template-columns: 46px 1fr auto; gap: 12px; align-items: center; padding: 8px; border-radius: 10px; border: 1px solid var(--border); }
 .res .cover { width: 46px; }
@@ -111,6 +120,9 @@ body.pv-phone .stage { max-width: 390px; border-radius: 28px; border: 10px solid
 @container (max-width: 480px) {
   /* Phone: dialogs are full screen and rise 24 px; the filter panel is a bottom sheet */
   .m-dialog:not(.small) { inset: 0; width: auto; translate: none; border-radius: 0; border: 0; display: grid; grid-template-rows: auto 1fr auto; }
+  .m-dialog:has(.m-tabs) { grid-template-rows: auto auto 1fr; }
+  .m-dialog .tab-pane { display: grid; grid-template-rows: 1fr auto; min-height: 0; }
+  .m-tabs { padding: 0 4px; } .m-tabs [role=tab] { flex: 1; justify-content: center; } .m-tabs [role=tab] > .icon { display: none; }
   .side { top: auto; left: 0; width: auto; max-height: 82%; border-left: 0; border-top: 1px solid var(--border); border-radius: 18px 18px 0 0; }
   .side::before { content: ""; justify-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--border-strong); margin-top: 8px; position: absolute; left: 50%; translate: -50% 0; }
   .dlg-launch .btn { flex: 1 1 140px; }
@@ -340,10 +352,11 @@ DEMO_JS = r'''<script>
         play(node, [{ opacity: 0, transform: narrow ? 'translateY(24px)' : 'translateY(8px) scale(.98)' }, { opacity: 1, transform: 'none' }], narrow ? D('slow') - 20 : D('base') + 20, EASE.out);
       }
       /* Focus moves in at once: the animation never delays typing or keyboard use. */
-      var f = node.querySelector('[autofocus], input, button.btn-primary, .btn'); if (f) f.focus({ preventScroll: true });
+      var f = node.querySelector('[role=tab][aria-selected=true], [autofocus], input, button.btn-primary, .btn'); if (f) f.focus({ preventScroll: true });
       node.addEventListener('click', function (ev) {
         if (ev.target.closest('[data-close]')) close();
         var nx = ev.target.closest('[data-step]'); if (nx) step(node, +nx.getAttribute('data-step'));
+        var tb = ev.target.closest('[data-tab]'); if (tb) tab(node, +tb.getAttribute('data-tab'), true);
         var del = ev.target.closest('[data-confirm-delete]'); if (del) { close(); setTimeout(function () { toast(stage, 'Cyberpunk 2077 deleted.', function () { toast(stage, 'Cyberpunk 2077 restored.'); }); }, 60); }
         var add = ev.target.closest('[data-add]'); if (add) { close(); setTimeout(function () { toast(stage, '<b>' + add.getAttribute('data-add') + '</b> added to your collection.'); }, 60); }
       });
@@ -362,6 +375,23 @@ DEMO_JS = r'''<script>
       play(o.node, out, o.node.classList.contains('side') ? D('base') : D('fast') + 30, EASE.in, 0, 'forwards').then(function () { o.node.remove(); o.bd.remove(); });
       if (opener) opener.focus({ preventScroll: true });
     }
+    /* ROM-104: tab switch = the step-change token, direction by tab order. The photo pane is only hidden, so its steps go on. */
+    function tab(node, n, focusTab) {
+      var tabs = node.querySelectorAll('[role=tab]'), panes = node.querySelectorAll('.tab-pane');
+      var cur = Array.prototype.findIndex.call(tabs, function (t) { return t.getAttribute('aria-selected') === 'true'; });
+      if (n === cur || !tabs[n]) return;
+      tabs.forEach(function (t, i) { t.setAttribute('aria-selected', i === n ? 'true' : 'false'); t.tabIndex = i === n ? 0 : -1; });
+      panes[cur].hidden = true; panes[n].hidden = false;
+      play(panes[n], [{ opacity: 0, transform: 'translateX(' + (n > cur ? 12 : -12) + 'px)' }, { opacity: 1, transform: 'none' }], D('base'), EASE.out);
+      if (focusTab) tabs[n].focus({ preventScroll: true });
+      ind(node);
+    }
+    function ind(node) {
+      var t0 = node.querySelector('[data-tab="0"]'); if (!t0) return;
+      var i = t0.querySelector('.tab-ind'), on = t0.getAttribute('aria-selected') === 'true';
+      var cur = node.querySelector('#ta-p0 .step-pane:not([hidden])'), n = Array.prototype.indexOf.call(node.querySelectorAll('#ta-p0 .step-pane'), cur);
+      i.className = 'tab-ind' + (!on && n === 1 ? ' busy' : ''); i.textContent = !on && n === 2 ? '3' : '';
+    }
     function step(node, n) {
       var panes = node.querySelectorAll('.step-pane'), cur = node.querySelector('.step-pane:not([hidden])');
       var next = panes[n]; if (!next || next === cur) return;
@@ -370,13 +400,19 @@ DEMO_JS = r'''<script>
       node.querySelectorAll('[data-foot]').forEach(function (f) { f.hidden = +f.getAttribute('data-foot') !== n; });
       cur.hidden = true; next.hidden = false;
       play(next, [{ opacity: 0, transform: 'translateX(' + (fwd ? 12 : -12) + 'px)' }, { opacity: 1, transform: 'none' }], D('base'), EASE.out);
-      var h = next.querySelector('h3, p'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+      var h = next.querySelector('h3, p'); if (h && !(next.closest('.tab-pane') || {}).hidden) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+      ind(node);
       if (n === 1) setTimeout(function () { if (node.isConnected && !next.hidden) step(node, 2); }, 1800 * speed);
     }
     stage.querySelectorAll('[data-open]').forEach(function (b) {
       b.addEventListener('click', function () { if (open) return; opener = b; show(b.getAttribute('data-open')); });
     });
-    stage.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') close(); });
+    stage.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') close();
+      var t = ev.target.closest && ev.target.closest('[role=tab]'); if (!t || !open) return;
+      var all = open.node.querySelectorAll('[role=tab]'), i = Array.prototype.indexOf.call(all, t), k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[ev.key];
+      if (k === undefined) return; ev.preventDefault(); tab(open.node, (k + all.length) % all.length, true);
+    });
   }
 
   /* ------------------------------------------------------------------ 3. action feedback */
@@ -541,11 +577,11 @@ SPEC_ROWS = [
     ("Button / chip press", "120 ms", "out", "Scale to 97 % while pressed", "None", "None"),
     ("Cover appears (image ready)", "240 ms", "out", "Fade in + rise 8 px; space is reserved, no layout shift. Stagger 30 ms, first 10 visible covers only (≤ 300 ms)", "Fade only", "Instant"),
     ("Filter / sort / search change", "150 + 280 ms", "in, move", "Leaving cards fade + shrink to 96 % (150 ms), the others glide to their new place (FLIP, 280 ms), new ones fade in", "Leaving cards fade; moved and new cards fade in (200 ms)", "Instant"),
-    ("Dialog open (Add, Edit, Add from photo)", "220 ms", "out", "Backdrop fades; dialog fades in, rises 8 px from 98 %. Phone (full screen): rises 24 px, 260 ms", "Fade only", "Instant"),
+    ("Dialog open (Add a game, Edit)", "220 ms", "out", "Backdrop fades; dialog fades in, rises 8 px from 98 %. Phone (full screen): rises 24 px, 260 ms", "Fade only", "Instant"),
     ("Dialog close", "150 ms", "in", "Fade + 98 % (phone: drop 16 px). The page behind is usable at once", "Fade only", "Instant"),
     ("Confirmation (Delete)", "160 ms / 150 ms", "out / in", "Fade + scale from 96 %", "Fade only", "Instant"),
     ("Side panel (desktop) / filter sheet (phone)", "280 ms / 200 ms", "out / in", "Panel slides 32 px from the right + fades. Phone: sheet slides up from the bottom edge", "Fade only", "Instant"),
-    ("Step change inside a dialog (photo import)", "200 ms", "out", "New step fades in, slides 12 px (forward from the right, back from the left)", "Fade only", "Instant"),
+    ("Step change inside a dialog (photo import) and tab switch in “Add a game” (ROM-104)", "200 ms", "out", "New step / panel fades in, slides 12 px (forward or to a tab on the right: from the right; back or to a tab on the left: from the left)", "Fade only", "Instant"),
     ("Toast in / out", "200 ms / 150 ms", "out / in", "Rises 12 px + fades in; leaves by fading and dropping 8 px; other toasts glide (FLIP)", "Fade only", "Instant"),
     ("Game added", "240 ms + ring 1.6 s", "out", "New card fades/scales in at its sorted place, neighbours glide; accent ring fades out; toast", "Card and ring fade", "Card appears, no ring; toast still shown"),
     ("Game deleted / Done (Now playing)", "150 + 280 ms", "in, move", "Card fades + shrinks to 96 %, neighbours close the gap (FLIP); Undo toast", "Card fades; neighbours fade in place", "Instant; Undo toast still shown"),
@@ -582,19 +618,27 @@ def motion():
 
     templates = f'''
 <template id="t-add"><div class="m-dialog" role="dialog" aria-modal="true" aria-labelledby="ta-h">
-  <div class="dialog-head"><h2 id="ta-h">Add game</h2><button class="icon-btn" type="button" data-close aria-label="Close">{icon("x")}</button></div>
-  <div class="dialog-body"><label class="sr-only" for="ta-q">Search RAWG</label><input class="input" id="ta-q" type="search" value="Hades" autofocus>{results}</div>
-  <div class="dialog-foot"><button class="btn" type="button" data-close>Cancel</button></div></div></template>
-<template id="t-photo"><div class="m-dialog" role="dialog" aria-modal="true" aria-labelledby="tp-h">
-  <div class="dialog-head"><div><h2 id="tp-h">Add from photo</h2><div class="steps"><span aria-current="step">1 Photo</span>·<span>2 Analysing</span>·<span>3 Check</span></div></div>
-    <button class="icon-btn" type="button" data-close aria-label="Close">{icon("x")}</button></div>
-  <div class="dialog-body">
-    <div class="step-pane"><p>Photograph a shelf of game spines. Box fronts are not supported.</p><div class="fake-photo" role="img" aria-label="Sample photo of game spines"></div></div>
-    <div class="step-pane" hidden><p><b>Reading the spines…</b> This can take up to a minute.</p><div class="bar" role="progressbar" aria-label="Analysing photo"><i></i></div><p class="try">Elapsed: 0:04</p></div>
-    <div class="step-pane" hidden><h3 style="font-size:16px">3 games found</h3><p class="try">These are suggestions. Check every row before adding.</p>{results}</div>
-  </div>
-  <div class="dialog-foot"><button class="btn" type="button" data-close>Cancel</button><span data-foot="0"><button class="btn btn-primary" type="button" data-step="1">Analyse photo</button></span>
-    <span data-foot="1" hidden><button class="btn" type="button" data-step="0">Back</button></span><span data-foot="2" hidden><button class="btn" type="button" data-step="0">Start again</button></span></div></div></template>
+  <div class="dialog-head"><h2 id="ta-h">Add a game</h2><button class="icon-btn" type="button" data-close aria-label="Close">{icon("x")}</button></div>
+  <div class="m-tabs" role="tablist" aria-label="How to add the game">
+    <button type="button" role="tab" id="ta-t0" aria-controls="ta-p0" aria-selected="true" data-tab="0">{icon("camera", "icon-sm")}From photo<span class="tab-ind" aria-hidden="true"></span></button>
+    <button type="button" role="tab" id="ta-t1" aria-controls="ta-p1" aria-selected="false" tabindex="-1" data-tab="1">{icon("search", "icon-sm")}Search RAWG</button>
+    <button type="button" role="tab" id="ta-t2" aria-controls="ta-p2" aria-selected="false" tabindex="-1" data-tab="2">{icon("edit", "icon-sm")}Manual entry</button></div>
+  <div class="tab-pane" role="tabpanel" id="ta-p0" aria-labelledby="ta-t0">
+    <div class="dialog-body">
+      <div class="steps"><span aria-current="step">1 Photo</span>·<span>2 Analysing</span>·<span>3 Check</span></div>
+      <div class="step-pane"><p>Photograph a shelf of game spines. Box fronts are not supported.</p><div class="fake-photo" role="img" aria-label="Sample photo of game spines"></div></div>
+      <div class="step-pane" hidden><p><b>Reading the spines…</b> This can take up to a minute. You can switch tabs meanwhile.</p><div class="bar" role="progressbar" aria-label="Analysing photo"><i></i></div><p class="try">Elapsed: 0:04</p></div>
+      <div class="step-pane" hidden><h3 style="font-size:16px">3 games found</h3><p class="try">These are suggestions. Check every row before adding.</p>{results}</div>
+    </div>
+    <div class="dialog-foot"><button class="btn" type="button" data-close>Cancel</button><span data-foot="0"><button class="btn btn-primary" type="button" data-step="1">Analyse photo</button></span>
+      <span data-foot="1" hidden><button class="btn" type="button" data-step="0">Back</button></span><span data-foot="2" hidden><button class="btn" type="button" data-step="0">Start again</button></span></div></div>
+  <div class="tab-pane" role="tabpanel" id="ta-p1" aria-labelledby="ta-t1" hidden>
+    <div class="dialog-body"><label class="sr-only" for="ta-q">Search RAWG</label><input class="input" id="ta-q" type="search" value="Hades">{results}</div>
+    <div class="dialog-foot"><button class="btn" type="button" data-close>Cancel</button></div></div>
+  <div class="tab-pane" role="tabpanel" id="ta-p2" aria-labelledby="ta-t2" hidden>
+    <div class="dialog-body"><div class="field"><label for="ta-mt">Title</label><input class="input" id="ta-mt" value="Celeste Classic"></div><div class="field"><label for="ta-mp">Platform</label><input class="input" id="ta-mp" value="PC"></div></div>
+    <div class="dialog-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-add="Celeste Classic">Add to collection</button></div></div>
+</div></template>
 <template id="t-confirm"><div class="m-dialog small" role="alertdialog" aria-modal="true" aria-labelledby="tc-h" aria-describedby="tc-d">
   <div class="dialog-body"><h2 id="tc-h" style="font-size:18px">Delete Cyberpunk 2077?</h2><p id="tc-d" style="color:var(--text-2)">It is removed from your collection. You can undo this for a few seconds.</p></div>
   <div class="dialog-foot"><button class="btn" type="button" data-close autofocus>Cancel</button><button class="btn btn-danger" type="button" data-confirm-delete>Delete</button></div></div></template>
@@ -647,12 +691,11 @@ def motion():
     </div></section>
 
   <section class="sec" aria-labelledby="h2s"><div><h2 class="sec-h" id="h2s"><span class="num">2</span>Dialogs and panels</h2>
-    <p class="sec-sub">Open each one, then close it with ×, Cancel, Esc or a click on the backdrop. Focus moves into the dialog at once and goes back to the button on close. In “Add from photo”, press “Analyse photo” to see the step change. Switch the width to “Phone 390”: dialogs become full screen and the filter panel a bottom sheet.</p></div>
+    <p class="sec-sub">Open each one, then close it with ×, Cancel, Esc or a click on the backdrop. Focus moves into the dialog at once and goes back to the button on close. In “Add game”, press “Analyse photo” to see the step change, then switch tabs: the panel slides from the side of the tab you picked, and the analysis goes on in the background (spinner, then a count on “From photo”). Switch the width to “Phone 390”: dialogs become full screen and the filter panel a bottom sheet.</p></div>
     <div class="stage tall" id="s2">
       <div class="stage-top"><h3>Open a dialog</h3></div>
       <div class="stage-body"><div class="dlg-launch">
         <button class="btn btn-primary" type="button" data-open="t-add">{icon("plus")}Add game</button>
-        <button class="btn" type="button" data-open="t-photo">{icon("camera")}Add from photo</button>
         <button class="btn" type="button" data-open="t-side">{icon("filter")}Filters panel</button>
         <button class="btn btn-danger-outline" type="button" data-open="t-confirm">{icon("trash")}Delete…</button></div>
         <section class="mo-grid" style="margin-top:20px" aria-hidden="true">{"".join(card(g) for g in COLLECTION[6:12])}</section></div>
@@ -704,7 +747,7 @@ def motion():
     body = main + spec(
         "Motion design and the Animations setting (ROM-75)",
         ["<b>Grid:</b> cover fade-in when the image is ready (stagger ≤ 300 ms), hover lift, FLIP reordering on filter / sort / search, card enter and exit.",
-         "<b>Dialogs:</b> Add, Edit, Add from photo (incl. step changes), Delete confirmation, side panel (desktop) and bottom sheet (phone). Backdrop fades; dialog fades and rises; full screen on the phone.",
+         "<b>Dialogs:</b> Add a game (three tabs, incl. the photo step changes and the tab switch, ROM-104), Edit, Delete confirmation, side panel (desktop) and bottom sheet (phone). Backdrop fades; dialog fades and rises; full screen on the phone.",
          "<b>Feedback:</b> toast in/out and stacking, game added (ring), game deleted / Done (gap closes, Undo), status badge change, rating stars.",
          "<b>Setting:</b> “Display” popover (desktop) and “More” panel (phone) with Theme and Animations: Full / Reduced / Off. Full is the default; Reduced = fades only; Off = nothing moves.",
          "Not animated on purpose: page-to-page navigation, focus rings, text, colours, layout size (width/height), scrolling."],

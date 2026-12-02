@@ -373,8 +373,8 @@ MADDEN13 = ("Madden NFL 13", 2012, 104)
 def check_dialog(key, rows_html, n_sel, total, phone=False, variant=None):
     head = "" if phone else '<div class="rows-head" aria-hidden="true"><span>Title</span><span>Platform</span><span>Status</span></div>'
     return f'''<div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="{key}-h">
-  <div class="dialog-head"><h1 id="{key}-h">Check the suggestions</h1><button class="icon-btn" type="button" aria-label="Close">{icon("x")}</button></div>
-  <div class="dialog-body">
+  {P.top(key)}
+  <div class="dialog-body">{P.step_head(key, "Check the suggestions")}
     <div class="banner warn notice" role="note">{icon("info")}<span>These are suggestions. Check every row before adding.</span></div>
     <div class="v-bar"><span class="v-count" aria-live="polite">{n_sel} of {total} selected</span>
       <span class="btn-group"><button class="btn btn-sm" type="button">Select all</button><button class="btn btn-sm" type="button">Select none</button></span></div>
@@ -597,8 +597,8 @@ def phone_check(key, picked=False, overlay="", toast=""):
     rows += prow(4, R["FLPLAYERS"], key)
     n = P.N_SEL + (1 if picked else 0)
     return f'''<div class="scroll dlg"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="{key}-h">
-  <div class="dialog-head"><h1 id="{key}-h">Check the suggestions</h1><button class="icon-btn" type="button" aria-label="Close">{icon("x")}</button></div>
-  <div class="dialog-body"><div class="banner warn notice" role="note">{icon("info")}<span>These are suggestions. Check every row before adding.</span></div>
+  {P.top(key)}
+  <div class="dialog-body">{P.step_head(key, "Check the suggestions")}<div class="banner warn notice" role="note">{icon("info")}<span>These are suggestions. Check every row before adding.</span></div>
     <span class="v-count">{n} of {P.M} selected</span>
     <ul class="rows" aria-label="Suggested games">{rows}</ul></div>
   <div class="dialog-foot"><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button">{icon("plus", "icon-sm")}Add {n} games</button></div>
@@ -798,7 +798,7 @@ def rawg_link():
     ])
 
     var_b_rows = "".join(prow(i, r, "vb", variant="B") for i, r in enumerate(SAMPLE[:4], 1))
-    var_b = f'''<div class="dialog wide" role="dialog" aria-labelledby="vb-h"><div class="dialog-head"><h1 id="vb-h">Check the suggestions</h1></div>
+    var_b = f'''<div class="dialog wide" role="dialog" aria-labelledby="vb-h">{P.top("vb", close=False)}
   <div class="dialog-body"><div><div class="rows-head" aria-hidden="true"><span>Title</span><span>Platform</span><span>Status</span></div><ul class="rows">{var_b_rows}</ul></div></div></div>'''
 
     phones1 = "".join([
@@ -844,7 +844,7 @@ def rawg_link():
 
     main = f'''<div class="content" style="max-width:1320px;margin:0 auto;width:100%">
   <div class="page-head"><div><h1>RAWG search &amp; link (0.6.0)</h1>
-    <p class="sub">ROM-92 / ROM-93. Two features that share <b>one search dialog</b> (a bottom sheet on the phone): “Search something else” on a photo-import row, and “Link to RAWG” / “Fix RAWG link” on a game sheet, followed by a before/after confirmation. Built on <code>photo-import.html</code> and <code>game-detail.html</code>; frames are forced light or dark, the page theme button switches the rest. Motion follows <code>motion.html</code> (section 5 has a live demo).</p></div></div>
+    <p class="sub">ROM-92 / ROM-93. Two features that share <b>one search dialog</b> (a bottom sheet on the phone): “Search something else” on a photo-import row, and “Link to RAWG” / “Fix RAWG link” on a game sheet, followed by a before/after confirmation. Built on <code>photo-import.html</code> (since ROM-104 the check step is the “From photo” tab of “Add a game”) and <code>game-detail.html</code>; frames are forced light or dark, the page theme button switches the rest. Motion follows <code>motion.html</code> (section 5 has a live demo).</p></div></div>
 
   <section class="sec" aria-labelledby="s1"><div><h2 class="sec-h" id="s1"><span class="num">1</span>Photo import: “Search something else”</h2>
     <p class="sec-sub">Every row of the check step gets a small text button <b>“Search something else”</b> under the detected text, including rows with no match. It opens the search dialog over the check step, pre-filled with the OCR text. Picking a result <b>applies at once</b> (no confirmation: the row is still only a suggestion until “Add N games”): the row gets the new title, cover and year, it is ticked, and a “Picked by you” tag replaces “Unsure match”. The earlier matches stay in the title list. The platform and status of the row are kept.</p></div>
@@ -900,7 +900,7 @@ def rawg_link():
         ["<b>New, for the ADR:</b> <code>GET /api/metadata/games/:rawgId</code> → <code>{ rawgId, title, releaseDate, genres, description, coverUrl }</code> (preview, read only; 404 / 503 / 504).",
          "<b>New:</b> <code>POST /api/games/:id/rawg-link</code> <code>{ rawgId, keepTitle }</code> → updated game. Reuses <code>applyMetadata</code>; never touches platform, status, rating, notes, console link, <code>createdAt</code>; keeps an uploaded cover; on RAWG error returns 502/504 and changes nothing (no partial update). Alternative: <code>refresh-metadata</code> with a body; CTO to choose.",
          "Optional, not designed: Undo in the toast (would need the previous values); a “Link to RAWG” entry in the Edit dialog (kept to one place on purpose).",
-         "<b>Frontend:</b> new <code>link</code> icon; one <code>RawgSearch</code> component used by PhotoImport and GameDetail; the confirmation is step 2 of the same dialog. Stacked dialog over the photo-import dialog (focus trap and Esc close only the top one)."],
+         "<b>Frontend:</b> new <code>link</code> icon; one <code>RawgSearch</code> component used by PhotoImport and GameDetail; the confirmation is step 2 of the same dialog. Stacked dialog over the “Add a game” dialog (From photo tab, ROM-104) (focus trap and Esc close only the top one)."],
         ("Accessibility", ["Search dialog: <code>role=\"dialog\"</code> labelled by its title; focus goes to the search field (text selected); Esc / Cancel close it and focus returns to the button that opened it (the row’s “Search something else”, or Link / Fix).",
                            "Results are real buttons named “Title, year, platforms” (+ “linked now”, which is <code>aria-disabled</code>); the count and the states use <code>role=\"status\"</code>, errors <code>role=\"alert\"</code>. Arrow keys are not needed: Tab moves through the results.",
                            "The row action is described by the detected text (“Search something else” + “Read: MADDENNE”). “Picked by you” and “Replaced / Added / No change / Kept” are words with icons, never colour only.",

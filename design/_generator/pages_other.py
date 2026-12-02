@@ -1,6 +1,7 @@
 """Direction A main screen, statistics, empty states, mobile, overview."""
 from common import *  # noqa: F401,F403
 from common import e
+import pages_photo as P
 import pages_login
 from pages_b import app
 
@@ -308,7 +309,13 @@ def empty_states():
 </style>'''
     main = f'''<div class="page-head"><div><h1>Empty, error and loading states</h1><p class="sub">Each frame is one state of an existing screen.</p></div></div>
 <div class="states">
-  <section class="state-frame"><div class="state-cap">1 · First run — collection is empty</div>
+  <section class="state-frame"><div class="state-cap">1 · First run — collection is empty (photo import on, ROM-104)</div>
+    <div class="empty"><div class="shelf-art" aria-hidden="true"><span></span><span>{icon("plus", "icon-lg")}</span><span></span></div>
+      <h2>Your shelf is empty</h2><p>Add your first game. Photograph a shelf of game spines to add several at once, search RAWG, or type it in yourself.</p>
+      <div class="actions"><a class="btn btn-primary" href="add-game.html">{icon("plus", "icon-sm")}Add your first game</a></div>
+      <p style="font-size:13px;color:var(--muted)">Opens “Add a game” on the “From photo” tab.</p></div></section>
+
+  <section class="state-frame"><div class="state-cap">1b · First run — photo import off (unchanged)</div>
     <div class="empty"><div class="shelf-art" aria-hidden="true"><span></span><span>{icon("plus", "icon-lg")}</span><span></span></div>
       <h2>Your shelf is empty</h2><p>Add your first game. Search RAWG to get the cover and details automatically, or type it in yourself.</p>
       <div class="actions"><a class="btn btn-primary" href="add-game.html">{icon("search", "icon-sm")}Search RAWG</a><a class="btn" href="add-game.html">Add manually</a></div></div></section>
@@ -347,8 +354,9 @@ def empty_states():
         "Empty, error and loading states",
         ["Friendly empty states with one clear next action for: first run, no results, empty wishlist, stats with too little data.",
          "RAWG states: key missing (search disabled, manual entry still works) and no match / RAWG unreachable.",
-         "Skeleton loading cards and a server-unreachable banner."],
-        ["<code>GET /api/health</code> → <code>metadataEnabled</code> decides state 5.",
+         "Skeleton loading cards and a server-unreachable banner.",
+         "ROM-104: with photo import on, the first-run state has one button, “Add your first game”, which opens “Add a game” on the “From photo” tab. With photo import off it stays as today (1b). “Add “zelda”” (no results) still opens the “Search RAWG” tab pre-filled with the query."],
+        ["<code>GET /api/health</code> → <code>metadataEnabled</code> decides state 5. <code>GET /api/import/status</code> → <code>enabled</code> decides state 1 or 1b.",
          "<code>/api/metadata/search</code> returning <code>503</code> → state 5; empty <code>results</code> → state 6; network error → state 6 retry message.",
          "Empty <code>items</code> with no filters → state 1; with filters → state 2."],
         ["None.",
@@ -398,7 +406,7 @@ def mobile():
 .m-list a { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 8px 4px; text-decoration: none; color: var(--text); border-bottom: 1px solid var(--border); min-height: 64px; }
 .m-list .cover { border-radius: 5px; box-shadow: none; } .m-list .cover-title, .m-list .cover-mark, .m-list .cover::after { display: none; }
 .m-list b { font-size: 15px; display: block; } .m-list small { color: var(--muted); font-size: 13px; }
-</style>'''
+''' + P.TAB_CSS + '''</style>'''
 
     top = f'''<header class="topbar"><div class="search" role="search">{icon("search")}<input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div>{theme_btn()}</header>'''
     p1 = f'''<div class="scroll">{top}<div class="content">
@@ -444,8 +452,8 @@ def mobile():
             ("Hollow Knight: Godmaster", "2018", ["PC", "Switch"], 260, False)]))
     p4 = f'''<div class="scroll m-add" style="background:var(--surface)">
   <div class="dialog-head"><a class="icon-btn" href="#" aria-label="Close">{icon("x")}</a><h2 style="font-size:18px">Add a game</h2></div>
+  {P.tabstrip("m4", active="rawg")}
   <div style="display:grid;gap:14px;padding:12px 16px">
-    <div class="segmented" style="display:grid;grid-template-columns:1fr 1fr"><button aria-pressed="true" style="justify-content:center">Search RAWG</button><button aria-pressed="false" style="justify-content:center">Manual</button></div>
     <div class="search" style="max-width:none">{icon("search")}<input class="input" value="hollow knight" aria-label="Search RAWG"></div>
     <ul class="results">{res}</ul>
     <div class="field"><label>Platform</label><select class="select"><option>Switch</option></select></div>
@@ -468,13 +476,13 @@ def mobile():
 {phone_frame("1 · Collection grid", p1)}
 {phone_frame("2 · Filters & sort bottom sheet", p2)}
 {phone_frame("3 · Game detail", p3, fab=False)}
-{phone_frame("4 · Add game (RAWG search)", p4, nav=None)}
+{phone_frame("4 · Add a game, “Search RAWG” tab (the + opens on “From photo”)", p4, nav=None)}
 {phone_frame("5 · Collection list", p5)}
 {p6}
 {p7}
 </div>''' + spec(
         "Mobile layout",
-        ["Bottom tab bar (Collection / Wishlist / Stats) and a floating “+” button for Add game, both within thumb reach.",
+        ["Bottom tab bar (Collection / Wishlist / Stats) and a floating “+” button for Add game, both within thumb reach. The + opens “Add a game” directly (no choice sheet), on the “From photo” tab when photo import is on (ROM-104).",
          "Collection opens with the <b>Now playing</b> row: about 1.3 landscape cards visible, swipe sideways for more; “Done” is an icon button with a full label. Same rules as desktop (hidden when filtering).",
          "Search stays at the top. Filters and sort move to a bottom sheet with large chips (status, platform, genre, rating) and a “Show N games” button.",
          "Grid: 2 columns (3 on large phones / small tablets). List: compact rows with thumbnail, title, platform · status, stars.",
@@ -496,7 +504,7 @@ def overview():
         ("b-collection-grid.html", "Direction B — Shelf (approved)", "Main screen: “Now playing” row, then the cover grid with sidebar filters."),
         ("b-collection-list.html", "Collection — list view", "Dense, sortable table."),
         ("game-detail.html", "Game detail", "Cover, status, rating, notes, RAWG description."),
-        ("add-game.html", "Add game", "RAWG search and manual entry (tabs)."),
+        ("add-game.html", "Add game", "One dialog, three tabs: From photo (default when photo import is on), Search RAWG, Manual entry. Which tab opens, phone (ROM-104)."),
         ("edit-game.html", "Edit game", "Edit form and delete confirmation."),
         ("filters-search.html", "Filters, search & sort", "Active filters, chips, sort menu."),
         ("wishlist.html", "Wishlist", "Wanted games, “I got it” action."),
@@ -505,12 +513,12 @@ def overview():
         ("mobile.html", "Mobile layout", "Seven phone screens, including sign in and sign out."),
         ("login.html", "Sign in (built-in password)", "Only when APP_PASSWORD is set: password screen, its states, where “Sign out” goes."),
         ("version.html", "App version and update badge", "ADR-14: version at the bottom of the sidebar and the phone “More” menu, dismissible “Update X.Y.Z available” badge."),
-        ("photo-import.html", "Add from photo (spines)", "ADR-15, 0.4.0: photo of a shelf of spines → analysing → check the suggested rows → adding; errors and empty states."),
+        ("photo-import.html", "“From photo” tab (spines)", "ADR-15 flow, now the default tab of “Add a game” (ROM-104, 0.7.0): photo → analysing → check → adding, leaving mid-flow, 20-row list on the phone, errors."),
         ("consoles.html", "Consoles (ROM-82)", "New section: console grid with generated tiles, totals, link to games by platform, motion preview."),
         ("console-detail.html", "Console sheet", "Condition, purchase, value, serial, accessories, your games for this console."),
         ("console-edit.html", "Add / edit console", "Owned and wishlist forms, accessories editor, delete confirmation."),
         ("consoles-phone.html", "Consoles on the phone", "12 phone screens, light and dark: grid, sheet, add, wishlist, game sheet, statistics."),
-        ("rawg-link.html", "RAWG search & link (0.6.0)", "ROM-92: “Search something else” on a photo-import row, “Link to RAWG” / “Fix RAWG link” on a game sheet, before/after confirmation, errors, motion demo."),
+        ("rawg-link.html", "RAWG search & link (0.6.0)", "ROM-92: “Search something else” on a row of the “From photo” tab, “Link to RAWG” / “Fix RAWG link” on a game sheet, before/after confirmation, errors, motion demo."),
         ("motion.html", "Motion (animated)", "ROM-75, after 0.4.0: grid, dialogs and action feedback with a live Full / Reduced / Off switch; where the Animations setting lives; motion spec."),
     ]
     cards = "".join(f'<a class="ov-card" href="{f}"><b>{e(t)}</b><span>{e(d)}</span><code>{f}</code></a>' for f, t, d in screens)
