@@ -21,7 +21,7 @@ Resize the browser below 760 px wide to see the responsive phone layout of any p
 | **Direction B — "Shelf"** (main screen, **chosen by the board**) | `b-collection-grid.html` | **"Now playing" row** (landscape cards, text under the art, "Done" button, can be hidden), then the portrait cover grid with sidebar navigation and filters (status, platform, rating, **genre**) |
 | Collection — list view | `b-collection-list.html` | Sortable table with thumbnails |
 | Game detail | `game-detail.html` | Cover, one-tap status, inline rating, notes, RAWG description, actions |
-| Add game | `add-game.html` | **Three tabs (ROM-104, for 0.7.0, awaiting board approval): From photo (default when photo import is on) · Search RAWG · Manual entry.** Which tab opens from where, photo import / RAWG off, phone, motion. Search RAWG (results → short form) and manual entry with **release date, genres (tag input) and cover upload** unchanged |
+| Add game | `add-game.html` | **Three tabs (ROM-104, for 0.7.0, approved by the board on Dec 2): From photo (default when photo import is on) · Search RAWG · Manual entry.** Which tab opens from where, photo import / RAWG off, phone, motion. Search RAWG (results → short form) and manual entry with **release date, genres (tag input) and cover upload** unchanged |
 | Edit game + delete confirm | `edit-game.html` | Pre-filled form, refresh metadata, delete confirmation. Manual games also get the release date, genres and cover fields |
 | Filters, search & sort | `filters-search.html` | Active filter chips (incl. genre), live count, open sort menu |
 | Wishlist | `wishlist.html` | Wanted games, "Out now / Not released yet", "I got it" → owned |
@@ -76,10 +76,10 @@ Earlier versions of this file said the board approved a design on ROM-17. That w
 
 ## "From photo" as the default tab of "Add game" (ROM-104, for ROM-103, release 0.7.0)
 
-Board brief (ROM-103): remove the separate "Add from photo" entry and make it a new tab of "Add game", opened by default. Status: **mockups waiting for the board's approval.** See `add-game.html` (tabs, which tab opens, fallbacks, phone) and `photo-import.html` (the flow inside the tab, leaving mid-flow, 20-row list on the phone).
+Board brief (ROM-103): remove the separate "Add from photo" entry and make it a new tab of "Add game", opened by default. Status: **approved by the board on Dec 2, 2026** (ADR-15 amendment in ARCHITECTURE.md). See `add-game.html` (tabs, which tab opens, fallbacks, phone) and `photo-import.html` (the flow inside the tab, leaving mid-flow, 20-row list on the phone).
 
 - **Tabs:** **From photo** (camera) · Search RAWG · Manual entry. The dialog title ("Add a game") and the two existing tabs keep their current names. Phone: three equal tabs, text only, 48 px high.
-- **Which tab opens:** From photo when photo import is on, from "Add game", the + button, "Add your first game" and the console sheet. A caller that asks for a tab keeps it ("Add “zelda”" → Search RAWG with the query). **Proposal (deviation from the CTO's default):** on the Wishlist page, open on Search RAWG, because you photograph games you own; the photo tab stays one tap away.
+- **Which tab opens:** From photo when photo import is on, from "Add game", the + button, "Add your first game" and the console sheet. A caller that asks for a tab keeps it ("Add “zelda”" → Search RAWG with the query). **Board decision:** on the Wishlist page, open on Search RAWG, because you photograph games you own; the photo tab stays one tap away.
 - **Photo import off** (`/api/import/status` → `enabled: false`): no photo tab at all, the dialog opens on Search RAWG (Manual entry if RAWG is off too): exactly today's dialog. The set of tabs is fixed when the dialog opens; if the status is not known yet, no photo tab this time, and nothing switches under the user.
 - **RAWG key missing, photo import on:** opens on From photo, Search RAWG disabled as today, and one line in the upload step says titles are read but not matched.
 - **Check step (long list):** inside the tab. Title, × and the tab strip stay at the top; the list scrolls inside the panel; "Cancel / Add N games" stays at the bottom. On the phone the "These are suggestions…" notice is pinned under the tabs too. About five rows are visible at a time on a 390 × 844 phone (20-row sample in the mockup).
