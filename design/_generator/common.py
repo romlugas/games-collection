@@ -166,6 +166,7 @@ PAGES = [
     ("console-detail.html", "Console sheet"),
     ("console-edit.html", "Console add/edit"),
     ("consoles-phone.html", "Consoles · phone"),
+    ("rawg-link.html", "RAWG link"),
 ]
 
 

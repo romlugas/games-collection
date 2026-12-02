@@ -510,6 +510,7 @@ def overview():
         ("console-detail.html", "Console sheet", "Condition, purchase, value, serial, accessories, your games for this console."),
         ("console-edit.html", "Add / edit console", "Owned and wishlist forms, accessories editor, delete confirmation."),
         ("consoles-phone.html", "Consoles on the phone", "12 phone screens, light and dark: grid, sheet, add, wishlist, game sheet, statistics."),
+        ("rawg-link.html", "RAWG search & link (0.6.0)", "ROM-92: “Search something else” on a photo-import row, “Link to RAWG” / “Fix RAWG link” on a game sheet, before/after confirmation, errors, motion demo."),
         ("motion.html", "Motion (animated)", "ROM-75, after 0.4.0: grid, dialogs and action feedback with a live Full / Reduced / Off switch; where the Animations setting lives; motion spec."),
     ]
     cards = "".join(f'<a class="ov-card" href="{f}"><b>{e(t)}</b><span>{e(d)}</span><code>{f}</code></a>' for f, t, d in screens)
