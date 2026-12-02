@@ -513,6 +513,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
             id={gameId}
             initial={selected ?? allGames.find((g) => g.id === gameId)}
             metadataEnabled={metadataEnabled}
+            games={allGames}
             consoles={consoles}
             consolesLoaded={consolesLoaded}
             onOpenConsole={showConsole}
@@ -1011,6 +1012,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
         {photoOpen && (
           <PhotoImport
             games={allGames}
+            metadataEnabled={metadataEnabled}
             onClose={() => setPhotoOpen(false)}
             onFinished={(n) => {
               setPhotoOpen(false);

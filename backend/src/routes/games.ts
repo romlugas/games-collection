@@ -11,6 +11,7 @@ import {
   type Status,
 } from '../games.js';
 import type { MetadataProvider } from '../rawg.js';
+import { rateLimitConfig } from '../security.js';
 
 interface Deps {
   repo: GameRepository;
@@ -81,7 +82,11 @@ function clean(body: Body): Body {
 
 export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadata }: Deps): void {
   /** Fills release date/genres/description and caches the cover. Throws MetadataError/HttpError. */
-  async function applyMetadata(game: Game, id: number): Promise<Game> {
+  async function applyMetadata(
+    game: Game,
+    id: number,
+    opts: { setTitle?: boolean } = {},
+  ): Promise<Game> {
     if (!metadata) throw new HttpError(503, 'Metadata lookup disabled');
     const details = await metadata.getGame(id);
     if (!details) throw new HttpError(404, `RAWG game ${id} not found`);
@@ -89,17 +94,28 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
     let coverUrl = game.coverUrl;
     let coverSource = game.coverSource;
     // An uploaded cover is never replaced by RAWG (ADR-3).
-    if (details.imageUrl && game.coverSource !== 'upload') {
-      try {
-        coverUrl = await covers.download(game.id, details.imageUrl);
-        coverSource = 'rawg';
-        if (game.coverUrl && game.coverUrl !== coverUrl) await covers.remove(game.coverUrl);
-      } catch (err) {
-        app.log.warn({ gameId: game.id, msg: (err as Error).message }, 'cover download failed');
+    if (game.coverSource !== 'upload') {
+      let downloaded = false;
+      if (details.imageUrl) {
+        try {
+          coverUrl = await covers.download(game.id, details.imageUrl);
+          coverSource = 'rawg';
+          downloaded = true;
+          if (game.coverUrl && game.coverUrl !== coverUrl) await covers.remove(game.coverUrl);
+        } catch (err) {
+          app.log.warn({ gameId: game.id, msg: (err as Error).message }, 'cover download failed');
+        }
+      }
+      // Relink to another RAWG game without a new cover: the old cover shows the wrong game.
+      if (!downloaded && game.rawgId !== null && game.rawgId !== details.rawgId && game.coverUrl) {
+        await covers.remove(game.coverUrl);
+        coverUrl = null;
+        coverSource = null;
       }
     }
     return repo.update(game.id, {
       rawgId: details.rawgId,
+      ...(opts.setTitle && details.title.trim() ? { title: details.title.trim() } : {}),
       releaseDate: details.releaseDate,
       genres: details.genres,
       description: details.description,
@@ -239,6 +255,32 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
       if (!game) throw new HttpError(404, 'Game not found');
       if (game.rawgId == null) throw new HttpError(400, 'Game is not linked to RAWG (rawgId is empty)');
       return applyMetadata(game, game.rawgId);
+    },
+  );
+
+  app.post<{ Params: { id: number }; Body: { rawgId: number; keepTitle?: boolean } }>(
+    '/api/games/:id/rawg-link',
+    {
+      config: { rateLimit: rateLimitConfig(30) },
+      schema: {
+        params: idParams,
+        body: {
+          type: 'object',
+          required: ['rawgId'],
+          additionalProperties: false,
+          properties: {
+            rawgId: { type: 'integer', minimum: 1 },
+            keepTitle: { type: 'boolean' },
+          },
+        },
+      },
+    },
+    async (req) => {
+      if (!metadata) throw new HttpError(503, 'Metadata lookup disabled');
+      const game = repo.get(req.params.id);
+      if (!game) throw new HttpError(404, 'Game not found');
+      // The RAWG fetch happens before any write, so a failure leaves the row untouched.
+      return applyMetadata(game, req.body.rawgId, { setTitle: req.body.keepTitle !== true });
     },
   );
 

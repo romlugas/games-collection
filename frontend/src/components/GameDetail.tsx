@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, deleteCover, deleteGame, getGame, refreshMetadata, updateGame, uploadCover } from '../api';
 import { Icon } from '../icons';
+import { formatDate, plainText } from '../textFormat';
 import { STATUS_LABELS, type Game, type GameInput, type Status } from '../types';
 import { hue } from './Cover';
 import { ConfirmDelete } from './ConfirmDelete';
 import { GameForm, type GameFormValues } from './GameForm';
 import { Modal } from './Modal';
+import { RawgSearch } from './RawgSearch';
 import { RatingEditor } from './RatingEditor';
 import { ShelfCover } from './ShelfParts';
 import { useToast } from './Toast';
@@ -18,20 +20,7 @@ import { CONDITION_LABELS, type Console } from '../types';
 /** Status order of the mockup's segmented control. */
 const STATUS_ORDER: Status[] = ['owned', 'playing', 'completed', 'wishlist'];
 
-export function plainText(s: string): string {
-  // RAWG descriptions can contain HTML; render as text only (never as markup).
-  if (!/[<&]/.test(s)) return s;
-  const doc = new DOMParser().parseFromString(s.replace(/<br\s*\/?>|<\/p>/gi, '\n'), 'text/html');
-  return (doc.body.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
-}
-
-export function formatDate(iso: string | null | undefined, withDay = true): string | null {
-  if (!iso) return null;
-  const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
-  return isNaN(d.getTime())
-    ? iso
-    : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', ...(withDay ? { day: 'numeric' } : {}) });
-}
+export { formatDate, plainText };
 
 const EMPTY_VALUES: GameFormValues = { title: '', platform: '', status: 'owned', rating: null, notes: '' };
 
@@ -54,6 +43,7 @@ export function GameDetail({
   id,
   initial,
   metadataEnabled,
+  games = [],
   onClose,
   onChanged,
   onDeleted,
@@ -65,6 +55,8 @@ export function GameDetail({
   id: number;
   initial?: Game;
   metadataEnabled: boolean;
+  /** The whole collection, for the "already in your collection" note of the RAWG link dialog. */
+  games?: Game[];
   onClose: () => void;
   onChanged: (g: Game) => void;
   onDeleted: (game: Game) => void;
@@ -79,6 +71,7 @@ export function GameDetail({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [linking, setLinking] = useState(false);
   const [busy, setBusy] = useState<'refresh' | 'delete' | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [editingNotes, setEditingNotes] = useState(false);
@@ -232,6 +225,12 @@ export function GameDetail({
                 <button type="button" className="btn" onClick={refresh} disabled={busy !== null}>
                   <Icon name="refresh" className="icon-sm" />
                   {busy === 'refresh' ? 'Refreshing…' : 'Refresh metadata'}
+                </button>
+              )}
+              {metadataEnabled && (
+                <button type="button" className="btn" onClick={() => setLinking(true)} disabled={busy !== null}>
+                  <Icon name="link" className="icon-sm" />
+                  {game.rawgId == null ? 'Link to RAWG' : 'Fix RAWG link'}
                 </button>
               )}
               <button
@@ -419,12 +418,16 @@ export function GameDetail({
                 <dt>Last updated</dt>
                 <dd>{formatDate(game.updatedAt)}</dd>
               </div>
-              {game.rawgId != null && (
-                <div>
-                  <dt>Metadata</dt>
-                  <dd>RAWG #{game.rawgId}</dd>
-                </div>
-              )}
+              <div>
+                <dt>Metadata</dt>
+                <dd>
+                  {game.rawgId != null
+                    ? `RAWG #${game.rawgId}`
+                    : metadataEnabled
+                      ? 'Not linked to RAWG'
+                      : 'Not linked · RAWG search is off on this server'}
+                </dd>
+              </div>
             </dl>
           </div>
         </div>
@@ -507,6 +510,26 @@ export function GameDetail({
             }}
           />
         </Modal>
+      )}
+
+      {linking && (
+        <RawgSearch
+          target={{
+            kind: 'game',
+            game,
+            games,
+            onLinked: (g) => {
+              server.current = g;
+              setGame(g);
+              onChanged(g);
+              setLinking(false);
+              setAnnounce('Game data replaced from RAWG');
+              showToast('Game data replaced from RAWG');
+            },
+          }}
+          initialQuery={game.title}
+          onClose={() => setLinking(false)}
+        />
       )}
 
       {confirming && (

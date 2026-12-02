@@ -76,6 +76,16 @@ export interface MetadataResult {
   platforms: string[];
 }
 
+/** ADR-17: GET /api/metadata/games/:rawgId, the preview behind the before/after table. */
+export interface RawgGamePreview {
+  rawgId: number;
+  title: string;
+  releaseDate: string | null;
+  genres: string[];
+  description: string | null;
+  coverUrl: string | null;
+}
+
 export interface Session {
   authRequired: boolean;
   authenticated: boolean;

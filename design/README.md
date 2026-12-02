@@ -2,7 +2,7 @@
 
 Static HTML/CSS mockups for the Games Collection UI. Nothing here is wired to the backend, and no frontend or backend source code was changed.
 
-**Status: direction chosen by the board on Nov 29, 2026 ([ROM-27](/ROM/issues/ROM-27)): Direction B "Shelf" plus the "Now playing" row from Direction A.** The engineering decisions that follow from it are recorded in `ARCHITECTURE.md` (section "Decisions"). The login screen is done (`login.html`). Awaiting board review: consoles (`consoles.html`, `console-detail.html`, `console-edit.html`, `consoles-phone.html`, ROM-82).
+**Status: direction chosen by the board on Nov 29, 2026 ([ROM-27](/ROM/issues/ROM-27)): Direction B "Shelf" plus the "Now playing" row from Direction A.** The engineering decisions that follow from it are recorded in `ARCHITECTURE.md` (section "Decisions"). The login screen is done (`login.html`). RAWG search & link (`rawg-link.html`, ROM-92 / ROM-93, release 0.6.0) was approved by the board on Dec 2, 2026; engineering decisions in ADR-17.
 
 **How to view:** open `index.html` in any browser (double-click it). You don't need a server, a build step or a network connection. Every page has:
 
@@ -36,6 +36,7 @@ Resize the browser below 760 px wide to see the responsive phone layout of any p
 | Console sheet | `console-detail.html` | Status Owned / Wishlist, condition, purchase date, price, estimated value, serial (Copy), accessories with quantities, notes, “Your games for this console” |
 | Add / edit console + delete | `console-edit.html` | Reuses the game dialog: owned form, wishlist short form, accessories editor, “N games will show on this console” note, delete confirmation (“your games stay”) |
 | Consoles on the phone | `consoles-phone.html` | 12 phone screens, light and dark: 4-tab bottom bar, grid, sheet, add, Wishlist › Consoles, “I got it” toast, game sheet, statistics |
+| **RAWG search & link** (ROM-92, release 0.6.0) | `rawg-link.html` | One shared search dialog (phone: bottom sheet). (1) Photo import check step: “Search something else” on every row, including “No match”; a pick updates and ticks the row. Variant B (3 inline candidates) shown for the ADR, not recommended. (2) Game sheet: “Link to RAWG” (not linked) / “Fix RAWG link” (linked). (3) Before/after confirmation with “Your cover is kept”, “Keep my title” and the “Already in your collection as X on PS4” note. (4) Errors: no RAWG key (actions hidden), RAWG down / timeout, 429. (5) Live motion demo, Full / Reduced / Off. Light/dark, desktop and 390 px phone |
 
 Shared files: `assets/app.css` (Direction B design tokens and components, light and dark themes) and `assets/mockup.js` (theme toggle and inline icon sprite). Direction A overrides the colour tokens inline in its own page.
 
@@ -216,3 +217,32 @@ The board validated the consoles mockups on Dec 1, 2026 with these answers. Wher
 4. **Serial number: hidden by default** on the console sheet behind a **Show** button; **Copy** appears only once it is shown. `console-detail.html` still shows the serial in clear text: implement the hidden version. The serial never appears on cards or in search.
 
 Implementation: ADR-16 in `ARCHITECTURE.md`, tickets under [ROM-83](/ROM/issues/ROM-83).
+
+## RAWG search & link (ROM-92 / ROM-93, release 0.6.0)
+
+Board brief: in the photo-import check step, let the user search RAWG for any row ("Search something else"), and let a game sheet be linked to RAWG or re-linked when the link is wrong, with a confirmation that shows what will be replaced. See `rawg-link.html`.
+
+### Decisions
+
+- **One search dialog for both features.** 560 px dialog on desktop, bottom sheet (up to 92 % high) on the phone. Pre-filled with the OCR text (photo import) or the game's title (game sheet). An explicit Search button (Enter works) instead of search-as-you-type, so typing does not spend the 30 searches a minute rate limit. Results show a 16:9 cover, title, year and up to 4 platforms.
+- **Photo import, row action:** a small text button "Search something else" (search icon) under the detected text of **every** row, including "No match" rows. The same button on the phone (44 px high): one tap, no overflow menu. A pick **applies at once** without a confirmation, because the row is still only a suggestion: new title (first option of the title list, earlier matches kept), cover and year; the row is ticked; a "Picked by you" tag replaces "Unsure match". Platform and status stay as they were.
+- **Inline candidates (optional in the brief):** shown as **variant B** for the ADR. **Not recommended for 0.6.0**: the rows get about twice as tall (up to 60 rows on a phone) and long titles wrap badly. The title list and the search dialog already cover the need.
+- **Game sheet:** one action with two labels, in the action column (desktop) and the actions grid (phone), with a new `link` icon. **"Link to RAWG"** when `rawgId` is null (after Edit), **"Fix RAWG link"** when it is set (after "Refresh metadata"). In "Fix", the current RAWG game is tagged "Linked now" and cannot be picked. A result already in the collection gets an amber "In your collection (PS4)" tag.
+- **Confirmation** is step 2 of the same dialog (Back keeps the query). A real table, Field / Now / After, for title, cover, release date, genres and description. Each change says "Replaced" or "Added", or "No change", so it does not rely on colour. Uploaded cover: "Your cover is kept" (ADR-3). **"Keep my title"** is unticked by default; when ticked, the RAWG title is struck through. **"Already in your collection as X on Wii U"** is an amber note and never blocks. A line lists what is never changed: platform, status, rating, notes, console link, dates added. Buttons: Cancel and **Replace**. Replace is the primary button, not red: the user's own data is untouched and RAWG data can be fetched again.
+- **After Replace:** the changed fields cross-fade on the sheet, and a toast says "Game data replaced from RAWG". No Undo in 0.6.0 (it would need the previous values to be stored).
+- **Errors:** no RAWG key → Link / Fix are **hidden** (like "Refresh metadata" today), and the Metadata line says "Not linked · RAWG search is off on this server". In photo import there are no matches without a key, so the row action is not shown either. RAWG down or timeout → an inline message in the dialog with "Try again", and nothing is changed. 429 → "wait a few seconds".
+- **Motion (ROM-75):** no new animation type. The dialog, bottom sheet, step change, toast and "game added" ring use the existing tokens. The table and a live demo (Full / Reduced / Off, Desktop / Phone 390) are in section 5 of the page.
+
+### Board decision and ADR
+
+Approved by the board on Dec 2, 2026 (ROM-93). The CTO chose the dedicated `POST /api/games/:id/rawg-link` route and the `GET /api/metadata/games/:rawgId` preview, and **rejected variant B** (inline candidates) for 0.6.0. Details: ADR-17 in `ARCHITECTURE.md`, tickets [ROM-94](/ROM/issues/ROM-94) (backend) and [ROM-95](/ROM/issues/ROM-95) (frontend).
+
+### Backend work for the CTO (flagged in the screen note)
+
+| Item | Notes |
+|---|---|
+| Preview of the chosen game | **New:** `GET /api/metadata/games/:rawgId` → `{ rawgId, title, releaseDate, genres, description, coverUrl }`. Read only. The confirmation needs genres and description, which the search results do not have. 503 without a key, 502/504 when RAWG fails |
+| Link / relink | **New:** `POST /api/games/:id/rawg-link` `{ rawgId, keepTitle }` → the updated game. Reuses `applyMetadata`. Never touches platform, status, rating, notes, console link or `createdAt`. Keeps an uploaded cover. On a RAWG error it changes nothing (no partial update). ADR-17 chose this new route |
+| Duplicate note | Client-side, from the `rawgId` of the games already loaded. No API change |
+| Photo import pick | No change: the row keeps `rawgId` + title, and the existing `POST /api/games` adds it |
+| Frontend | One `RawgSearch` component used by PhotoImport and GameDetail. A dialog stacked over the photo-import dialog: focus trap and Esc close only the top one, and focus goes back to the button that opened it. New `link` icon |

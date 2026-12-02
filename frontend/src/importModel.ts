@@ -61,6 +61,8 @@ export interface ImportRow {
   checked: boolean;
   /** The server did not call this row a confident match (shown as "Unsure match"). */
   unsure: boolean;
+  /** The user chose this match with "Search something else" (shown as "Picked by you"). */
+  picked: boolean;
 }
 
 export function rowMatch(row: ImportRow): ImportMatch | null {
@@ -97,6 +99,7 @@ export function initialRow(c: ImportCandidate, games: readonly Pick<Game, 'rawgI
     status: 'owned',
     checked: false,
     unsure: c.matches.length > 0 && !c.preselected,
+    picked: false,
   };
   row.checked = c.preselected && c.matches.length > 0 && !isDuplicate(row, games);
   return row;
@@ -157,4 +160,16 @@ export function summarise(states: readonly AddState[]): { added: number; failed:
 export function clock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Most matches kept in a row's title list after picks (3 from the server plus the picks). */
+export const MAX_MATCHES = 6;
+
+/**
+ * ADR-17: "Search something else" applies at once. The pick becomes the first option of the title list (earlier
+ * matches stay), the row is ticked and tagged "Picked by you". Platform and status are kept.
+ */
+export function applyPick(row: ImportRow, pick: ImportMatch): ImportRow {
+  const matches = [pick, ...row.matches.filter((m) => m.rawgId !== pick.rawgId)].slice(0, MAX_MATCHES);
+  return { ...row, matches, pick: 0, checked: true, unsure: false, picked: true };
 }

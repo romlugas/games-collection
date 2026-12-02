@@ -309,6 +309,35 @@ const server = createServer(async (req, res) => {
     return send(res, 200, { results });
   }
 
+  // ADR-17: preview of one RAWG game, then link a game to it.
+  const rg = path.match(/^\/api\/metadata\/games\/(\d+)$/);
+  if (rg) {
+    if (!METADATA) return err(res, 503, 'Metadata lookup disabled');
+    const c = CATALOG.find((x) => x.rawgId === Number(rg[1]));
+    if (!c) return err(res, 404, `RAWG game ${rg[1]} not found`);
+    return send(res, 200, { rawgId: c.rawgId, title: c.title, releaseDate: c.releaseDate, genres: c.genres ?? ['Action'], description: c.description ?? `${c.title} from the mock RAWG catalogue.`, coverUrl: `data:image/svg+xml,${encodeURIComponent(svgCover(c.title, 40))}` });
+  }
+  const lk = path.match(/^\/api\/games\/(\d+)\/rawg-link$/);
+  if (lk && req.method === 'POST') {
+    if (!METADATA) return err(res, 503, 'Metadata lookup disabled');
+    const g = games.get(Number(lk[1]));
+    const b = await readJson(req);
+    const c = CATALOG.find((x) => x.rawgId === b?.rawgId);
+    if (!g) return err(res, 404, 'Game not found');
+    if (!c) return err(res, 404, `RAWG game ${b?.rawgId} not found`);
+    g.rawgId = c.rawgId;
+    if (b.keepTitle !== true) g.title = c.title;
+    g.releaseDate = c.releaseDate;
+    g.genres = c.genres ?? ['Action'];
+    g.description = c.description ?? `${c.title} from the mock RAWG catalogue.`;
+    if (g.coverSource !== 'upload') {
+      g.coverUrl = `data:image/svg+xml,${encodeURIComponent(svgCover(c.title, 40))}`;
+      g.coverSource = 'rawg';
+    }
+    g.updatedAt = new Date().toISOString();
+    return send(res, 200, g);
+  }
+
   // ADR-16 consoles (--no-consoles: start with none, to see the empty states).
   if (path === '/api/consoles' || path.startsWith('/api/consoles/')) return handleConsoles(req, res, url, path);
 
