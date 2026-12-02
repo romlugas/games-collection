@@ -3,13 +3,252 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Add game (RAWG search + manual) — Games Collection mockup</title>
+<title>Add a game (photo, RAWG search, manual) — Games Collection mockup</title>
 <link rel="stylesheet" href="assets/app.css">
 <script src="assets/mockup.js"></script>
 <style>
-#tab-rawg:checked ~ .dialog .p-manual, #tab-manual:checked ~ .dialog .p-rawg { display: none; }
-#tab-rawg:checked ~ .dialog label[for="tab-rawg"], #tab-manual:checked ~ .dialog label[for="tab-manual"] { color: var(--accent-text); border-bottom-color: var(--accent); }
-#tab-rawg:focus-visible ~ .dialog label[for="tab-rawg"], #tab-manual:focus-visible ~ .dialog label[for="tab-manual"] { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 6px; }
+.phones { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; padding: 32px 20px 40px; }
+.phone-wrap { display: grid; gap: 12px; justify-items: center; align-content: start; }
+.phone-wrap > p { font-weight: 700; font-size: 15px; max-width: 390px; text-align: center; }
+.phone { position: relative; width: 390px; height: 844px; border-radius: 48px; border: 12px solid #0c0d10; background: var(--bg); overflow: hidden; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .45); }
+.phone .notch { position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 110px; height: 30px; border-radius: 20px; background: #0c0d10; z-index: 60; }
+.phone .scroll { position: absolute; inset: 0; overflow-y: auto; padding-top: 44px; padding-bottom: 96px; }
+.phone .topbar { position: sticky; top: 0; padding: 8px 14px; gap: 8px; }
+.phone .search .input { min-height: 44px; }
+.phone .search kbd { display: none; }
+.phone .content { padding: 14px 14px 24px; gap: 14px; }
+.phone .page-head h1 { font-size: 24px; }
+.phone .grid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; }
+.phone .card .quick { display: none; }
+.phone .bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); position: absolute; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 8px 22px; z-index: 40; }
+.phone .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 52px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.phone .bottom-nav a[aria-current="page"] { color: var(--accent-text); }
+.phone .fab { display: inline-grid; place-items: center; position: absolute; right: 16px; bottom: 98px; width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--on-accent); box-shadow: var(--pop-shadow); z-index: 41; }
+
+[hidden] { display: none !important; }
+.sec-h { font-size: 22px; font-weight: 800; }
+.sec-sub { color: var(--text-2); margin-top: 2px; max-width: 90ch; }
+.sec { display: grid; gap: 14px; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.frame-cap { margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.frame { border-radius: 16px; padding: 28px 20px; background: color-mix(in srgb, #05070c 55%, var(--bg)); }
+.frame .dialog { max-width: 560px; }
+.frame .dialog.wide { max-width: 1080px; }
+.states { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; }
+.state-cap { font-size: 13px; font-weight: 700; color: var(--text-2); margin-bottom: 8px; }
+.state-cap small { display: block; font-weight: 500; color: var(--muted); font-size: 13px; }
+.state .frame { padding: 16px 12px; }
+
+/* Entry point (top bar crop) */
+.bar-crop { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--bg); }
+.bar-crop .topbar { position: relative; }
+.bar-crop .search { flex: 1 1 200px; min-width: 210px; max-width: 360px; }
+.bar-crop .more-x { width: 40px; height: 40px; }
+
+/* Upload */
+.pick { display: grid; justify-items: center; gap: 10px; padding: 26px 18px; text-align: center; border: 2px dashed var(--border-strong); border-radius: 14px; background: var(--surface-2); }
+.pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pick .big { width: 44px; height: 44px; color: var(--accent-text); stroke-width: 1.6; }
+.pick-lead { font-size: 18px; font-weight: 800; }
+.pick-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.tips { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; color: var(--text-2); }
+.tips li { display: flex; gap: 8px; align-items: flex-start; }
+.tips .icon { margin-top: 2px; color: var(--muted); }
+.privacy { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--text-2); }
+.privacy .icon { color: var(--success); }
+.chosen { display: grid; grid-template-columns: 132px 1fr; gap: 14px; align-items: center; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+.chosen p { font-size: 14px; color: var(--text-2); }
+.chosen b { color: var(--text); }
+
+/* Fake photo of a shelf of spines (browser copy of the user's photo) */
+.shelf { display: flex; align-items: flex-end; gap: 2px; height: 88px; padding: 8px 6px 6px; border-radius: 8px; overflow: hidden;
+  background: linear-gradient(#3b2a1d, #2a1d13); box-shadow: inset 0 -6px 0 #1b120b; }
+.shelf span { flex: none; width: var(--w); height: var(--ht); border-radius: 1px; background: hsl(var(--h) 45% 38%);
+  background-image: linear-gradient(transparent 18%, rgb(255 255 255 / .55) 18% 20%, transparent 20% 72%, rgb(255 255 255 / .35) 72% 74%, transparent 74%); }
+.shelf.lg { height: 120px; }
+
+/* Analysing */
+.busy { display: grid; gap: 14px; justify-items: center; text-align: center; padding: 12px 4px; }
+.busy .shelf { width: 220px; }
+.busy-title { font-size: 18px; font-weight: 800; }
+.bar { width: 100%; max-width: 360px; height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; position: relative; }
+.bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 35%; border-radius: 99px; background: var(--accent); animation: slide 1.6s ease-in-out infinite; }
+@keyframes slide { 0% { left: -35%; } 100% { left: 100%; } }
+.elapsed { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--surface-3); border-top-color: var(--accent); animation: rot .9s linear infinite; flex: none; }
+@keyframes rot { to { transform: rotate(360deg); } }
+
+/* Validation */
+.v-top { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: start; }
+.v-top .shelf { height: 100px; }
+.v-photo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: 13px; color: var(--muted); }
+.v-photo button { all: unset; display: block; width: 100%; cursor: zoom-in; border-radius: 8px; }
+.shelf { width: 100%; min-width: 0; }
+.v-photo button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.v-tools { display: grid; gap: 12px; }
+.notice { font-weight: 700; }
+.v-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.v-count { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.v-bar .btn-group { display: flex; gap: 6px; }
+.all-plat { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.all-plat label { font-size: 14px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.all-plat .select { width: 150px; min-height: 36px; padding-top: 4px; padding-bottom: 4px; font-size: 15px; }
+.rows-head, .row { display: grid; grid-template-columns: 28px 48px minmax(0, 1fr) 160px 140px; gap: 12px; align-items: start; }
+.rows-head { padding: 0 12px 6px 15px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); }
+.rows-head span:first-child { grid-column: 3; }
+.row .ps { display: contents; }
+.rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.row { padding: 10px 12px; border-left: 3px solid transparent; border-bottom: 1px solid var(--border); }
+.row.on { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+.row > input[type=checkbox] { width: 20px; height: 20px; margin: 12px 0 0; accent-color: var(--accent); }
+.row .cover { width: 48px; border-radius: 4px; box-shadow: none; }
+.row .cover .cover-title { display: none; }
+.row .cover.missing .icon { width: 18px; height: 18px; }
+.row .select, .row .input { min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: 15px; }
+.t-cell { display: grid; gap: 4px; min-width: 0; }
+.read { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.read q { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; color: var(--text-2); quotes: "\201C" "\201D"; }
+.tagline { display: flex; flex-wrap: wrap; gap: 6px; }
+.mini { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border-radius: 99px; font-size: 12.5px; font-weight: 600; border: 1px solid var(--border-strong); color: var(--text-2); }
+.mini .icon { width: 14px; height: 14px; }
+.mini.dup { border-color: color-mix(in srgb, #f5a623 70%, transparent); background: color-mix(in srgb, #f5a623 14%, var(--surface)); color: var(--text); }
+.mini.err { border-color: var(--danger); color: var(--danger); }
+.p-hint { font-size: 12.5px; color: var(--muted); margin-top: 3px; display: block; }
+.need { color: var(--danger); font-size: 14px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+.select.invalid { border-color: var(--danger); }
+.more-rows { padding: 10px 12px; font-size: 14px; color: var(--muted); }
+.dialog.wide .dialog-body { gap: 14px; }
+
+/* Adding */
+.add-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.add-list li { display: grid; grid-template-columns: 24px 36px 1fr auto; gap: 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--border); font-size: 15px; }
+.add-list .cover { width: 36px; border-radius: 4px; box-shadow: none; }
+.add-list .cover .cover-title { display: none; }
+.add-list .st { font-size: 14px; color: var(--muted); }
+.add-list .ok { color: var(--success); }
+.add-list .ko { color: var(--danger); }
+.add-list li.failed { background: var(--danger-soft); border-radius: 8px; border-bottom-color: transparent; padding: 8px; }
+.add-list .t small { display: block; font-size: 13px; color: var(--muted); }
+.add-list li.failed .t small { color: var(--text-2); }
+.summary { display: flex; gap: 12px; align-items: flex-start; }
+.summary h3 { font-size: 18px; }
+.summary > .icon { color: var(--success); width: 28px; height: 28px; }
+
+/* Errors */
+.banner.err { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.banner.err > .icon { color: var(--danger); }
+.banner b { display: block; }
+.banner p { font-size: 14px; color: var(--text-2); margin-top: 2px; }
+.empty { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 18px 8px; }
+.empty .icon-lg { color: var(--muted); }
+.empty h3 { font-size: 18px; }
+.empty p { color: var(--text-2); font-size: 15px; max-width: 46ch; }
+
+/* Phone sheet + phone dialogs */
+.sheet-scrim { position: absolute; inset: 0; background: rgb(5 7 12 / .55); z-index: 45; }
+.sheet { position: absolute; inset: auto 0 0 0; z-index: 46; background: var(--surface); border-radius: 20px 20px 0 0; padding: 10px 16px 30px; display: grid; gap: 8px; }
+.sheet .grab { width: 40px; height: 5px; border-radius: 9px; background: var(--surface-3); justify-self: center; margin-bottom: 6px; }
+.sheet h2 { font-size: 17px; font-weight: 800; padding: 0 4px 4px; }
+.sheet-opt { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 10px; min-height: 64px; border-radius: 12px; border: 1px solid var(--border); cursor: pointer; }
+.sheet-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sheet-opt .ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-text); }
+.sheet-opt b { display: block; font-size: 16px; }
+.sheet-opt span span { font-size: 14px; color: var(--muted); }
+.phone .dialog { border-radius: 0; border: 0; box-shadow: none; min-height: 100%; }
+.phone .scroll.dlg { padding-bottom: 0; }
+.phone .dialog-head { padding: 12px 16px; }
+.phone .dialog-head h1 { font-size: 18px; }
+.phone .dialog-body { padding: 14px 16px 110px; }
+.phone .dialog-foot { position: absolute; inset: auto 0 0 0; padding: 12px 16px 28px; z-index: 5; }
+.phone .dialog-foot .btn { flex: 1; justify-content: center; }
+.phone .notice { position: sticky; top: 0; z-index: 4; }
+.v-top > *, .dialog-body > * { min-width: 0; }
+.phone .dialog { max-width: 100%; }
+.phone .v-bar { gap: 8px; }
+.phone .v-tools > p { display: none; }
+.phone .v-top { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.phone .v-top .shelf { height: 56px; }
+.phone .v-photo { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.phone .all-plat { margin-left: 0; width: 100%; flex-wrap: wrap; }
+.phone .all-plat label { width: 100%; }
+.phone .all-plat .select { flex: 1; width: auto; }
+.phone .rows-head { display: none; }
+.phone .row { grid-template-columns: 24px 44px minmax(0, 1fr); gap: 8px 10px; padding: 12px 8px 12px 9px; }
+.phone .row .cover { width: 44px; }
+.phone .row > input[type=checkbox] { margin-top: 10px; }
+.phone .row .p-cell, .phone .row .s-cell { grid-column: span 1; }
+.phone .row .ps { grid-column: 2 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.phone .row .p-hint { display: none; }
+.phone .pick { padding: 22px 14px; }
+.phone .pick-actions { display: grid; width: 100%; }
+.phone .pick-actions .btn { justify-content: center; min-height: 48px; }
+.phone .busy { padding-top: 60px; }
+/* ROM-104: the photo flow is the first tab of "Add a game" */
+.tabs.tx { overflow-x: auto; scrollbar-width: none; }
+.tabs.tx [role=tab] { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; padding: 12px 14px; min-height: 48px; font-weight: 700; font-size: 15px; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+.tabs.tx [role=tab]:hover { color: var(--text); }
+.tabs.tx [role=tab][aria-selected=true] { color: var(--accent-text); border-bottom-color: var(--accent); }
+.tabs.tx [role=tab]:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 6px; }
+.tabs.tx [role=tab][aria-disabled=true] { opacity: .5; cursor: not-allowed; color: var(--muted); }
+.tab-badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tab-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--surface-3); border-top-color: var(--accent); animation: rot .9s linear infinite; flex: none; }
+.step-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.step-head h2 { font-size: 18px; font-weight: 800; }
+.step-head h2:focus { outline: none; }
+.pick h2.pick-lead, .busy h2.busy-title { font-size: 18px; font-weight: 800; }
+.off-note { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--text-2); }
+.off-note .icon { color: var(--muted); margin-top: 2px; flex: none; }
+.frame .dialog.fixed-h { height: 780px; display: flex; flex-direction: column; }
+.frame .dialog.fixed-h .dialog-body { flex: 1; min-height: 0; overflow-y: auto; }
+.frame .dialog.fixed-h .dlg-top, .frame .dialog.fixed-h .dialog-foot { flex: none; }
+.mini-search { display: grid; gap: 10px; }
+.mini-res { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 10px; border: 1px solid var(--border); }
+.mini-res .cover { width: 72px; aspect-ratio: 16/9; border-radius: 6px; box-shadow: none; }
+.mini-res .cover .cover-title { display: none; }
+.mini-res b { display: block; font-size: 15px; } .mini-res small { font-size: 13px; color: var(--muted); }
+.live-note { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); font-size: 14px; }
+.live-note .icon { color: var(--accent-text); flex: none; }
+.live-note button { margin-left: auto; }
+/* Discard confirmation (stacked over the dialog) */
+.stack-c { position: relative; }
+.stack-c .scrim-c { position: absolute; inset: 0; background: rgb(5 7 12 / .5); border-radius: 16px; }
+.stack-c .confirm { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(420px, calc(100% - 32px)); background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--pop-shadow); overflow: hidden; z-index: 3; }
+.confirm .dialog-body { gap: 8px; }
+.confirm h2 { font-size: 18px; font-weight: 800; }
+.confirm p { color: var(--text-2); font-size: 15px; }
+
+/* Phone: full-screen dialog; header + tabs pinned at the top, the panel scrolls, buttons pinned at the bottom */
+.phone .pdlg { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface); }
+.phone .pdlg > .dialog, .phone .pdlg > .stack-c > .dialog { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 0; border: 0; box-shadow: none; max-width: 100%; min-height: 0; }
+.phone .pdlg > .stack-c { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.phone .pdlg .stack-c .scrim-c { border-radius: 0; z-index: 2; }
+.phone .pdlg .dlg-top { padding-top: 44px; flex: none; background: var(--surface); }
+.phone .pdlg .dialog-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 20px; align-content: start; }
+.phone .pdlg .dialog-foot { position: static; flex: none; padding: 12px 16px 28px; }
+.phone .pdlg .pinned { padding: 10px 16px 0; }
+.phone .pdlg .pinned .banner { padding: 8px 12px; font-size: 14px; }
+.phone .tabs.tx { padding: 0 6px; gap: 0; }
+.phone .tabs.tx [role=tab] { flex: 1; justify-content: center; padding: 10px 6px; font-size: 14.5px; gap: 6px; }
+.phone .tabs.tx [role=tab] > .icon { display: none; }
+.phone .busy { padding-top: 40px; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+.trio .frame { padding: 20px 14px; }
+@media (max-width: 1100px) { .duo, .trio { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .ph-sec { display: none; } .rows-head { display: none; } .row { grid-template-columns: 24px 44px minmax(0, 1fr); } .row .ps { grid-column: 2 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .v-top { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .bar::after { animation: none; width: 100%; opacity: .5; } .spin, .tab-spin { animation-duration: 3s; } }
+
+.p-photo, .p-rawg, .p-manual { display: none; }
+#tab-photo:checked ~ .dialog .p-photo, #tab-rawg:checked ~ .dialog .p-rawg, #tab-manual:checked ~ .dialog .p-manual { display: block; }
+#tab-photo:checked ~ .dialog label[for="tab-photo"], #tab-rawg:checked ~ .dialog label[for="tab-rawg"], #tab-manual:checked ~ .dialog label[for="tab-manual"] { color: var(--accent-text); border-bottom-color: var(--accent); }
+#tab-photo:focus-visible ~ .dialog label[for="tab-photo"], #tab-rawg:focus-visible ~ .dialog label[for="tab-rawg"], #tab-manual:focus-visible ~ .dialog label[for="tab-manual"] { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 6px; }
+.scrim .p-photo .dialog-body { max-width: 640px; margin: 0 auto; }
+.open-t { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.open-t th, .open-t td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.open-t th { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); background: var(--surface-2); }
+.cases { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.cases .frame { padding: 18px 14px; }
+.cases .dialog-body { font-size: 15px; color: var(--text-2); }
+@media (max-width: 1100px) { .cases { grid-template-columns: 1fr; } }
 .tab-radio { position: absolute; opacity: 0; pointer-events: none; }
 .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; }
 .results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -41,17 +280,28 @@
 </head>
 <body>
 <div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
-  <span class="tag">Mockup</span><strong>Add game (RAWG search + manual)</strong>
-  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html" aria-current="page">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">Photo import</a><a href="motion.html">Motion</a><a href="consoles.html">Consoles</a><a href="console-detail.html">Console sheet</a><a href="console-edit.html">Console add/edit</a><a href="consoles-phone.html">Consoles · phone</a><a href="rawg-link.html">RAWG link</a></nav>
+  <span class="tag">Mockup</span><strong>Add a game (photo, RAWG search, manual)</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html" aria-current="page">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">From photo</a><a href="motion.html">Motion</a><a href="consoles.html">Consoles</a><a href="console-detail.html">Console sheet</a><a href="console-edit.html">Console add/edit</a><a href="consoles-phone.html">Consoles · phone</a><a href="rawg-link.html">RAWG link</a></nav>
 </div>
-<div class="scrim"><input class="tab-radio" type="radio" name="tab" id="tab-rawg" checked>
+<div class="scrim"><input class="tab-radio" type="radio" name="tab" id="tab-photo" checked>
+<input class="tab-radio" type="radio" name="tab" id="tab-rawg">
 <input class="tab-radio" type="radio" name="tab" id="tab-manual">
 <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-h">
   <div class="dialog-head"><h1 id="dlg-h">Add a game</h1><a class="icon-btn" href="b-collection-grid.html" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></a></div>
   <div class="tabs" role="presentation">
+    <label for="tab-photo"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-camera"/></svg>From photo</label>
     <label for="tab-rawg"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg>Search RAWG</label>
     <label for="tab-manual"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Manual entry</label>
   </div>
+
+  <div class="p-photo"><div class="dialog-body"><div class="pick"><svg class="icon big" aria-hidden="true"><use href="#i-camera"/></svg><h2 class="pick-lead" id="ap-s" tabindex="-1">Photograph a shelf of game spines</h2>
+      <div class="pick-actions"><label class="btn btn-primary" for="ap-f"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose a photo</label><input class="sr-only" id="ap-f" type="file" accept="image/*"></div><p style="font-size:14px;color:var(--text-2)">or drop it here</p>
+      <p style="font-size:13px;color:var(--muted)">JPEG, PNG or WebP, up to 15 MiB</p></div><ul class="tips" aria-label="Tips">
+      <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Spines upright, side by side. Box fronts are not supported.</li>
+      <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Good light, no glare. Fill the frame with the shelf.</li></ul>
+    <p class="privacy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"/></svg>Analysed on your NAS, the photo is not kept.</p></div>
+  <div class="dialog-foot"><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button" aria-disabled="true" style="opacity:.55"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg>Analyse photo</button></div>
+</div>
 
   <div class="p-rawg">
     <div class="dialog-body">
@@ -133,6 +383,56 @@
     </div>
     <div class="dialog-foot"><a class="btn" href="b-collection-grid.html">Cancel</a><button class="btn btn-primary"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Add game</button></div>
   </div>
-</div></div><section class="spec" aria-label="Design note"><h2>Add a game — RAWG search and manual entry</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Modal dialog with two tabs. <b>Search RAWG</b> (default when metadata is enabled): type-ahead results with a landscape thumbnail, year and platforms; games you already own are marked “In collection”.</li><li>Picking a result shows a short form: platform (pre-filled from RAWG’s list), status, rating, notes. One button adds it.</li><li><b>Manual entry</b>: title, platform (suggestions from your platforms), status, rating, notes, plus <b>release date, genres and a cover image upload</b> (approved for v1). Click the second tab to see it.</li><li>Genres are a tag input with suggestions from existing genres. The cover is a drop zone with a file picker and a preview; without a cover the neutral “No cover” placeholder is used.</li><li>Status defaults to Owned, or Wishlist when opened from the Wishlist page. On phones the dialog is full-screen.</li></ul></div><div><h3>Backend data / API</h3><ul><li><code>GET /api/metadata/search?q=</code> (debounced ~300 ms, min. 2 characters) → <code>rawgId, title, releaseDate, coverUrl, platforms</code>.</li><li>“In collection” marker: compare <code>rawgId</code> with the games already loaded (client-side).</li><li><code>POST /api/games</code> with <code>{ title, platform, status, rating?, notes?, rawgId?, releaseDate?, genres? }</code>, then the cover upload if a file was chosen.</li><li><code>GET /api/platforms</code> for manual-entry suggestions; <code>/api/health</code> → hide the RAWG tab when <code>metadataEnabled</code> is false.</li></ul></div><div><h3>New backend work</h3><ul><li><span class="flag">new</span> <b>In v1 scope (board decision):</b> <code>POST</code> and <code>PATCH /api/games</code> accept <code>releaseDate</code> (ISO date or null) and <code>genres</code> (array of strings) for manual entries.</li><li><span class="flag">new</span> <b>In v1 scope:</b> cover upload endpoint, e.g. <code>POST /api/games/:id/cover</code> (multipart, JPG/PNG/WebP, ≤ 5 MB), stored next to the cached RAWG covers on the NAS volume and served through the same <code>coverUrl</code>. Plus <code>DELETE /api/games/:id/cover</code> to remove it.</li><li>Proposal: for a RAWG-linked game, “Refresh metadata” must not overwrite an uploaded cover. CTO to confirm the rule.</li><li>Platform names: RAWG says “PlayStation 5”, users often type “PS5”. Proposal: a small client-side map to short names (PS5, PS4, Switch, Switch 2, Xbox Series X, PC) so filters don’t split one platform in two. CTO to confirm.</li></ul></div></div></section>
+</div></div><div class="content" style="max-width:1320px;margin:0 auto;width:100%">
+  <section class="sec" aria-labelledby="ag1"><div><h2 class="sec-h" id="ag1">1 · Which tab opens</h2>
+    <p class="sec-sub">ROM-104: one “Add a game” dialog with three tabs, <b>From photo</b> · Search RAWG · Manual entry. Title and the two existing tabs are unchanged. The photo tab is first and opens by default, <b>except</b> when the caller asks for a tab (a search query) and, as a proposal, on the Wishlist page: you photograph games you own, so a wishlist add starts on Search RAWG. The set of tabs is fixed when the dialog opens: if <code>GET /api/import/status</code> has not answered yet, the dialog opens without the photo tab and does not change under the user's hands.</p></div>
+    <table class="open-t"><thead><tr><th>Opened from</th><th>Photo import on</th><th>Photo import off</th></tr></thead><tbody><tr><td>“Add game” (desktop top bar), the + button (phone), “Add a game” on a console sheet</td><td><b>From photo</b></td><td>Search RAWG (Manual entry if RAWG is off), as today</td></tr><tr><td>Empty collection: “Add your first game”</td><td><b>From photo</b></td><td>Today's two buttons: Search RAWG / Add manually</td></tr><tr><td>No results: “Add “zelda””</td><td>Search RAWG, pre-filled with the query</td><td>Same</td></tr><tr><td>Wishlist page: “Add to wishlist” and its empty state (status pre-set to Wishlist)</td><td><b>Search RAWG</b> (proposal, see note) · From photo stays available</td><td>Search RAWG, as today</td></tr><tr><td>Consoles page: +</td><td>Add console (unchanged, not this dialog)</td><td>Same</td></tr></tbody></table></section>
+
+  <section class="sec" aria-labelledby="ag2"><div><h2 class="sec-h" id="ag2">2 · Photo import or RAWG off</h2>
+    <p class="sec-sub">When photo import is off (<code>enabled: false</code>) the photo tab is <b>not rendered</b>, so the dialog is exactly today's. No disabled tab, no dead end.</p></div>
+    <div class="cases"><div><div class="frame-cap">Photo import on · RAWG on</div><div class="frame theme-light"><div class="dialog" role="dialog" aria-labelledby="c1-h"><div class="dlg-top"><div class="dialog-head"><h1 id="c1-h">Add a game</h1><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="tabs tx" role="tablist" aria-label="How to add the game"><button type="button" role="tab" id="c1-tab-photo" aria-controls="c1-panel" aria-selected="true" tabindex="0"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-camera"/></svg>From photo</button><button type="button" role="tab" id="c1-tab-rawg" aria-controls="c1-panel" aria-selected="false" tabindex="-1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg>Search RAWG</button><button type="button" role="tab" id="c1-tab-manual" aria-controls="c1-panel" aria-selected="false" tabindex="-1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Manual entry</button></div></div><div class="dialog-body"><p>Opens on <b>From photo</b>. All three tabs work.</p></div></div></div></div><div><div class="frame-cap">Photo import off · RAWG on (exactly today)</div><div class="frame theme-dark"><div class="dialog" role="dialog" aria-labelledby="c2-h"><div class="dlg-top"><div class="dialog-head"><h1 id="c2-h">Add a game</h1><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="tabs tx" role="tablist" aria-label="How to add the game"><button type="button" role="tab" id="c2-tab-rawg" aria-controls="c2-panel" aria-selected="true" tabindex="0"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg>Search RAWG</button><button type="button" role="tab" id="c2-tab-manual" aria-controls="c2-panel" aria-selected="false" tabindex="-1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Manual entry</button></div></div><div class="dialog-body"><p>No photo tab at all, no disabled tab, no hint: opens on <b>Search RAWG</b>.</p></div></div></div></div><div><div class="frame-cap">Photo import on · RAWG key missing</div><div class="frame theme-dark"><div class="dialog" role="dialog" aria-labelledby="c3-h"><div class="dlg-top"><div class="dialog-head"><h1 id="c3-h">Add a game</h1><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="tabs tx" role="tablist" aria-label="How to add the game"><button type="button" role="tab" id="c3-tab-photo" aria-controls="c3-panel" aria-selected="true" tabindex="0"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-camera"/></svg>From photo</button><button type="button" role="tab" id="c3-tab-rawg" aria-controls="c3-panel" aria-selected="false" tabindex="-1" aria-disabled="true"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg>Search RAWG</button><button type="button" role="tab" id="c3-tab-manual" aria-controls="c3-panel" aria-selected="false" tabindex="-1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Manual entry</button></div></div><div class="dialog-body"><p>Opens on <b>From photo</b>. “Search RAWG” is disabled as today; the photo tab says titles are read but not matched (<code>photo-import.html</code>, section 2).</p></div></div></div></div><div><div class="frame-cap">Photo import off · RAWG key missing (exactly today)</div><div class="frame theme-light"><div class="dialog" role="dialog" aria-labelledby="c4-h"><div class="dlg-top"><div class="dialog-head"><h1 id="c4-h">Add a game</h1><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="tabs tx" role="tablist" aria-label="How to add the game"><button type="button" role="tab" id="c4-tab-rawg" aria-controls="c4-panel" aria-selected="false" tabindex="-1" aria-disabled="true"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg>Search RAWG</button><button type="button" role="tab" id="c4-tab-manual" aria-controls="c4-panel" aria-selected="true" tabindex="0"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Manual entry</button></div></div><div class="dialog-body"><p>Opens on <b>Manual entry</b>; “Search RAWG” disabled with today's “Game search is turned off” banner.</p></div></div></div></div></div></section>
+
+  <section class="sec ph-sec" aria-labelledby="ag3"><div><h2 class="sec-h" id="ag3">3 · Phone (390 px)</h2>
+    <p class="sec-sub">Full screen. “Add a game”, × and the tab strip stay pinned at the top; the panel scrolls; the buttons stay pinned at the bottom. Three equal tabs, text only, 48 px high. The long check list (20 rows) is in <code>photo-import.html</code>, section 8.</p></div>
+    <div class="phones"><div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="+ opens “Add a game” on “From photo”"><span class="notch" aria-hidden="true"></span><div class="pdlg"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="pa1-h">
+  <div class="dlg-top"><div class="dialog-head"><h1 id="pa1-h">Add a game</h1><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="tabs tx" role="tablist" aria-label="How to add the game"><button type="button" role="tab" id="pa1-tab-photo" aria-controls="pa1-panel" aria-selected="true" tabindex="0"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-camera"/></svg>From photo</button><button type="button" role="tab" id="pa1-tab-rawg" aria-controls="pa1-panel" aria-selected="false" tabindex="-1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg>Search RAWG</button><button type="button" role="tab" id="pa1-tab-manual" aria-controls="pa1-panel" aria-selected="false" tabindex="-1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Manual entry</button></div></div>
+  <div class="dialog-body" role="tabpanel" id="pa1-panel" aria-labelledby="pa1-tab-photo"><div class="pick"><svg class="icon big" aria-hidden="true"><use href="#i-camera"/></svg><h2 class="pick-lead" id="pa1-s" tabindex="-1">Photograph a shelf of game spines</h2>
+      <div class="pick-actions"><label class="btn btn-primary" for="pa1-cam"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-camera"/></svg>Take a photo</label><input class="sr-only" id="pa1-cam" type="file" accept="image/*" capture="environment"><label class="btn" for="pa1-f"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose from library</label><input class="sr-only" id="pa1-f" type="file" accept="image/*"></div>
+      <p style="font-size:13px;color:var(--muted)">JPEG, PNG or WebP, up to 15 MiB</p></div><ul class="tips" aria-label="Tips">
+      <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Spines upright, side by side. Box fronts are not supported.</li>
+      <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Good light, no glare. Fill the frame with the shelf.</li></ul>
+    <p class="privacy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"/></svg>Analysed on your NAS, the photo is not kept.</p></div>
+  <div class="dialog-foot"><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button" aria-disabled="true" style="opacity:.55"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg>Analyse photo</button></div>
+</div></div></div><p>+ opens “Add a game” on “From photo”</p></div><div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="“Search RAWG” tab"><span class="notch" aria-hidden="true"></span><div class="pdlg"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="pa2-h">
+  <div class="dlg-top"><div class="dialog-head"><h1 id="pa2-h">Add a game</h1><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="tabs tx" role="tablist" aria-label="How to add the game"><button type="button" role="tab" id="pa2-tab-photo" aria-controls="pa2-panel" aria-selected="false" tabindex="-1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-camera"/></svg>From photo</button><button type="button" role="tab" id="pa2-tab-rawg" aria-controls="pa2-panel" aria-selected="true" tabindex="0"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg>Search RAWG</button><button type="button" role="tab" id="pa2-tab-manual" aria-controls="pa2-panel" aria-selected="false" tabindex="-1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Manual entry</button></div></div>
+  <div class="dialog-body" role="tabpanel" id="pa2-panel" aria-labelledby="pa2-tab-rawg"><div class="mini-search"><div class="search" role="search" style="max-width:none"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="pa2-q">Search RAWG</label>
+      <input class="input" id="pa2-q" type="search" value="hollow knight"></div>
+      <p class="muted" style="font-size:14px">5 results from RAWG</p><div class="mini-res"><div class="cover" style="--h:212" aria-hidden="true"></div><div><b>Hollow Knight</b><small>2017 · PC, Switch, PS4, Xbox One</small></div></div><div class="mini-res"><div class="cover" style="--h:2" aria-hidden="true"></div><div><b>Hollow Knight: Silksong</b><small>2025 · PC, Switch, Switch 2, PS5 +2</small></div></div></div></div>
+  <div class="dialog-foot"><button class="btn" type="button">Cancel</button></div>
+</div></div></div><p>“Search RAWG” tab</p></div><div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="“Manual entry” tab"><span class="notch" aria-hidden="true"></span><div class="pdlg"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="pa3-h">
+  <div class="dlg-top"><div class="dialog-head"><h1 id="pa3-h">Add a game</h1><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="tabs tx" role="tablist" aria-label="How to add the game"><button type="button" role="tab" id="pa3-tab-photo" aria-controls="pa3-panel" aria-selected="false" tabindex="-1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-camera"/></svg>From photo</button><button type="button" role="tab" id="pa3-tab-rawg" aria-controls="pa3-panel" aria-selected="false" tabindex="-1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg>Search RAWG</button><button type="button" role="tab" id="pa3-tab-manual" aria-controls="pa3-panel" aria-selected="true" tabindex="0"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Manual entry</button></div></div>
+  <div class="dialog-body" role="tabpanel" id="pa3-panel" aria-labelledby="pa3-tab-manual"><div class="field"><label for="pa3-t">Title <span class="req" aria-hidden="true">*</span></label><input class="input" id="pa3-t" value="Celeste Classic"></div>
+    <div class="field"><label for="pa3-p">Platform <span class="req" aria-hidden="true">*</span></label><input class="input" id="pa3-p" value="PC"></div>
+    <p class="muted" style="font-size:14px">… release date, genres, cover: unchanged</p></div>
+  <div class="dialog-foot"><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Add to collection</button></div>
+</div></div></div><p>“Manual entry” tab</p></div><div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Photo import off: no photo tab, opens on “Search RAWG”"><span class="notch" aria-hidden="true"></span><div class="pdlg"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="pa4-h">
+  <div class="dlg-top"><div class="dialog-head"><h1 id="pa4-h">Add a game</h1><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="tabs tx" role="tablist" aria-label="How to add the game"><button type="button" role="tab" id="pa4-tab-rawg" aria-controls="pa4-panel" aria-selected="true" tabindex="0"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg>Search RAWG</button><button type="button" role="tab" id="pa4-tab-manual" aria-controls="pa4-panel" aria-selected="false" tabindex="-1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Manual entry</button></div></div>
+  <div class="dialog-body" role="tabpanel" id="pa4-panel" aria-labelledby="pa4-tab-rawg"><div class="mini-search"><div class="search" role="search" style="max-width:none"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="pa4-q">Search RAWG</label>
+      <input class="input" id="pa4-q" type="search" value="hollow knight"></div>
+      <p class="muted" style="font-size:14px">5 results from RAWG</p><div class="mini-res"><div class="cover" style="--h:212" aria-hidden="true"></div><div><b>Hollow Knight</b><small>2017 · PC, Switch, PS4, Xbox One</small></div></div><div class="mini-res"><div class="cover" style="--h:2" aria-hidden="true"></div><div><b>Hollow Knight: Silksong</b><small>2025 · PC, Switch, Switch 2, PS5 +2</small></div></div></div></div>
+  <div class="dialog-foot"><button class="btn" type="button">Cancel</button></div>
+</div></div></div><p>Photo import off: no photo tab, opens on “Search RAWG”</p></div></div></section>
+
+  <section class="sec" aria-labelledby="ag4"><div><h2 class="sec-h" id="ag4">4 · Motion (ROM-75)</h2>
+    <p class="sec-sub">Tab switch = the existing “step change inside a dialog” token: 200 ms, <code>--ease-out</code>, the new panel fades in and slides 12 px, from the right when moving to a tab on the right, from the left otherwise. Reduced = fade only; Off = instant. Dialog open / close unchanged. The width change between panels (as today between Search and Manual) is not animated. Live demo in <code>motion.html</code>, section 2.</p></div></section>
+</div><section class="spec" aria-label="Design note"><h2>Add a game — From photo, RAWG search and manual entry</h2><div class="cols"><div><h3>What is shown</h3><ul><li>Modal dialog with <b>three tabs</b> (ROM-104): <b>From photo</b> (default when photo import is on; the whole ADR-15 flow, see <code>photo-import.html</code>), <b>Search RAWG</b>, <b>Manual entry</b>. Click a tab above to switch.</li><li><b>Search RAWG</b>: type-ahead results with a landscape thumbnail, year and platforms; games you already own are marked “In collection”. Picking a result shows a short form: platform (pre-filled from RAWG’s list), status, rating, notes. One button adds it.</li><li><b>Manual entry</b>: title, platform (suggestions from your platforms), status, rating, notes, release date, genres and a cover image upload.</li><li>Status defaults to Owned, or Wishlist when opened from the Wishlist page. On phones the dialog is full-screen with the title and tabs pinned.</li><li>The separate “Add from photo” button and the phone choice sheet are removed.</li></ul></div><div><h3>Backend data / API</h3><ul><li><b>No API change.</b> <code>GET /api/import/status</code> → <code>enabled</code> (already read when the app loads) decides whether the photo tab exists.</li><li><code>GET /api/metadata/search?q=</code> (debounced ~300 ms, min. 2 characters) → <code>rawgId, title, releaseDate, coverUrl, platforms</code>.</li><li>“In collection” marker: compare <code>rawgId</code> with the games already loaded (client-side).</li><li><code>POST /api/games</code> with <code>{ title, platform, status, rating?, notes?, rawgId?, releaseDate?, genres? }</code>, then the cover upload if a file was chosen.</li><li><code>GET /api/platforms</code> for manual-entry suggestions; <code>/api/health</code> → <code>metadataEnabled</code> disables the Search RAWG tab when false.</li></ul></div><div><h3>New backend work</h3><ul><li><b>Backend:</b> none.</li><li><b>Frontend (flag for estimate):</b> <code>AddGame</code> gets <code>importEnabled</code> and the photo panel (today's <code>PhotoImport</code> without its own <code>Modal</code>); <code>initialTab</code> gains <code>'photo'</code> and defaults to it when import is on and the page is not Wishlist; photo state survives tab switches and is dropped on close; remove <code>photoOpen</code>, the top-bar button and <code>AddChoice</code>; empty state “Add your first game”.</li><li><b>Proposal to confirm (Board):</b> the Wishlist page opens on Search RAWG instead of From photo.</li><li>Unchanged proposals from v1 (cover upload rule on Refresh metadata, platform short names) stay as they are.</li></ul></div><div><h3>Accessibility</h3><ul><li>ARIA tabs pattern: <code>role="tablist"</code> “How to add the game”, roving <code>tabindex</code>, Left / Right / Home / End; a disabled tab is <code>aria-disabled</code>.</li><li>On open, focus goes to the selected tab (so the user hears “From photo, tab 1 of 3”); Tab moves into the panel.</li><li>Tabs 48 px high, labels 15 px bold (14.5 px on the phone), visible focus ring; inactive tabs use <code>--muted</code> (≥ 4.5:1 in both themes).</li></ul></div></div></section>
 </body>
 </html>

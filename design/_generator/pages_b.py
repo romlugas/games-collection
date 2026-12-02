@@ -1,6 +1,7 @@
 """Direction B screens: collection grid & list, detail, add, edit, filters, wishlist."""
 from common import *  # noqa: F401,F403
 from common import e
+import pages_photo as P
 
 
 def app(active, main, side_state=None, filters=True, query="", signout=False):
@@ -236,9 +237,18 @@ def add_game():
         for k in ("owned", "playing", "completed", "wishlist"))
     st_seg2 = st_seg.replace('name="st" id="st-', 'name="st2" id="st2-').replace('for="st-', 'for="st2-').replace(' checked', '').replace('id="st2-owned"', 'id="st2-owned" checked')
     css = '''<style>
-#tab-rawg:checked ~ .dialog .p-manual, #tab-manual:checked ~ .dialog .p-rawg { display: none; }
-#tab-rawg:checked ~ .dialog label[for="tab-rawg"], #tab-manual:checked ~ .dialog label[for="tab-manual"] { color: var(--accent-text); border-bottom-color: var(--accent); }
-#tab-rawg:focus-visible ~ .dialog label[for="tab-rawg"], #tab-manual:focus-visible ~ .dialog label[for="tab-manual"] { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 6px; }
+.p-photo, .p-rawg, .p-manual { display: none; }
+#tab-photo:checked ~ .dialog .p-photo, #tab-rawg:checked ~ .dialog .p-rawg, #tab-manual:checked ~ .dialog .p-manual { display: block; }
+#tab-photo:checked ~ .dialog label[for="tab-photo"], #tab-rawg:checked ~ .dialog label[for="tab-rawg"], #tab-manual:checked ~ .dialog label[for="tab-manual"] { color: var(--accent-text); border-bottom-color: var(--accent); }
+#tab-photo:focus-visible ~ .dialog label[for="tab-photo"], #tab-rawg:focus-visible ~ .dialog label[for="tab-rawg"], #tab-manual:focus-visible ~ .dialog label[for="tab-manual"] { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 6px; }
+.scrim .p-photo .dialog-body { max-width: 640px; margin: 0 auto; }
+.open-t { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.open-t th, .open-t td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.open-t th { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); background: var(--surface-2); }
+.cases { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.cases .frame { padding: 18px 14px; }
+.cases .dialog-body { font-size: 15px; color: var(--text-2); }
+@media (max-width: 1100px) { .cases { grid-template-columns: 1fr; } }
 .tab-radio { position: absolute; opacity: 0; pointer-events: none; }
 .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; }
 .results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -267,19 +277,25 @@ def add_game():
 .proposed > p { font-size: 13px; color: var(--muted); }
 @media (max-width: 860px) { .split, .form-grid { grid-template-columns: 1fr; } }
 </style>'''
+    up = P.upload("ap")
+    photo_panel = up[up.index('<div class="dialog-body"'):up.rindex('</div>')].replace(' role="tabpanel" id="ap-panel" aria-labelledby="ap-tab-photo"', '')
     rating_input = f'''<div class="rating-input" role="group" aria-label="Rating">
   <span class="stars" role="slider" tabindex="0" aria-label="Rating" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" aria-valuetext="Not rated">{"".join(f'<svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg>' for _ in range(5))}</span>
   <span class="stepper"><button type="button" aria-label="Lower rating">−</button><button type="button" aria-label="Raise rating">+</button></span>
   <span class="muted" style="font-size:14px">Not rated</span>
 </div>'''
-    main = f'''<input class="tab-radio" type="radio" name="tab" id="tab-rawg" checked>
+    main = f'''<input class="tab-radio" type="radio" name="tab" id="tab-photo" checked>
+<input class="tab-radio" type="radio" name="tab" id="tab-rawg">
 <input class="tab-radio" type="radio" name="tab" id="tab-manual">
 <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-h">
   <div class="dialog-head"><h1 id="dlg-h">Add a game</h1><a class="icon-btn" href="b-collection-grid.html" aria-label="Close">{icon("x")}</a></div>
   <div class="tabs" role="presentation">
+    <label for="tab-photo">{icon("camera", "icon-sm")}From photo</label>
     <label for="tab-rawg">{icon("search", "icon-sm")}Search RAWG</label>
     <label for="tab-manual">{icon("edit", "icon-sm")}Manual entry</label>
   </div>
+
+  <div class="p-photo">{photo_panel}</div>
 
   <div class="p-rawg">
     <div class="dialog-body">
@@ -334,22 +350,71 @@ def add_game():
     <div class="dialog-foot"><a class="btn" href="b-collection-grid.html">Cancel</a><button class="btn btn-primary">{icon("plus", "icon-sm")}Add game</button></div>
   </div>
 </div>'''
-    body = f'<div class="scrim">{main}</div>' + spec(
-        "Add a game — RAWG search and manual entry",
-        ["Modal dialog with two tabs. <b>Search RAWG</b> (default when metadata is enabled): type-ahead results with a landscape thumbnail, year and platforms; games you already own are marked “In collection”.",
-         "Picking a result shows a short form: platform (pre-filled from RAWG’s list), status, rating, notes. One button adds it.",
-         "<b>Manual entry</b>: title, platform (suggestions from your platforms), status, rating, notes, plus <b>release date, genres and a cover image upload</b> (approved for v1). Click the second tab to see it.",
-         "Genres are a tag input with suggestions from existing genres. The cover is a drop zone with a file picker and a preview; without a cover the neutral “No cover” placeholder is used.",
-         "Status defaults to Owned, or Wishlist when opened from the Wishlist page. On phones the dialog is full-screen."],
-        ["<code>GET /api/metadata/search?q=</code> (debounced ~300 ms, min. 2 characters) → <code>rawgId, title, releaseDate, coverUrl, platforms</code>.",
+    opens = [
+        ("“Add game” (desktop top bar), the + button (phone), “Add a game” on a console sheet", "<b>From photo</b>", "Search RAWG (Manual entry if RAWG is off), as today"),
+        ("Empty collection: “Add your first game”", "<b>From photo</b>", "Today's two buttons: Search RAWG / Add manually"),
+        ("No results: “Add “zelda””", "Search RAWG, pre-filled with the query", "Same"),
+        ("Wishlist page: “Add to wishlist” and its empty state (status pre-set to Wishlist)", "<b>Search RAWG</b> (proposal, see note) · From photo stays available", "Search RAWG, as today"),
+        ("Consoles page: +", "Add console (unchanged, not this dialog)", "Same"),
+    ]
+    open_rows = "".join(f"<tr><td>{a}</td><td>{b}</td><td>{c}</td></tr>" for a, b, c in opens)
+    open_t = f'<table class="open-t"><thead><tr><th>Opened from</th><th>Photo import on</th><th>Photo import off</th></tr></thead><tbody>{open_rows}</tbody></table>'
+
+    def case(key, theme, cap, text, **tabs):
+        d = f'''<div class="dialog" role="dialog" aria-labelledby="{key}-h">{P.top(key, **tabs)}<div class="dialog-body"><p>{text}</p></div></div>'''
+        return f'<div><div class="frame-cap">{cap}</div>{P.framed(d, theme)}</div>'
+    cases = "".join([
+        case("c1", "light", "Photo import on · RAWG on", "Opens on <b>From photo</b>. All three tabs work.", active="photo"),
+        case("c2", "dark", "Photo import off · RAWG on (exactly today)", "No photo tab at all, no disabled tab, no hint: opens on <b>Search RAWG</b>.", active="rawg", photo=False),
+        case("c3", "dark", "Photo import on · RAWG key missing", "Opens on <b>From photo</b>. “Search RAWG” is disabled as today; the photo tab says titles are read but not matched (<code>photo-import.html</code>, section 2).", active="photo", rawg=False),
+        case("c4", "light", "Photo import off · RAWG key missing (exactly today)", "Opens on <b>Manual entry</b>; “Search RAWG” disabled with today's “Game search is turned off” banner.", active="manual", photo=False, rawg=False),
+    ])
+
+    phones = "".join([
+        P.ph("+ opens “Add a game” on “From photo”", P.upload("pa1", phone=True), theme="light"),
+        P.ph("“Search RAWG” tab", P.search_panel("pa2"), theme="dark"),
+        P.ph("“Manual entry” tab", P.manual_panel("pa3"), theme="light"),
+        P.ph("Photo import off: no photo tab, opens on “Search RAWG”", P.search_panel("pa4", photo=False), theme="dark"),
+    ])
+
+    sections = f'''<div class="content" style="max-width:1320px;margin:0 auto;width:100%">
+  <section class="sec" aria-labelledby="ag1"><div><h2 class="sec-h" id="ag1">1 · Which tab opens</h2>
+    <p class="sec-sub">ROM-104: one “Add a game” dialog with three tabs, <b>From photo</b> · Search RAWG · Manual entry. Title and the two existing tabs are unchanged. The photo tab is first and opens by default, <b>except</b> when the caller asks for a tab (a search query) and, as a proposal, on the Wishlist page: you photograph games you own, so a wishlist add starts on Search RAWG. The set of tabs is fixed when the dialog opens: if <code>GET /api/import/status</code> has not answered yet, the dialog opens without the photo tab and does not change under the user's hands.</p></div>
+    {open_t}</section>
+
+  <section class="sec" aria-labelledby="ag2"><div><h2 class="sec-h" id="ag2">2 · Photo import or RAWG off</h2>
+    <p class="sec-sub">When photo import is off (<code>enabled: false</code>) the photo tab is <b>not rendered</b>, so the dialog is exactly today's. No disabled tab, no dead end.</p></div>
+    <div class="cases">{cases}</div></section>
+
+  <section class="sec ph-sec" aria-labelledby="ag3"><div><h2 class="sec-h" id="ag3">3 · Phone (390 px)</h2>
+    <p class="sec-sub">Full screen. “Add a game”, × and the tab strip stay pinned at the top; the panel scrolls; the buttons stay pinned at the bottom. Three equal tabs, text only, 48 px high. The long check list (20 rows) is in <code>photo-import.html</code>, section 8.</p></div>
+    <div class="phones">{phones}</div></section>
+
+  <section class="sec" aria-labelledby="ag4"><div><h2 class="sec-h" id="ag4">4 · Motion (ROM-75)</h2>
+    <p class="sec-sub">Tab switch = the existing “step change inside a dialog” token: 200 ms, <code>--ease-out</code>, the new panel fades in and slides 12 px, from the right when moving to a tab on the right, from the left otherwise. Reduced = fade only; Off = instant. Dialog open / close unchanged. The width change between panels (as today between Search and Manual) is not animated. Live demo in <code>motion.html</code>, section 2.</p></div></section>
+</div>'''
+
+    body = f'<div class="scrim">{main}</div>' + sections + spec(
+        "Add a game — From photo, RAWG search and manual entry",
+        ["Modal dialog with <b>three tabs</b> (ROM-104): <b>From photo</b> (default when photo import is on; the whole ADR-15 flow, see <code>photo-import.html</code>), <b>Search RAWG</b>, <b>Manual entry</b>. Click a tab above to switch.",
+         "<b>Search RAWG</b>: type-ahead results with a landscape thumbnail, year and platforms; games you already own are marked “In collection”. Picking a result shows a short form: platform (pre-filled from RAWG’s list), status, rating, notes. One button adds it.",
+         "<b>Manual entry</b>: title, platform (suggestions from your platforms), status, rating, notes, release date, genres and a cover image upload.",
+         "Status defaults to Owned, or Wishlist when opened from the Wishlist page. On phones the dialog is full-screen with the title and tabs pinned.",
+         "The separate “Add from photo” button and the phone choice sheet are removed."],
+        ["<b>No API change.</b> <code>GET /api/import/status</code> → <code>enabled</code> (already read when the app loads) decides whether the photo tab exists.",
+         "<code>GET /api/metadata/search?q=</code> (debounced ~300 ms, min. 2 characters) → <code>rawgId, title, releaseDate, coverUrl, platforms</code>.",
          "“In collection” marker: compare <code>rawgId</code> with the games already loaded (client-side).",
          "<code>POST /api/games</code> with <code>{ title, platform, status, rating?, notes?, rawgId?, releaseDate?, genres? }</code>, then the cover upload if a file was chosen.",
-         "<code>GET /api/platforms</code> for manual-entry suggestions; <code>/api/health</code> → hide the RAWG tab when <code>metadataEnabled</code> is false."],
-        [f"{FLAG} <b>In v1 scope (board decision):</b> <code>POST</code> and <code>PATCH /api/games</code> accept <code>releaseDate</code> (ISO date or null) and <code>genres</code> (array of strings) for manual entries.",
-         f"{FLAG} <b>In v1 scope:</b> cover upload endpoint, e.g. <code>POST /api/games/:id/cover</code> (multipart, JPG/PNG/WebP, ≤ 5 MB), stored next to the cached RAWG covers on the NAS volume and served through the same <code>coverUrl</code>. Plus <code>DELETE /api/games/:id/cover</code> to remove it.",
-         "Proposal: for a RAWG-linked game, “Refresh metadata” must not overwrite an uploaded cover. CTO to confirm the rule.",
-         "Platform names: RAWG says “PlayStation 5”, users often type “PS5”. Proposal: a small client-side map to short names (PS5, PS4, Switch, Switch 2, Xbox Series X, PC) so filters don’t split one platform in two. CTO to confirm."])
-    return doc("add-game.html", "Add game (RAWG search + manual)", body, head_extra=css)
+         "<code>GET /api/platforms</code> for manual-entry suggestions; <code>/api/health</code> → <code>metadataEnabled</code> disables the Search RAWG tab when false."],
+        ["<b>Backend:</b> none.",
+         "<b>Frontend (flag for estimate):</b> <code>AddGame</code> gets <code>importEnabled</code> and the photo panel (today's <code>PhotoImport</code> without its own <code>Modal</code>); <code>initialTab</code> gains <code>'photo'</code> and defaults to it when import is on and the page is not Wishlist; photo state survives tab switches and is dropped on close; remove <code>photoOpen</code>, the top-bar button and <code>AddChoice</code>; empty state “Add your first game”.",
+         "<b>Proposal to confirm (Board):</b> the Wishlist page opens on Search RAWG instead of From photo.",
+         "Unchanged proposals from v1 (cover upload rule on Refresh metadata, platform short names) stay as they are."],
+        ("Accessibility", ["ARIA tabs pattern: <code>role=\"tablist\"</code> “How to add the game”, roving <code>tabindex</code>, Left / Right / Home / End; a disabled tab is <code>aria-disabled</code>.",
+                           "On open, focus goes to the selected tab (so the user hears “From photo, tab 1 of 3”); Tab moves into the panel.",
+                           "Tabs 48 px high, labels 15 px bold (14.5 px on the phone), visible focus ring; inactive tabs use <code>--muted</code> (≥ 4.5:1 in both themes)."]))
+    css = css.replace("<style>", "<style>" + PHONE_CSS + P.CSS, 1)
+    return doc("add-game.html", "Add a game (photo, RAWG search, manual)", body, head_extra=css)
 
 
 # ------------------------------------------------------------------ edit
