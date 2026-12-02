@@ -153,4 +153,114 @@ describe('Add a game tabs', () => {
     expect(screen.getByRole('tab', { name: 'Search RAWG' }).getAttribute('aria-disabled')).toBe('true');
     expect(screen.getByText(/RAWG search is off on this server/)).toBeTruthy();
   });
+  it('focuses the selected tab on open', () => {
+    open();
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: /From photo/ }));
+  });
+
+  it('moves the selection with the arrows, Home and End, and focus stays on the tablist', () => {
+    open();
+    const sel = () => screen.getAllByRole('tab').find((t) => t.getAttribute('aria-selected') === 'true')!;
+    const key = (k: string) => fireEvent.keyDown(document.activeElement as Element, { key: k });
+    key('ArrowRight');
+    expect(sel().textContent).toContain('Search RAWG');
+    expect(document.activeElement).toBe(sel());
+    key('ArrowRight');
+    expect(sel().textContent).toContain('Manual entry');
+    key('ArrowRight'); // wraps
+    expect(sel().textContent).toContain('From photo');
+    key('ArrowLeft'); // wraps back
+    expect(sel().textContent).toContain('Manual entry');
+    key('Home');
+    expect(sel().textContent).toContain('From photo');
+    key('End');
+    expect(sel().textContent).toContain('Manual entry');
+    expect(document.activeElement).toBe(sel());
+    expect(document.activeElement?.getAttribute('role')).toBe('tab');
+  });
+
+  it('opens on Search RAWG with the query (Wishlist, and "Add “query”" from an empty search)', () => {
+    open({ initialTab: 'search', initialQuery: 'Zelda', initialStatus: 'wishlist' });
+    expect(screen.getByRole('tab', { name: 'Search RAWG' }).getAttribute('aria-selected')).toBe('true');
+    expect((screen.getByLabelText('Search game database') as HTMLInputElement).value).toBe('Zelda');
+  });
+
+  it('keeps the import tabs fixed when the import status arrives after the dialog opened', () => {
+    const onClose = vi.fn();
+    const ui = (importEnabled: boolean) => (
+      <ToastProvider>
+        <AddGame metadataEnabled importEnabled={importEnabled} games={[]} onClose={onClose} onCreated={vi.fn()} />
+      </ToastProvider>
+    );
+    const { rerender } = render(ui(false));
+    expect(screen.queryByRole('tab', { name: /From photo/ })).toBeNull();
+    rerender(ui(true)); // the status request resolved late
+    expect(screen.queryByRole('tab', { name: /From photo/ })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Search RAWG' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  describe('closing on the Done step', () => {
+    async function toDone(hang = false) {
+      const onImported = vi.fn();
+      open({ onImported });
+      await analyse();
+      resolveAnalysis!(json(200, candidates));
+      await screen.findByText('Check the suggestions');
+      let id = 0;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((_u: string, init?: RequestInit) =>
+          hang
+            ? new Promise<Response>(() => {})
+            : Promise.resolve(init?.method === 'POST' ? json(201, { id: ++id, title: 'G', platform: 'PS3', status: 'owned' }) : json(200, { results: [] })),
+        ),
+      );
+      fireEvent.click(screen.getByRole('button', { name: /^Add \d/ }));
+      return onImported;
+    }
+
+    it.each([
+      ['the backdrop', () => fireEvent.mouseDown(document.querySelector('.modal-backdrop') as Element)],
+      ['the × button', () => fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0])],
+      ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+    ])('reports the added games when closed by %s', async (_n, close) => {
+      const onImported = await toDone();
+      await screen.findByText('Done');
+      close();
+      await waitFor(() => expect(onImported).toHaveBeenCalledWith(2));
+    });
+
+    it('reports the added games when closed by the Close button', async () => {
+      const onImported = await toDone();
+      await screen.findByText('Done');
+      const btns = screen.getAllByRole('button', { name: 'Close' });
+      fireEvent.click(btns[btns.length - 1]);
+      await waitFor(() => expect(onImported).toHaveBeenCalledWith(2));
+    });
+
+    it('ignores Escape while games are being added', async () => {
+      const onImported = await toDone(true);
+      await screen.findByText('Adding games');
+      fireEvent.keyDown(document, { key: 'Escape' });
+      await new Promise((r) => setTimeout(r, 400));
+      expect(onImported).not.toHaveBeenCalled();
+      expect(screen.getByText('Adding games')).toBeTruthy();
+    });
+  });
+
+  it('keeps a Manual title typed by hand across tab switches, and prefills only an empty one', () => {
+    open({ importEnabled: false, initialTab: 'search', initialQuery: 'zel' });
+    const title = () => screen.getByLabelText(/^Title/) as HTMLInputElement;
+    fireEvent.click(screen.getByRole('tab', { name: 'Manual entry' }));
+    expect(title().value).toBe('zel'); // untouched: prefilled from the query
+    fireEvent.change(title(), { target: { value: 'My own title' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Search RAWG' }));
+    fireEvent.change(screen.getByLabelText('Search game database'), { target: { value: 'other query' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Manual entry' }));
+    expect(title().value).toBe('My own title');
+    fireEvent.change(title(), { target: { value: '' } }); // emptied: prefill again
+    fireEvent.click(screen.getByRole('tab', { name: 'Search RAWG' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Manual entry' }));
+    expect(title().value).toBe('other query');
+  });
 });
