@@ -2,6 +2,18 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.5.0
+
+New feature: game consoles (ADR-16), plus motion design and a Display setting (ROM-81). One database change: migration 3 adds a `consoles` table to `games.db` at startup. It only adds a table, so an older image still runs on a migrated database. No new setting, no new volume, no breaking change.
+
+- **Consoles.** A new Consoles section (sidebar item, 4th tab on the phone bar) lists the consoles you own and the ones you want. Each console has a platform, edition, condition, purchase date, price paid, estimated value, accessories, notes and a serial number (ROM-82, ROM-85).
+- **Serial number hidden by default.** The console sheet shows it only after you press "Show"; "Copy" appears once it is shown. It never appears on cards or in search (ROM-85).
+- **Link with games by platform.** A console and a game are linked when their platform is exactly the same (no backward compatibility: PS4 games do not show on a PS5). The console card and sheet show how many Collection games you have for it, and a game's sheet shows "Plays on your console" when you own a console for its platform (hidden for PC) (ROM-84, ROM-85).
+- **Wishlist:** a Games | Consoles switch. **Statistics:** owned and wished consoles, total paid, total estimated value, games with and without a matching console (ROM-85).
+- **API:** `GET/POST /api/consoles`, `GET/PATCH/DELETE /api/consoles/:id`, behind the login. Each console carries a computed `gameCount` (ROM-84).
+- **Motion and Display setting.** Subtle animations across the app, with a Display setting (Full / Reduced / Off), saved per device. Only this setting counts: the system "reduce motion" preference is not used (ROM-81).
+- Consoles live in `games.db`, so backing up `data/` still backs up everything.
+
 ## 0.4.0
 
 New feature: add games from a photo of a shelf of game spines (ADR-15). No database change. A second, optional container `ocr`. No breaking change: without `ocr` the app works as before.

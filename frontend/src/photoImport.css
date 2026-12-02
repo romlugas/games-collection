@@ -124,10 +124,6 @@
   .pi-busy { padding-top: 40px; }
   .pi-notice { top: -16px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .pi-bar::after { animation: none; width: 100%; opacity: .5; }
-  .pi-spin { animation-duration: 3s; }
-}
 @media (forced-colors: active) {
   .pi-bar::after { background: Highlight; forced-color-adjust: none; }
   .pi-row.on { border-left-color: Highlight; }
@@ -143,5 +139,3 @@
 .pi-opt .ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-text); }
 .pi-opt b { display: block; font-size: 16px; }
 .pi-opt span span { font-size: 14px; color: var(--muted); }
-@media (prefers-reduced-motion: no-preference) { .pi-sheet { animation: pi-rise .2s ease-out; } }
-@keyframes pi-rise { from { transform: translateY(24px); opacity: 0; } }

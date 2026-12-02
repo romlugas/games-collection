@@ -47,7 +47,7 @@ WISHLIST = [
 
 STATUS_LABEL = {"owned": "Owned", "playing": "Playing", "completed": "Completed", "wishlist": "Wishlist"}
 # Totals for the (larger) imagined collection used on counters and statistics
-TOTALS = {"collection": 126, "owned": 71, "playing": 6, "completed": 49, "wishlist": 22}
+TOTALS = {"collection": 126, "owned": 71, "playing": 6, "completed": 49, "wishlist": 22, "consoles": 6, "wish_consoles": 2}
 PLATFORM_COUNTS = [("Switch", 38), ("PS5", 31), ("PC", 29), ("PS4", 18), ("Xbox Series X", 7), ("Switch 2", 3)]
 GENRE_COUNTS = [("Action", 58), ("RPG", 41), ("Adventure", 37), ("Platformer", 22), ("Indie", 19), ("Simulation", 9),
                 ("Shooter", 8), ("Racing", 6), ("Strategy", 5), ("Puzzle", 4), ("Fighting", 3), ("Sports", 2)]
@@ -162,6 +162,10 @@ PAGES = [
     ("version.html", "Version"),
     ("photo-import.html", "Photo import"),
     ("motion.html", "Motion"),
+    ("consoles.html", "Consoles"),
+    ("console-detail.html", "Console sheet"),
+    ("console-edit.html", "Console add/edit"),
+    ("consoles-phone.html", "Consoles · phone"),
 ]
 
 
@@ -205,7 +209,8 @@ def sidebar(active="collection", filters=True, state=None, signout=False):
     plat = state.get("platform")
     minr = state.get("min_rating")
     nav = [("collection", "b-collection-grid.html", "library", "Collection", TOTALS["collection"]),
-           ("wishlist", "wishlist.html", "heart", "Wishlist", TOTALS["wishlist"]),
+           ("consoles", "consoles.html", "console", "Consoles", TOTALS["consoles"]),
+           ("wishlist", "wishlist.html", "heart", "Wishlist", TOTALS["wishlist"] + TOTALS["wish_consoles"]),
            ("stats", "statistics.html", "chart", "Statistics", None)]
     nav_html = "".join(
         f'<a href="{h}"{AC if k == active else ""}>{icon(i)}{t}'
@@ -248,7 +253,7 @@ def signout_foot():
   <div class="sidebar-foot"><button class="nav-btn" type="button">{icon("logout")}Sign out</button></div>'''
 
 
-def topbar(query="", placeholder="Search your games…"):
+def topbar(query="", placeholder="Search your games…", add=("add-game.html", "Add game")):
     val = f' value="{e(query)}"' if query else ""
     tail = (f'<button class="icon-btn clear" aria-label="Clear search">{icon("x", "icon-sm")}</button>' if query
             else '<kbd aria-hidden="true">/</kbd>')
@@ -260,17 +265,19 @@ def topbar(query="", placeholder="Search your games…"):
   </div>
   <span class="spacer"></span>
   {theme_btn()}
-  <a class="btn btn-primary desktop-only" href="add-game.html">{icon("plus")}Add game</a>
+  <a class="btn btn-primary desktop-only" href="{add[0]}">{icon("plus")}{add[1]}</a>
 </header>'''
 
 
 def bottom_nav(active="collection"):
     items = [("collection", "b-collection-grid.html", "library", "Collection"),
+             ("consoles", "consoles.html", "console", "Consoles"),
              ("wishlist", "wishlist.html", "heart", "Wishlist"),
              ("stats", "statistics.html", "chart", "Stats")]
     links = "".join(f'<a href="{h}"{AC if k == active else ""}>{icon(i)}{t}</a>' for k, h, i, t in items)
-    return (f'<nav class="bottom-nav" aria-label="Main">{links}</nav>'
-            f'<a class="fab" href="add-game.html" aria-label="Add game">{icon("plus")}</a>')
+    fab = ('<a class="fab" href="console-edit.html" aria-label="Add console">' if active == "consoles"
+           else '<a class="fab" href="add-game.html" aria-label="Add game">')
+    return f'<nav class="bottom-nav" aria-label="Main">{links}</nav>{fab}{icon("plus")}</a>'
 
 
 def view_tools(view="grid", sort="Title (A–Z)"):
@@ -313,7 +320,7 @@ PHONE_CSS = '''
 .phone .page-head h1 { font-size: 24px; }
 .phone .grid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; }
 .phone .card .quick { display: none; }
-.phone .bottom-nav { display: grid; grid-template-columns: repeat(3, 1fr); position: absolute; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 8px 22px; z-index: 40; }
+.phone .bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); position: absolute; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 8px 22px; z-index: 40; }
 .phone .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 52px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
 .phone .bottom-nav a[aria-current="page"] { color: var(--accent-text); }
 .phone .fab { display: inline-grid; place-items: center; position: absolute; right: 16px; bottom: 98px; width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--on-accent); box-shadow: var(--pop-shadow); z-index: 41; }
@@ -330,3 +337,143 @@ def phone_frame(caption, inner, nav="collection", fab=True, theme=""):
 
 AC = ' aria-current="page"'
 FLAG = '<span class="flag">new</span>'
+
+
+# ---------------------------------------------------------------- consoles (ROM-82)
+# Platform comes from the ADR-12 list (home + handheld groups); the edition is free text.
+# games = number of games in the collection with exactly the same platform value (automatic link).
+CONDITIONS = [("new", "New (sealed)"), ("like-new", "Like new"), ("good", "Good"), ("worn", "Worn"), ("faulty", "Faulty")]
+COND_LABEL = dict(CONDITIONS)
+CONSOLE_PLATFORM_GROUPS = [
+    ("Home consoles", ["PS1", "PS2", "PS3", "PS4", "PS5", "NES", "SNES", "Nintendo 64", "GameCube", "Wii", "Wii U", "Switch", "Switch 2"]),
+    ("Handheld consoles", ["PSP", "PS Vita", "Game Boy", "Game Boy Color", "Game Boy Advance", "Nintendo DS", "Nintendo 3DS"]),
+]
+# Neutral family hues for the generated console tile (no logos, no photos).
+FAMILY_HUE = {"PS": 222, "Switch": 352, "Nintendo": 352, "SNES": 262, "NES": 262, "Game Boy": 160, "GameCube": 262, "Wii": 200}
+
+
+def console_hue(platform):
+    for k, h in FAMILY_HUE.items():
+        if platform.startswith(k):
+            return h
+    return 210
+
+
+CONSOLES = [
+    dict(id=1, platform="PS5", edition="Slim · Disc edition", status="owned", condition="good", bought="2024-03-15", price=449, value=380,
+         serial="S01-F4321 9874B", games=31, notes="Bought at launch of the Slim. Vertical stand in the box.",
+         acc=[("Controller (DualSense)", 2), ("HDMI cable", 1), ("Power cable", 1), ("Vertical stand", 1), ("Original box", 1)]),
+    dict(id=2, platform="Switch", edition="OLED · White", status="owned", condition="like-new", bought="2022-10-02", price=349, value=260,
+         serial="XTW7 0012 3456 7", games=38, notes="Screen protector since day one.",
+         acc=[("Joy-Con pair", 2), ("Pro Controller", 1), ("Dock", 1), ("HDMI cable", 1), ("Power adapter", 1), ("Original box", 1)]),
+    dict(id=3, platform="Switch 2", edition="Mario Kart World bundle", status="owned", condition="new", bought="2025-06-05", price=509, value=480,
+         serial="", games=3, notes=None, acc=[("Joy-Con 2 pair", 1), ("Dock", 1), ("Original box", 1)]),
+    dict(id=4, platform="PS4", edition="Pro · 1 TB", status="owned", condition="worn", bought="2017-12-20", price=399, value=150,
+         serial="CUH-7216B 03-2741", games=18, notes="Loud fan. Kept for PS4-only games.", acc=[("Controller (DualShock 4)", 1), ("Power cable", 1)]),
+    dict(id=5, platform="Nintendo 3DS", edition="New 3DS XL · Galaxy", status="owned", condition="good", bought="2016-04-09", price=199, value=180,
+         serial="QEF1 2398 7712", games=0, notes="Cartridges not catalogued yet.", acc=[("Charger", 1), ("Stylus", 1)]),
+    dict(id=6, platform="SNES", edition="PAL", status="owned", condition="worn", bought="2019-05-11", price=90, value=140,
+         serial="SNSP-EUR 4102 99", games=0, notes="Second-hand, yellowed case.", acc=[("Controller", 2), ("Power adapter", 1), ("AV cable", 1)]),
+    # Wishlist
+    dict(id=7, platform="PS5", edition="Pro", status="wishlist", condition=None, bought=None, price=None, value=799,
+         serial="", games=31, notes="Only if a good bundle shows up.", acc=[]),
+    dict(id=8, platform="Game Boy Advance", edition="SP · AGS-101 backlit", status="wishlist", condition=None, bought=None, price=None, value=120,
+         serial="", games=0, notes="Boxed, if possible.", acc=[]),
+]
+OWNED_CONSOLES = [c for c in CONSOLES if c["status"] == "owned"]
+WISH_CONSOLES = [c for c in CONSOLES if c["status"] == "wishlist"]
+CONSOLE_PAID = sum(c["price"] for c in OWNED_CONSOLES)
+CONSOLE_VALUE = sum(c["value"] for c in OWNED_CONSOLES)
+
+
+def eur(v):
+    return "—" if v is None else f"€{v:,}"
+
+
+def plural(n, word="game"):
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def console_name(c):
+    return f'{c["platform"]} {c["edition"]}'.strip()
+
+
+def console_tile(c, cls=""):
+    """Generated tile instead of a photo: big platform label on a family colour band, edition under it."""
+    return (f'<div class="ctile {cls}" style="--h:{console_hue(c["platform"])}" aria-hidden="true">'
+            f'<svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg>'
+            f'<span class="ctile-name">{e(c["platform"])}</span><span class="ctile-ed">{e(c["edition"])}</span></div>')
+
+
+def cond_badge(c):
+    if not c.get("condition"):
+        return ""
+    return f'<span class="cond cond-{c["condition"]}">{COND_LABEL[c["condition"]]}</span>'
+
+
+def console_card(c, href="console-detail.html"):
+    st = status("wishlist") if c["status"] == "wishlist" else ""
+    games = (f'<a class="cgames" href="b-collection-grid.html?platform={e(c["platform"])}">{icon("library", "icon-sm")}{plural(c["games"])}</a>'
+             if c["games"] else f'<span class="cgames none">{icon("library", "icon-sm")}No games yet</span>')
+    val = (f'<span>Est. {eur(c["value"])}</span>' if c["status"] == "wishlist" else
+           f'<span>{c["bought"][:4]}</span><span class="sep" aria-hidden="true">·</span><span>Est. {eur(c["value"])}</span>')
+    return f'''<article class="ccard" data-id="{c["id"]}">
+  <a class="card-link" href="{href}" aria-label="{e(console_name(c))}{', wishlist' if c['status'] == 'wishlist' else ''}, {plural(c['games'])}"></a>
+  {st}
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for {e(console_name(c))}">{icon("more")}</button></div>
+  {console_tile(c)}
+  <div class="card-body">
+    <h3 class="card-title">{e(c["platform"])} <span class="ced">{e(c["edition"])}</span></h3>
+    <div class="card-meta">{cond_badge(c)}{val}</div>
+    {games}
+  </div>
+</article>'''
+
+
+CONSOLE_CSS = '''
+/* ---- Consoles (ROM-82): generated tile instead of a photo ---- */
+.ctile { position: relative; aspect-ratio: 16 / 10; border-radius: var(--cover-radius); overflow: hidden; display: grid; align-content: end; gap: 0; padding: 12px 14px;
+  color: #fff; box-shadow: var(--cover-shadow);
+  background: radial-gradient(90% 120% at 85% 0%, hsl(var(--h) 70% 52% / .55), transparent 60%), linear-gradient(135deg, hsl(var(--h) 48% 30%), hsl(calc(var(--h) + 25) 42% 17%)); }
+.ctile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .10); pointer-events: none; }
+.ctile-ico { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; opacity: .55; }
+.ctile-name { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
+.ctile-ed { font-size: 13px; font-weight: 600; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctile.lg .ctile-name { font-size: 44px; } .ctile.lg .ctile-ed { font-size: 15px; } .ctile.lg .ctile-ico { width: 48px; height: 48px; }
+.ctile.sm { padding: 6px 8px; border-radius: 6px; box-shadow: none; } .ctile.sm .ctile-name { font-size: 15px; } .ctile.sm .ctile-ed, .ctile.sm .ctile-ico { display: none; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 20px; }
+.ccard { position: relative; display: grid; gap: 10px; align-content: start; }
+.ccard > .status { position: absolute; top: 8px; left: 8px; z-index: 2; }
+.ccard .quick { position: absolute; top: 6px; right: 6px; z-index: 3; opacity: 0; }
+.ccard:hover .quick, .ccard:focus-within .quick { opacity: 1; }
+.ccard .quick .icon-btn { background: var(--surface); box-shadow: var(--cover-shadow); }
+.ccard .card-title { font-size: 16px; }
+.ccard .ced { font-weight: 500; color: var(--text-2); }
+.ccard .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cgames { position: relative; z-index: 3; justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; padding: 2px 0; }
+.cgames.none { color: var(--muted); text-decoration: none; font-weight: 600; }
+.cond { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+.cond::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .7; }
+.cond-new::before, .cond-like-new::before { background: var(--completed); opacity: 1; }
+.cond-worn::before { background: var(--playing); opacity: 1; }
+.cond-faulty { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); } .cond-faulty::before { background: var(--danger); opacity: 1; }
+.runs-on { display: grid; gap: 8px; }
+.runs-on ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.runs-on a.rc { display: grid; grid-template-columns: 64px auto; gap: 10px; align-items: center; padding: 6px 12px 6px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-decoration: none; min-height: 48px; }
+.runs-on a.rc:hover { border-color: var(--border-strong); }
+.runs-on a.rc b { display: block; font-size: 14px; } .runs-on a.rc small { font-size: 13px; color: var(--muted); }
+.runs-on .none { font-size: 14px; color: var(--muted); }
+@media (max-width: 760px) { .cgrid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; } .ctile { padding: 8px 10px; } .ctile-name { font-size: 22px; } .ctile-ico { width: 26px; height: 26px; top: 8px; right: 8px; } .ctile-ed { font-size: 12px; } }
+'''
+
+
+def runs_on(platform, compact=False):
+    """'Your consoles' block on a game sheet: consoles you own with the same platform. Nothing to enter."""
+    mine = [c for c in OWNED_CONSOLES if c["platform"] == platform]
+    if not mine:
+        return (f'<div class="runs-on"><p class="none">No {e(platform)} console in your collection. '
+                f'<a href="console-edit.html">Add a console</a></p></div>')
+    items = "".join(
+        f'<li><a class="rc" href="console-detail.html">{console_tile(c, "sm")}<span><b>{e(console_name(c))}</b><small>{COND_LABEL[c["condition"]]}</small></span></a></li>'
+        for c in mine)
+    return f'<div class="runs-on"><ul aria-label="Your {e(platform)} consoles">{items}</ul></div>'

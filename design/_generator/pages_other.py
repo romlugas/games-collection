@@ -159,6 +159,20 @@ def columns(items, label_idx=None, unit="games", tips=None):
     return f'<div class="cols-chart">{"".join(cols)}</div>'
 
 
+CONS_GAMES = [(c["platform"], c["games"]) for c in sorted(OWNED_CONSOLES, key=lambda c: -c["games"])]
+
+
+def value_bars():
+    mx = max(max(c["price"], c["value"]) for c in OWNED_CONSOLES)
+    rows = "".join(
+        f'<div class="vb-row"><span class="hb-label">{e(c["platform"])}</span><span class="vb-pair">'
+        f'<span class="vb paid" style="width:{c["price"] / mx * 100:.1f}%" tabindex="0" data-tip="{e(c["platform"])} paid {eur(c["price"])}" aria-label="{e(c["platform"])}: paid {eur(c["price"])}"></span>'
+        f'<span class="vb est" style="width:{c["value"] / mx * 100:.1f}%" tabindex="0" data-tip="{e(c["platform"])} estimated {eur(c["value"])}" aria-label="{e(c["platform"])}: estimated {eur(c["value"])}"></span></span></div>'
+        for c in OWNED_CONSOLES)
+    legend = '<ul class="legend" style="margin-top:12px;font-size:14px"><li><span class="sw" style="background:var(--text-2)"></span>Paid</li><li><span class="sw" style="background:var(--accent);outline:1px solid var(--accent)"></span>Estimated value</li></ul>'
+    return f'<div class="hbars">{rows}</div>{legend}'
+
+
 def statistics():
     total = sum(v for _, v in STATUS_SPLIT)
     stack = "".join(
@@ -204,6 +218,10 @@ def statistics():
 .hb-bar[data-tip]:hover::after, .hb-bar[data-tip]:focus-visible::after { left: auto; right: 0; translate: 0 0; }
 .stack .seg { position: relative; }
 [data-tip]:hover, [data-tip]:focus-visible { filter: brightness(1.12); }
+.vb-row { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; font-size: 14px; }
+.vb-pair { display: grid; gap: 3px; }
+.vb { display: block; height: 10px; border-radius: 0 3px 3px 0; position: relative; }
+.vb.paid { background: var(--text-2); } .vb.est { background: var(--accent); }
 .tbl { margin-top: 14px; font-size: 14px; }
 .tbl summary { cursor: pointer; color: var(--accent-text); font-weight: 600; width: max-content; border-radius: 4px; }
 .tbl table { margin-top: 8px; border-collapse: collapse; min-width: 220px; }
@@ -237,14 +255,25 @@ def statistics():
   <section class="panel span-6 cols-wrap"><div class="chart-h"><div><h2>Games added per month</h2><p class="panel-sub">Last 12 months · Dec 2025 – Nov 2026</p></div></div>
     {columns(ADDED, label_idx={3, 11}, tips=added_tips)}
     {table(("Month", "Games added"), [(f"{m} {y}", v) for m, v, y in ADDED])}</section>
+  <h2 class="span-12" id="cons-h" style="font-size:20px;font-weight:800;display:flex;gap:8px;align-items:center;margin-top:8px">{icon("console")}Consoles <a class="btn btn-ghost btn-sm" href="consoles.html" style="margin-left:auto">Open Consoles{icon("arrow-right", "icon-sm")}</a></h2>
+  <section class="panel tile span-3"><span class="lbl">Consoles owned</span><span class="val">{len(OWNED_CONSOLES)}</span><span class="muted" style="font-size:14px">plus {len(WISH_CONSOLES)} on the wishlist</span></section>
+  <section class="panel tile span-3"><span class="lbl">Total paid</span><span class="val">{eur(CONSOLE_PAID)}</span><span class="muted" style="font-size:14px">6 of 6 consoles have a price</span></section>
+  <section class="panel tile span-3"><span class="lbl">Estimated value</span><span class="val">{eur(CONSOLE_VALUE)}</span><span class="muted" style="font-size:14px;display:inline-flex;gap:4px;align-items:center">{icon("arrow-down", "icon-sm")}−{eur(CONSOLE_PAID - CONSOLE_VALUE)} vs paid (−{(CONSOLE_PAID - CONSOLE_VALUE) * 100 // CONSOLE_PAID}%)</span></section>
+  <section class="panel tile span-3"><span class="lbl">Games with a console</span><span class="val">90 <small>of 126</small></span><span class="muted" style="font-size:14px">36 without: PC 29, Xbox Series X 7</span></section>
+  <section class="panel span-6"><div class="chart-h"><div><h2>Games per console</h2><p class="panel-sub">Collection games with the same platform</p></div></div>
+    {hbars(CONS_GAMES)}{table(("Console", "Games"), CONS_GAMES)}</section>
+  <section class="panel span-6"><div class="chart-h"><div><h2>Value per console</h2><p class="panel-sub">Paid vs estimated, euros</p></div></div>
+    {value_bars()}{table(("Console", "Paid / estimated"), [(console_name(c), f"{eur(c['price'])} / {eur(c['value'])}") for c in OWNED_CONSOLES])}</section>
 </div>'''
     body = app("stats", main, filters=False) + spec(
         "Statistics dashboard",
         ["One hero number (games in collection), four stat tiles (completed with a progress meter, playing now, backlog, average rating).",
          "Status split as one stacked bar with legend and values; games per platform and top genres as horizontal bars; rating distribution and games added per month as columns.",
          "Every chart has a hover/focus tooltip and a “Show as table” view, so nothing depends on colour or on a mouse.",
-         "Status colours are the same as everywhere else in the app. Single-series charts use the accent colour."],
+         "Status colours are the same as everywhere else in the app. Single-series charts use the accent colour.",
+         "<b>Consoles (ROM-82):</b> a “Consoles” section at the end of the page: consoles owned (+ wished), total paid, estimated value with the difference (arrow + sign + words), games that have a console. “Games per console” bars, and “Value per console” as paired bars (paid in grey, estimated in accent, with a legend, tooltips and a table). The section is hidden when there are no consoles."],
         ["Everything is computed client-side from <code>GET /api/games</code> (full list): counts by <code>status</code>, <code>platform</code>, <code>genres</code>, <code>rating</code> and <code>createdAt</code> month.",
+         "Consoles: <code>GET /api/consoles</code> (full list), sums of <code>purchasePrice</code> / <code>estimatedValue</code> (nulls skipped, “N of M have a price”), game counts by matching <code>platform</code>.",
          "No charting library needed: bars are plain HTML/CSS (as in this mockup) or inline SVG."],
         ["None required for v1.",
          "Optional later: <code>GET /api/stats</code> if the collection gets very large.",
@@ -477,6 +506,10 @@ def overview():
         ("login.html", "Sign in (built-in password)", "Only when APP_PASSWORD is set: password screen, its states, where “Sign out” goes."),
         ("version.html", "App version and update badge", "ADR-14: version at the bottom of the sidebar and the phone “More” menu, dismissible “Update X.Y.Z available” badge."),
         ("photo-import.html", "Add from photo (spines)", "ADR-15, 0.4.0: photo of a shelf of spines → analysing → check the suggested rows → adding; errors and empty states."),
+        ("consoles.html", "Consoles (ROM-82)", "New section: console grid with generated tiles, totals, link to games by platform, motion preview."),
+        ("console-detail.html", "Console sheet", "Condition, purchase, value, serial, accessories, your games for this console."),
+        ("console-edit.html", "Add / edit console", "Owned and wishlist forms, accessories editor, delete confirmation."),
+        ("consoles-phone.html", "Consoles on the phone", "12 phone screens, light and dark: grid, sheet, add, wishlist, game sheet, statistics."),
         ("motion.html", "Motion (animated)", "ROM-75, after 0.4.0: grid, dialogs and action feedback with a live Full / Reduced / Off switch; where the Animations setting lives; motion spec."),
     ]
     cards = "".join(f'<a class="ov-card" href="{f}"><b>{e(t)}</b><span>{e(d)}</span><code>{f}</code></a>' for f, t, d in screens)

@@ -4,9 +4,11 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import fastifyStatic from '@fastify/static';
 import type { DB } from './db.js';
 import { CoverStore } from './covers.js';
+import { ConsoleRepository } from './consoles.js';
 import { registerAuth } from './auth.js';
 import { HttpError } from './errors.js';
 import { registerCoverRoutes } from './routes/covers.js';
+import { registerConsoleRoutes } from './routes/consoles.js';
 import { registerGameRoutes } from './routes/games.js';
 import { registerImportRoutes } from './routes/import.js';
 import { registerMetadataRoutes } from './routes/metadata.js';
@@ -46,7 +48,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       const e = errors[0];
       const field = `${dataVar}${e.instancePath}`;
       const allowed = (e.params as { allowedValues?: unknown[] }).allowedValues;
-      const message = allowed ? `must be one of: ${allowed.join(', ')}` : e.message;
+      const message = allowed ? `must be one of: ${allowed.filter((v) => v !== null).join(', ')}` : e.message;
       return new Error(`${field} ${message}`);
     },
   });
@@ -89,6 +91,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   registerGameRoutes(app, { repo, covers, metadata: opts.metadata });
   registerCoverRoutes(app, { repo, covers });
+  registerConsoleRoutes(app, { repo: new ConsoleRepository(opts.db) });
   registerMetadataRoutes(app, { metadata: opts.metadata });
   const ocrUrl = opts.ocr?.url?.trim();
   registerImportRoutes(app, {

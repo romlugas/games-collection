@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useFlipList } from '../useMotion';
 import type { Game } from '../types';
 import { Icon } from '../icons';
 import { gameHref, onLinkClick, ShelfCover, StatusChip, timeAgo } from './ShelfParts';
@@ -24,6 +25,8 @@ export function NowPlaying({
   onDone: (g: Game) => void;
 }) {
   const [hidden, setHidden] = useState(readHidden);
+  const row = useRef<HTMLDivElement>(null);
+  useFlipList(row, games.map((g) => g.id).join(','));
   if (games.length === 0) return null;
 
   const toggle = () => {
@@ -52,13 +55,14 @@ export function NowPlaying({
       <div
         className="np-row"
         id="np-row"
+        ref={row}
         role="list"
         tabIndex={0}
         hidden={hidden}
         aria-label="Games you are playing, scroll sideways"
       >
         {games.map((g) => (
-          <article className="np-card" role="listitem" key={g.id}>
+          <article className="np-card" role="listitem" key={g.id} data-flip={g.id}>
             <a
               className="card-link"
               href={gameHref(g.id)}

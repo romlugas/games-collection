@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { useFlipList } from '../useMotion';
 import type { Game, SortField, Order, Status } from '../types';
 import { Icon } from '../icons';
 import { gameHref, onLinkClick, QuickMenu, Rating, ShelfCover, StatusChip } from './ShelfParts';
@@ -25,10 +27,12 @@ export function Collection(props: Props) {
 }
 
 function GameGrid({ games, onOpen, onStatus }: Props) {
+  const box = useRef<HTMLElement>(null);
+  useFlipList(box, games.map((g) => g.id).join(','));
   return (
-    <section className="shelf-grid" aria-label="Games">
+    <section className="shelf-grid" aria-label="Games" ref={box}>
       {games.map((g) => (
-        <article className="card" key={g.id}>
+        <article className="card" key={g.id} data-flip={g.id}>
           <a className="card-link" href={gameHref(g.id)} aria-label={label(g)} onClick={(e) => onLinkClick(e, () => onOpen(g))} />
           <StatusChip status={g.status} />
           <div className="quick">
@@ -70,6 +74,8 @@ const SORT_NAMES: Partial<Record<SortField, string>> = {
 };
 
 function GameTable({ games, sort, order, onSort, onOpen, onStatus }: Props) {
+  const body = useRef<HTMLTableSectionElement>(null);
+  useFlipList(body, games.map((g) => g.id).join(','), { ghosts: false });
   return (
     <div className="table-wrap">
       <table className="games">
@@ -101,9 +107,9 @@ function GameTable({ games, sort, order, onSort, onOpen, onStatus }: Props) {
             <th scope="col" className="col-actions"><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={body}>
           {games.map((g) => (
-            <tr key={g.id}>
+            <tr key={g.id} data-flip={g.id}>
               <td>
                 <div className="title-cell">
                   <div className="thumb"><ShelfCover game={g} /></div>

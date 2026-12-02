@@ -1,0 +1,162 @@
+import type { DB } from './db.js';
+
+export const CONSOLE_STATUSES = ['owned', 'wishlist'] as const;
+export type ConsoleStatus = (typeof CONSOLE_STATUSES)[number];
+
+export const CONDITIONS = ['new', 'like-new', 'good', 'worn', 'faulty'] as const;
+export type Condition = (typeof CONDITIONS)[number];
+
+export interface Accessory {
+  name: string;
+  quantity: number;
+}
+
+export interface Console {
+  id: number;
+  platform: string;
+  edition: string | null;
+  status: ConsoleStatus;
+  condition: Condition | null;
+  purchaseDate: string | null;
+  purchasePrice: number | null;
+  estimatedValue: number | null;
+  serialNumber: string | null;
+  notes: string | null;
+  accessories: Accessory[];
+  gameCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Fields that can be written through create/update. */
+export interface ConsoleFields {
+  platform: string;
+  edition: string | null;
+  status: ConsoleStatus;
+  condition: Condition | null;
+  purchaseDate: string | null;
+  purchasePrice: number | null;
+  estimatedValue: number | null;
+  serialNumber: string | null;
+  notes: string | null;
+  accessories: Accessory[];
+}
+
+interface Row {
+  id: number;
+  platform: string;
+  edition: string | null;
+  status: ConsoleStatus;
+  condition: Condition | null;
+  purchase_date: string | null;
+  purchase_price: number | null;
+  estimated_value: number | null;
+  serial_number: string | null;
+  notes: string | null;
+  accessories: string;
+  created_at: string;
+  updated_at: string;
+  game_count: number;
+}
+
+const COLUMNS: Record<keyof ConsoleFields, string> = {
+  platform: 'platform',
+  edition: 'edition',
+  status: 'status',
+  condition: 'condition',
+  purchaseDate: 'purchase_date',
+  purchasePrice: 'purchase_price',
+  estimatedValue: 'estimated_value',
+  serialNumber: 'serial_number',
+  notes: 'notes',
+  accessories: 'accessories',
+};
+
+/** One query: games with exactly the same platform in the Collection (not wishlist), ADR-16. */
+const SELECT = `
+  SELECT c.*, COUNT(g.id) AS game_count
+  FROM consoles c
+  LEFT JOIN games g ON g.platform = c.platform AND g.status IN ('owned', 'playing', 'completed')
+`;
+
+function toConsole(row: Row): Console {
+  let accessories: Accessory[] = [];
+  try {
+    const parsed = JSON.parse(row.accessories);
+    if (Array.isArray(parsed)) accessories = parsed as Accessory[];
+  } catch {
+    // keep empty
+  }
+  return {
+    id: row.id,
+    platform: row.platform,
+    edition: row.edition,
+    status: row.status,
+    condition: row.condition,
+    purchaseDate: row.purchase_date,
+    purchasePrice: row.purchase_price,
+    estimatedValue: row.estimated_value,
+    serialNumber: row.serial_number,
+    notes: row.notes,
+    accessories,
+    gameCount: row.game_count,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function toDbValue(key: keyof ConsoleFields, value: unknown): unknown {
+  if (key === 'accessories') return JSON.stringify(value ?? []);
+  return value ?? null;
+}
+
+export class ConsoleRepository {
+  constructor(private readonly db: DB) {}
+
+  list(filter: { status?: ConsoleStatus; platform?: string } = {}): { items: Console[]; total: number } {
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (filter.status) {
+      where.push('c.status = ?');
+      params.push(filter.status);
+    }
+    if (filter.platform) {
+      where.push('c.platform = ?');
+      params.push(filter.platform);
+    }
+    const sql =
+      SELECT +
+      (where.length ? ` WHERE ${where.join(' AND ')}` : '') +
+      ' GROUP BY c.id ORDER BY c.platform COLLATE NOCASE, c.edition COLLATE NOCASE, c.id';
+    const items = (this.db.prepare(sql).all(...params) as Row[]).map(toConsole);
+    return { items, total: items.length };
+  }
+
+  get(id: number): Console | undefined {
+    const row = this.db.prepare(`${SELECT} WHERE c.id = ? GROUP BY c.id`).get(id) as Row | undefined;
+    return row ? toConsole(row) : undefined;
+  }
+
+  create(fields: Partial<ConsoleFields> & Pick<ConsoleFields, 'platform' | 'status'>): Console {
+    const now = new Date().toISOString();
+    const keys = (Object.keys(COLUMNS) as (keyof ConsoleFields)[]).filter((k) => fields[k] !== undefined);
+    const cols = [...keys.map((k) => COLUMNS[k]), 'created_at', 'updated_at'];
+    const values = [...keys.map((k) => toDbValue(k, fields[k])), now, now];
+    const info = this.db
+      .prepare(`INSERT INTO consoles (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`)
+      .run(...values);
+    return this.get(Number(info.lastInsertRowid))!;
+  }
+
+  update(id: number, fields: Partial<ConsoleFields>): Console | undefined {
+    const keys = (Object.keys(COLUMNS) as (keyof ConsoleFields)[]).filter((k) => fields[k] !== undefined);
+    const sets = [...keys.map((k) => `${COLUMNS[k]} = ?`), 'updated_at = ?'];
+    const values = [...keys.map((k) => toDbValue(k, fields[k])), new Date().toISOString(), id];
+    const info = this.db.prepare(`UPDATE consoles SET ${sets.join(', ')} WHERE id = ?`).run(...values);
+    return info.changes ? this.get(id) : undefined;
+  }
+
+  delete(id: number): boolean {
+    return this.db.prepare('DELETE FROM consoles WHERE id = ?').run(id).changes > 0;
+  }
+}

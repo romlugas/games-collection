@@ -1,4 +1,4 @@
-import type { Game } from '../types';
+import type { Console, Game } from '../types';
 
 export function game(over: Partial<Game> = {}): Game {
   return {
@@ -14,6 +14,26 @@ export function game(over: Partial<Game> = {}): Game {
     releaseDate: null,
     genres: [],
     description: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...over,
+  };
+}
+
+export function consoleFx(over: Partial<Console> = {}): Console {
+  return {
+    id: 1,
+    platform: 'PS5',
+    edition: null,
+    status: 'owned',
+    condition: null,
+    purchaseDate: null,
+    purchasePrice: null,
+    estimatedValue: null,
+    serialNumber: null,
+    notes: null,
+    accessories: [],
+    gameCount: 0,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...over,

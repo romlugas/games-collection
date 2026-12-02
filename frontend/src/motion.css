@@ -1,0 +1,102 @@
+/* Motion (ROM-75, ROM-81). Tokens and the Reduced / Off switches live in theme.css; the JS helper is motion.ts.
+   Rules: only transform and opacity animate; --m-move is 0 in Reduced, so every translate and scale below
+   becomes a pure fade there; in Off theme.css removes every transition and animation. No permanent will-change. */
+
+@keyframes m-fade-in { from { opacity: 0; } }
+@keyframes m-fade-out { to { opacity: 0; } }
+
+/* Card hover: a pre-drawn shadow layer whose opacity changes (box-shadow is never transitioned). */
+.card::before, .np-card::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 3 / 4; border-radius: var(--cover-radius);
+  box-shadow: var(--pop-shadow); opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.np-card::before { aspect-ratio: 16 / 9; }
+.card .shelf-cover, .np-card .shelf-cover { position: relative; transition: transform var(--dur-fast) var(--ease-out); }
+.card:hover::before, .np-card:hover::before { opacity: 1; transform: translateY(calc(-3px * var(--m-move))); }
+.card:hover .shelf-cover, .np-card:hover .shelf-cover { transform: translateY(calc(-3px * var(--m-move))); }
+
+/* Button and chip press */
+.btn, .chip, .icon-btn, .fab { transition: transform var(--dur-fast) var(--ease-out); }
+.btn:active, .chip:active, .icon-btn:active, .fab:active { transform: scale(calc(1 - .03 * var(--m-move))); }
+
+/* Cover appears when the image is ready: fade, rise 8 px in Full. First ten covers stagger by 30 ms. */
+.cover-in { animation: m-cover-in 240ms var(--ease-out) backwards; }
+@keyframes m-cover-in { from { opacity: 0; transform: translateY(calc(8px * var(--m-move))); } }
+.shelf-grid > :nth-child(1) .cover-in, table.games tbody > :nth-child(1) .cover-in { animation-delay: 0ms; }
+.shelf-grid > :nth-child(2) .cover-in, table.games tbody > :nth-child(2) .cover-in { animation-delay: 30ms; }
+.shelf-grid > :nth-child(3) .cover-in, table.games tbody > :nth-child(3) .cover-in { animation-delay: 60ms; }
+.shelf-grid > :nth-child(4) .cover-in, table.games tbody > :nth-child(4) .cover-in { animation-delay: 90ms; }
+.shelf-grid > :nth-child(5) .cover-in, table.games tbody > :nth-child(5) .cover-in { animation-delay: 120ms; }
+.shelf-grid > :nth-child(6) .cover-in, table.games tbody > :nth-child(6) .cover-in { animation-delay: 150ms; }
+.shelf-grid > :nth-child(7) .cover-in, table.games tbody > :nth-child(7) .cover-in { animation-delay: 180ms; }
+.shelf-grid > :nth-child(8) .cover-in, table.games tbody > :nth-child(8) .cover-in { animation-delay: 210ms; }
+.shelf-grid > :nth-child(9) .cover-in, table.games tbody > :nth-child(9) .cover-in { animation-delay: 240ms; }
+.shelf-grid > :nth-child(10) .cover-in, table.games tbody > :nth-child(10) .cover-in { animation-delay: 270ms; }
+
+/* Dialogs (Add, Edit, Add from photo) and the delete confirmation */
+.modal-backdrop { animation: m-fade-in var(--dur-base) var(--ease-out); }
+.modal { animation: m-dialog-in calc(var(--dur-base) + 20ms) var(--ease-out); }
+.dialog { animation: m-confirm-in 160ms var(--ease-out); }
+@keyframes m-dialog-in { from { opacity: 0; transform: translateY(calc(8px * var(--m-move))) scale(calc(1 - .02 * var(--m-move))); } }
+@keyframes m-confirm-in { from { opacity: 0; transform: scale(calc(1 - .04 * var(--m-move))); } }
+.modal-backdrop.is-closing { animation: m-fade-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
+.is-closing .modal { animation: m-dialog-out var(--dur-exit) var(--ease-in) forwards; }
+.is-closing .dialog { animation: m-confirm-out var(--dur-exit) var(--ease-in) forwards; }
+@keyframes m-dialog-out { to { opacity: 0; transform: scale(calc(1 - .02 * var(--m-move))); } }
+@keyframes m-confirm-out { to { opacity: 0; transform: scale(calc(1 - .04 * var(--m-move))); } }
+@media (max-width: 760px) {
+  .modal { animation-name: m-dialog-in-phone; animation-duration: 260ms; }
+  @keyframes m-dialog-in-phone { from { opacity: 0; transform: translateY(calc(24px * var(--m-move))); } }
+  .is-closing .modal { animation-name: m-dialog-out-phone; animation-duration: var(--dur-exit); }
+  @keyframes m-dialog-out-phone { to { opacity: 0; transform: translateY(calc(16px * var(--m-move))); } }
+}
+
+/* Phone sheets: filters and the add choice. Reduced: fade only (translate is multiplied by --m-move). */
+.sheet-scrim, .pi-scrim { animation: m-fade-in var(--dur-base) var(--ease-out); }
+.sheet, .pi-sheet { animation: m-sheet-in var(--dur-slow) var(--ease-out); }
+@keyframes m-sheet-in { from { opacity: 0; transform: translateY(calc(100% * var(--m-move))); } }
+.sheet-scrim.is-closing, .pi-scrim.is-closing { animation: m-fade-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
+.sheet.is-closing, .pi-sheet.is-closing { animation: m-sheet-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
+@keyframes m-sheet-out { to { opacity: 0; transform: translateY(calc(100% * var(--m-move))); } }
+
+/* Toasts */
+.toast { animation: m-toast-in var(--dur-base) var(--ease-out); }
+@keyframes m-toast-in { from { opacity: 0; transform: translateY(calc(12px * var(--m-move))); } }
+.toast.is-closing { animation: m-toast-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
+@keyframes m-toast-out { to { opacity: 0; transform: translateY(calc(8px * var(--m-move))); } }
+
+/* Photo import: step change slides 12 px in the direction of travel */
+.pi > * { animation: m-step-fwd var(--dur-base) var(--ease-out); }
+.pi[data-dir="back"] > * { animation-name: m-step-back; }
+@keyframes m-step-fwd { from { opacity: 0; transform: translateX(calc(12px * var(--m-move))); } }
+@keyframes m-step-back { from { opacity: 0; transform: translateX(calc(-12px * var(--m-move))); } }
+
+/* Display settings popover and the More panel groups */
+.disp-wrap { position: relative; }
+.disp-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; width: 300px; padding: 14px; display: grid; gap: 14px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow);
+  animation: m-toast-in var(--dur-fast) var(--ease-out); }
+.disp-group { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 6px; }
+.disp-group legend { padding: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.disp-seg { display: flex; position: relative; }
+.disp-opt { flex: 1; display: flex; position: relative; }
+.disp-opt label { flex: 1; display: grid; place-items: center; min-height: 36px; padding: 0 8px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.disp-opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.disp-opt input:checked + label { background: var(--surface); color: var(--accent-text); box-shadow: 0 0 0 1px var(--border-strong); }
+.disp-opt input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 1px; }
+.disp-desc { font-size: 13px; color: var(--muted); }
+.disp-note { font-size: 13px; color: var(--muted); }
+.more-display { display: grid; gap: 12px; padding: 8px 12px 6px; }
+.more-display .disp-opt label { min-height: 40px; }
+@media (forced-colors: active) { .disp-opt input:checked + label { background: Highlight; color: HighlightText; forced-color-adjust: none; } }
+
+/* Loading states. Full: unchanged. Reduced: no shimmer, slower spinners, a pulsing bar. Off: static
+   (theme.css removes every animation) with a striped bar. */
+:root[data-motion="reduced"] .skel-card i { animation: none; }
+:root[data-motion="reduced"] .spinner, :root[data-motion="reduced"] .spinner-sm { animation-duration: 2.4s !important; }
+:root[data-motion="reduced"] .pi-spin { animation-duration: 3s; }
+:root[data-motion="reduced"] .pi-bar::after { left: 0; width: 100%; animation: m-pulse 1.6s ease-in-out infinite alternate; }
+@keyframes m-pulse { from { opacity: .35; } to { opacity: .8; } }
+:root[data-motion="off"] .pi-bar::after { left: 0; width: 100%; background: repeating-linear-gradient(45deg, var(--accent) 0 8px, transparent 8px 16px); }
+:root[data-motion="off"] .spinner, :root[data-motion="off"] .spinner-sm, :root[data-motion="off"] .pi-spin { border-right-color: currentColor; }

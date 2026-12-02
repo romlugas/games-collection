@@ -4,6 +4,7 @@ import { SORT_MENU, defaultOrder } from '../filterModel';
 import type { Filters } from '../types';
 import { SheetFilters } from './FilterPanel';
 import type { Facets } from '../filterModel';
+import { useExit } from '../useMotion';
 
 /** Phone filters: a bottom sheet with filters and sort. Changes apply as you tap; "Show N games" just closes it. */
 export function FilterSheet({
@@ -13,7 +14,7 @@ export function FilterSheet({
   matching,
   onChange,
   onReset,
-  onClose,
+  onClose: closeNow,
 }: {
   filters: Filters;
   facets: Facets;
@@ -25,6 +26,7 @@ export function FilterSheet({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { closing, close: onClose } = useExit(closeNow);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -60,8 +62,8 @@ export function FilterSheet({
 
   return (
     <>
-      <div className="sheet-scrim" onClick={onClose} />
-      <div className="sheet" role="dialog" aria-modal="true" aria-label="Filters and sort" tabIndex={-1} ref={ref}>
+      <div className={`sheet-scrim${closing ? ' is-closing' : ''}`} onClick={onClose} />
+      <div className={`sheet${closing ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-label="Filters and sort" tabIndex={-1} ref={ref}>
         <span className="grab" aria-hidden="true" />
         <h2>
           Filters &amp; sort

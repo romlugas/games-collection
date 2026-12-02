@@ -27,6 +27,7 @@ import { Modal } from './Modal';
 import { Banner, EmptyState } from './States';
 
 type Step = 'upload' | 'analysing' | 'check' | 'adding';
+const STEP_ORDER: Step[] = ['upload', 'analysing', 'check', 'adding'];
 
 interface UploadError {
   title: string;
@@ -124,6 +125,12 @@ export function PhotoImport({
   const [items, setItems] = useState<Item[]>([]);
   const [running, setRunning] = useState(false);
   const stepRef = useRef<HTMLDivElement>(null);
+  // Step changes slide the new step in from the right (forward) or the left (back).
+  const lastStep = useRef(step);
+  const back = STEP_ORDER.indexOf(step) < STEP_ORDER.indexOf(lastStep.current);
+  useEffect(() => {
+    lastStep.current = step;
+  }, [step]);
   const abortRef = useRef<AbortController | null>(null);
   const alive = useRef(true);
   const addedRef = useRef(0);
@@ -291,8 +298,8 @@ export function PhotoImport({
 
   return (
     <>
-      <Modal title={title} onClose={requestClose} wide={step === 'check'} className={step === 'check' ? 'pi-wide' : 'pi-narrow'}>
-        <div className="pi" ref={stepRef} tabIndex={-1}>
+      <Modal title={title} onClose={requestClose} exitOnClose={!discard && (step === 'upload' || (step === 'check' && rows.length === 0))} wide={step === 'check'} className={step === 'check' ? 'pi-wide' : 'pi-narrow'}>
+        <div className="pi" ref={stepRef} tabIndex={-1} data-dir={back ? 'back' : 'fwd'}>
           {step === 'upload' && (
             <UploadStep
               file={file}

@@ -8,7 +8,7 @@ const badge = { latest: '9.9.9', url: 'https://github.com/romlugas/games-collect
 
 const shell = (props: Partial<Parameters<typeof Shell>[0]> = {}) =>
   renderToStaticMarkup(
-    <Shell path="/" q="" onSearch={noop} onNavigate={noop} theme="system" onCycleTheme={noop} onAdd={noop} {...props}>
+    <Shell path="/" q="" onSearch={noop} onNavigate={noop} theme="system" onTheme={noop} motion="full" onMotion={noop} onAdd={noop} {...props}>
       <p>content</p>
     </Shell>,
   );

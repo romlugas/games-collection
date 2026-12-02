@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
-import { computeStats, pct, type Count } from '../statsModel';
-import { STATUS_LABELS, type Game } from '../types';
+import { computeConsoleStats, computeStats, pct, type ConsoleStats, type Count } from '../statsModel';
+import { STATUS_LABELS, type Console, type Game } from '../types';
+import { formatEur } from '../money';
+import { Icon } from '../icons';
+import { DeltaText } from './Consoles';
 import { EmptyState } from './States';
 
 /** Charts need a few games to say anything. */
@@ -85,11 +88,13 @@ function Columns({ rows, head, tip }: { rows: Count[]; head: string; tip: (r: Co
   );
 }
 
-export function Statistics({ games, onGoCollection }: { games: Game[]; onGoCollection: () => void }) {
+export function Statistics({ games, consoles = [], onGoCollection, onGoConsoles }: { games: Game[]; consoles?: Console[]; onGoCollection: () => void; onGoConsoles?: () => void }) {
   const s = useMemo(() => computeStats(games), [games]);
+  const cs = useMemo(() => computeConsoleStats(consoles, games), [consoles, games]);
 
   if (s.all < MIN_GAMES) {
     return (
+      <>
       <EmptyState
         art="chart"
         title="Stats need a few more games"
@@ -101,6 +106,8 @@ export function Statistics({ games, onGoCollection }: { games: Game[]; onGoColle
       >
         Charts appear once you have at least {MIN_GAMES} games. You have {s.all}.
       </EmptyState>
+      {cs && <div className="stats"><ConsoleStatsSection cs={cs} onGoConsoles={onGoConsoles} /></div>}
+      </>
     );
   }
 
@@ -216,6 +223,100 @@ export function Statistics({ games, onGoCollection }: { games: Game[]; onGoColle
         </div>
         <Columns rows={months} head="Month" tip={(r) => `${r.label}: ${r.count} ${r.count === 1 ? 'game' : 'games'} added`} />
       </section>
+      {cs && <ConsoleStatsSection cs={cs} onGoConsoles={onGoConsoles} />}
     </div>
   );
 }
+
+/** "Value per console": paid (grey) and estimated (accent) bars side by side, with a table alternative. */
+function ValueBars({ rows }: { rows: ConsoleStats['valuePerConsole'] }) {
+  const max = Math.max(1, ...rows.map((r) => Math.max(r.paid ?? 0, r.value ?? 0)));
+  const money = (c: number | null) => (c == null ? 'not set' : formatEur(c));
+  return (
+    <>
+      <ul className="legend" aria-hidden="true">
+        <li><span className="sw paid" />Paid</li>
+        <li><span className="sw est" />Estimated value</li>
+      </ul>
+      <div className="vbars" role="list">
+        {rows.map((r) => {
+          const tip = `${r.label}: paid ${money(r.paid)}, estimated ${money(r.value)}`;
+          return (
+            <div className="hb-row" role="listitem" key={r.label}>
+              <span className="hb-label" title={r.label}>{r.label}</span>
+              <span className="vb-pair" tabIndex={0} data-tip={tip} aria-label={tip}>
+                <span className="vb-line"><span className="vb-bar paid" style={{ width: `${((r.paid ?? 0) / max) * 100}%` }} /><span className="hb-val" aria-hidden="true">{r.paid != null ? formatEur(r.paid) : '–'}</span></span>
+                <span className="vb-line"><span className="vb-bar est" style={{ width: `${((r.value ?? 0) / max) * 100}%` }} /><span className="hb-val" aria-hidden="true">{r.value != null ? formatEur(r.value) : '–'}</span></span>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <details className="tbl">
+        <summary>Show as table</summary>
+        <table>
+          <thead><tr><th scope="col">Console</th><th scope="col">Paid</th><th scope="col">Estimated</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.label}><th scope="row">{r.label}</th><td>{r.paid != null ? formatEur(r.paid) : '–'}</td><td>{r.value != null ? formatEur(r.value) : '–'}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </>
+  );
+}
+
+/** ADR-16: hidden by the caller when there are no consoles at all. */
+export function ConsoleStatsSection({ cs, onGoConsoles }: { cs: ConsoleStats; onGoConsoles?: () => void }) {
+  const without = cs.without.slice(0, 3).map((r) => `${r.label} ${r.count}`).join(', ');
+  return (
+    <>
+      <h2 className="span-12 cons-h" id="cons-h">
+        <Icon name="console" />
+        Consoles
+        {onGoConsoles && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onGoConsoles}>
+            Open Consoles
+            <Icon name="arrow-right" className="icon-sm" />
+          </button>
+        )}
+      </h2>
+      <section className="panel tile span-3" aria-label="Consoles owned">
+        <span className="lbl">Consoles owned</span>
+        <span className="val tnum">{cs.owned}</span>
+        <span className="note">plus {cs.wished} on the wishlist</span>
+      </section>
+      <section className="panel tile span-3" aria-label="Total paid">
+        <span className="lbl">Total paid</span>
+        <span className="val tnum">{cs.paidCount ? formatEur(cs.paid) : '–'}</span>
+        <span className="note">{cs.paidCount} of {cs.owned} {cs.owned === 1 ? 'console has' : 'consoles have'} a price</span>
+      </section>
+      <section className="panel tile span-3" aria-label="Estimated value">
+        <span className="lbl">Estimated value</span>
+        <span className="val tnum">{cs.valueCount ? formatEur(cs.value) : '–'}</span>
+        <span className="note">{cs.diff != null ? <DeltaText diff={cs.diff} pct={cs.diffPct} /> : `${cs.valueCount} of ${cs.owned} with an estimate`}</span>
+      </section>
+      <section className="panel tile span-3" aria-label="Games with a console">
+        <span className="lbl">Games with a console</span>
+        <span className="val tnum">{cs.gamesWith} <small>of {cs.collection}</small></span>
+        <span className="note">{cs.gamesWithout === 0 ? 'Every game has a console' : `${cs.gamesWithout} without${without ? `: ${without}` : ''}`}</span>
+      </section>
+      <section className="panel span-6" aria-labelledby="st-cg">
+        <div className="chart-h">
+          <h2 id="st-cg">Games per console</h2>
+          <p className="panel-sub">Collection games with the same platform</p>
+        </div>
+        {cs.perConsole.length ? <HBars rows={cs.perConsole} head="Console" /> : <p className="muted">No consoles owned yet.</p>}
+      </section>
+      <section className="panel span-6" aria-labelledby="st-cv">
+        <div className="chart-h">
+          <h2 id="st-cv">Value per console</h2>
+          <p className="panel-sub">Paid vs estimated, euros</p>
+        </div>
+        {cs.valuePerConsole.length ? <ValueBars rows={cs.valuePerConsole} /> : <p className="muted">Add a price or an estimate to a console to see its value here.</p>}
+      </section>
+    </>
+  );
+}
+

@@ -9,8 +9,10 @@ import './filters.css';
 import './detail.css';
 import './wishlist.css';
 import './stats.css';
+import './consoles.css';
 import './states.css';
 import './photoImport.css';
+import './motion.css';
 import './a11y.css';
 
 createRoot(document.getElementById('root')!).render(
