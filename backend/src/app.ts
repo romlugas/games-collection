@@ -48,7 +48,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       const e = errors[0];
       const field = `${dataVar}${e.instancePath}`;
       const allowed = (e.params as { allowedValues?: unknown[] }).allowedValues;
-      const message = allowed ? `must be one of: ${allowed.join(', ')}` : e.message;
+      const message = allowed ? `must be one of: ${allowed.filter((v) => v !== null).join(', ')}` : e.message;
       return new Error(`${field} ${message}`);
     },
   });
