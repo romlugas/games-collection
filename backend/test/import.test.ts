@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import type { AddressInfo } from 'node:net';
+import path from 'node:path';
 import { Writable } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
@@ -85,8 +86,11 @@ class Rawg implements MetadataProvider {
   async getGame(): Promise<MetadataDetails | undefined> { return undefined; }
 }
 
-function tmpEntries(): string[] {
-  return fs.readdirSync(os.tmpdir()).filter((n) => !n.startsWith('games-test-') && !n.startsWith('vitest'));
+// os.tmpdir() honours TMPDIR on every call, so the test can point the process at a private,
+// initially empty directory and assert that the import code leaves nothing in it. This does not
+// depend on what other processes do in the shared OS temp dir.
+function tmpEntries(dir: string): string[] {
+  return fs.readdirSync(dir);
 }
 
 describe('import config and similarity', () => {
@@ -361,7 +365,9 @@ describe('import API', () => {
     ocr.handler = reply({ candidates: [cand('Hidden Detected Title')] });
     rawg.titles.set('Hidden Detected Title', ['Hidden Detected Title']);
     await start();
-    const tmpBefore = tmpEntries();
+    const privateTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'games-test-tmp-'));
+    const savedTmp = process.env.TMPDIR;
+    process.env.TMPDIR = privateTmp;
     const dataBefore = fs.readdirSync(ctx.dataDir).sort();
     const sizeBefore = (d: string) => fs.readdirSync(d, { recursive: true }).length;
     const dataCount = sizeBefore(ctx.dataDir);
@@ -373,7 +379,10 @@ describe('import API', () => {
     expect((await post()).statusCode).toBe(503);
     ocr.handler = () => undefined;
 
-    expect(tmpEntries()).toEqual(tmpBefore);
+    if (savedTmp === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = savedTmp;
+    expect(tmpEntries(privateTmp)).toEqual([]);
+    fs.rmSync(privateTmp, { recursive: true, force: true });
     expect(fs.readdirSync(ctx.dataDir).sort()).toEqual(dataBefore);
     expect(sizeBefore(ctx.dataDir)).toBe(dataCount);
     for (const needle of [MARKER, PNG_1PX.toString('base64'), PNG_1PX.toString('latin1'), 'Hidden Detected Title']) {
