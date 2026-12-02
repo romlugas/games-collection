@@ -4,23 +4,19 @@ import { Shell } from '../components/Shell';
 import { PhotoImport } from '../components/PhotoImport';
 
 const noop = () => {};
-const shell = (onAddPhoto?: () => void) =>
+const shell = () =>
   renderToStaticMarkup(
-    <Shell path="/" q="" onSearch={noop} onNavigate={noop} theme="system" onTheme={noop} motion="full" onMotion={noop} onAdd={noop} onAddPhoto={onAddPhoto}>
+    <Shell path="/" q="" onSearch={noop} onNavigate={noop} theme="system" onTheme={noop} motion="full" onMotion={noop} onAdd={noop}>
       <p>x</p>
     </Shell>,
   );
 
-describe('Add from photo entry (ADR-15)', () => {
-  it('is not rendered at all when the feature is off', () => {
+describe('No separate "Add from photo" entry (ROM-105)', () => {
+  it('the top bar and the phone + only open "Add a game"', () => {
     const html = shell();
     expect(html).not.toContain('Add from photo');
     expect(html).toContain('aria-label="Add game"');
-  });
-  it('shows the button next to Add game when the feature is on, and the phone + opens a choice', () => {
-    const html = shell(noop);
-    expect(html).toContain('Add from photo');
-    expect(html).toContain('aria-label="Add games"');
+    expect(html).not.toContain('aria-haspopup');
   });
 });
 

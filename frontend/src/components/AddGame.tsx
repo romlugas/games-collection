@@ -8,11 +8,13 @@ import { Icon } from '../icons';
 import { Cover } from './Cover';
 import { GameForm, type GameFormValues } from './GameForm';
 import { Modal } from './Modal';
+import { DiscardConfirm, PhotoImport, type PhotoStatus } from './PhotoImport';
+import { backgroundStatus, firstTab, photoTabLabel, tabDirection, visibleTabs, type AddTab } from '../addTabs';
 import { Banner, EmptyState } from './States';
 
 const EMPTY: GameFormValues = { title: '', platform: '', status: 'owned', rating: null, notes: '' };
 
-type Tab = 'search' | 'manual';
+type Tab = AddTab;
 
 function coverError(e: unknown): string {
   if (e instanceof ApiError) {
@@ -25,15 +27,20 @@ function coverError(e: unknown): string {
 
 export function AddGame({
   metadataEnabled,
+  importEnabled = false,
   initialTab,
   initialQuery = '',
   games,
   initialStatus = 'owned',
   onClose,
   onCreated,
+  onImported,
+  onViewCollection = () => {},
 }: {
   metadataEnabled: boolean;
-  /** Tab to open on; defaults to search when RAWG is on, manual otherwise. */
+  /** GET /api/import/status said enabled when the dialog opened. Fixed for the life of the dialog. */
+  importEnabled?: boolean;
+  /** Tab to open on. Default: From photo when the import is on, else Search RAWG, else Manual entry. */
   initialTab?: Tab;
   /** Pre-filled title, e.g. the search text that found nothing. */
   initialQuery?: string;
@@ -42,16 +49,43 @@ export function AddGame({
   initialStatus?: Status;
   onClose: () => void;
   onCreated: (g: Game) => void;
+  /** Photo import finished with at least one game added. */
+  onImported?: (added: number) => void;
+  onViewCollection?: () => void;
 }) {
-  const [tab, setTab] = useState<Tab>(metadataEnabled ? (initialTab ?? 'search') : 'manual');
+  // The tab set is decided once: it must not change under the user's hands.
+  const [hasPhoto] = useState(importEnabled);
+  const tabs = visibleTabs(hasPhoto);
+  const [tab, setTabState] = useState<Tab>(() => firstTab({ importEnabled: hasPhoto, metadataEnabled, initialTab }));
+  const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
+  const [photo, setPhoto] = useState<PhotoStatus>({ step: 'upload', suggestions: 0, ticked: 0, running: false, added: 0 });
+  const [discard, setDiscard] = useState(false);
   const [picked, setPicked] = useState<MetadataResult | null>(null);
   const [query, setQuery] = useState(initialQuery);
   // Set once the game exists but its cover upload failed: retries must not create a duplicate.
   const created = useRef<Game | null>(null);
   // Mirrors created.current so the other tab can be disabled: a pick there would be ignored.
   const [locked, setLocked] = useState(false);
+  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+  // Games are being added from the photo: nothing else may be started, and the dialog stays open.
+  const photoBusy = hasPhoto && photo.step === 'adding' && photo.running;
+  const photoAdding = hasPhoto && photo.step === 'adding';
+  const frozen = locked || photoAdding;
+
+  const setTab = (t: Tab) => {
+    setDir(tabDirection(tab, t));
+    setTabState(t);
+  };
 
   const close = () => (created.current ? onCreated(created.current) : onClose());
+
+  // × / Esc / backdrop. Closing unmounts the photo panel, which aborts a running analysis.
+  const requestClose = () => {
+    if (photoBusy || discard) return;
+    if (hasPhoto && photo.step === 'check' && photo.ticked > 0) setDiscard(true);
+    else if (hasPhoto && photo.step === 'adding' && photo.added > 0) (onImported ?? close)(photo.added);
+    else close();
+  };
 
   const save = async (values: GameInput, cover: File | null, rawgId?: number) => {
     if (!created.current) {
@@ -70,87 +104,174 @@ export function AddGame({
     onCreated(created.current);
   };
 
-  const tabButton = (t: Tab, label: string, disabled = false) => (
-    <button
-      type="button"
-      role="tab"
-      id={`tab-${t}`}
-      aria-selected={tab === t}
-      aria-controls={`panel-${t}`}
-      className="tab"
-      disabled={disabled || (locked && tab !== t)}
-      onClick={() => setTab(t)}
-    >
-      {label}
-    </button>
-  );
+  const tabDef: Record<Tab, { label: string; icon: 'camera' | 'search' | 'edit'; off: boolean }> = {
+    photo: { label: photoTabLabel(photo.step, photo.suggestions), icon: 'camera', off: false },
+    search: { label: 'Search RAWG', icon: 'search', off: !metadataEnabled },
+    manual: { label: 'Manual entry', icon: 'edit', off: false },
+  };
+
+  const onTabKey = (e: React.KeyboardEvent) => {
+    const enabled = tabs.filter((t) => !tabDef[t].off && (!frozen || t === tab));
+    const at = enabled.indexOf(tab);
+    let next: Tab | undefined;
+    if (e.key === 'ArrowRight') next = enabled[(at + 1) % enabled.length];
+    else if (e.key === 'ArrowLeft') next = enabled[(at - 1 + enabled.length) % enabled.length];
+    else if (e.key === 'Home') next = enabled[0];
+    else if (e.key === 'End') next = enabled[enabled.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    setTab(next);
+    tabRefs.current[next]?.focus();
+  };
+
+  const tabButton = (t: Tab) => {
+    const d = tabDef[t];
+    const disabled = d.off || (frozen && tab !== t);
+    return (
+      <button
+        key={t}
+        ref={(el) => {
+          tabRefs.current[t] = el;
+        }}
+        type="button"
+        role="tab"
+        id={`tab-${t}`}
+        aria-selected={tab === t}
+        aria-controls={`panel-${t}`}
+        aria-disabled={disabled || undefined}
+        tabIndex={tab === t ? 0 : -1}
+        className="tab"
+        onClick={() => !disabled && setTab(t)}
+      >
+        <Icon name={d.icon} className="icon-sm" />
+        {t === 'photo' ? (
+          <>
+            <span className="sr-only">{d.label}</span>
+            <span aria-hidden="true">From photo</span>
+            {photo.step === 'analysing' && <span className="spinner-sm tab-spin" aria-hidden="true" />}
+            {photo.step === 'check' && photo.suggestions > 0 && tab !== 'photo' && (
+              <span className="tab-badge" aria-hidden="true">{photo.suggestions}</span>
+            )}
+          </>
+        ) : (
+          d.label
+        )}
+      </button>
+    );
+  };
+
+  const ready = tab !== 'photo' ? backgroundStatus(photo.step, photo.suggestions) : null;
+  const wide = tab === 'photo' ? photo.step === 'check' || photo.step === 'adding' : tab === 'search' && !picked;
 
   return (
-    <Modal title="Add a game" onClose={close} wide={tab === 'search' && !picked}>
-      <div className="tabs" role="tablist" aria-label="How to add the game">
-        {tabButton('search', 'Search RAWG', !metadataEnabled)}
-        {tabButton('manual', 'Manual entry')}
-      </div>
-      {!metadataEnabled && (
-        <Banner icon="cloud-off" warn role="status" className="rawg-off">
-          <b>Game search is turned off.</b>
-          <br />
-          The server has no RAWG API key, so covers and details can’t be fetched. You can still add games by hand. To enable search, set{' '}
-          <code>RAWG_API_KEY</code> in the server’s environment and restart the container (see README).
-        </Banner>
-      )}
-      {tab === 'search' && (
-        <div role="tabpanel" id="panel-search" aria-labelledby="tab-search">
-          {picked ? (
-            <>
-              <div className="picked">
-                <Cover src={picked.coverUrl} title={picked.title} className="cover-thumb" />
-                <div>
-                  <strong>{picked.title}</strong>
-                  <div className="muted">
-                    {picked.releaseDate?.slice(0, 4) ?? 'Unknown year'}
-                    {picked.platforms.length > 0 && ` · ${picked.platforms.join(', ')}`}
+    <>
+      <Modal
+        title="Add a game"
+        onClose={requestClose}
+        wide={wide}
+        className={tab === 'photo' ? (wide ? 'pi-wide' : 'pi-narrow') : ''}
+        exitOnClose={!photoBusy && !(hasPhoto && photo.step === 'check' && photo.ticked > 0)}
+        hideClose={photoBusy}
+      >
+        <div className="tabs" role="tablist" aria-label="How to add the game" onKeyDown={onTabKey}>
+          {tabs.map(tabButton)}
+        </div>
+        <div className="tab-host" data-dir={dir}>
+          <div role="status" aria-live="polite">
+            {ready && (
+              <p className="pi-ready">
+                <Icon name="check" className="icon-sm" />
+                <span>{ready}</span>{' '}
+                <button type="button" className="link-btn" onClick={() => setTab('photo')}>
+                  Check them
+                </button>
+              </p>
+            )}
+          </div>
+          {!metadataEnabled && !hasPhoto && (
+            <Banner icon="cloud-off" warn role="status" className="rawg-off">
+              <b>Game search is turned off.</b>
+              <br />
+              The server has no RAWG API key, so covers and details can’t be fetched. You can still add games by hand. To enable search, set{' '}
+              <code>RAWG_API_KEY</code> in the server’s environment and restart the container (see README).
+            </Banner>
+          )}
+          {hasPhoto && (
+            <div role="tabpanel" id="panel-photo" aria-labelledby="tab-photo" className="tp" hidden={tab !== 'photo'}>
+              <PhotoImport
+                games={games}
+                metadataEnabled={metadataEnabled}
+                onClose={close}
+                onFinished={(n) => (onImported ? onImported(n) : onClose())}
+                onViewCollection={onViewCollection}
+                onStatus={setPhoto}
+              />
+            </div>
+          )}
+          {tab === 'search' && (
+            <div role="tabpanel" id="panel-search" aria-labelledby="tab-search" className="tp">
+              {picked ? (
+                <>
+                  <div className="picked">
+                    <Cover src={picked.coverUrl} title={picked.title} className="cover-thumb" />
+                    <div>
+                      <strong>{picked.title}</strong>
+                      <div className="muted">
+                        {picked.releaseDate?.slice(0, 4) ?? 'Unknown year'}
+                        {picked.platforms.length > 0 && ` · ${picked.platforms.join(', ')}`}
+                      </div>
+                      <button type="button" className="link-btn" onClick={() => setPicked(null)}>
+                        ← Pick a different game
+                      </button>
+                    </div>
                   </div>
-                  <button type="button" className="link-btn" onClick={() => setPicked(null)}>
-                    ← Pick a different game
-                  </button>
-                </div>
-              </div>
+                  <GameForm
+                    initial={{
+                      ...EMPTY,
+                      status: initialStatus,
+                      title: picked.title,
+                      platform: pickListedPlatform(shortPlatforms(picked.platforms)),
+                    }}
+                    submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
+                    onSubmit={(v) => save(v, null, picked.rawgId)}
+                    onCancel={close}
+                  />
+                </>
+              ) : (
+                <MetadataSearch
+                  query={query}
+                  setQuery={setQuery}
+                  owned={new Set(games.map((g) => g.rawgId).filter((x): x is number => x != null))}
+                  onPick={setPicked}
+                  onManual={() => setTab('manual')}
+                />
+              )}
+            </div>
+          )}
+          {tab === 'manual' && (
+            <div role="tabpanel" id="panel-manual" aria-labelledby="tab-manual" className="tp">
               <GameForm
-                initial={{
-                  ...EMPTY,
-                  status: initialStatus,
-                  title: picked.title,
-                  platform: pickListedPlatform(shortPlatforms(picked.platforms)),
-                }}
+                manual
+                initial={{ ...EMPTY, status: initialStatus, title: query, releaseDate: '', genres: [] }}
                 submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
-                onSubmit={(v) => save(v, null, picked.rawgId)}
+                onSubmit={(v, cover) => save(v, cover)}
                 onCancel={close}
               />
-            </>
-          ) : (
-            <MetadataSearch
-              query={query}
-              setQuery={setQuery}
-              owned={new Set(games.map((g) => g.rawgId).filter((x): x is number => x != null))}
-              onPick={setPicked}
-              onManual={() => setTab('manual')}
-            />
+            </div>
           )}
         </div>
+      </Modal>
+      {discard && (
+        <DiscardConfirm
+          count={photo.ticked}
+          onCancel={() => setDiscard(false)}
+          onDiscard={() => {
+            setDiscard(false);
+            close();
+          }}
+        />
       )}
-      {tab === 'manual' && (
-        <div role="tabpanel" id="panel-manual" aria-labelledby="tab-manual">
-          <GameForm
-            manual
-            initial={{ ...EMPTY, status: initialStatus, title: query, releaseDate: '', genres: [] }}
-            submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
-            onSubmit={(v, cover) => save(v, cover)}
-            onCancel={close}
-          />
-        </div>
-      )}
-    </Modal>
+    </>
   );
 }
 

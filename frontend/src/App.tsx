@@ -2,7 +2,6 @@ import { selectNowPlaying } from './nowPlaying';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError, createConsole, deleteConsole, deleteGame, getHealth, getImportStatus, getSession, getVersion, listConsoles, listGames, logout, setUnauthorizedHandler, updateConsole, updateGame } from './api';
 import { AddGame } from './components/AddGame';
-import { PhotoImport } from './components/PhotoImport';
 import { Collection } from './components/Collection';
 import { ConfirmDelete } from './components/ConfirmDelete';
 import { GameDetail } from './components/GameDetail';
@@ -122,9 +121,11 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   const [metadataEnabled, setMetadataEnabled] = useState(false);
   // ADR-15: "Add from photo" exists only while GET /api/import/status says enabled.
   const [importEnabled, setImportEnabled] = useState(false);
-  const [photoOpen, setPhotoOpen] = useState(false);
-  const [adding, setAdding] = useState<{ tab?: 'search' | 'manual'; query?: string } | null>(null);
-  const openAdd = (tab?: 'search' | 'manual', query?: string) => setAdding({ tab, query });
+  // The tab set is decided when the dialog opens: importEnabled is captured here, not read later.
+  const [adding, setAdding] = useState<{ tab?: 'photo' | 'search' | 'manual'; query?: string; photo: boolean } | null>(null);
+  // The Wishlist page starts on Search RAWG: the photo import adds games you own.
+  const openAdd = (tab?: 'photo' | 'search' | 'manual', query?: string) =>
+    setAdding({ tab: tab ?? (path === '/wishlist' ? 'search' : undefined), query, photo: importEnabled });
   // Set when a background request finds the server gone; cleared by the next successful load.
   const [offline, setOffline] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -492,7 +493,6 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
         addKind={path === '/consoles' ? 'console' : 'game'}
         searchNoun={path === '/consoles' || (path === '/wishlist' && wlTab === 'consoles') ? 'consoles' : 'games'}
         counts={allLoaded && consolesLoaded ? navCounts(allGames, consoles) : null}
-        onAddPhoto={importEnabled ? () => setPhotoOpen(true) : undefined}
         onSignOut={onSignOut}
         version={versionInfo?.version ?? null}
         badge={updateBadge}
@@ -592,7 +592,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                       Clear filters
                     </button>
                     {filters.q && (
-                      <button type="button" className="btn btn-ghost" onClick={() => openAdd(undefined, filters.q)}>
+                      <button type="button" className="btn btn-ghost" onClick={() => openAdd('search', filters.q)}>
                         <Icon name="plus" className="icon-sm" />
                         Add “{filters.q}”
                       </button>
@@ -607,17 +607,24 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                 art="shelf"
                 title="Your shelf is empty"
                 actions={
-                  <>
-                    {metadataEnabled && (
-                      <button type="button" className="btn btn-primary" onClick={() => openAdd('search')}>
-                        <Icon name="search" className="icon-sm" />
-                        Search RAWG
-                      </button>
-                    )}
-                    <button type="button" className={metadataEnabled ? 'btn' : 'btn btn-primary'} onClick={() => openAdd('manual')}>
-                      Add manually
+                  importEnabled ? (
+                    <button type="button" className="btn btn-primary" onClick={() => openAdd()}>
+                      <Icon name="plus" className="icon-sm" />
+                      Add your first game
                     </button>
-                  </>
+                  ) : (
+                    <>
+                      {metadataEnabled && (
+                        <button type="button" className="btn btn-primary" onClick={() => openAdd('search')}>
+                          <Icon name="search" className="icon-sm" />
+                          Search RAWG
+                        </button>
+                      )}
+                      <button type="button" className={metadataEnabled ? 'btn' : 'btn btn-primary'} onClick={() => openAdd('manual')}>
+                        Add manually
+                      </button>
+                    </>
+                  )
                 }
               >
                 Add your first game. {metadataEnabled ? 'Search RAWG to get the cover and details automatically, or type it in yourself.' : 'Type in its title and platform.'}
@@ -1009,22 +1016,10 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
       )}
 
       <div className="legacy">
-        {photoOpen && (
-          <PhotoImport
-            games={allGames}
-            metadataEnabled={metadataEnabled}
-            onClose={() => setPhotoOpen(false)}
-            onFinished={(n) => {
-              setPhotoOpen(false);
-              showToast(`Added ${n} ${n === 1 ? 'game' : 'games'}`);
-              reload();
-            }}
-            onViewCollection={() => navigate('/')}
-          />
-        )}
         {adding && (
           <AddGame
             metadataEnabled={metadataEnabled}
+            importEnabled={adding.photo}
             initialTab={adding.tab}
             initialQuery={adding.query}
             games={allGames}
@@ -1035,6 +1030,12 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
               showToast(`Added “${g.title}”`);
               reload();
             }}
+            onImported={(n) => {
+              setAdding(null);
+              showToast(`Added ${n} ${n === 1 ? 'game' : 'games'}`);
+              reload();
+            }}
+            onViewCollection={() => navigate('/')}
           />
         )}
       </div>

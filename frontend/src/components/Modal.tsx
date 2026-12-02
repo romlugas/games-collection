@@ -15,6 +15,7 @@ export function Modal({
   exitOnClose = true,
   onBack,
   backLabel = 'Back',
+  hideClose = false,
 }: {
   title: string;
   onClose: () => void;
@@ -27,6 +28,8 @@ export function Modal({
   /** Adds a back arrow before the title (step 2 of a dialog). */
   onBack?: () => void;
   backLabel?: string;
+  /** Hides the × while something must finish first (games being added). */
+  hideClose?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const { closing, close } = useExit(onClose, exitOnClose);
@@ -93,9 +96,11 @@ export function Modal({
               </button>
             )}
             <h2>{title}</h2>
-            <button type="button" className="icon-btn" onClick={close} aria-label="Close">
-              ✕
-            </button>
+            {!hideClose && (
+              <button type="button" className="icon-btn" onClick={close} aria-label="Close">
+                ✕
+              </button>
+            )}
           </header>
           <div className="modal-body">{children}</div>
         </div>

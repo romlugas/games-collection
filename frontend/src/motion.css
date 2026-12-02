@@ -53,11 +53,11 @@
 }
 
 /* Phone sheets: filters and the add choice. Reduced: fade only (translate is multiplied by --m-move). */
-.sheet-scrim, .pi-scrim { animation: m-fade-in var(--dur-base) var(--ease-out); }
-.sheet, .pi-sheet { animation: m-sheet-in var(--dur-slow) var(--ease-out); }
+.sheet-scrim { animation: m-fade-in var(--dur-base) var(--ease-out); }
+.sheet { animation: m-sheet-in var(--dur-slow) var(--ease-out); }
 @keyframes m-sheet-in { from { opacity: 0; transform: translateY(calc(100% * var(--m-move))); } }
-.sheet-scrim.is-closing, .pi-scrim.is-closing { animation: m-fade-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
-.sheet.is-closing, .pi-sheet.is-closing { animation: m-sheet-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
+.sheet-scrim.is-closing { animation: m-fade-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
+.sheet.is-closing { animation: m-sheet-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
 @keyframes m-sheet-out { to { opacity: 0; transform: translateY(calc(100% * var(--m-move))); } }
 
 /* Toasts */
@@ -100,3 +100,7 @@
 @keyframes m-pulse { from { opacity: .35; } to { opacity: .8; } }
 :root[data-motion="off"] .pi-bar::after { left: 0; width: 100%; background: repeating-linear-gradient(45deg, var(--accent) 0 8px, transparent 8px 16px); }
 :root[data-motion="off"] .spinner, :root[data-motion="off"] .spinner-sm, :root[data-motion="off"] .pi-spin { border-right-color: currentColor; }
+
+/* "Add a game": a tab switch uses the same step-change token as the photo steps (Reduced: fade, Off: instant) */
+.tab-host > .tp { animation: m-step-fwd var(--dur-base) var(--ease-out); }
+.tab-host[data-dir="back"] > .tp { animation-name: m-step-back; }
