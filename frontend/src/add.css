@@ -38,6 +38,12 @@
 .legacy .pi-foot { position: sticky; bottom: 0; z-index: 3; background: var(--surface); padding-bottom: 4px; }
 .legacy .pi-notice { top: 49px; }
 .legacy .off-note { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--text-2); }
+/* Phone: three equal text-only tabs (design/add-game.html, .phone .tabs.tx). */
+@media (max-width: 700px) {
+  .legacy .tabs { gap: 0; padding: 0 6px; margin-left: 0; margin-right: 0; }
+  .legacy .tab { flex: 1 1 0; min-width: 0; justify-content: center; padding: 10px 6px; font-size: 14.5px; gap: 6px; }
+  .legacy .tab > .icon-sm { display: none; }
+}
 @media (forced-colors: active) {
   .legacy .tab[aria-selected='true'] { border-bottom-color: Highlight; }
 }
