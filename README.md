@@ -6,6 +6,7 @@ A self-hosted manager for your video game collection, built to run on a **Synolo
 - Track your consoles too, owned or wished: model, condition, accessories, price paid and estimated value, with the serial number hidden until you choose to show it. Each console shows how many of your games share its platform.
 - Search, filter by platform, status or rating, and sort the collection. Works on a phone too.
 - Optional **RAWG** lookup: type a title, pick the match, and the release date, genres, description and cover art are filled in. Covers are downloaded once and stored on your NAS.
+- **Link a game to RAWG** (or fix a wrong link) from its sheet, and **search something else** when the photo import guessed wrong. Both need `RAWG_API_KEY` ([section 13](#13-add-games-from-a-photo-of-spines), [section 14](#14-link-or-fix-the-rawg-link-of-a-game)).
 - Add games by hand with a release date, genres and **your own cover image** (JPG, PNG or WebP, up to 5 MiB), or replace a RAWG cover with your own.
 - Optional **password login** (`APP_PASSWORD`): one shared password, no accounts. Recommended whenever the app is reachable beyond your LAN.
 - Everything lives in one folder (`data/`): a single SQLite database plus the cached and uploaded covers. Back that folder up and you've backed up everything.
@@ -37,6 +38,7 @@ Browser ──HTTP :8080──▶ games-collection container
 11. [Configuration reference](#11-configuration-reference)
 12. [Troubleshooting](#12-troubleshooting)
 13. [Add games from a photo of spines](#13-add-games-from-a-photo-of-spines)
+14. [Link or fix the RAWG link of a game](#14-link-or-fix-the-rawg-link-of-a-game)
 
 ---
 
@@ -541,8 +543,21 @@ Take a photo of a shelf of games and the app suggests the titles it reads on the
 - **100 % local.** The photo is read by the `ocr` container of your own stack. Nothing is sent to the internet, and the container has no network access except to the app. The photo is processed in memory and **is not kept**: it is not saved to disk or the database and not logged. Only the titles you confirm are looked up on RAWG (if you set a key) and added.
 - **Needs login if you set `APP_PASSWORD`**, like the rest of the app.
 - **Resources.** The `ocr` service is limited to **1 GB of RAM and 1 CPU** in both compose files (`mem_limit: 1g`, `cpus: 1`), so it cannot starve the app or the NAS. A photo uses about 700 MB of RAM at peak and about 90 MB when idle. Measured on a 12 MP test photo with 1 CPU: about 2.5 s on a fast 16-core PC. A DS218+ is expected to be roughly 4x slower, so allow about 8-12 s per photo (not measured on the NAS itself). Only one photo is analysed at a time. The image is about 164 MB to pull.
+- **Search something else.** In the check step, every row (including "No match" rows) has a **Search something else** button. It opens a RAWG search: type a title, press **Search**, and pick the right game. The pick applies at once to that row only (the row is still a suggestion): its title, cover, year and RAWG link change, the row is ticked and shows "Picked by you". Platform and status are kept. Nothing is added until you confirm the import, and the photo is never sent again or stored. It needs `RAWG_API_KEY`: without a key the button is hidden.
 - **Turn it off.** Either remove the `ocr:` service block from the compose file, or set `OCR_URL=` (empty) in `.env` or in Portainer. The app then works as before and the photo option is hidden. Check with `GET /api/import/status`: `{"enabled": false}`. If you remove the service, keep the `networks:` section at the end of the file: `app` still uses `ocr-net`, and deleting that section alone makes the stack fail with `service "app" refers to undefined network ocr-net`. To remove the network too, also delete `- ocr-net` under `app`. After a restart the app may report `{"enabled": false}` for a few seconds while `ocr` starts (it checks again every 5 s while `ocr` is down).
 - **Portainer variables** (`docker-compose.portainer.yml`): `OCR_URL` (default `http://ocr:8000`, empty = off) and `OCR_IMAGE` (default `ghcr.io/romlugas/games-collection-ocr:latest`; pin `:X.Y.Z` to the same version as `IMAGE`). Do not set `OCR_URL=` unless you want the feature off.
 - **Registry login.** The `ocr` image is published to ghcr.io on the same `vX.Y.Z` tag as the app and is private too. The `docker login ghcr.io` (or Portainer registry) you did in [section 7](#7-using-a-prebuilt-image-portainer-container-manager) covers both images.
 - **Architectures.** amd64 (the NAS) is the target. The image also builds for arm64 and gave the same result under emulation on an amd64 host, but it has **not been run on a real arm64 machine**.
 - **Network.** `ocr` is on an `internal` Docker network shared with `app` only. It publishes no port, has no volume and runs read-only as a non-root user.
+
+## 14. Link or fix the RAWG link of a game
+
+Open a game's sheet and use **Link to RAWG** (the game has no RAWG link, for example it was added by hand) or **Fix RAWG link** (it is linked to the wrong game). Both open the same RAWG search: type a title, press **Search**, pick a game, then check the before/after list and confirm. The game currently linked is tagged "Linked now" and can't be picked. If the picked RAWG game is already in your collection (for example on another platform), you get a note, but it is allowed.
+
+- **What is replaced:** the RAWG link, release date, genres, description, the cover and, unless you choose to keep it, the title. Developer and publisher are not stored by the app, so they are not affected.
+- **What is never touched:** platform, status, rating, notes, the date you added the game, and the console link (it follows the platform).
+- **Uploaded covers are kept.** Only a cover that came from RAWG is replaced. If the new cover can't be downloaded, the old RAWG cover (it belongs to the previous game) is removed and the link still succeeds; use **Refresh metadata** later to retry.
+- **If RAWG is unreachable** nothing is changed.
+- **No undo.** The confirmation lists what will change. You can always link back to the previous game.
+- **Needs `RAWG_API_KEY`.** Without it, **Link to RAWG** / **Fix RAWG link** are hidden, like **Refresh metadata**.
+- **Nothing to change on the NAS.** Same image, no migration, no new variable, and both compose files are unchanged.
