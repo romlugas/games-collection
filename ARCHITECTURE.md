@@ -121,8 +121,6 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
 
 Not built yet. Each item moves to the "implemented" section when its ticket is merged and reviewed.
 
-- **ADR-17** (release 0.6.0, [ROM-92](/ROM/issues/ROM-92)): `GET /api/metadata/games/:rawgId` (preview) and `POST /api/games/:id/rawg-link` `{ rawgId, keepTitle? }`. See ADR-17 for fields, cover rules and errors.
-
 - **B4** Built-in login, enabled only when `APP_PASSWORD` is set:
   - `GET /api/session` → `{ authRequired: boolean, authenticated: boolean }` (always public, so the SPA knows whether to show the login screen)
   - `POST /api/login` body `{ password }` → `204` + session cookie, `401` on a wrong password, rate limited
@@ -131,7 +129,7 @@ Not built yet. Each item moves to the "implemented" section when its ticket is m
 
 - **0.6.0 RAWG link (ADR-17, [ROM-94](/ROM/issues/ROM-94))**:
   - `GET /api/metadata/games/:rawgId` → `{ rawgId, title, releaseDate, genres: string[], description, coverUrl }` (read only, `coverUrl` is the remote RAWG thumbnail). `400` bad id, `404` unknown RAWG game, `503` no key, `502`/`504` RAWG error, `429` rate limit (30/min).
-  - `POST /api/games/:id/rawg-link` body `{ rawgId: integer >= 1, keepTitle?: boolean = false }` → `Game`. Sets `rawgId`, `releaseDate`, `genres`, `description`, the cover (unless `coverSource` is `upload`) and the title (unless `keepTitle`), in one update. Never touches platform, status, rating, notes, `createdAt`. `400` invalid body, `404` unknown game or RAWG game, `503` no key, `502`/`504` RAWG error (nothing changed), `429` rate limit (30/min).
+  - `POST /api/games/:id/rawg-link` body `{ rawgId: integer >= 1, keepTitle?: boolean = false }` → `Game`. Sets `rawgId`, `releaseDate`, `genres`, `description`, the cover (unless `coverSource` is `upload`; on a relink whose cover download fails, the old RAWG cover is removed, see ADR-17) and the title (unless `keepTitle`), in one update. Never touches platform, status, rating, notes, `createdAt`. `400` invalid body, `404` unknown game or RAWG game, `503` no key, `502`/`504` RAWG error (nothing changed), `429` rate limit (30/min).
 
 ## Configuration (env vars)
 
@@ -295,20 +293,6 @@ Board request [ROM-82](/ROM/issues/ROM-82). The board validated the design on De
 - **Out of scope for 0.5.0.** Photos, Xbox, backward compatibility, per-console currency, import/export of consoles, linking a game to one particular console.
 - **Deployment.** Nothing changes for the NAS: same single image, same volume, no new env variable. Migration 3 runs at startup and only adds a table. An older image started on a migrated database keeps working, because it ignores the new table.
 
-### ADR-17: Search RAWG from a photo-import row, and link or relink a game to RAWG
-Board request [ROM-92](/ROM/issues/ROM-92). The board approved the design on Dec 2, 2026 ([ROM-93](/ROM/issues/ROM-93): `design/rawg-link.html` and the "RAWG search & link" section of `design/README.md`). Target release 0.6.0.
-- **One search dialog** (`RawgSearch` in the frontend) for both features, backed by the existing `GET /api/metadata/search` and its 30 requests/minute limit. Search runs on an explicit Search button or Enter, never as the user types, so a user cannot burn the rate limit by typing.
-- **Photo import.** A "Search something else" action on every row of the check step, including "No match" rows. A pick updates the row at once (title, cover, year, `rawgId`), ticks it and tags it "Picked by you"; platform and status stay as they were. No confirmation step: the row is still a suggestion until the user adds the games. No backend change: the row is added through the existing `POST /api/games` with its `rawgId`. The ADR-15 rules do not change (photo never stored, one analysis at a time, same limits). **Inline candidates (variant B) are rejected for 0.6.0**: rows get about twice as tall (up to 60 rows on a phone) and the search dialog already covers the need.
-- **Game sheet.** "Link to RAWG" when `rawgId` is null, "Fix RAWG link" when it is set. Both are hidden when `RAWG_API_KEY` is missing, like "Refresh metadata" today.
-- **What a link or relink replaces.** Only what the app already stores from RAWG: `rawgId`, release date, genres, description and cover, plus the **title unless the user ticks "Keep my title"** (unticked by default). Developer and publisher are not stored and are not added in 0.6.0. User data is never touched: platform, status, rating, notes, console link (computed, ADR-16), `createdAt`. An uploaded cover is kept (ADR-3).
-- **Confirmation.** Before the save the user sees Field / Now / After for title, cover, release date, genres and description, then Cancel or Replace. The search results do not carry genres and description, so the backend adds a **read-only preview** route, `GET /api/metadata/games/:rawgId`. It returns the remote RAWG image URL (same as the search thumbnails); nothing is downloaded or stored until Replace.
-- **Save route.** A dedicated `POST /api/games/:id/rawg-link { rawgId, keepTitle }` rather than a body on `refresh-metadata`: refresh keeps its simple meaning (re-fetch the current link) and the new route has its own schema and tests. It reuses `applyMetadata` and writes every field in **one** `repo.update`. The RAWG call happens before any write, so a RAWG error changes nothing. If only the cover download fails, the link is still saved with the previous cover and a warning is logged (same as refresh today); "Refresh metadata" retries it. Linking a game to the `rawgId` it already has is allowed.
-- **Same RAWG game twice.** Not an error: the same game on two platforms is normal. The confirmation shows a non-blocking note "Already in your collection as X on PS4", computed by the frontend from the games it has loaded. No server check and no unique index on `rawgId`.
-- **Errors.** No key: the actions are hidden and the routes answer `503` (existing `/api/metadata` hook and `applyMetadata`). RAWG down or slow: `502`/`504`, shown inline in the dialog with "Try again", nothing changed. `429` from the rate limit: "wait a few seconds". Both new routes use `rateLimitConfig(30)`.
-- **No Undo** after Replace in 0.6.0: it would need the previous values to be stored. The confirmation step is the safety net, and RAWG data can be fetched again.
-- **Motion.** No new animation type; the dialog, bottom sheet, step change and toast use the ROM-75 tokens and respect Full / Reduced / Off.
-- **Deployment.** Nothing changes for the NAS: no migration, no new env variable, same single image.
-
 ### ADR-17: RAWG search in photo import, and link / fix the RAWG link of a game
 Board request [ROM-92](/ROM/issues/ROM-92), target release 0.6.0. The board approved the mockups on Dec 2, 2026 ([ROM-93](/ROM/issues/ROM-93), `design/rawg-link.html` and the "RAWG search & link" section of `design/README.md`). Tickets under ROM-92.
 - **One search dialog, two uses.** A single frontend `RawgSearch` component, used by the photo-import check step and by the game sheet. It calls the existing `GET /api/metadata/search` (30 requests/min, B3) with an explicit Search button, not search-as-you-type. When it is stacked over the photo-import dialog, Esc and the focus trap only affect the top dialog, and focus goes back to the button that opened it.
@@ -337,8 +321,7 @@ Folder ownership, so nobody edits the same files at the same time: Backend Engin
 | Designer | DS1 login screen mockup |
 | 0.4.0 photo import (ADR-15, ROM-68) | S1 spike [ROM-69](/ROM/issues/ROM-69) → board go (Dec 1, spines only) → DS mockups [ROM-70](/ROM/issues/ROM-70) → OCR service [ROM-71](/ROM/issues/ROM-71) → BE import API [ROM-72](/ROM/issues/ROM-72) → DO compose/CI/release/README [ROM-73](/ROM/issues/ROM-73) → FE screens [ROM-74](/ROM/issues/ROM-74) → release 0.4.0 + QA (real spine photos, RAWG end to end if a key is available). One owner active at a time (shared usage limit). |
 | 0.5.0 consoles (ADR-16, ROM-82) | DS mockups [ROM-82](/ROM/issues/ROM-82) (board-approved Dec 1) → BE consoles API [ROM-84](/ROM/issues/ROM-84) → FE consoles screens [ROM-85](/ROM/issues/ROM-85) → CTO cut `release/0.5.0` [ROM-86](/ROM/issues/ROM-86) → QA [ROM-87](/ROM/issues/ROM-87) → board yes on [ROM-83](/ROM/issues/ROM-83). One owner active at a time. |
-| 0.6.0 RAWG search & link (ADR-17, ROM-92) | DS mockups [ROM-93](/ROM/issues/ROM-93) (board-approved Dec 2) → BE preview + `rawg-link` endpoints → FE search dialog, photo-import row action, game sheet link/fix → DO README → CTO cut `release/0.6.0` → QA → board yes on ROM-92. One owner active at a time. |
-| 0.6.0 RAWG link (ADR-17, ROM-92) | DS mockups [ROM-93](/ROM/issues/ROM-93) (board-approved Dec 2) → BE preview + link routes [ROM-94](/ROM/issues/ROM-94) → FE search dialog, photo-import action, link/fix + confirmation [ROM-95](/ROM/issues/ROM-95) → CTO cut `release/0.6.0` → QA → board yes on [ROM-92](/ROM/issues/ROM-92). One owner active at a time. |
+| 0.6.0 RAWG link (ADR-17, ROM-92) | DS mockups [ROM-93](/ROM/issues/ROM-93) (board-approved Dec 2) → BE preview + link routes [ROM-94](/ROM/issues/ROM-94) → FE search dialog, photo-import action, link/fix + confirmation [ROM-95](/ROM/issues/ROM-95) → DO README → CTO cut `release/0.6.0` → QA → board yes on [ROM-92](/ROM/issues/ROM-92). One owner active at a time. |
 | DevOps | D1 local check command → D1b run its Node steps in a container (ADR-10) → D3 README/compose/.env.example for the new features (needs B2, B3, B4) → D4 release check (needs everything) |
 
 When D4 passes, the CTO reports to the CEO that the build is ready for the board to deploy. Nobody publishes images or deploys.
