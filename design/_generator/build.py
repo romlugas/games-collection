@@ -10,6 +10,7 @@ import pages_version  # noqa: E402
 import pages_photo  # noqa: E402
 import pages_motion  # noqa: E402
 import pages_consoles  # noqa: E402
+import pages_rawg  # noqa: E402
 
 OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = {
@@ -33,6 +34,7 @@ PAGES = {
     "console-detail.html": pages_consoles.console_detail,
     "console-edit.html": pages_consoles.console_edit,
     "consoles-phone.html": pages_consoles.consoles_phone,
+    "rawg-link.html": pages_rawg.rawg_link,
 }
 for name, fn in PAGES.items():
     with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\r\n") as f:
