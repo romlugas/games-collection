@@ -154,6 +154,17 @@ describe('validation', () => {
     expect((await patch(id, { purchaseDate: null })).json().purchaseDate).toBeNull();
   });
 
+  it('gives a clean 400 message for a bad condition and still accepts null', async () => {
+    const bad = await post({ ...ok, condition: 'mint' });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error).toBe('body/condition must be one of: new, like-new, good, worn, faulty');
+    const id = (await post({ ...ok, condition: 'good' })).json().id;
+    const bad2 = await patch(id, { condition: 'mint' });
+    expect(bad2.json().error).toBe('body/condition must be one of: new, like-new, good, worn, faulty');
+    expect((await patch(id, { condition: null })).json().condition).toBeNull();
+    expect((await post({ ...ok, condition: null })).statusCode).toBe(201);
+  });
+
   it('silently drops unknown and read-only fields, like the game routes', async () => {
     const res = await post({ ...ok, id: 99, gameCount: 7, createdAt: 'x', extra: 1, accessories: [{ name: 'a', quantity: 1, x: 1 }] });
     expect(res.statusCode).toBe(201);
