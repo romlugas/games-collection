@@ -58,7 +58,7 @@ export function AddGame({
   const tabs = visibleTabs(hasPhoto);
   const [tab, setTabState] = useState<Tab>(() => firstTab({ importEnabled: hasPhoto, metadataEnabled, initialTab }));
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
-  const [photo, setPhoto] = useState<PhotoStatus>({ step: 'upload', suggestions: 0, ticked: 0, running: false });
+  const [photo, setPhoto] = useState<PhotoStatus>({ step: 'upload', suggestions: 0, ticked: 0, running: false, added: 0 });
   const [discard, setDiscard] = useState(false);
   const [picked, setPicked] = useState<MetadataResult | null>(null);
   const [query, setQuery] = useState(initialQuery);
@@ -83,6 +83,7 @@ export function AddGame({
   const requestClose = () => {
     if (photoBusy || discard) return;
     if (hasPhoto && photo.step === 'check' && photo.ticked > 0) setDiscard(true);
+    else if (hasPhoto && photo.step === 'adding' && photo.added > 0) (onImported ?? close)(photo.added);
     else close();
   };
 

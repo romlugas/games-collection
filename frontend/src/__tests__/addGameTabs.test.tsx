@@ -129,6 +129,25 @@ describe('Add a game tabs', () => {
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   });
 
+  it('reports the added games when closing on the Done step', async () => {
+    const onImported = vi.fn();
+    open({ onImported });
+    await analyse();
+    resolveAnalysis!(json(200, candidates));
+    await screen.findByText('Check the suggestions');
+    let id = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_u: string, init?: RequestInit) =>
+        Promise.resolve(init?.method === 'POST' ? json(201, { id: ++id, title: 'G', platform: 'PS3', status: 'owned' }) : json(200, { results: [] })),
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Add \d/ }));
+    await screen.findByText('Done');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith(2));
+  });
+
   it('explains an off RAWG key in the upload step and disables Search RAWG', () => {
     open({ metadataEnabled: false });
     expect(screen.getByRole('tab', { name: 'Search RAWG' }).getAttribute('aria-disabled')).toBe('true');

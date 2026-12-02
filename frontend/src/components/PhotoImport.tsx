@@ -110,6 +110,8 @@ export interface PhotoStatus {
   ticked: number;
   /** Games are being added right now. */
   running: boolean;
+  /** Games added so far: closing on the Done step still reports them. */
+  added: number;
 }
 
 export function PhotoImport({
@@ -144,11 +146,12 @@ export function PhotoImport({
   const [running, setRunning] = useState(false);
   const stepRef = useRef<HTMLDivElement>(null);
   const ticked = checkedRows(rows).length;
+  const added = items.filter((it) => it.state === 'added').length;
   const statusRef = useRef(onStatus);
   statusRef.current = onStatus;
   useEffect(() => {
-    statusRef.current?.({ step, suggestions: rows.length, ticked: step === 'check' ? ticked : 0, running });
-  }, [step, rows.length, ticked, running]);
+    statusRef.current?.({ step, suggestions: rows.length, ticked: step === 'check' ? ticked : 0, running, added });
+  }, [step, rows.length, ticked, running, added]);
   // Step changes slide the new step in from the right (forward) or the left (back).
   const lastStep = useRef(step);
   const back = STEP_ORDER.indexOf(step) < STEP_ORDER.indexOf(lastStep.current);
