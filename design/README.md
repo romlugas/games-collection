@@ -233,6 +233,10 @@ Board brief: in the photo-import check step, let the user search RAWG for any ro
 - **Errors:** no RAWG key → Link / Fix are **hidden** (like "Refresh metadata" today), and the Metadata line says "Not linked · RAWG search is off on this server". In photo import there are no matches without a key, so the row action is not shown either. RAWG down or timeout → an inline message in the dialog with "Try again", and nothing is changed. 429 → "wait a few seconds".
 - **Motion (ROM-75):** no new animation type. The dialog, bottom sheet, step change, toast and "game added" ring use the existing tokens. The table and a live demo (Full / Reduced / Off, Desktop / Phone 390) are in section 5 of the page.
 
+### Board decision and ADR
+
+Approved by the board on Dec 2, 2026 (ROM-93). The CTO chose the dedicated `POST /api/games/:id/rawg-link` route and the `GET /api/metadata/games/:rawgId` preview, and **rejected variant B** (inline candidates) for 0.6.0. Details: ADR-17 in `ARCHITECTURE.md`, tickets [ROM-94](/ROM/issues/ROM-94) (backend) and [ROM-95](/ROM/issues/ROM-95) (frontend).
+
 ### Backend work for the CTO (flagged in the screen note)
 
 | Item | Notes |
