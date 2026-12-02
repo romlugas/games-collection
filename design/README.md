@@ -2,7 +2,7 @@
 
 Static HTML/CSS mockups for the Games Collection UI. Nothing here is wired to the backend, and no frontend or backend source code was changed.
 
-**Status: direction chosen by the board on Nov 29, 2026 ([ROM-27](/ROM/issues/ROM-27)): Direction B "Shelf" plus the "Now playing" row from Direction A.** The engineering decisions that follow from it are recorded in `ARCHITECTURE.md` (section "Decisions"). The login screen is done (`login.html`). Awaiting board review: RAWG search & link (`rawg-link.html`, ROM-92 / ROM-93, release 0.6.0).
+**Status: direction chosen by the board on Nov 29, 2026 ([ROM-27](/ROM/issues/ROM-27)): Direction B "Shelf" plus the "Now playing" row from Direction A.** The engineering decisions that follow from it are recorded in `ARCHITECTURE.md` (section "Decisions"). The login screen is done (`login.html`). RAWG search & link (`rawg-link.html`, ROM-92 / ROM-93, release 0.6.0) was approved by the board on Dec 2, 2026; engineering decisions in ADR-17.
 
 **How to view:** open `index.html` in any browser (double-click it). You don't need a server, a build step or a network connection. Every page has:
 
@@ -238,7 +238,7 @@ Board brief: in the photo-import check step, let the user search RAWG for any ro
 | Item | Notes |
 |---|---|
 | Preview of the chosen game | **New:** `GET /api/metadata/games/:rawgId` → `{ rawgId, title, releaseDate, genres, description, coverUrl }`. Read only. The confirmation needs genres and description, which the search results do not have. 503 without a key, 502/504 when RAWG fails |
-| Link / relink | **New:** `POST /api/games/:id/rawg-link` `{ rawgId, keepTitle }` → the updated game. Reuses `applyMetadata`. Never touches platform, status, rating, notes, console link or `createdAt`. Keeps an uploaded cover. On a RAWG error it changes nothing (no partial update). Alternative: `refresh-metadata` with a body. CTO to choose in the ADR |
+| Link / relink | **New:** `POST /api/games/:id/rawg-link` `{ rawgId, keepTitle }` → the updated game. Reuses `applyMetadata`. Never touches platform, status, rating, notes, console link or `createdAt`. Keeps an uploaded cover. On a RAWG error it changes nothing (no partial update). ADR-17 chose this new route |
 | Duplicate note | Client-side, from the `rawgId` of the games already loaded. No API change |
 | Photo import pick | No change: the row keeps `rawgId` + title, and the existing `POST /api/games` adds it |
 | Frontend | One `RawgSearch` component used by PhotoImport and GameDetail. A dialog stacked over the photo-import dialog: focus trap and Esc close only the top one, and focus goes back to the button that opened it. New `link` icon |
