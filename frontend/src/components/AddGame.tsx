@@ -72,6 +72,15 @@ export function AddGame({
   const photoAdding = hasPhoto && photo.step === 'adding';
   const frozen = locked || photoAdding;
 
+  // True only when the tab was chosen by a click: arrow keys must keep focus on the tablist.
+  const [focusSearch, setFocusSearch] = useState(false);
+
+  // On open, focus the selected tab (ARIA tabs pattern), not the dialog itself. Runs after Modal's own focus effect.
+  useEffect(() => {
+    tabRefs.current[tab]?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const setTab = (t: Tab) => {
     setDir(tabDirection(tab, t));
     setTabState(t);
@@ -120,6 +129,7 @@ export function AddGame({
     else if (e.key === 'End') next = enabled[enabled.length - 1];
     if (!next) return;
     e.preventDefault();
+    setFocusSearch(false);
     setTab(next);
     tabRefs.current[next]?.focus();
   };
@@ -141,7 +151,11 @@ export function AddGame({
         aria-disabled={disabled || undefined}
         tabIndex={tab === t ? 0 : -1}
         className="tab"
-        onClick={() => !disabled && setTab(t)}
+        onClick={() => {
+          if (disabled) return;
+          setFocusSearch(true);
+          setTab(t);
+        }}
       >
         <Icon name={d.icon} className="icon-sm" />
         {t === 'photo' ? (
@@ -239,6 +253,7 @@ export function AddGame({
                 </>
               ) : (
                 <MetadataSearch
+                  autoFocus={focusSearch}
                   query={query}
                   setQuery={setQuery}
                   owned={new Set(games.map((g) => g.rawgId).filter((x): x is number => x != null))}
@@ -276,12 +291,14 @@ export function AddGame({
 }
 
 function MetadataSearch({
+  autoFocus,
   query,
   setQuery,
   owned,
   onPick,
   onManual,
 }: {
+  autoFocus: boolean;
   query: string;
   setQuery: (q: string) => void;
   owned: Set<number>;
@@ -330,7 +347,7 @@ function MetadataSearch({
       <input
         className="search-input"
         type="search"
-        autoFocus
+        autoFocus={autoFocus}
         placeholder="Search for a game title…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
