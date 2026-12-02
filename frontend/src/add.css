@@ -48,7 +48,7 @@
 .legacy .modal.pi-narrow, .legacy .modal.pi-wide { display: flex; flex-direction: column; max-height: 90vh; max-height: 90dvh; }
 .legacy .modal.pi-narrow .modal-header, .legacy .modal.pi-wide .modal-header { flex: none; }
 .legacy .modal.pi-narrow .modal-body, .legacy .modal.pi-wide .modal-body {
-  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 0; padding-bottom: 0;
+  position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 0; padding-bottom: 0;
 }
 .legacy .modal.pi-narrow .tab-host, .legacy .modal.pi-wide .tab-host { padding-top: 16px; }
 .legacy .modal.pi-narrow .tabs, .legacy .modal.pi-wide .tabs { top: 0; }
