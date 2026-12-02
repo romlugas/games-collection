@@ -134,7 +134,7 @@ describe('Photo import "Search something else"', () => {
     await screen.findByRole('dialog', { name: 'Search something else' });
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Search something else' })).toBeNull());
-    expect(screen.getByRole('dialog', { name: 'Check the suggestions' })).toBeTruthy();
+    expect(screen.getByText('Check the suggestions')).toBeTruthy();
   });
 
   it('is hidden when RAWG search is off', async () => {

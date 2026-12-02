@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '../icons';
 import type { ThemeMode } from '../theme';
 import type { MotionLevel } from '../motion';
-import { useExit } from '../useMotion';
 import { DisplayGroups, DisplayPopover } from './DisplaySettings';
 import type { RoutePath } from '../url';
 import type { UpdateBadge as Badge } from '../updateModel';
@@ -188,59 +187,6 @@ function MoreMenu({ theme, onTheme, motion, onMotion, onSignOut, version, badge,
   );
 }
 
-/** Phone: the + button opens this two-option sheet when "Add from photo" is available (design/photo-import.html). */
-function AddChoice({ onClose: closeNow, onAdd, onAddPhoto }: { onClose: () => void; onAdd: () => void; onAddPhoto: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  const { closing, close: onClose } = useExit(closeNow);
-  useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    box.current?.querySelector<HTMLElement>('button')?.focus();
-    return () => {
-      if (opener?.isConnected) opener.focus();
-    };
-  }, []);
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      onClose();
-    } else if (e.key === 'Tab') {
-      const items = Array.from(box.current?.querySelectorAll<HTMLElement>('button') ?? []);
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-  };
-  return (
-    <>
-      <div className={`pi-scrim${closing ? ' is-closing' : ''}`} onClick={onClose} aria-hidden="true" />
-      <div ref={box} className={`pi-sheet${closing ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-labelledby="pi-sheet-h" onKeyDown={onKeyDown}>
-        <span className="pi-grab" aria-hidden="true" />
-        <h2 id="pi-sheet-h">Add games</h2>
-        <button type="button" className="pi-opt" onClick={onAdd}>
-          <span className="ic"><Icon name="search" /></span>
-          <span>
-            <b>Add game</b>
-            <span>Search RAWG or type a title</span>
-          </span>
-        </button>
-        <button type="button" className="pi-opt" onClick={onAddPhoto}>
-          <span className="ic"><Icon name="camera" /></span>
-          <span>
-            <b>Add from photo</b>
-            <span>Photograph a shelf of game spines</span>
-          </span>
-        </button>
-      </div>
-    </>
-  );
-}
-
 export function Shell({
   path,
   q,
@@ -251,7 +197,6 @@ export function Shell({
   motion,
   onMotion,
   onAdd,
-  onAddPhoto,
   onSignOut,
   filters,
   version,
@@ -271,8 +216,6 @@ export function Shell({
   motion: MotionLevel;
   onMotion: (m: MotionLevel) => void;
   onAdd: () => void;
-  /** ADR-15: set only when GET /api/import/status says enabled. Adds the "Add from photo" entry. */
-  onAddPhoto?: () => void;
   /** Set only when APP_PASSWORD is configured: shows "Sign out". */
   onSignOut?: () => void;
   /** Rendered in the sidebar below the navigation (desktop only). */
@@ -290,7 +233,6 @@ export function Shell({
   children: ReactNode;
 }) {
   const dismiss = onDismissUpdate ?? (() => {});
-  const [choose, setChoose] = useState(false);
   return (
     <div className="app">
       {/* Polite live region: gets the text when the badge first appears, empty after Dismiss. */}
@@ -348,12 +290,6 @@ export function Shell({
             badge={badge ?? null}
             onDismissUpdate={dismiss}
           />
-          {onAddPhoto && addKind === 'game' && (
-            <button type="button" className="btn desktop-only" onClick={onAddPhoto}>
-              <Icon name="camera" />
-              Add from photo
-            </button>
-          )}
           <button type="button" className="btn btn-primary desktop-only" onClick={onAdd}>
             <Icon name="plus" />
             {addKind === 'console' ? 'Add console' : 'Add game'}
@@ -374,25 +310,11 @@ export function Shell({
       <button
         type="button"
         className="fab"
-        onClick={onAddPhoto && addKind === 'game' ? () => setChoose(true) : onAdd}
-        aria-label={addKind === 'console' ? 'Add console' : onAddPhoto ? 'Add games' : 'Add game'}
-        aria-haspopup={onAddPhoto && addKind === 'game' ? 'dialog' : undefined}
+        onClick={onAdd}
+        aria-label={addKind === 'console' ? 'Add console' : 'Add game'}
       >
         <Icon name="plus" />
       </button>
-      {choose && onAddPhoto && (
-        <AddChoice
-          onClose={() => setChoose(false)}
-          onAdd={() => {
-            setChoose(false);
-            onAdd();
-          }}
-          onAddPhoto={() => {
-            setChoose(false);
-            onAddPhoto();
-          }}
-        />
-      )}
     </div>
   );
 }

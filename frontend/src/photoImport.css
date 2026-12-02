@@ -129,13 +129,4 @@
   .pi-row.on { border-left-color: Highlight; }
 }
 
-/* Phone add-choice sheet */
-.pi-scrim { position: fixed; inset: 0; background: rgb(5 7 12 / .55); z-index: 80; }
-.pi-sheet { position: fixed; inset: auto 0 0 0; z-index: 81; background: var(--surface); color: var(--text); border-radius: 20px 20px 0 0; padding: 10px 16px calc(24px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; box-shadow: var(--pop-shadow); }
-.pi-grab { width: 40px; height: 5px; border-radius: 9px; background: var(--surface-3); justify-self: center; margin-bottom: 6px; }
-.pi-sheet h2 { font-size: 17px; font-weight: 800; padding: 0 4px 4px; }
-.pi-opt { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 10px; min-height: 64px; border-radius: 12px; border: 1px solid var(--border); cursor: pointer; }
-.pi-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.pi-opt .ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-text); }
-.pi-opt b { display: block; font-size: 16px; }
-.pi-opt span span { font-size: 14px; color: var(--muted); }
+.pi-step-h { font-size: 18px; font-weight: 800; }
