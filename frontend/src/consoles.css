@@ -13,8 +13,8 @@
 .ctile-name { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; text-shadow: 0 1px 2px rgb(0 0 0 / .35); overflow-wrap: anywhere; }
 .ctile-ed { font-size: 13px; font-weight: 600; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.3em; }
 .ctile.lg .ctile-name { font-size: 44px; } .ctile.lg .ctile-ed { font-size: 15px; } .ctile.lg .ctile-ico { width: 48px; height: 48px; }
-.ctile.sm { padding: 6px 8px; border-radius: 6px; box-shadow: none; }
-.ctile.sm .ctile-name { font-size: 15px; } .ctile.sm .ctile-ed, .ctile.sm .ctile-ico { display: none; }
+.ctile.sm { padding: 6px 6px; border-radius: 6px; box-shadow: none; }
+.ctile.sm .ctile-name { font-size: 11px; letter-spacing: -.01em; line-height: 1.1; overflow-wrap: normal; word-break: keep-all; } .ctile.sm .ctile-ed, .ctile.sm .ctile-ico { display: none; }
 
 /* Grid and cards */
 .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 20px; }
@@ -94,7 +94,7 @@
 
 /* Game sheet: "Plays on your console" */
 .runs-on ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.runs-on a.rc { display: grid; grid-template-columns: 64px auto; gap: 10px; align-items: center; padding: 6px 12px 6px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-decoration: none; min-height: 48px; }
+.runs-on a.rc { display: grid; grid-template-columns: 84px auto; gap: 10px; align-items: center; padding: 6px 12px 6px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-decoration: none; min-height: 48px; }
 .runs-on a.rc:hover { border-color: var(--border-strong); }
 .runs-on a.rc b { display: block; font-size: 14px; }
 .runs-on a.rc small { font-size: 13px; color: var(--muted); }
