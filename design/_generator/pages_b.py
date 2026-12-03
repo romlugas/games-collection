@@ -20,10 +20,8 @@ def app(active, main, side_state=None, filters=True, query="", signout=False):
 # ------------------------------------------------------------------ grid
 def collection_grid():
     cards = "\n".join(card(g) for g in COLLECTION)
-    main = f'''<div class="page-head">
-  <div><h1>Collection</h1><p class="sub">{TOTALS["collection"]} games · showing all platforms</p></div>
-  {view_tools("grid")}
-</div>
+    main = f'''{coll_head()}
+{filter_bar(view="grid")}
 {now_playing()}
 <hr class="divider">
 <h2 class="sr-only">All games</h2>
@@ -35,24 +33,22 @@ def collection_grid():
          "Portrait cover cards (3:4) in a responsive grid: 6–7 per row on desktop, 3 on small tablets, 2 on phones.",
          "Under each cover: title (2 lines max), platform · release year, rating as 5 stars with halves (1–10 scale).",
          "Status chip on the cover (dot + text, never colour alone). Hover/focus reveals a quick-actions button (change status, edit, delete).",
-         "Left sidebar: main navigation (Collection / Wishlist / Statistics) and live filters. Top bar: search (press <kbd>/</kbd>), theme toggle, Add game.",
+         "Left sidebar: navigation only (Collection / Consoles / Wishlist / Statistics with counts). <b>ROM-112:</b> the filters moved out of the sidebar into the <b>filter bar</b> above the results: Status ▾, Platform ▾, Genre ▾, then the sort menu and Grid/List on the right (see filters-search.html for every menu open). Top bar: search (press <kbd>/</kbd>), theme toggle, Add game.",
          "“Collection” = owned + playing + completed. Wishlist items live on their own page."],
         ["<code>GET /api/games?status=owned,playing,completed&amp;sort=title&amp;order=asc</code> (all existing params).",
          "Fields: <code>id, title, platform, status, rating, releaseDate, coverUrl</code>.",
          "Now playing row: filtered client-side from the same list (<code>status = playing</code>), sorted by <code>updatedAt</code> desc. “Done” = <code>PATCH /api/games/:id { status: \"completed\" }</code>, with an Undo toast.",
-         "Sidebar genre counts: from <code>genres</code> on the loaded list, or from a small <code>GET /api/genres</code> (CTO's choice).",
-         "Sidebar counts: computed client-side from the unfiltered list (one extra request, or reuse the full list).",
-         "<code>GET /api/platforms</code> for the platform filter list.",
+         "Filter menu counts (status, platform, genre): the same facets as today, computed client-side from the unfiltered list. No API change.",
          "Cards without <code>coverUrl</code> show a neutral placeholder (see “Celeste Classic”, a manual entry)."],
         ["Now playing row: none, it uses existing fields (<code>status</code>, <code>updatedAt</code>). Check that <code>updatedAt</code> is returned by <code>GET /api/games</code>.",
-         "Genre filter in the sidebar: see filters-search.html (approved for v1, server-side).",
+         "Filter bar: none (ROM-112, frontend only). See filters-search.html.",
          "Note: RAWG images are mostly landscape key art; the 3:4 card uses <code>object-fit: cover</code> with a centre crop. The v1 cover upload (manual entries) uses the same card; uploads are centre-cropped the same way.",
          "Optional for very large collections (&gt; 1,000 games): <code>limit</code>/<code>offset</code> pagination. Not needed for v1."],
         ("Accessibility", ["Each card is one link with an accessible name: title, platform, status.",
                            "Now playing row: a labelled list that can be focused and scrolled with arrow keys; each “Done” button has a full label (“Mark Baldur’s Gate 3 as completed”). “Hide” uses <code>aria-expanded</code>.",
                            "Focus ring: 2px accent outline, 4px offset around the cover.",
                            "Body text 15–16px; muted text ≥ 4.5:1 in both themes."]))
-    return doc("b-collection-grid.html", "Direction B — Collection grid", body)
+    return doc("b-collection-grid.html", "Direction B — Collection grid", body, head_extra=FILTER_BAR_JS)
 
 
 # ------------------------------------------------------------------ list
@@ -71,10 +67,8 @@ def collection_list():
   <td class="num">{nice_date(added)}</td>
   <td><button class="icon-btn" aria-label="Actions for {e(t)}">{icon("more")}</button></td>
 </tr>''')
-    main = f'''<div class="page-head">
-  <div><h1>Collection</h1><p class="sub">{TOTALS["collection"]} games · showing all platforms</p></div>
-  {view_tools("list")}
-</div>
+    main = f'''{coll_head()}
+{filter_bar(view="list", uid="fl")}
 <div class="table-wrap">
 <table class="games">
   <caption class="sr-only">Games in your collection, sorted by title ascending</caption>
@@ -95,12 +89,12 @@ def collection_list():
         "Collection — list view",
         ["Dense table for large collections and quick scanning: small cover thumbnail, title, platform, status, rating, genres, release year, date added.",
          "Column headers are sort buttons (same sort fields as the API). The active column shows an arrow and <code>aria-sort</code>.",
-         "Same sidebar filters and search as the grid; the Grid/List choice is remembered (localStorage, already in the current app).",
+         "Same filter bar, chips and search as the grid; the Grid/List choice is remembered (localStorage, already in the current app). Sorting by rating stays (column header and sort menu); only the Minimum rating <i>filter</i> is gone (ROM-112).",
          "On phones the list collapses to a compact row (thumb + title + platform/status line) — see mobile.html."],
         ["<code>GET /api/games</code> with <code>sort</code> ∈ title | platform | status | rating | releaseDate | createdAt and <code>order</code>.",
          "Fields: <code>title, platform, status, rating, genres, releaseDate, createdAt, coverUrl</code>."],
         ["None. Genres column is display-only (sorting by genre is not offered)."])
-    return doc("b-collection-list.html", "Direction B — Collection list", body)
+    return doc("b-collection-list.html", "Direction B — Collection list", body, head_extra=FILTER_BAR_JS)
 
 
 # ------------------------------------------------------------------ detail
@@ -481,62 +475,127 @@ def edit_game():
 
 
 # ------------------------------------------------------------------ filters
+FB_BOARD_CSS = """<style>
+.board { padding: 8px 28px 40px; display: grid; gap: 22px; }
+.board > header h2 { font-size: 22px; font-weight: 800; }
+.board > header p { color: var(--text-2); max-width: 900px; margin-top: 4px; }
+.state { display: grid; gap: 10px; }
+.state > h3 { font-size: 17px; font-weight: 800; }
+.state > p { color: var(--text-2); font-size: 15px; max-width: 980px; }
+.pair { display: grid; gap: 14px; }
+.dwrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--border-strong); box-shadow: 0 20px 40px -24px rgb(0 0 0 / .45); }
+.dwrap .cap { display: block; padding: 6px 12px; font-size: 13px; font-weight: 700; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.dframe { width: 1280px; height: 640px; overflow: hidden; display: grid; grid-template-columns: var(--sidebar-w) 1fr; }
+.dframe .sidebar { height: 640px; position: static; }
+.dframe .main { min-width: 0; }
+.dframe .topbar { position: static; }
+.dframe .content { padding-bottom: 0; }
+.dframe .grid { grid-template-columns: repeat(6, 1fr); }
+.phones { padding: 8px 0 0; justify-content: flex-start; }
+.dframe .fb-menu, .dframe .sort-pop .menu { animation: none; }
+.dwrap { width: fit-content; max-width: 100%; }
+@media (max-width: 1420px) { .dframe { zoom: .75; } }
+@media (max-width: 1100px) { .dframe { zoom: .55; } }
+</style>"""
+
+
+FB_DEMO = {"statuses": {"completed", "owned"}, "platform": "Switch", "genres": {"Action"}}
+
+
+def fb_hits(state):
+    sts, plat, gen = state.get("statuses", set()), state.get("platform"), state.get("genres", set())
+    return [g for g in COLLECTION if (not sts or g[2] in sts) and (not plat or g[1] == plat) and (not gen or set(g[5]) & gen)]
+
+
+def fb_frame(caption, theme, state, uid, open_=None, active=None, count=None, extra_platform=None, sort_open=False):
+    """One 1280 x 640 desktop frame (sidebar + main column), forced to one theme, inert (picture only)."""
+    hits = fb_hits(state)
+    only_status = state.get("statuses") and not state.get("platform") and not state.get("genres")
+    n = count if count is not None else (sum(TOTALS[x] for x in state["statuses"]) if only_status else len(hits))
+    filtered = any(state.get(k) for k in ("statuses", "platform", "genres"))
+    cards = "".join(card(g) for g in (hits if filtered else COLLECTION)[:6])
+    main = (f'{coll_head(n if filtered else None)}'
+            f'{filter_bar(state, open_, uid=uid, active=active, extra_platform=extra_platform, sort_open=sort_open)}'
+            f'{active_chips(state, n)}'
+            f'<section class="grid" aria-label="Matching games">{cards}</section>')
+    top = topbar().replace('id="q"', f'id="q-{uid}"').replace('for="q"', f'for="q-{uid}"')
+    return (f'<figure class="dwrap theme-{theme}"><figcaption class="cap">{e(caption)} · {theme.capitalize()} · 1280 px</figcaption>'
+            f'<div class="dframe" inert>{sidebar("collection")}<div class="main">{top}'
+            f'<div class="content">{main}</div></div></div></figure>')
+
+
+def fb_state(title, note, frames):
+    return f'<section class="state"><h3>{title}</h3><p>{note}</p><div class="pair">{"".join(frames)}</div></section>'
+
+
 def filters_search():
-    hits = [g for g in COLLECTION if g[2] == "completed" and g[1] == "Switch" and (g[3] or 0) >= 8 and "Action" in g[5]]
+    state = FB_DEMO
+    hits = fb_hits(state)
     cards = "\n".join(card(g) for g in hits)
-    sort_items = ["Title (A–Z)", "Recently added", "Rating (high to low)", "Release date (newest)", "Platform", "Status", "Last updated"]
-    sort_menu = "".join(
-        f'<li role="option" aria-selected="{"true" if s == "Rating (high to low)" else "false"}">{icon("check", "icon-sm") if s == "Rating (high to low)" else "<span style=width:16px></span>"}{s}</li>'
-        for s in sort_items)
-    css = '''<style>
-.sort-pop { position: relative; }
-.sort-pop .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 25; width: 240px; list-style: none; margin: 0; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow); }
-.sort-pop .menu li { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 8px; font-size: 15px; cursor: pointer; }
-.sort-pop .menu li:hover, .sort-pop .menu li[aria-selected="true"] { background: var(--surface-2); }
-.sort-pop .menu li[aria-selected="true"] { font-weight: 700; }
-.sort-pop .menu .order { display: flex; gap: 6px; padding: 8px 6px 4px; border-top: 1px solid var(--border); margin-top: 6px; }
-.typeahead { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 26; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow); padding: 6px; display: none; }
-</style>'''
-    main = f'''<div class="page-head">
-  <div><h1>Collection</h1><p class="sub" aria-live="polite"><b style="color:var(--text)">{len(hits)}</b> of {TOTALS["collection"]} games match</p></div>
-  <div class="tools">
-    <button class="btn btn-sm mobile-only" type="button">{icon("filter", "icon-sm")}Filters · 4</button>
-    <div class="sort-pop">
-      <button class="btn" aria-haspopup="listbox" aria-expanded="true">{icon("sort", "icon-sm")}Rating (high to low){icon("chevron-down", "icon-sm")}</button>
-      <ul class="menu" role="listbox" aria-label="Sort by">{sort_menu}
-        <li class="order" role="presentation" style="cursor:default;background:none"><div class="segmented" role="group" aria-label="Order" style="width:100%"><button aria-pressed="false" style="flex:1">{icon("arrow-up", "icon-sm")}Asc</button><button aria-pressed="true" style="flex:1">{icon("arrow-down", "icon-sm")}Desc</button></div></li>
-      </ul>
-    </div>
-    <div class="segmented" role="group" aria-label="View"><a href="b-collection-grid.html" aria-pressed="true">{icon("grid", "icon-sm")}<span class="seg-text">Grid</span></a><a href="b-collection-list.html" aria-pressed="false">{icon("list", "icon-sm")}<span class="seg-text">List</span></a></div>
-  </div>
-</div>
-<div class="active-filters" aria-label="Active filters">
-  <span class="label">Filters:</span>
-  <button class="chip" aria-pressed="true" aria-label="Remove filter Status: Completed">Completed{icon("x", "icon-sm x")}</button>
-  <button class="chip" aria-pressed="true" aria-label="Remove filter Platform: Switch">Switch{icon("x", "icon-sm x")}</button>
-  <button class="chip" aria-pressed="true" aria-label="Remove filter Rating 8 or more">Rating 8+{icon("x", "icon-sm x")}</button>
-  <button class="chip" aria-pressed="true" aria-label="Remove filter Genre: Action">Action{icon("x", "icon-sm x")}</button>
-  <button class="btn btn-ghost btn-sm">Clear all</button>
-</div>
-<section class="grid" aria-label="Matching games">{cards}</section>'''
-    state = {"statuses": {"completed"}, "platform": "Switch", "min_rating": 8, "genres": {"Action"}}
-    body = app("collection", main, side_state=state) + spec(
-        "Filters, search and sort",
-        ["Filters live in the sidebar on desktop and in a bottom sheet on phones (mobile.html). They apply instantly, no Apply button on desktop.",
-         "Status: multi-select checkboxes. Platform: single choice (matches the API). Minimum rating: Any / 6+ / 8+ / 9+. Genre: multi-select, top 6 by count with “Show all N genres” (approved for v1).",
-         "The “Now playing” row is hidden while any filter or search is active, so the results start at the top.",
-         "Active filters are repeated as removable chips above the results, with “Clear all” and a live result count.",
-         "Search box filters as you type (title and notes); <kbd>/</kbd> focuses it, <kbd>Esc</kbd> clears it.",
-         "Sort menu: field + ascending/descending. All filter state is kept in the URL so a filtered view can be bookmarked."],
-        ["<code>GET /api/games?q=&amp;status=completed&amp;platform=Switch&amp;minRating=8&amp;genre=Action&amp;sort=rating&amp;order=desc</code>. All params exist today except <code>genre</code>.",
-         "Counts next to each filter option: computed client-side from the full list."],
-        [f"{FLAG} <b>In v1 scope (board decision):</b> server-side <code>genre</code> query param on <code>GET /api/games</code>. Comma-separated like <code>status</code> (<code>genre=Action,RPG</code>); a game matches if it has <b>any</b> of the selected genres. Case-insensitive match on the stored JSON <code>genres</code> array.",
-         f"{FLAG} The genre list and counts for the sidebar: either computed client-side from the loaded games, or a small <code>GET /api/genres</code> returning <code>[{{ name, count }}]</code>. CTO's choice.",
-         "Multi-platform selection would need comma-separated <code>platform</code> (like <code>status</code>). Not proposed for v1."],
-        ("Accessibility", ["Result count is announced with <code>aria-live=polite</code>.",
-                           "Each removable chip has a label like “Remove filter Platform: Switch”.",
-                           "Sort menu is a listbox: arrow keys, Enter, Esc."]))
-    return doc("filters-search.html", "Filters, search & sort", body, head_extra=css)
+    main = f"""{coll_head(len(hits))}
+{filter_bar(state, view="grid", sort="Rating (high to low)", uid="live")}
+{active_chips(state, len(hits))}
+<section class="grid" aria-label="Matching games">{cards}</section>"""
+
+    st_one = {"statuses": {"completed"}}
+    board = f"""<div class="board">
+<header><h2>States board: desktop 1280 px, light and dark</h2>
+<p>Pictures of each state (not clickable). The live page above works: click a trigger, use the arrow keys, Space/Enter, Esc and Tab. Switch the page theme with the theme button in the top bar.</p></header>
+{fb_state("1 · Bar idle (no filter)", "One row above the results: Status ▾, Platform ▾, Genre ▾ on the left; the sort menu and Grid / List on the right. No chips row. The sidebar holds navigation only.",
+          [fb_frame("Idle", "light", {}, "i1"), fb_frame("Idle", "dark", {}, "i2")])}
+{fb_state("2 · Status menu open (multi-select)", "Checkbox items with the status dot and the count; the menu stays open while you tick. With one value the trigger reads “Status: Completed”; with two or more it reads “Status” + a count badge (“Status · 2”). The chips row appears under the bar with “Clear all”; the live count is in the page head.",
+          [fb_frame("Status open, Completed ticked", "light", st_one, "s1", open_="status", active="owned"),
+           fb_frame("Status open, two ticked", "dark", {"statuses": {"completed", "owned"}}, "s2", open_="status", active="owned")])}
+{fb_state("3 · Platform menu open (single choice)", "“All platforms” + one row per platform with counts. Picking a row applies it and closes the menu (focus back on the trigger). A platform that comes from a bookmarked URL but is not in the collection (here “GameCube”) is listed with 0 so it can be cleared.",
+          [fb_frame("Platform open, Switch selected", "light", {"statuses": {"completed"}, "platform": "Switch"}, "p1", open_="platform", active="Switch"),
+           fb_frame("Platform open, URL platform not in the collection", "dark", {"platform": "GameCube"}, "p2", open_="platform", active="GameCube", count=0, extra_platform="GameCube")])}
+{fb_state("4 · Genre menu open (multi-select, scrolls)", "Every genre, selected ones first, then by count. The menu has a max height of 340 px and scrolls inside itself; it never pushes the page. (Deviation from the CTO note: no “Show all genres” step inside a menu, because a scrolling list is one less click and works the same with the keyboard.)",
+          [fb_frame("Genre open, Action ticked", "light", state, "g1", open_="genre", active="RPG"),
+           fb_frame("Genre open, Action ticked", "dark", state, "g2", open_="genre", active="RPG")])}
+{fb_state("5 · Filters applied, menus closed: chips row, Clear all, count", "Each chip removes one value; “Clear all” removes every filter (search and sort stay). No “Rating 8+” chip any more. Sorting by rating is unchanged.",
+          [fb_frame("Three filters active, sort by rating", "light", state, "c1"),
+           fb_frame("Sort menu open (unchanged)", "dark", state, "c2", sort_open=True)])}
+</div>"""
+
+    ph_state = {"statuses": {"completed", "owned"}, "platform": "Switch"}
+    ph_hits = fb_hits(ph_state)
+    ph_cards = "".join(card(g) for g in ph_hits[:6])
+    ph_top = '<header class="topbar"><div class="search" role="search">' + icon("search") + '<input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div>' + theme_btn() + '</header>'
+
+    def ph_list(theme):
+        return phone_frame(f"Phone · {theme}: Filters · 3 + chips (no desktop bar)",
+                           f'<div class="scroll">{ph_top}<div class="content">{coll_head(len(ph_hits))}{phone_fbar(ph_state)}{active_chips(ph_state, len(ph_hits))}<section class="grid">{ph_cards}</section></div></div>', theme=theme)
+
+    def ph_sheet(theme):
+        return phone_frame(f"Phone · {theme}: Filters & sort sheet, no Minimum rating",
+                           f'<div class="scroll">{ph_top}<div class="content">{coll_head(len(ph_hits))}<section class="grid">{ph_cards}</section></div></div>{filter_sheet(ph_state, len(ph_hits))}', theme=theme)
+
+    phones = f"""<div class="board"><header><h2>Phone 390 px: unchanged except the rating control</h2>
+<p>Below the 760 px breakpoint the desktop bar is not shown. The “Filters · N” button opens the existing bottom sheet. Only the “Minimum rating” group is removed from the sheet, and the badge counts status + platform + genre values only.</p></header>
+<div class="phones">{ph_list("light")}{ph_sheet("light")}{ph_list("dark")}{ph_sheet("dark")}</div></div>"""
+
+    css = FB_BOARD_CSS + "<style>" + PHONE_CSS + SHEET_CSS + ".phone .fbar .btn { flex: 1 1 auto; justify-content: flex-start; }</style>"
+    body = app("collection", main) + board + phones + spec(
+        "Filters, search and sort — filter bar (ROM-112)",
+        ["<b>Desktop:</b> the filters moved from the sidebar to a <b>filter bar</b> right above the results: <code>Status ▾</code> <code>Platform ▾</code> <code>Genre ▾</code>, then the sort menu and Grid / List on the right. The sidebar is navigation only (Collection / Consoles / Wishlist / Statistics with counts).",
+         "<b>Search stays in the top bar</b> (directly above the filter bar), as today: it is global (<kbd>/</kbd> focuses it), also used on Consoles, and on phones. Deviation from the CTO note, see README.",
+         "Trigger labels: idle “Status”; one value “Status: Completed” / “Platform: Switch” / “Genre: Action” (value bold, ellipsis after 13 characters); two or more “Status” + count badge. An active trigger uses the accent-soft fill.",
+         "Status = multi-select with dot + count. Platform = single choice with counts, closes on pick; a URL platform not in the collection is listed with 0. Genre = multi-select, selected first then by count, scrolls (max 340 px). Changes apply instantly (no Apply button), as today.",
+         "Chips row (<code>ActiveFilters</code>, unchanged) under the bar: one chip per value, “Clear all”. The live count stays in the page head (“<b>N</b> of 126 games match”).",
+         "<b>Minimum rating is gone from the UI</b>: no segmented control, no “Rating N+” chip, not in the Filters badge count, not written to the URL. Sorting by rating stays.",
+         "Tablet (761–1100 px): trigger values collapse to the count badge and sort / view show icons only, so the bar stays on one row. Phone (≤ 760 px): unchanged bottom sheet, without the rating group.",
+         "The “Now playing” row is hidden while any filter or search is active (unchanged)."],
+        ["<code>GET /api/games?q=&amp;status=completed,owned&amp;platform=Switch&amp;genre=Action&amp;sort=rating&amp;order=desc</code>. All params exist today. The UI no longer sends <code>minRating</code>; the API still accepts it.",
+         "Menu counts: the same facets as today, computed client-side from the unfiltered list.",
+         "URL state: <code>minRating</code> in an old bookmark is parsed and dropped (no crash, no chip)."],
+        ["<b>No API change.</b> Frontend only: replace <code>SidebarFilters</code> with three menu triggers (a small <code>FilterMenu</code> reusing the <code>SortMenu</code> listbox logic), remove <code>RatingControl</code> from <code>FilterSheet</code>, drop <code>minRating</code> from <code>url.ts</code>, <code>filterModel.ts</code>, the active count in <code>App.tsx</code>, and update the tests.",
+         "Motion: today's sort menu appears without animation; the menus (and the sort menu, for consistency) use <code>--dur-fast</code> + <code>--ease-out</code>, fade + 4 px rise; Reduced = fade; Off = instant. See motion.html."],
+        ("Accessibility", ["Each trigger is a <code>button</code> with <code>aria-haspopup=\"listbox\"</code>, <code>aria-expanded</code>, <code>aria-controls</code>. With several values its name includes them (“Status, 2 selected: Owned, Completed”).",
+                           "Menu = <code>role=listbox</code> (<code>aria-multiselectable</code> for Status and Genre), focus on the list with <code>aria-activedescendant</code>. <kbd>↑</kbd>/<kbd>↓</kbd> move, <kbd>Space</kbd>/<kbd>Enter</kbd> toggle, <kbd>Esc</kbd> closes and returns focus to the trigger, <kbd>Tab</kbd> closes and moves on. Outside click closes.",
+                           "Selected state is a filled checkbox / check mark plus bold text, never colour alone. Active option: 2 px accent outline.",
+                           "Result count is <code>aria-live=polite</code> (unchanged). Chips are labelled “Remove filter Platform: Switch”.",
+                           "Option rows are 40 px high, text 15 px; counts 13 px muted (≥ 4.5:1 in both themes). No horizontal scroll at 1280 px or 390 px."]))
+    return doc("filters-search.html", "Filters, search & sort", body, head_extra=css + FILTER_BAR_JS)
 
 
 # ------------------------------------------------------------------ wishlist

@@ -577,6 +577,7 @@ SPEC_ROWS = [
     ("Button / chip press", "120 ms", "out", "Scale to 97 % while pressed", "None", "None"),
     ("Cover appears (image ready)", "240 ms", "out", "Fade in + rise 8 px; space is reserved, no layout shift. Stagger 30 ms, first 10 visible covers only (≤ 300 ms)", "Fade only", "Instant"),
     ("Filter / sort / search change", "150 + 280 ms", "in, move", "Leaving cards fade + shrink to 96 % (150 ms), the others glide to their new place (FLIP, 280 ms), new ones fade in", "Leaving cards fade; moved and new cards fade in (200 ms)", "Instant"),
+    ("Filter bar menus (Status / Platform / Genre) and sort menu, desktop (ROM-112)", "120 ms / 120 ms", "out / in", "Menu fades in and rises 4 px under its trigger; closes with a fade; the trigger chevron turns 180°. Same token for the sort menu", "Fade only", "Instant"),
     ("Dialog open (Add a game, Edit)", "220 ms", "out", "Backdrop fades; dialog fades in, rises 8 px from 98 %. Phone (full screen): rises 24 px, 260 ms", "Fade only", "Instant"),
     ("Dialog close", "150 ms", "in", "Fade + 98 % (phone: drop 16 px). The page behind is usable at once", "Fade only", "Instant"),
     ("Confirmation (Delete)", "160 ms / 150 ms", "out / in", "Fade + scale from 96 %", "Fade only", "Instant"),

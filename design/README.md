@@ -18,12 +18,12 @@ Resize the browser below 760 px wide to see the responsive phone layout of any p
 |---|---|---|
 | Overview and board decision | `index.html` | A vs B comparison, decision, links to every screen |
 | Direction A — "Showcase" (not selected, kept for reference) | `a-collection.html` | Dark-first and cinematic: "Continue playing" hero, "Now playing" row, landscape 16:9 tiles with text on the artwork, chip filters |
-| **Direction B — "Shelf"** (main screen, **chosen by the board**) | `b-collection-grid.html` | **"Now playing" row** (landscape cards, text under the art, "Done" button, can be hidden), then the portrait cover grid with sidebar navigation and filters (status, platform, rating, **genre**) |
+| **Direction B — "Shelf"** (main screen, **chosen by the board**) | `b-collection-grid.html` | **"Now playing" row** (landscape cards, text under the art, "Done" button, can be hidden), then the **filter bar** (Status ▾, Platform ▾, Genre ▾, sort, Grid/List, ROM-112) and the portrait cover grid. The sidebar is navigation only |
 | Collection — list view | `b-collection-list.html` | Sortable table with thumbnails |
 | Game detail | `game-detail.html` | Cover, one-tap status, inline rating, notes, RAWG description, actions |
 | Add game | `add-game.html` | **Three tabs (ROM-104, for 0.7.0, approved by the board on Dec 2): From photo (default when photo import is on) · Search RAWG · Manual entry.** Which tab opens from where, photo import / RAWG off, phone, motion. Search RAWG (results → short form) and manual entry with **release date, genres (tag input) and cover upload** unchanged |
 | Edit game + delete confirm | `edit-game.html` | Pre-filled form, refresh metadata, delete confirmation. Manual games also get the release date, genres and cover fields |
-| Filters, search & sort | `filters-search.html` | Active filter chips (incl. genre), live count, open sort menu |
+| **Filters, search & sort** (ROM-112, release 0.8.0) | `filters-search.html` | Filter bar above the results: Status (multi), Platform (single), Genre (multi, scrolls) menus with counts, sort and Grid/List on the right; chips row with Clear all; live count. States board: idle, each menu open, chips, sort open, light + dark at 1280 px; phone 390 px light + dark with the bottom sheet **without Minimum rating** |
 | Wishlist | `wishlist.html` | Wanted games, "Out now / Not released yet", "I got it" → owned |
 | Statistics | `statistics.html` | Hero number, tiles, status split, platforms, genres, ratings, games added per month |
 | Empty / error / loading states | `empty-states.html` | First run (ROM-104: one “Add your first game” button when photo import is on; unchanged when off), no results, empty wishlist, RAWG off, RAWG no match, skeleton, server down |
@@ -108,7 +108,7 @@ Board brief (ROM-103): remove the separate "Add from photo" entry and make it a 
 
 | Item | Screens | Notes |
 |---|---|---|
-| `genre` filter param on `GET /api/games` | Filters, grid sidebar, mobile filter sheet | Server-side, comma-separated like `status` (`genre=Action,RPG`), matches games with **any** of the selected genres, case-insensitive on the stored JSON array. Genre list and counts can be computed client-side or come from a small `GET /api/genres` → `[{ name, count }]` |
+| `genre` filter param on `GET /api/games` | Filters (filter bar since ROM-112), mobile filter sheet | Server-side, comma-separated like `status` (`genre=Action,RPG`), matches games with **any** of the selected genres, case-insensitive on the stored JSON array. Genre list and counts can be computed client-side or come from a small `GET /api/genres` → `[{ name, count }]` |
 | `releaseDate` and `genres` on `POST` / `PATCH /api/games` | Add (manual entry), Edit (manual games) | Already accepted by the backend. `releaseDate`: ISO date or null (B1 adds a real-calendar-date check). `genres`: array of strings |
 | Cover upload | Add (manual entry), Edit (manual games) | e.g. `POST /api/games/:id/cover` (multipart; JPG, PNG or WebP; ≤ 5 MB) and `DELETE /api/games/:id/cover`. Store it next to the cached RAWG covers on the NAS volume and serve it through the same `coverUrl`. Delete the file when the game is deleted. Confirmed: "Refresh metadata" never overwrites an uploaded cover |
 
@@ -166,6 +166,7 @@ Board brief: subtle and fluid, 150–300 ms, fades and light slides, no bounce, 
 | Dialog open (Add a game, Edit) | 220 ms | `out` | Backdrop fades; dialog fades in, rises 8 px from 98 %. Phone (full screen): rises 24 px, 260 ms | Fade only | Instant |
 | Dialog close | 150 ms | `in` | Fade + 98 % (phone: drop 16 px). The page behind is usable at once | Fade only | Instant |
 | Confirmation (Delete) | 160 ms / 150 ms | `out / in` | Fade + scale from 96 % | Fade only | Instant |
+| Filter bar menus (Status / Platform / Genre) and sort menu, desktop (ROM-112) | 120 ms / 120 ms | `out / in` | Menu fades in and rises 4 px under its trigger; closes with a fade; the trigger chevron turns 180°. Same token for the sort menu | Fade only | Instant |
 | Side panel (desktop) / filter sheet (phone) | 280 ms / 200 ms | `out / in` | Panel slides 32 px from the right + fades. Phone: sheet slides up from the bottom edge | Fade only | Instant |
 | Step change inside a dialog (photo import) and tab switch in “Add a game” (ROM-104) | 200 ms | `out` | New step / panel fades in, slides 12 px (forward or to a tab on the right: from the right; back or to a tab on the left: from the left) | Fade only | Instant |
 | Toast in / out | 200 ms / 150 ms | `out / in` | Rises 12 px + fades in; leaves by fading and dropping 8 px; other toasts glide (FLIP) | Fade only | Instant |
@@ -262,3 +263,26 @@ Approved by the board on Dec 2, 2026 (ROM-93). The CTO chose the dedicated `POST
 | Duplicate note | Client-side, from the `rawgId` of the games already loaded. No API change |
 | Photo import pick | No change: the row keeps `rawgId` + title, and the existing `POST /api/games` adds it |
 | Frontend | One `RawgSearch` component used by PhotoImport and GameDetail. A dialog stacked over the photo-import dialog: focus trap and Esc close only the top one, and focus goes back to the button that opened it. New `link` icon |
+
+## Filter bar above the results, no Minimum rating (ROM-112 / ROM-113, release 0.8.0)
+
+Board decision (ROM-112, option 1): move the game filters out of the left sidebar into a bar above the results, and remove "Minimum rating" from the UI. See `filters-search.html` (live page + states board). Also updated: `b-collection-grid.html`, `b-collection-list.html`, `mobile.html` (sheet), `motion.html` (menu row), `index.html`; every page's sidebar is now navigation only.
+
+### Decisions
+
+- **Desktop bar, one row:** `Status ▾` `Platform ▾` `Genre ▾` on the left, then the existing sort menu and Grid / List on the right. It sits right under the page head ("Collection", live count) and above the chips row and the results. At 1280 px it fits on one row with room to spare.
+- **Search stays in the top bar (deviation from the CTO note).** Today the search box is global (`/` focuses it), also used on Consoles and on the phone. Moving it into the bar would mean two search boxes or a different top bar per page. The top bar is directly above the filter bar, so search, filters and sort still read as one block.
+- **Trigger labels:** idle "Status"; one value "Status: Completed" / "Platform: Switch" / "Genre: Action" (value bold, ellipsis after 13 characters); two or more values "Status" + a count badge. An active trigger has the accent-soft fill; an open one an accent border and a turned chevron.
+- **Menus keep today's semantics:** Status multi-select (checkbox, status dot, count); Platform single choice ("All platforms" + platforms with counts; closes on pick; a platform from the URL that is not in the collection is listed with 0); Genre multi-select. Changes apply at once, as today.
+- **Genre menu (deviation from the CTO note):** all genres in one scrolling list (selected first, then by count, max height 340 px), instead of "top genres + Show all genres". One click less, and arrow keys reach every genre without a hidden step. The menu scrolls inside itself and never pushes the page.
+- **Chips row:** the existing `ActiveFilters`: one chip per value, "Clear all". No "Rating N+" chip. The live count stays in the page head (`aria-live="polite"`).
+- **Sidebar:** navigation only (Collection / Consoles / Wishlist / Statistics with counts). No empty filters block.
+- **Tablet (761–1100 px):** values collapse to the count badge, sort and view show icons only, so the bar stays on one row.
+- **Phone (≤ 760 px):** unchanged "Filters · N" button + bottom sheet. Only the Minimum rating group is removed, and the badge counts status + platform + genre values.
+- **Rating:** removed from the filter UI everywhere (control, chip, badge count, URL). Sorting by rating stays.
+- **Keyboard / a11y:** triggers are buttons with `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls`; menus are listboxes (`aria-multiselectable` for Status and Genre) with `aria-activedescendant`. Arrows move, Space/Enter toggle, Esc closes and returns focus to the trigger, Tab closes and moves on, outside click closes. Selection is shown by a check mark and bold text, not colour alone.
+- **Motion (ROM-75):** see the new row in the motion table: `--dur-fast` + `--ease-out`, fade + 4 px rise; Reduced = fade; Off = instant. Today's sort menu opens without animation; the same rule should apply to it so all four menus behave alike.
+
+### Backend work
+
+None. The UI stops sending `minRating`; the API keeps accepting it. A bookmarked URL with `minRating` is parsed and the value dropped. Frontend scope: three menu triggers replacing `SidebarFilters` (reuse the `SortMenu` listbox logic), remove `RatingControl` from `FilterSheet`, drop `minRating` from `url.ts`, `filterModel.ts` and the active count in `App.tsx`, update the tests.

@@ -374,17 +374,7 @@ def mobile():
 .phone .np-head h2 { font-size: 17px; }
 .m-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
 .m-chips .chip { min-height: 36px; }
-.sheet-scrim { position: absolute; inset: 0; background: rgb(5 7 12 / .5); z-index: 45; }
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--surface); border-radius: 22px 22px 0 0; padding: 10px 18px 28px; display: grid; gap: 18px; max-height: 80%; overflow-y: auto; }
-.sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--border-strong); justify-self: center; }
-.sheet h2 { font-size: 20px; font-weight: 800; display: flex; align-items: center; }
-.sheet h2 button { margin-left: auto; }
-.sheet .grp { display: grid; gap: 8px; }
-.sheet .grp > span { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.sheet .chip { min-height: 40px; padding: 6px 14px; }
-.sheet .foot { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
-.sheet .foot .btn { min-height: 48px; }
-.m-detail .cover-wrap { position: relative; }
+''' + SHEET_CSS + '''.m-detail .cover-wrap { position: relative; }
 .m-detail .band { height: 150px; background: radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .55), transparent 60%), linear-gradient(120deg, hsl(var(--h) 55% 32%), hsl(calc(var(--h) + 40) 50% 18%)); }
 .m-detail .head { display: grid; grid-template-columns: 128px 1fr; gap: 14px; align-items: end; padding: 0 16px; margin-top: -90px; }
 .m-detail .head h1 { font-size: 22px; font-weight: 800; line-height: 1.2; }
@@ -416,19 +406,9 @@ def mobile():
   {now_playing()}
   <section class="grid">{grid_cards}</section></div></div>'''
 
-    sheet_status = "".join(f'<button class="chip" aria-pressed="{"true" if s == "completed" else "false"}">{STATUS_LABEL[s]}</button>' for s in ("owned", "playing", "completed"))
-    sheet_plat = '<button class="chip" aria-pressed="false">All</button>' + "".join(f'<button class="chip" aria-pressed="{"true" if p == "Switch" else "false"}">{p}</button>' for p, _ in PLATFORM_COUNTS)
+    p2_state = {"statuses": {"completed"}, "platform": "Switch"}
     p2 = f'''<div class="scroll">{top}<div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid">{grid_cards}</section></div></div>
-  <div class="sheet-scrim"></div>
-  <div class="sheet" role="dialog" aria-label="Filters"><span class="grab"></span>
-    <h2>Filters &amp; sort <button class="icon-btn" aria-label="Close">{icon("x")}</button></h2>
-    <div class="grp"><span>Sort by</span><div class="chips"><button class="chip" aria-pressed="false">Title</button><button class="chip" aria-pressed="true">Rating</button><button class="chip" aria-pressed="false">Recently added</button><button class="chip" aria-pressed="false">Release date</button></div></div>
-    <div class="grp"><span>Status</span><div class="chips">{sheet_status}</div></div>
-    <div class="grp"><span>Platform</span><div class="chips">{sheet_plat}</div></div>
-    <div class="grp"><span>Genre</span><div class="chips">{"".join(f'<button class="chip" aria-pressed="false">{g}</button>' for g, _ in GENRE_COUNTS[:6])}<button class="chip">All genres…</button></div></div>
-    <div class="grp"><span>Minimum rating</span><div class="segmented"><button aria-pressed="false">Any</button><button aria-pressed="false">6+</button><button aria-pressed="true">8+</button><button aria-pressed="false">9+</button></div></div>
-    <div class="foot"><button class="btn">Reset</button><button class="btn btn-primary">Show 3 games</button></div>
-  </div>'''
+  {filter_sheet(p2_state, 17)}'''
 
     seg = "".join(f'<button aria-pressed="{"true" if k == "playing" else "false"}">{STATUS_LABEL[k]}</button>' for k in ("owned", "playing", "completed", "wishlist"))
     p3 = f'''<div class="scroll m-detail" style="padding-top:0"><button class="icon-btn m-back" aria-label="Back">{icon("chevron-left")}</button>
@@ -484,7 +464,7 @@ def mobile():
         "Mobile layout",
         ["Bottom tab bar (Collection / Wishlist / Stats) and a floating “+” button for Add game, both within thumb reach. The + opens “Add a game” directly (no choice sheet), on the “From photo” tab when photo import is on (ROM-104).",
          "Collection opens with the <b>Now playing</b> row: about 1.3 landscape cards visible, swipe sideways for more; “Done” is an icon button with a full label. Same rules as desktop (hidden when filtering).",
-         "Search stays at the top. Filters and sort move to a bottom sheet with large chips (status, platform, genre, rating) and a “Show N games” button.",
+         "Search stays at the top. Filters and sort move to a bottom sheet with large chips (sort, status, platform, genre) and a “Show N games” button. <b>ROM-112:</b> the Minimum rating group is removed from the sheet and from the “Filters · N” count; everything else is unchanged (all states in filters-search.html).",
          "Grid: 2 columns (3 on large phones / small tablets). List: compact rows with thumbnail, title, platform · status, stars.",
          "Detail: cover overlapping a colour band, full-width status control, large stars (30 px) for easy tapping.",
          "Add: full-screen sheet, sticky primary button above the keyboard area.",
@@ -501,12 +481,12 @@ def mobile():
 def overview():
     screens = [
         ("a-collection.html", "Direction A — Showcase (not selected)", "Kept for reference. Its “Now playing” row was moved into B."),
-        ("b-collection-grid.html", "Direction B — Shelf (approved)", "Main screen: “Now playing” row, then the cover grid with sidebar filters."),
+        ("b-collection-grid.html", "Direction B — Shelf (approved)", "Main screen: “Now playing” row, then the filter bar and the cover grid. Sidebar = navigation only (ROM-112)."),
         ("b-collection-list.html", "Collection — list view", "Dense, sortable table."),
         ("game-detail.html", "Game detail", "Cover, status, rating, notes, RAWG description."),
         ("add-game.html", "Add game", "One dialog, three tabs: From photo (default when photo import is on), Search RAWG, Manual entry. Which tab opens, phone (ROM-104)."),
         ("edit-game.html", "Edit game", "Edit form and delete confirmation."),
-        ("filters-search.html", "Filters, search & sort", "Active filters, chips, sort menu."),
+        ("filters-search.html", "Filters, search & sort", "ROM-112: filter bar above the results (Status / Platform / Genre menus), chips, sort; every menu open, light + dark, phone sheet without Minimum rating."),
         ("wishlist.html", "Wishlist", "Wanted games, “I got it” action."),
         ("statistics.html", "Statistics", "Dashboard with charts and tables."),
         ("empty-states.html", "Empty & error states", "First run, no results, RAWG off, loading."),
@@ -555,7 +535,7 @@ def overview():
       <ul><li>Dark-first, cinematic, console-dashboard feel.</li><li>“Continue playing” hero and a “Now playing” row.</li><li>Landscape 16:9 tiles with text on the artwork.</li><li>3–4 games per row on desktop, 1 on phone.</li></ul>
       <a class="btn" href="a-collection.html">Open Direction A {icon("arrow-right", "icon-sm")}</a></div>
     <div class="panel rec"><h2>Direction B — “Shelf” <span class="pill-rec">Approved</span></h2><div class="thumbs b">{b_th}</div>
-      <ul><li>Clean, calm, light-first (dark equally polished).</li><li>Portrait box-art grid: covers are the hero, text sits under them.</li><li>Sidebar filters on desktop, bottom sheet on phone.</li><li>6–7 games per row on desktop, 2–3 on phone.</li></ul>
+      <ul><li>Clean, calm, light-first (dark equally polished).</li><li>Portrait box-art grid: covers are the hero, text sits under them.</li><li>Filter bar above the results on desktop (ROM-112), bottom sheet on phone.</li><li>6–7 games per row on desktop, 2–3 on phone.</li></ul>
       <a class="btn btn-primary" href="b-collection-grid.html">Open Direction B {icon("arrow-right", "icon-sm")}</a></div>
   </section>
   <section class="panel" aria-labelledby="why-h"><h2 id="why-h">Why B</h2>
@@ -563,7 +543,7 @@ def overview():
       <li><b>Scales with a real collection.</b> Twice as many covers per screen as A, which matters at 100+ games and on a phone.</li>
       <li><b>Always readable.</b> Text never sits on artwork, so contrast is guaranteed in both themes, even with bright covers or missing art.</li>
       <li><b>Covers first, without noise.</b> The box-art shelf is the familiar way to browse a collection; the UI around it stays quiet.</li>
-      <li><b>Cheapest to build.</b> Closest to the current frontend structure (grid/list, sidebar filters, modal forms). The layout itself needs no new backend work; the backend items below were added to v1 by the board.</li>
+      <li><b>Cheapest to build.</b> Closest to the current frontend structure (grid/list, filters, modal forms). The layout itself needs no new backend work; the backend items below were added to v1 by the board.</li>
     </ul></section>
   <section class="panel" aria-labelledby="dec-h" style="border:2px solid var(--accent)"><h2 id="dec-h">Board decision (Nov 29, 2026)</h2>
     <ul style="margin:10px 0 0;padding-left:20px;display:grid;gap:6px">
