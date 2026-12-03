@@ -2,9 +2,9 @@
 
 /* Touch targets: at least 44 px wherever the primary pointer is a finger (phone, iPad). */
 @media (pointer: coarse), (max-width: 760px) {
-  .btn, .btn-sm, .icon-btn, .chip, .check, .input, .select, .textarea,
+  .btn, .btn-sm, .icon-btn, .chip, .input, .select, .textarea,
   .segmented a, .segmented button, .detail-block .segmented button,
-  .quick-menu button, .sort-pop li, .more-menu button, .toast button, .link-btn,
+  .quick-menu button, .sort-pop li, .fb-menu .opt, .more-menu button, .toast button, .link-btn,
   .legacy .btn, .legacy input:not([type="checkbox"]):not([type="radio"]), .legacy select, .legacy .tag button {
     min-height: 44px;
   }

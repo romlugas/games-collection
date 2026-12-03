@@ -198,7 +198,6 @@ export function Shell({
   onMotion,
   onAdd,
   onSignOut,
-  filters,
   version,
   badge,
   onDismissUpdate,
@@ -218,8 +217,6 @@ export function Shell({
   onAdd: () => void;
   /** Set only when APP_PASSWORD is configured: shows "Sign out". */
   onSignOut?: () => void;
-  /** Rendered in the sidebar below the navigation (desktop only). */
-  filters?: ReactNode;
   /** Running app version from GET /api/version; null when unknown (request failed or not loaded yet). */
   version?: string | null;
   /** Update badge to show, or null (check off, up to date, dismissed). */
@@ -242,7 +239,7 @@ export function Shell({
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <aside className="sidebar" aria-label="Navigation and filters">
+      <aside className="sidebar" aria-label="Navigation">
         <NavLink path="/" current={null} onNavigate={onNavigate} className="brand">
           <span className="logo">
             <Icon name="gamepad" />
@@ -259,7 +256,6 @@ export function Shell({
             </NavLink>
           ))}
         </nav>
-        <div className="sidebar-slot">{filters}</div>
         <div className="sidebar-foot vfoot">
           {badge && <UpdateBadge badge={badge} onDismiss={dismiss} />}
           {onSignOut && (

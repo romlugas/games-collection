@@ -18,12 +18,11 @@ import { consoleName, filterConsoles, navCounts, owned as ownedOf, sortConsoles,
 import { ToastProvider, useToast } from './components/Toast';
 import { ActiveFilters } from './components/ActiveFilters';
 import { FilterSheet } from './components/FilterSheet';
-import { SidebarFilters } from './components/FilterPanel';
-import { SortMenu } from './components/SortMenu';
+import { FilterBar } from './components/FilterBar';
 import { Icon } from './icons';
 import { readDismissed, selectUpdateBadge, writeDismissed } from './updateModel';
 import type { Console, ConsoleInput, VersionInfo } from './types';
-import { CLEAR_ALL, computeFacets, defaultOrder, isFiltered as hasFilters } from './filterModel';
+import { activeFilterCount, CLEAR_ALL, computeFacets, defaultOrder, isFiltered as hasFilters } from './filterModel';
 import { COLLECTION_STATUSES, STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
 import { useTheme } from './theme';
 import { useMotionSetting } from './useMotion';
@@ -37,7 +36,7 @@ import {
   type WishlistTab,
   type WishlistSort,
 } from './wishlistModel';
-import { buildUrl, DEFAULT_FILTERS, readUrl, storeView, type RoutePath } from './url';
+import { buildUrl, DEFAULT_FILTERS, readUrl, storeView, withoutRetiredParams, type RoutePath } from './url';
 
 type ListState =
   | { kind: 'loading' }
@@ -150,6 +149,12 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  // A bookmark from an older version may carry a retired parameter: drop it from the address bar.
+  useEffect(() => {
+    const url = withoutRetiredParams(window.location);
+    if (url) window.history.replaceState(window.history.state, '', url);
+  }, []);
 
   // Back/forward navigation restores filters and the open game.
   useEffect(() => {
@@ -470,8 +475,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   const shownWishedConsoles = filterConsoles(sortConsoles(wishedConsoles, 'createdAt'), filters.q);
 
   const isFiltered = hasFilters(filters);
-  const activeCount =
-    (filters.platform ? 1 : 0) + filters.status.length + filters.genre.length + (filters.minRating != null ? 1 : 0);
+  const activeCount = activeFilterCount(filters);
   const nowPlaying =
     list.kind === 'ready'
       ? selectNowPlaying(list.items)
@@ -501,11 +505,6 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
           writeDismissed(updateBadge.latest);
           setDismissed(updateBadge.latest);
         }}
-        filters={
-          path === '/' && gameId == null && (
-            <SidebarFilters filters={filters} facets={facets} total={collectionGames.length} onChange={updateFilters} />
-          )
-        }
       >
         {(path === '/' || path === '/wishlist') && gameId != null && (
           <GameDetail
@@ -545,24 +544,15 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                   ))}
               </p>
             </div>
-            <div className="tools">
-              <button type="button" className="btn btn-sm mobile-only" aria-haspopup="dialog" onClick={() => setSheetOpen(true)}>
-                <Icon name="filter" className="icon-sm" />
-                Filters{activeCount ? ` · ${activeCount}` : ''}
-              </button>
-              <SortMenu sort={filters.sort} order={filters.order} onChange={updateFilters} />
-              <div className="segmented view-switch" role="group" aria-label="View">
-                <button type="button" aria-pressed={filters.view === 'grid'} onClick={() => updateFilters({ view: 'grid' })}>
-                  <Icon name="grid" className="icon-sm" />
-                  <span className="seg-text">Grid</span>
-                </button>
-                <button type="button" aria-pressed={filters.view === 'list'} onClick={() => updateFilters({ view: 'list' })}>
-                  <Icon name="list" className="icon-sm" />
-                  <span className="seg-text">List</span>
-                </button>
-              </div>
-            </div>
           </div>
+          <FilterBar
+            filters={filters}
+            facets={facets}
+            total={collectionGames.length}
+            activeCount={activeCount}
+            onChange={updateFilters}
+            onOpenSheet={() => setSheetOpen(true)}
+          />
           <ActiveFilters filters={filters} onChange={updateFilters} />
           {list.kind === 'loading' && <SkeletonGrid label="Loading your collection" />}
           {list.kind === 'error' &&

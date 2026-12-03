@@ -57,7 +57,6 @@ export function listGames(f: Filters, signal?: AbortSignal): Promise<GameList> {
   if (f.platform) p.set('platform', f.platform);
   if (f.status.length) p.set('status', f.status.join(','));
   if (f.genre.length) p.set('genre', f.genre.join(','));
-  if (f.minRating != null) p.set('minRating', String(f.minRating));
   p.set('sort', f.sort);
   p.set('order', f.order);
   return request<GameList>(`/api/games?${p}`, { signal });

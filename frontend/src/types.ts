@@ -109,7 +109,6 @@ export interface Filters {
   platform: string;
   status: Status[];
   genre: string[];
-  minRating: number | null;
   sort: SortField;
   order: Order;
   view: 'grid' | 'list';

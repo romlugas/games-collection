@@ -1,12 +1,5 @@
 import { COLLECTION_STATUSES, type CollectionStatus, type Filters, type Game, type Order, type SortField, type Status } from './types';
 
-export const RATING_OPTIONS: { value: number | null; label: string }[] = [
-  { value: null, label: 'Any' },
-  { value: 6, label: '6+' },
-  { value: 8, label: '8+' },
-  { value: 9, label: '9+' },
-];
-
 export const TOP_GENRES = 6;
 
 /** Sort fields in the order of the sort menu, with the labels the design uses. */
@@ -88,6 +81,28 @@ export function toggleGenre(selected: string[], name: string): string[] {
   return selected.some((s) => sameGenre(s, name)) ? selected.filter((s) => !sameGenre(s, name)) : [...selected, name];
 }
 
+export const toggleStatus = (selected: Status[], status: Status): Status[] =>
+  selected.includes(status) ? selected.filter((s) => s !== status) : [...selected, status];
+
+/** Platforms to offer. One from the URL that is not in the collection stays listed (at 0) so it can be cleared. */
+export function platformOptions(platforms: Facets['platforms'], selected: string): Facets['platforms'] {
+  return selected && !platforms.some((p) => p.name === selected) ? [{ name: selected, count: 0 }, ...platforms] : platforms;
+}
+
+/** The genre menu: every genre, selected ones first, then by count. Selected ones nobody has stay listed at 0. */
+export function genreOptions(genres: Facets['genres'], selected: string[]): Facets['genres'] {
+  const isSelected = (name: string) => selected.some((s) => sameGenre(s, name));
+  const unknown = selected.filter((s, i) => !genres.some((g) => sameGenre(g.name, s)) && selected.findIndex((x) => sameGenre(x, s)) === i);
+  return [
+    ...genres.filter((g) => isSelected(g.name)),
+    ...unknown.map((name) => ({ name, count: 0 })),
+    ...genres.filter((g) => !isSelected(g.name)),
+  ];
+}
+
+/** Number of selected filter values (search excluded): the badge on the phone "Filters" button. */
+export const activeFilterCount = (f: Filters) => (f.platform ? 1 : 0) + f.status.length + f.genre.length;
+
 export interface FilterChip {
   key: string;
   label: string;
@@ -108,13 +123,6 @@ export function activeChips(f: Filters, statusLabels: Record<Status, string>): F
     });
   if (f.platform)
     chips.push({ key: 'platform', label: f.platform, removeLabel: `Remove filter Platform: ${f.platform}`, patch: { platform: '' } });
-  if (f.minRating != null)
-    chips.push({
-      key: 'rating',
-      label: `Rating ${f.minRating}+`,
-      removeLabel: `Remove filter Rating ${f.minRating} or more`,
-      patch: { minRating: null },
-    });
   for (const g of f.genre)
     chips.push({
       key: `genre:${g.toLowerCase()}`,
@@ -125,7 +133,6 @@ export function activeChips(f: Filters, statusLabels: Record<Status, string>): F
   return chips;
 }
 
-export const CLEAR_ALL: Partial<Filters> = { q: '', platform: '', status: [], genre: [], minRating: null };
+export const CLEAR_ALL: Partial<Filters> = { q: '', platform: '', status: [], genre: [] };
 
-export const isFiltered = (f: Filters) =>
-  Boolean(f.q || f.platform || f.status.length || f.genre.length || f.minRating != null);
+export const isFiltered = (f: Filters) => Boolean(f.q || f.platform || f.status.length || f.genre.length);
