@@ -2,6 +2,24 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.7.0
+
+"Add from photo" becomes a tab of "Add a game" (ADR-15 amendment, ROM-103). No API change, no database change, no new setting, no breaking change.
+
+- **One dialog to add games.** "Add a game" now has three tabs: **From photo** (opens by default), **Search RAWG** and **Manual entry**. The separate "Add from photo" button and the phone's two-option sheet are gone; "Add game", the + button and "Add your first game" open the dialog directly (ROM-104, ROM-105).
+- **Wishlist** and "Add …" (from a search with no results) open the dialog on **Search RAWG** (ROM-105).
+- **Photo import off** (`GET /api/import/status` returns `enabled: false`): there is no photo tab and the dialog opens on Search RAWG, as before (ROM-105).
+- **Leaving mid-flow:** switching tabs keeps the analysis and its suggestions (the tab shows a spinner, then the number to check). Closing the dialog cancels the analysis; closing with ticked rows asks "Discard N suggestions?". The photo is still never stored (ROM-105).
+- Tab switches use the existing step-change animation and follow the Display setting (Full / Reduced / Off) (ROM-105).
+
+## 0.6.0
+
+RAWG search & link (ADR-17, ROM-92). No database change, no new setting, no breaking change.
+
+- **Search something else.** In the photo-import check step, every row has a button that opens a RAWG search; the pick replaces that row's suggestion (ROM-95).
+- **Link to RAWG / Fix RAWG link** on a game sheet, with a before/after confirmation and a "Keep my title" option. Platform, status, rating, notes, the console link and an uploaded cover are never changed (ROM-94, ROM-95).
+- **API:** `GET /api/metadata/games/:rawgId` (preview) and `POST /api/games/:id/rawg-link`, behind the login. Both need `RAWG_API_KEY` (ROM-94).
+
 ## 0.5.0
 
 New feature: game consoles (ADR-16), plus motion design and a Display setting (ROM-81). One database change: migration 3 adds a `consoles` table to `games.db` at startup. It only adds a table, so an older image still runs on a migrated database. No new setting, no new volume, no breaking change.
