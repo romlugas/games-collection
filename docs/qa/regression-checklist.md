@@ -25,7 +25,7 @@ Second container with `-e APP_PASSWORD=fake-qa-password` on another port for the
 | Delete game | Confirmation shown; game gone; its uploaded cover file gone | A (API) |
 | Status | owned / playing / completed / wishlist changes show up in the right place | A (API) |
 | Rating | 1-10 in half stars, can be cleared, out-of-range refused | A |
-| Filters and search | Platform, status, genre, rating, search and sort are in the URL; reload and back/forward restore them; chips remove filters | A (model) + M |
+| Filters and search | Filter bar menus (Status multi, Platform single, Genre multi) with counts; platform, status, genre, search and sort are in the URL; reload and back/forward restore them; chips and "Clear all" remove filters; result count is announced; an old `?minRating=` link opens and the parameter is dropped; no rating filter in bar or phone sheet; menus follow Full / Reduced / Off | A (model, bar, old link) + M |
 | Wishlist | Separate page; "out now" vs "not released"; moving to owned removes it | A (model, API) |
 | Now playing | Only `playing` games, most recently updated first | A (model) |
 | Statistics | Counts, completion %, average rating, platforms, genres, monthly chart; wishlist counted apart; empty collection OK | A (model) + M |
