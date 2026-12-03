@@ -4,7 +4,7 @@ A self-hosted manager for your video game collection, built to run on a **Synolo
 
 - Track every game you own or want: title, platform, status (`owned`, `wishlist`, `playing`, `completed`), a 1–10 rating and notes.
 - Track your consoles too, owned or wished: model, condition, accessories, price paid and estimated value, with the serial number hidden until you choose to show it. Each console shows how many of your games share its platform.
-- Search, filter by platform, status or rating, and sort the collection. Works on a phone too.
+- Search, filter by status, platform or genre, and sort the collection (by rating too). Works on a phone too.
 - Optional **RAWG** lookup: type a title, pick the match, and the release date, genres, description and cover art are filled in. Covers are downloaded once and stored on your NAS.
 - **Link a game to RAWG** (or fix a wrong link) from its sheet, and **search something else** when the photo import guessed wrong. Both need `RAWG_API_KEY` ([section 13](#13-add-games-from-a-photo-of-spines), [section 14](#14-link-or-fix-the-rawg-link-of-a-game)).
 - Add games by hand with a release date, genres and **your own cover image** (JPG, PNG or WebP, up to 5 MiB), or replace a RAWG cover with your own.

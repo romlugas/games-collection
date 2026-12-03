@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeChips, computeFacets, defaultOrder, isFiltered, sortSummary, toggleGenre, visibleGenres } from '../filterModel';
+import { activeChips, activeFilterCount, CLEAR_ALL, computeFacets, defaultOrder, genreOptions, isFiltered, platformOptions, SORT_MENU, sortSummary, toggleGenre, visibleGenres } from '../filterModel';
 import { DEFAULT_FILTERS } from '../url';
 import { STATUS_LABELS } from '../types';
 import { game } from './helpers';
@@ -29,14 +29,38 @@ describe('filterModel', () => {
   });
 
   it('builds removable chips', () => {
-    const chips = activeChips({ ...DEFAULT_FILTERS, q: 'x', status: ['owned'], platform: 'PC', minRating: 8, genre: ['RPG'] }, STATUS_LABELS);
-    expect(chips.map((c) => c.key)).toEqual(['q', 'status:owned', 'platform', 'rating', 'genre:rpg']);
+    const chips = activeChips({ ...DEFAULT_FILTERS, q: 'x', status: ['owned'], platform: 'PC', genre: ['RPG'] }, STATUS_LABELS);
+    expect(chips.map((c) => c.key)).toEqual(['q', 'status:owned', 'platform', 'genre:rpg']);
     expect(chips[1].patch).toEqual({ status: [] });
   });
 
   it('knows when filters are active', () => {
     expect(isFiltered(DEFAULT_FILTERS)).toBe(false);
-    expect(isFiltered({ ...DEFAULT_FILTERS, minRating: 6 })).toBe(true);
+    expect(isFiltered({ ...DEFAULT_FILTERS, genre: ['RPG'] })).toBe(true);
+    expect(isFiltered({ ...DEFAULT_FILTERS, sort: 'rating' })).toBe(false);
+  });
+
+  it('has no rating filter, but still sorts by rating', () => {
+    expect(CLEAR_ALL).not.toHaveProperty('minRating');
+    expect(DEFAULT_FILTERS).not.toHaveProperty('minRating');
+    expect(SORT_MENU.map((o) => o.field)).toContain('rating');
+  });
+
+  it('counts the selected filter values, not the search', () => {
+    expect(activeFilterCount({ ...DEFAULT_FILTERS, q: 'x', status: ['owned', 'playing'], platform: 'PC', genre: ['RPG'] })).toBe(4);
+    expect(activeFilterCount(DEFAULT_FILTERS)).toBe(0);
+  });
+
+  it('keeps an unknown platform listed at 0', () => {
+    const facets = [{ name: 'PS5', count: 3 }];
+    expect(platformOptions(facets, 'Saturn')).toEqual([{ name: 'Saturn', count: 0 }, ...facets]);
+    expect(platformOptions(facets, 'PS5')).toBe(facets);
+    expect(platformOptions(facets, '')).toBe(facets);
+  });
+
+  it('lists every genre, selected first, then by count', () => {
+    const facets = [{ name: 'Action', count: 5 }, { name: 'RPG', count: 3 }, { name: 'Puzzle', count: 1 }];
+    expect(genreOptions(facets, ['puzzle', 'Horror']).map((g) => `${g.name} ${g.count}`)).toEqual(['Puzzle 1', 'Horror 0', 'Action 5', 'RPG 3']);
   });
 
   it('describes sort', () => {

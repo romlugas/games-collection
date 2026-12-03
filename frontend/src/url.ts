@@ -26,7 +26,6 @@ export const DEFAULT_FILTERS: Filters = {
   platform: '',
   status: [],
   genre: [],
-  minRating: null,
   sort: 'title',
   order: 'asc',
   view: 'grid',
@@ -48,7 +47,6 @@ function normalizePath(pathname: string): string {
 export function readUrl(): RouteState {
   const p = new URLSearchParams(window.location.search);
   const sort = p.get('sort');
-  const minRating = Number(p.get('minRating'));
   const id = Number(p.get('game'));
   const cid = Number(p.get('console'));
   const path = normalizePath(window.location.pathname);
@@ -64,7 +62,6 @@ export function readUrl(): RouteState {
         .split(',')
         .map((g) => g.trim())
         .filter(Boolean),
-      minRating: minRating >= 1 && minRating <= 10 ? Math.round(minRating) : null,
       sort: (SORT_FIELDS as readonly string[]).includes(sort ?? '') ? (sort as SortField) : 'title',
       order: p.get('order') === 'desc' ? 'desc' : 'asc',
       view: readStoredView(),
@@ -74,13 +71,24 @@ export function readUrl(): RouteState {
   };
 }
 
+/** Query parameters that older versions wrote and the app no longer reads (ROM-112: the rating filter). */
+const RETIRED_PARAMS = ['minRating'];
+
+/** The current address without retired parameters, or null when there is nothing to drop. */
+export function withoutRetiredParams(loc: { pathname: string; search: string; hash: string }): string | null {
+  const p = new URLSearchParams(loc.search);
+  if (!RETIRED_PARAMS.some((name) => p.has(name))) return null;
+  RETIRED_PARAMS.forEach((name) => p.delete(name));
+  const s = p.toString();
+  return loc.pathname + (s ? `?${s}` : '') + loc.hash;
+}
+
 export function buildUrl(path: string, f: Filters, gameId: number | null, consoleId: number | null = null): string {
   const p = new URLSearchParams();
   if (f.q) p.set('q', f.q);
   if (f.platform) p.set('platform', f.platform);
   if (f.status.length) p.set('status', f.status.join(','));
   if (f.genre.length) p.set('genre', f.genre.join(','));
-  if (f.minRating != null) p.set('minRating', String(f.minRating));
   if (f.sort !== DEFAULT_FILTERS.sort) p.set('sort', f.sort);
   if (f.order !== DEFAULT_FILTERS.order) p.set('order', f.order);
   if (gameId != null) p.set('game', String(gameId));
