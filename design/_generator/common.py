@@ -202,13 +202,10 @@ def doc(current, label, body, title=None, head_extra=""):
 '''
 
 
-def sidebar(active="collection", filters=True, state=None, signout=False):
-    """state: dict with keys statuses(set), platform(str|None), min_rating(int|None), genres(set).
+def sidebar(active="collection", filters=False, state=None, signout=False):
+    """Navigation only (ROM-112/113: the game filters moved to the filter bar above the results).
+    `filters` and `state` are kept for call compatibility and ignored.
     signout: show the "Sign out" footer (only when the server has a password set)."""
-    state = state or {}
-    sts = state.get("statuses", set())
-    plat = state.get("platform")
-    minr = state.get("min_rating")
     nav = [("collection", "b-collection-grid.html", "library", "Collection", TOTALS["collection"]),
            ("consoles", "consoles.html", "console", "Consoles", TOTALS["consoles"]),
            ("wishlist", "wishlist.html", "heart", "Wishlist", TOTALS["wishlist"] + TOTALS["wish_consoles"]),
@@ -216,36 +213,9 @@ def sidebar(active="collection", filters=True, state=None, signout=False):
     nav_html = "".join(
         f'<a href="{h}"{AC if k == active else ""}>{icon(i)}{t}'
         f'{f"<span class=count>{c}</span>" if c is not None else ""}</a>' for k, h, i, t, c in nav)
-    f_html = ""
-    if filters:
-        st_rows = "".join(
-            f'<label class="check"><input type="checkbox"{" checked" if s in sts else ""}>'
-            f'<span class="dot" style="--dot:var(--{s})" aria-hidden="true"></span>{STATUS_LABEL[s]}<span class="n">{TOTALS[s]}</span></label>'
-            for s in ("owned", "playing", "completed"))
-        pl_rows = f'<label class="check"><input type="radio" name="pf"{" checked" if not plat else ""}>All platforms<span class="n">{TOTALS["collection"]}</span></label>' + "".join(
-            f'<label class="check"><input type="radio" name="pf"{" checked" if p == plat else ""}>{e(p)}<span class="n">{n}</span></label>'
-            for p, n in PLATFORM_COUNTS)
-        r_opts = "".join(
-            f'<button type="button" aria-pressed="{"true" if (minr == v) else "false"}">{lbl}</button>'
-            for v, lbl in ((None, "Any"), (6, "6+"), (8, "8+"), (9, "9+")))
-        gsel = state.get("genres", set())
-        g_rows = "".join(
-            f'<label class="check"><input type="checkbox"{" checked" if g in gsel else ""}>{g}<span class="n">{n}</span></label>'
-            for g, n in GENRE_COUNTS[:6])
-        genre = f'''<fieldset class="filter-group"><legend>Genre</legend>
-  <div class="filter-list">{g_rows}
-    <button class="btn btn-ghost btn-sm" type="button" style="justify-self:start;margin-left:2px">Show all {len(GENRE_COUNTS)} genres</button>
-  </div></fieldset>'''
-        f_html = f'''
-  <hr class="divider">
-  <fieldset class="filter-group"><legend>Status</legend><div class="filter-list">{st_rows}</div></fieldset>
-  <fieldset class="filter-group"><legend>Platform</legend><div class="filter-list">{pl_rows}</div></fieldset>
-  <fieldset class="filter-group"><legend>Minimum rating</legend>
-    <div class="segmented" role="group" aria-label="Minimum rating" style="margin:0 8px">{r_opts}</div></fieldset>
-  {genre}'''
-    return f'''<aside class="sidebar" aria-label="Navigation and filters">
+    return f'''<aside class="sidebar" aria-label="Navigation">
   <a class="brand" href="b-collection-grid.html"><span class="logo">{icon("gamepad")}</span>Games Collection</a>
-  <nav class="nav" aria-label="Main">{nav_html}</nav>{f_html}{signout_foot() if signout else ""}
+  <nav class="nav" aria-label="Main">{nav_html}</nav>{signout_foot() if signout else ""}
 </aside>'''
 
 
@@ -281,19 +251,157 @@ def bottom_nav(active="collection"):
     return f'<nav class="bottom-nav" aria-label="Main">{links}</nav>{fab}{icon("plus")}</a>'
 
 
-def view_tools(view="grid", sort="Title (A–Z)"):
+SORT_ITEMS = ["Title (A–Z)", "Recently added", "Rating (high to low)", "Release date (newest)", "Platform", "Status", "Last updated"]
+COLL_STATUSES = ("owned", "playing", "completed")
+
+
+def sort_pop(sort="Title (A–Z)", open_=False, uid="s"):
+    """The existing sort control (SortMenu): a button + listbox popover, unchanged by ROM-112."""
+    items = "".join(
+        f'<li role="option" id="{uid}-o{i}" aria-selected="{"true" if o == sort else "false"}"{" class=active" if (open_ and o == sort) else ""}>'
+        f'{icon("check", "icon-sm") if o == sort else "<span class=gap></span>"}{o}</li>' for i, o in enumerate(SORT_ITEMS))
+    desc = "Desc" if "high" in sort or "newest" in sort or "Recently" in sort or "Last" in sort else "Asc"
+    order = (f'<li class="order" role="presentation"><div class="segmented" role="group" aria-label="Order">'
+             f'<button type="button" aria-pressed="{"true" if desc == "Asc" else "false"}">{icon("arrow-up", "icon-sm")}Asc</button>'
+             f'<button type="button" aria-pressed="{"true" if desc == "Desc" else "false"}">{icon("arrow-down", "icon-sm")}Desc</button></div></li>')
+    menu = f'<ul class="menu" id="{uid}-menu" role="listbox" aria-label="Sort by" tabindex="-1"{"" if open_ else " hidden"}>{items}{order}</ul>'
+    return (f'<div class="sort-pop" data-pop><button class="btn" type="button" aria-haspopup="listbox" aria-expanded="{"true" if open_ else "false"}" aria-controls="{uid}-menu">'
+            f'{icon("sort", "icon-sm")}<span class="sort-label"><span class="sr-only">Sort by: </span>{e(sort)}</span>{icon("chevron-down", "icon-sm")}</button>{menu}</div>')
+
+
+def _trigger(key, label, values, open_, uid):
+    """Trigger button. Idle: 'Status'. One value: 'Status: Completed'. Several: 'Status' + count badge."""
+    on = bool(values)
+    if len(values) == 1:
+        inner = (f'<span class="fb-lbl">{label}<span class="fb-colon">: </span><span class="fb-val">{e(values[0])}</span></span>'
+                 f'<span class="fb-n single" aria-hidden="true">1</span>')
+        sr = ""
+    elif values:
+        inner = f'{label}<span class="fb-n" aria-hidden="true">{len(values)}</span>'
+        sr = f'<span class="sr-only">, {len(values)} selected: {e(", ".join(values))}</span>'
+    else:
+        inner, sr = label, ""
+    return (f'<button class="btn fb-trig{" on" if on else ""}" type="button" aria-haspopup="listbox" aria-expanded="{"true" if open_ else "false"}" '
+            f'aria-controls="{uid}-{key}">{inner}{sr}{icon("chevron-down", "icon-sm")}</button>')
+
+
+def _opt(oid, label, selected, n, kind, active=False, dot=None, zero=False):
+    mark = (f'<span class="box" aria-hidden="true">{icon("check")}</span>' if kind == "multi"
+            else f'<span class="radio" aria-hidden="true">{icon("check") if selected else ""}</span>')
+    d = f'<span class="dot" style="--dot:var(--{dot})" aria-hidden="true"></span>' if dot else ""
+    cls = "opt" + (" active" if active else "") + (" zero" if zero else "")
+    return (f'<li role="option" id="{oid}" class="{cls}" aria-selected="{"true" if selected else "false"}">'
+            f'{mark}{d}<span>{e(label)}</span><span class="n">{n}</span></li>')
+
+
+def filter_menu(key, state, open_=False, uid="fb", active=None, extra_platform=None):
+    """Listbox for one filter. Status/Genre: aria-multiselectable. Platform: single choice."""
+    sts = state.get("statuses", set())
+    plat = state.get("platform")
+    gsel = state.get("genres", set())
+    mid = f"{uid}-{key}"
+    if key == "status":
+        opts = "".join(_opt(f"{mid}-{s}", STATUS_LABEL[s], s in sts, TOTALS[s], "multi", active == s, dot=s) for s in COLL_STATUSES)
+        attrs = 'aria-multiselectable="true" aria-label="Status"'
+    elif key == "platform":
+        rows = [("", "All platforms", TOTALS["collection"])]
+        if extra_platform:
+            rows.append((extra_platform, extra_platform, 0))
+        rows += [(p, p, n) for p, n in PLATFORM_COUNTS]
+        opts = "".join(_opt(f"{mid}-{i}", lbl, (v == (plat or "")), n, "single", active == v, zero=(n == 0)) for i, (v, lbl, n) in enumerate(rows))
+        attrs = 'aria-label="Platform"'
+    else:  # genre: every genre, selected first, then by count; the menu scrolls
+        ordered = [g for g in GENRE_COUNTS if g[0] in gsel] + [g for g in GENRE_COUNTS if g[0] not in gsel]
+        opts = "".join(_opt(f"{mid}-{slug(g)}", g, g in gsel, n, "multi", active == g) for g, n in ordered)
+        attrs = 'aria-multiselectable="true" aria-label="Genre"'
+    import re
+    m = re.search(r'id="([^"]+)" class="opt active', opts)
+    act = f' aria-activedescendant="{m.group(1)}"' if (open_ and m) else ""
+    return f'<ul class="fb-menu fb-{key}" id="{mid}" role="listbox" tabindex="-1" {attrs}{act}{"" if open_ else " hidden"}>{opts}</ul>'
+
+
+def filter_bar(state=None, open_=None, view="grid", sort="Title (A–Z)", uid="fb", active=None, extra_platform=None, sort_open=False):
+    """One row above the results: Status / Platform / Genre menus, spacer, sort, Grid/List.
+    Phone (≤ 760 px): only 'Filters · N' (opens the bottom sheet) and Grid/List are shown."""
+    state = state or {}
+    sts = [STATUS_LABEL[s] for s in COLL_STATUSES if s in state.get("statuses", set())]
+    plat = [state["platform"]] if state.get("platform") else []
+    gen = [g for g, _ in GENRE_COUNTS if g in state.get("genres", set())]
+    n_active = len(sts) + len(plat) + len(gen)
+    pops = "".join(
+        f'<div class="fb-pop" data-pop>{_trigger(k, lbl, vals, open_ == k, uid)}'
+        f'{filter_menu(k, state, open_ == k, uid, active if open_ == k else None, extra_platform)}</div>'
+        for k, lbl, vals in (("status", "Status", sts), ("platform", "Platform", plat), ("genre", "Genre", gen)))
     g = "true" if view == "grid" else "false"
     l = "true" if view == "list" else "false"
-    opts = "".join(f"<option{' selected' if o == sort else ''}>{o}</option>" for o in
-                   ["Title (A–Z)", "Recently added", "Rating (high to low)", "Release date (newest)", "Platform", "Status", "Last updated"])
-    return f'''<div class="tools">
-  <button class="btn btn-sm mobile-only" type="button">{icon("filter", "icon-sm")}Filters</button>
-  <label class="sort"><span class="desktop-only">Sort</span><select class="select" aria-label="Sort by">{opts}</select></label>
+    return f'''<div class="fbar" role="group" aria-label="Filter and sort games">
+  <button class="btn btn-sm mobile-only" type="button" aria-haspopup="dialog">{icon("filter", "icon-sm")}Filters{f" · {n_active}" if n_active else ""}</button>
+  {pops}
+  <span class="fb-spacer"></span>
+  {sort_pop(sort, sort_open, uid + "s")}
   <div class="segmented" role="group" aria-label="View">
     <a href="b-collection-grid.html" aria-pressed="{g}">{icon("grid", "icon-sm")}<span class="seg-text">Grid</span></a>
     <a href="b-collection-list.html" aria-pressed="{l}">{icon("list", "icon-sm")}<span class="seg-text">List</span></a>
   </div>
 </div>'''
+
+
+def active_chips(state, count, total=None):
+    """ActiveFilters component, unchanged: one removable chip per value, then Clear all. No rating chip."""
+    chips = []
+    for s in COLL_STATUSES:
+        if s in state.get("statuses", set()):
+            chips.append((STATUS_LABEL[s], f"Status: {STATUS_LABEL[s]}"))
+    if state.get("platform"):
+        chips.append((state["platform"], f"Platform: {state['platform']}"))
+    for g, _ in GENRE_COUNTS:
+        if g in state.get("genres", set()):
+            chips.append((g, f"Genre: {g}"))
+    if not chips:
+        return ""
+    body = "".join(f'<button class="chip" type="button" aria-pressed="true" aria-label="Remove filter {e(a)}">{e(t)}{icon("x", "icon-sm x")}</button>' for t, a in chips)
+    return (f'<div class="active-filters" role="group" aria-label="Active filters"><span class="label" aria-hidden="true">Filters:</span>{body}'
+            f'<button class="btn btn-ghost btn-sm" type="button">Clear all</button></div>')
+
+
+def coll_head(count=None, total=None):
+    """Page head: title + live result count (aria-live, unchanged)."""
+    total = total or TOTALS["collection"]
+    sub = (f'<b>{count}</b> of {total} games match' if count is not None else f'{total} games')
+    return (f'<div class="page-head"><div><h1>Collection</h1>'
+            f'<p class="sub result-count" aria-live="polite" aria-atomic="true">{sub}</p></div></div>')
+
+
+# Small script for the mockups: opens/closes the filter and sort menus (click, Esc, outside click),
+# toggles options visually. Not production code.
+FILTER_BAR_JS = '''<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var pops = [].slice.call(document.querySelectorAll('.app [data-pop]'));
+  function close(p, refocus) { var m = p.querySelector('[role=listbox]'), b = p.querySelector('button'); if (!m.hidden) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); if (refocus) b.focus(); } }
+  pops.forEach(function (p) {
+    var b = p.querySelector('button'), m = p.querySelector('[role=listbox]');
+    b.addEventListener('click', function () { var was = !m.hidden; pops.forEach(function (o) { close(o); }); if (!was) { m.hidden = false; b.setAttribute('aria-expanded', 'true'); m.focus(); } });
+    m.addEventListener('keydown', function (ev) {
+      var opts = [].slice.call(m.querySelectorAll('[role=option]')), i = opts.findIndex(function (o) { return o.classList.contains('active'); });
+      if (ev.key === 'Escape') { close(p, true); ev.preventDefault(); return; }
+      if (ev.key === 'Tab') { close(p); return; }
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); if (i >= 0) opts[i].classList.remove('active'); i = ev.key === 'ArrowDown' ? (i + 1) % opts.length : (i <= 0 ? opts.length - 1 : i - 1); opts[i].classList.add('active'); opts[i].scrollIntoView({ block: 'nearest' }); m.setAttribute('aria-activedescendant', opts[i].id); }
+      if ((ev.key === ' ' || ev.key === 'Enter') && i >= 0) { ev.preventDefault(); opts[i].click(); }
+    });
+    m.addEventListener('click', function (ev) {
+      var o = ev.target.closest('[role=option]'); if (!o) return;
+      if (m.getAttribute('aria-multiselectable') === 'true') { o.setAttribute('aria-selected', o.getAttribute('aria-selected') === 'true' ? 'false' : 'true'); }
+      else { m.querySelectorAll('[role=option]').forEach(function (x) { x.setAttribute('aria-selected', 'false'); var r = x.querySelector('.radio'); if (r) r.innerHTML = ''; }); o.setAttribute('aria-selected', 'true'); var r = o.querySelector('.radio'); if (r) r.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>'; close(p, true); }
+    });
+  });
+  document.addEventListener('mousedown', function (ev) { pops.forEach(function (p) { if (!p.contains(ev.target)) close(p); }); });
+});
+</script>'''
+
+
+def view_tools(view="grid", sort="Title (A–Z)"):
+    """Kept for pages outside the collection; the collection pages use filter_bar()."""
+    return filter_bar(view=view, sort=sort)
 
 
 def spec(title, shows, data, flags, extra=None):
@@ -304,6 +412,56 @@ def spec(title, shows, data, flags, extra=None):
         cols.append(extra)
     body = "".join(f"<div><h3>{h}</h3>{ul(i)}</div>" for h, i in cols)
     return f'<section class="spec" aria-label="Design note"><h2>{e(title)}</h2><div class="cols">{body}</div></section>'
+
+
+# Phone bottom sheet "Filters & sort" (FilterSheet). ROM-112: no Minimum rating group any more.
+SHEET_CSS = '''
+.sheet-scrim { position: absolute; inset: 0; background: rgb(5 7 12 / .5); z-index: 45; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--surface); border-radius: 22px 22px 0 0; padding: 10px 18px 28px; display: grid; gap: 18px; max-height: 84%; overflow-y: auto; }
+.sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--border-strong); justify-self: center; }
+.sheet h2 { font-size: 20px; font-weight: 800; display: flex; align-items: center; }
+.sheet h2 button { margin-left: auto; }
+.sheet .grp { display: grid; gap: 8px; }
+.sheet .grp > span { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sheet .grp > .segmented { justify-self: start; }
+.sheet .chip { min-height: 44px; padding: 6px 14px; }
+.chip .chip-n { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] .chip-n { color: var(--accent-text); }
+.sheet .foot { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; position: sticky; bottom: -28px; background: var(--surface); padding: 8px 0 4px; }
+.sheet .foot .btn { min-height: 48px; }
+'''
+
+
+def filter_sheet(state, count, sort="Rating"):
+    """Phone sheet, unchanged except: the Minimum rating group is removed (and not counted in the badge)."""
+    sts = state.get("statuses", set())
+    plat = state.get("platform")
+    gsel = state.get("genres", set())
+    sorts = "".join(f'<button class="chip" type="button" aria-pressed="{"true" if x == sort else "false"}">{x}</button>'
+                    for x in ("Title", "Recently added", "Rating", "Release date", "Platform", "Status", "Last updated"))
+    st = "".join(f'<button class="chip" type="button" aria-pressed="{"true" if s in sts else "false"}">{STATUS_LABEL[s]}<span class="chip-n">{TOTALS[s]}</span></button>' for s in COLL_STATUSES)
+    pl = (f'<button class="chip" type="button" aria-pressed="{"false" if plat else "true"}">All<span class="chip-n">{TOTALS["collection"]}</span></button>'
+          + "".join(f'<button class="chip" type="button" aria-pressed="{"true" if p == plat else "false"}">{e(p)}<span class="chip-n">{n}</span></button>' for p, n in PLATFORM_COUNTS))
+    gn = "".join(f'<button class="chip" type="button" aria-pressed="{"true" if g in gsel else "false"}">{g}<span class="chip-n">{n}</span></button>' for g, n in GENRE_COUNTS[:6])
+    return f'''<div class="sheet-scrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Filters and sort"><span class="grab" aria-hidden="true"></span>
+    <h2>Filters &amp; sort <button class="icon-btn" type="button" aria-label="Close">{icon("x")}</button></h2>
+    <div class="grp" role="group" aria-label="Sort by"><span aria-hidden="true">Sort by</span><div class="chips">{sorts}</div>
+      <div class="segmented" role="group" aria-label="Order"><button type="button" aria-pressed="false">{icon("arrow-up", "icon-sm")}Ascending</button><button type="button" aria-pressed="true">{icon("arrow-down", "icon-sm")}Descending</button></div></div>
+    <div class="grp" role="group" aria-label="Status"><span aria-hidden="true">Status</span><div class="chips">{st}</div></div>
+    <div class="grp" role="group" aria-label="Platform"><span aria-hidden="true">Platform</span><div class="chips">{pl}</div></div>
+    <div class="grp" role="group" aria-label="Genre"><span aria-hidden="true">Genre</span><div class="chips">{gn}<button class="chip" type="button" aria-expanded="false">All {len(GENRE_COUNTS)} genres…</button></div></div>
+    <div class="foot"><button class="btn" type="button">Reset</button><button class="btn btn-primary" type="button">Show {count} games</button></div>
+  </div>'''
+
+
+def phone_fbar(state, view="grid"):
+    """Phone version of the bar: 'Filters · N' (badge counts status + platform + genre values) and Grid/List."""
+    n = len(state.get("statuses", set())) + (1 if state.get("platform") else 0) + len(state.get("genres", set()))
+    return (f'<div class="fbar"><button class="btn btn-sm" type="button" aria-haspopup="dialog">{icon("filter", "icon-sm")}Filters{f" · {n}" if n else ""}</button>'
+            f'<span class="fb-spacer"></span><div class="segmented" role="group" aria-label="View">'
+            f'<button type="button" aria-pressed="{"true" if view == "grid" else "false"}" aria-label="Grid">{icon("grid", "icon-sm")}</button>'
+            f'<button type="button" aria-pressed="{"true" if view == "list" else "false"}" aria-label="List">{icon("list", "icon-sm")}</button></div></div>')
 
 
 # Phone frame used by mobile.html and login.html (390 x 844 viewport)
