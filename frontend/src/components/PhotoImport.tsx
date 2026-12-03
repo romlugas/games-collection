@@ -24,11 +24,10 @@ import { Icon } from '../icons';
 import { PLATFORM_GROUPS } from '../platformList';
 import { STATUS_LABELS, STATUSES, type Game } from '../types';
 import { Cover } from './Cover';
-import { Modal } from './Modal';
 import { RawgSearch } from './RawgSearch';
 import { Banner, EmptyState } from './States';
 
-type Step = 'upload' | 'analysing' | 'check' | 'adding';
+export type Step = 'upload' | 'analysing' | 'check' | 'adding';
 const STEP_ORDER: Step[] = ['upload', 'analysing', 'check', 'adding'];
 
 interface UploadError {
@@ -102,12 +101,26 @@ function addError(e: unknown): string {
   return e instanceof Error ? e.message : 'Could not add this game.';
 }
 
+/** What AddGame needs to know to draw the tab, decide how to close and size the dialog. */
+export interface PhotoStatus {
+  step: Step;
+  /** Suggestions found (check step). */
+  suggestions: number;
+  /** Rows still ticked: closing then asks for confirmation. */
+  ticked: number;
+  /** Games are being added right now. */
+  running: boolean;
+  /** Games added so far: closing on the Done step still reports them. */
+  added: number;
+}
+
 export function PhotoImport({
   games,
   metadataEnabled = true,
   onClose,
   onFinished,
   onViewCollection,
+  onStatus,
 }: {
   /** The whole collection, for the duplicate warning. */
   games: Game[];
@@ -117,6 +130,8 @@ export function PhotoImport({
   /** Called when the dialog closes after at least one game was added, so the app can reload. */
   onFinished: (added: number) => void;
   onViewCollection: () => void;
+  /** Reported on every change that matters outside the panel. */
+  onStatus?: (s: PhotoStatus) => void;
 }) {
   const [step, setStep] = useState<Step>('upload');
   const [file, setFile] = useState<File | null>(null);
@@ -126,11 +141,17 @@ export function PhotoImport({
   const [elapsed, setElapsed] = useState(0);
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [attempted, setAttempted] = useState(false);
-  const [discard, setDiscard] = useState(false);
   const [searching, setSearching] = useState<number | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [running, setRunning] = useState(false);
   const stepRef = useRef<HTMLDivElement>(null);
+  const ticked = checkedRows(rows).length;
+  const added = items.filter((it) => it.state === 'added').length;
+  const statusRef = useRef(onStatus);
+  statusRef.current = onStatus;
+  useEffect(() => {
+    statusRef.current?.({ step, suggestions: rows.length, ticked: step === 'check' ? ticked : 0, running, added });
+  }, [step, rows.length, ticked, running, added]);
   // Step changes slide the new step in from the right (forward) or the left (back).
   const lastStep = useRef(step);
   const back = STEP_ORDER.indexOf(step) < STEP_ORDER.indexOf(lastStep.current);
@@ -165,7 +186,12 @@ export function PhotoImport({
   }, []);
 
   // Focus moves to the new step so keyboard and screen-reader users land on its content.
+  const mounted = useRef(false);
   useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true; // on open, focus stays on the selected tab
+      return;
+    }
     stepRef.current?.focus({ preventScroll: true });
   }, [step]);
 
@@ -286,32 +312,22 @@ export function PhotoImport({
     else onClose();
   };
 
-  const requestClose = () => {
-    if (discard) return;
-    if (step === 'analysing') cancelAnalysis();
-    else if (step === 'check' && rows.length > 0) setDiscard(true);
-    else if (step === 'adding') {
-      if (running) stop();
-      else finish();
-    } else onClose();
-  };
-
   const searchingRow = rows.find((r) => r.id === searching) ?? null;
   const states = items.map((it) => it.state);
   const sum = summarise(states);
   const done = sum.added + sum.failed + sum.stopped;
-  const title =
-    step === 'check' ? 'Check the suggestions' : step === 'adding' ? (running ? 'Adding games' : 'Done') : 'Add from photo';
-
   return (
     <>
-      <Modal title={title} onClose={requestClose} exitOnClose={!discard && (step === 'upload' || (step === 'check' && rows.length === 0))} wide={step === 'check'} className={step === 'check' ? 'pi-wide' : 'pi-narrow'}>
         <div className="pi" ref={stepRef} tabIndex={-1} data-dir={back ? 'back' : 'fwd'}>
+          {(step === 'check' || step === 'adding') && (
+            <h2 className="pi-step-h">{step === 'check' ? 'Check the suggestions' : running ? 'Adding games' : 'Done'}</h2>
+          )}
           {step === 'upload' && (
             <UploadStep
               file={file}
               previewUrl={previewUrl}
               error={error}
+              metadataEnabled={metadataEnabled}
               wait={wait}
               onChoose={choose}
               onCancel={onClose}
@@ -352,7 +368,6 @@ export function PhotoImport({
             />
           )}
         </div>
-      </Modal>
       {searchingRow && (
         <RawgSearch
           target={{
@@ -362,15 +377,6 @@ export function PhotoImport({
           }}
           initialQuery={searchingRow.detectedText}
           onClose={() => setSearching(null)}
-        />
-      )}
-      {discard && (
-        <DiscardConfirm
-          onCancel={() => setDiscard(false)}
-          onDiscard={() => {
-            setDiscard(false);
-            onClose();
-          }}
         />
       )}
     </>
@@ -402,6 +408,7 @@ function UploadStep({
   file,
   previewUrl,
   error,
+  metadataEnabled,
   wait,
   onChoose,
   onCancel,
@@ -410,6 +417,7 @@ function UploadStep({
   file: File | null;
   previewUrl: string | null;
   error: UploadError | null;
+  metadataEnabled: boolean;
   wait: number;
   onChoose: (f: File | undefined) => void;
   onCancel: () => void;
@@ -489,6 +497,12 @@ function UploadStep({
       />
       <input ref={camera} className="sr-only" type="file" accept="image/*" capture="environment" tabIndex={-1} aria-label="Take a photo" onChange={pick} />
       <Tips />
+      {!metadataEnabled && (
+        <p className="off-note">
+          <Icon name="cloud-off" className="icon-sm" />
+          <span>RAWG search is off on this server: titles are read but not matched, so you type or confirm each one, without a cover.</span>
+        </p>
+      )}
       <div className="pi-foot">
         <button type="button" className="btn" onClick={onCancel}>
           Cancel
@@ -907,7 +921,7 @@ function AddingStep({
 }
 
 /** "Discard these suggestions?" Same pattern as ConfirmDelete: alertdialog, focus on the safe button, Tab trapped, Esc cancels. */
-function DiscardConfirm({ onCancel, onDiscard }: { onCancel: () => void; onDiscard: () => void }) {
+export function DiscardConfirm({ count, onCancel, onDiscard }: { count: number; onCancel: () => void; onDiscard: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const keep = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -939,7 +953,7 @@ function DiscardConfirm({ onCancel, onDiscard }: { onCancel: () => void; onDisca
     <div className="legacy">
       <div className="modal-backdrop pi-discard-bd" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
         <div ref={box} className="dialog confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="pi-d-h" aria-describedby="pi-d-d" onKeyDown={onKeyDown}>
-          <h2 id="pi-d-h">Discard these suggestions?</h2>
+          <h2 id="pi-d-h">{`Discard ${count} ${count === 1 ? 'suggestion' : 'suggestions'}?`}</h2>
           <p id="pi-d-d">The photo is not kept anywhere, so you would have to analyse it again. Nothing has been added yet.</p>
           <div className="form-actions">
             <button ref={keep} type="button" className="btn" onClick={onCancel}>

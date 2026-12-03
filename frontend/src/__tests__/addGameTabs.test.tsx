@@ -1,0 +1,156 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { AddGame } from '../components/AddGame';
+import { ToastProvider } from '../components/Toast';
+
+let resolveAnalysis: ((v: Response) => void) | null;
+let aborted: boolean;
+
+function json(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+beforeEach(() => {
+  URL.createObjectURL = () => 'blob:test';
+  URL.revokeObjectURL = () => {};
+  resolveAnalysis = null;
+  aborted = false;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      if (url.startsWith('/api/import/photo')) {
+        return new Promise<Response>((res, rej) => {
+          resolveAnalysis = res;
+          init?.signal?.addEventListener('abort', () => {
+            aborted = true;
+            rej(new DOMException('aborted', 'AbortError'));
+          });
+        });
+      }
+      return Promise.resolve(json(200, { results: [] }));
+    }),
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const candidates = {
+  candidates: [
+    { id: 1, detectedText: 'MADDENNE', confidence: 0.9, platformHint: 'PS3', preselected: true, matches: [{ rawgId: 1, title: 'Madden NFL 25', releaseDate: '2013-08-27', coverUrl: null, platforms: ['PS3'] }] },
+    { id: 2, detectedText: 'FIFA', confidence: 0.9, platformHint: 'PS3', preselected: true, matches: [{ rawgId: 2, title: 'FIFA 14', releaseDate: '2013-09-24', coverUrl: null, platforms: ['PS3'] }] },
+  ],
+};
+
+const open = (over: Partial<React.ComponentProps<typeof AddGame>> = {}) => {
+  const onClose = vi.fn();
+  const { unmount } = render(
+    <ToastProvider>
+      <AddGame metadataEnabled importEnabled games={[]} onClose={onClose} onCreated={vi.fn()} {...over} />
+    </ToastProvider>,
+  );
+  return { onClose, unmount };
+};
+
+async function analyse() {
+  const file = new File(['x'], 'shelf.jpg', { type: 'image/jpeg' });
+  fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
+  fireEvent.click(await screen.findByRole('button', { name: /Analyse photo/ }));
+}
+
+describe('Add a game tabs', () => {
+  it('opens on From photo when the import is on', () => {
+    open();
+    expect(screen.getByRole('tab', { name: /From photo/ }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
+  });
+
+  it('has no photo tab at all when the import is off, and opens on Search RAWG', () => {
+    open({ importEnabled: false });
+    expect(screen.queryByRole('tab', { name: /From photo/ })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Search RAWG' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('opens on the requested tab', () => {
+    open({ initialTab: 'search' });
+    expect(screen.getByRole('tab', { name: 'Search RAWG' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('keeps the analysis and the results when switching tabs, and never switches by itself', async () => {
+    open();
+    await analyse();
+    fireEvent.click(screen.getByRole('tab', { name: 'Manual entry' }));
+    expect(screen.getByRole('tab', { name: /From photo, analysing/ })).toBeTruthy();
+    resolveAnalysis!(json(200, candidates));
+    expect(await screen.findByText(/2 suggestions are ready/)).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Manual entry' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Check them' }));
+    expect(await screen.findByText('Check the suggestions')).toBeTruthy();
+  });
+
+  it('closing during the analysis aborts it without a question', async () => {
+    const { onClose, unmount } = open();
+    await analyse();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    unmount(); // the app unmounts the dialog when onClose runs
+    expect(aborted).toBe(true);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('asks "Discard N suggestions?" when rows are ticked, focus on Keep checking', async () => {
+    const { onClose } = open();
+    await analyse();
+    resolveAnalysis!(json(200, candidates));
+    await screen.findByText('Check the suggestions');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    const dlg = await screen.findByRole('alertdialog');
+    expect(dlg.textContent).toContain('Discard 2 suggestions?');
+    expect(document.activeElement?.textContent).toBe('Keep checking');
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep checking' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('disables the other tabs and hides × while games are being added', async () => {
+    open();
+    await analyse();
+    resolveAnalysis!(json(200, candidates));
+    await screen.findByText('Check the suggestions');
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    fireEvent.click(screen.getByRole('button', { name: /^Add \d/ }));
+    await screen.findByText('Adding games');
+    expect(screen.getByRole('tab', { name: 'Manual entry' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+
+  it('reports the added games when closing on the Done step', async () => {
+    const onImported = vi.fn();
+    open({ onImported });
+    await analyse();
+    resolveAnalysis!(json(200, candidates));
+    await screen.findByText('Check the suggestions');
+    let id = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_u: string, init?: RequestInit) =>
+        Promise.resolve(init?.method === 'POST' ? json(201, { id: ++id, title: 'G', platform: 'PS3', status: 'owned' }) : json(200, { results: [] })),
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Add \d/ }));
+    await screen.findByText('Done');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith(2));
+  });
+
+  it('explains an off RAWG key in the upload step and disables Search RAWG', () => {
+    open({ metadataEnabled: false });
+    expect(screen.getByRole('tab', { name: 'Search RAWG' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText(/RAWG search is off on this server/)).toBeTruthy();
+  });
+});

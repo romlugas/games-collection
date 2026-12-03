@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+await p.goto('http://localhost:18101/'); await p.waitForTimeout(600);
+await p.getByRole('button', { name: /^Add game$/ }).first().click(); await p.waitForTimeout(500);
+const f = () => p.evaluate(() => document.activeElement.tagName + '#' + document.activeElement.id + '[' + (document.activeElement.getAttribute('aria-label') || '') + ']');
+console.log('on open', await f());
+await p.getByRole('tab', { name: /From photo/ }).focus(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(200);
+console.log('after ArrowRight', await f());
+await p.keyboard.press('ArrowRight'); console.log('ArrowRight again (in search box)', await f(), await p.getByRole('tab', { selected: true }).first().textContent());
+await b.close();

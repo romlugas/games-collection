@@ -160,7 +160,7 @@ PAGES = [
     ("mobile.html", "Mobile"),
     ("login.html", "Login"),
     ("version.html", "Version"),
-    ("photo-import.html", "Photo import"),
+    ("photo-import.html", "From photo"),
     ("motion.html", "Motion"),
     ("consoles.html", "Consoles"),
     ("console-detail.html", "Console sheet"),
