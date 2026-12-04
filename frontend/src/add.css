@@ -65,6 +65,8 @@
   /* A control focused by Tab / Shift+Tab is scrolled clear of the sticky tabs (49px) and its focus ring. */
   scroll-padding-top: 57px; scroll-padding-bottom: 8px;
 }
+/* The photo check list also has the sticky notice under the tabs; its measured height comes from PhotoImport. */
+.legacy .modal.add-narrow .modal-body:has(.tp:not([hidden]) .pi-notice), .legacy .modal.add-wide .modal-body:has(.tp:not([hidden]) .pi-notice) { scroll-padding-top: calc(57px + var(--pi-notice-h, 94px)); }
 /* The same for the sticky footer of the photo steps (one row on desktop, stacked on a phone: see below). */
 .legacy .modal.add-narrow .modal-body:has(.tp:not([hidden]) .pi-foot), .legacy .modal.add-wide .modal-body:has(.tp:not([hidden]) .pi-foot) { scroll-padding-bottom: 85px; }
 @media (max-width: 700px) {
