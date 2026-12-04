@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## Unreleased
+
+### Fixed
+
+- **Add a game:** Search RAWG and Manual entry now use the From photo frame: same dialog width (560 px on desktop), same tab bar position and spacing. Only the photo check list widens the dialog (ROM-118).
+
 ## 0.8.0
 
 Filters move to a filter bar above the results, and the Minimum rating filter is removed from the UI (ROM-112). Frontend only: no API change, no database change, no new setting, no breaking change.
