@@ -109,8 +109,7 @@ table.games .quick-menu { z-index: 15; }
   pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; min-height: 48px;
   background: var(--text); color: var(--bg); border-radius: 999px; box-shadow: var(--pop-shadow); font-size: 15px;
 }
-.toast-error { background: var(--danger); color: #fff; }
-:root[data-theme="dark"] .toast-error { color: #2a0b09; }
+.toast-error { background: var(--danger); color: var(--on-danger); }
 .toast-msg { min-width: 0; overflow-wrap: anywhere; }
 .toast button { min-height: 36px; border: 0; border-radius: 999px; background: transparent; color: inherit; font-weight: 700; cursor: pointer; }
 .toast-action { padding: 0 14px; text-decoration: underline; }
