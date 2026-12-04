@@ -37,4 +37,14 @@ describe('stylesheets', () => {
   it('Modal carries the .legacy scope its form styles need', () => {
     expect(modalSource).toContain('className="legacy"');
   });
+
+  // ROM-120: a hardcoded colour in legacy.css beat theme.css and gave 2.9:1 on dialog buttons in the
+  // light theme. Text on the accent background has to follow the theme (or the forced-colours palette).
+  it.each(sheets)('%s never hardcodes the text colour of .btn-primary', (_name, css) => {
+    for (const [, body] of css.matchAll(/\.btn-primary\b[^{}]*\{([^{}]*)\}/g)) {
+      for (const [, colour] of body.matchAll(/(?:^|;)\s*color:\s*([^;]+)/g)) {
+        expect(['var(--on-accent)', 'HighlightText']).toContain(colour.trim());
+      }
+    }
+  });
 });
