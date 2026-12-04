@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { analysePhoto, ApiError, createGame } from '../api';
 import {
   applyPick,
@@ -488,14 +488,14 @@ function UploadStep({
       )}
       <input
         ref={library}
-        className="sr-only"
         type="file"
+        hidden
         accept="image/jpeg,image/png,image/webp,image/*"
         tabIndex={-1}
         aria-label="Choose a photo"
         onChange={pick}
       />
-      <input ref={camera} className="sr-only" type="file" accept="image/*" capture="environment" tabIndex={-1} aria-label="Take a photo" onChange={pick} />
+      <input ref={camera} hidden type="file" accept="image/*" capture="environment" tabIndex={-1} aria-label="Take a photo" onChange={pick} />
       <Tips />
       {!metadataEnabled && (
         <p className="off-note">
@@ -542,6 +542,31 @@ function AnalysingStep({ previewUrl, elapsed, onCancel }: { previewUrl: string |
         </button>
       </div>
     </>
+  );
+}
+
+/* The notice stays stuck under the tabs, and its height changes with the width and the text size. It is published on
+   the dialog body so that a control focused with Tab / Shift+Tab is scrolled clear of it (add.css). */
+function SuggestionsNotice() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const notice = ref.current;
+    const body = notice?.closest<HTMLElement>('.modal-body');
+    if (!notice || !body) return;
+    const publish = () => body.style.setProperty('--pi-notice-h', `${Math.ceil(notice.getBoundingClientRect().height)}px`);
+    publish();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
+    observer?.observe(notice);
+    return () => {
+      observer?.disconnect();
+      body.style.removeProperty('--pi-notice-h');
+    };
+  }, []);
+  return (
+    <div ref={ref} className="pi-notice banner warn" role="note">
+      <Icon name="info" />
+      <span>These are suggestions. Check every row before adding.</span>
+    </div>
   );
 }
 
@@ -592,10 +617,7 @@ function CheckStep({
 
   return (
     <>
-      <div className="pi-notice banner warn" role="note">
-        <Icon name="info" />
-        <span>These are suggestions. Check every row before adding.</span>
-      </div>
+      <SuggestionsNotice />
       <div className="pi-top">
         {previewUrl && (
           <div className={`pi-photo${zoom ? ' zoom' : ''}`}>
