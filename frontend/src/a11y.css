@@ -25,10 +25,18 @@
   .btn, .icon-btn, .input, .select, .textarea, .chip, .segmented, .card, .np-card, .toast, .sheet, .modal {
     border: 1px solid ButtonText;
   }
-  .btn-primary, .chip[aria-pressed="true"], .segmented [aria-pressed="true"], .segmented [aria-current="page"],
+  .chip[aria-pressed="true"], .segmented [aria-pressed="true"], .segmented [aria-current="page"],
   .bottom-nav a[aria-current="page"], .nav a[aria-current="page"] {
     background: Highlight; color: HighlightText; forced-color-adjust: none;
   }
+  /* Primary buttons. legacy.css (dialogs), theme.css and states.css set accent colours with higher specificity,
+     also on hover, so each of those selectors is matched here; this file is loaded last and wins the ties. */
+  .btn-primary, .btn-primary:hover, .btn-primary[aria-disabled="true"]:hover,
+  .legacy .btn-primary, .legacy .btn-primary:hover:not(:disabled) {
+    background: Highlight; color: HighlightText; border-color: ButtonText; forced-color-adjust: none;
+  }
+  /* The button opts out of forced colours, so legacy.css's accent focus ring would show through. */
+  .legacy .btn-primary:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
   .rstars-fg, .stars-fg, .star-input-star.full, .star-input-star.half { color: Highlight; forced-color-adjust: none; }
   .rstars-bg, .stars-bg { color: GrayText; }
   .hb-bar, .col-bar, .stack .seg { background: Highlight; forced-color-adjust: none; border: 1px solid CanvasText; }
