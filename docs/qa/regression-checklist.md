@@ -21,6 +21,7 @@ Second container with `-e APP_PASSWORD=fake-qa-password` on another port for the
 | Flow | What to check | Auto |
 |---|---|---|
 | Add game | Manual add works without RAWG; the new game appears in the list | A (API) |
+| Add a game dialog | From photo, Search RAWG and Manual entry share one width and tab position; only the photo check list is wider; tabs stay put while scrolling; space under the last button, phone included (`rom-119-scripts/dialog.mjs`) | A (classes) + M |
 | Edit game | Title, notes, rating, platform saved; other fields untouched | A (API) |
 | Delete game | Confirmation shown; game gone; its uploaded cover file gone | A (API) |
 | Status | owned / playing / completed / wishlist changes show up in the right place | A (API) |
