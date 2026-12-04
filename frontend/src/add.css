@@ -40,9 +40,15 @@
 .legacy .off-note { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--text-2); }
 /* Phone: three equal text-only tabs (design/add-game.html, .phone .tabs.tx). */
 @media (max-width: 700px) {
-  .legacy .tabs { gap: 0; padding: 0 6px; margin-left: 0; margin-right: 0; }
-  .legacy .tab { flex: 1 1 0; min-width: 0; justify-content: center; padding: 10px 6px; font-size: 14.5px; gap: 6px; }
+  /* Edge to edge, cancelling the body's side padding. Widths follow the labels, so they never overlap; a label
+     that still does not fit (large text, badge) wraps inside its own tab without making the bar taller. */
+  .legacy .tabs { gap: 0; padding: 0 2px; margin-left: -20px; margin-right: -20px; }
+  .legacy .tab { flex: 1 1 auto; justify-content: center; padding: 6px 4px; font-size: 14.5px; line-height: 1.2; gap: 4px; white-space: normal; text-align: center; }
   .legacy .tab > .icon-sm { display: none; }
+  .legacy .tab-badge { padding: 1px 4px; }
+}
+@media (max-width: 360px) {
+  .legacy .tab { font-size: 13.5px; }
 }
 @media (forced-colors: active) {
   .legacy .tab[aria-selected='true'] { border-bottom-color: Highlight; }
@@ -56,6 +62,13 @@
 .legacy .modal.add-narrow .modal-header, .legacy .modal.add-wide .modal-header { flex: none; }
 .legacy .modal.add-narrow .modal-body, .legacy .modal.add-wide .modal-body {
   position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 0; padding-bottom: 0;
+  /* A control focused by Tab / Shift+Tab is scrolled clear of the sticky tabs (49px) and its focus ring. */
+  scroll-padding-top: 57px; scroll-padding-bottom: 8px;
+}
+/* The same for the sticky footer of the photo steps (one row on desktop, stacked on a phone: see below). */
+.legacy .modal.add-narrow .modal-body:has(.tp:not([hidden]) .pi-foot), .legacy .modal.add-wide .modal-body:has(.tp:not([hidden]) .pi-foot) { scroll-padding-bottom: 85px; }
+@media (max-width: 700px) {
+  .legacy .modal.add-narrow .modal-body:has(.tp:not([hidden]) .pi-foot), .legacy .modal.add-wide .modal-body:has(.tp:not([hidden]) .pi-foot) { scroll-padding-bottom: 140px; }
 }
 .legacy .modal.add-narrow .tab-host, .legacy .modal.add-wide .tab-host { padding-top: 16px; }
 .legacy .modal.add-narrow .tabs, .legacy .modal.add-wide .tabs { top: 0; }

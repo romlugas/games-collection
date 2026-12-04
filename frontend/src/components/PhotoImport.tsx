@@ -488,14 +488,14 @@ function UploadStep({
       )}
       <input
         ref={library}
-        className="sr-only"
         type="file"
+        hidden
         accept="image/jpeg,image/png,image/webp,image/*"
         tabIndex={-1}
         aria-label="Choose a photo"
         onChange={pick}
       />
-      <input ref={camera} className="sr-only" type="file" accept="image/*" capture="environment" tabIndex={-1} aria-label="Take a photo" onChange={pick} />
+      <input ref={camera} hidden type="file" accept="image/*" capture="environment" tabIndex={-1} aria-label="Take a photo" onChange={pick} />
       <Tips />
       {!metadataEnabled && (
         <p className="off-note">
