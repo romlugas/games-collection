@@ -23,6 +23,7 @@ export function GameForm({
   currentCover = null,
   extra,
   footerStart,
+  onTitleChange,
   onSubmit,
   onCancel,
 }: {
@@ -38,6 +39,8 @@ export function GameForm({
   extra?: ReactNode;
   /** Rendered at the left of the buttons (e.g. Delete game). */
   footerStart?: ReactNode;
+  /** Called with every edit of the title (the caller may keep it across a remount). */
+  onTitleChange?: (title: string) => void;
   onSubmit: (values: GameInput, cover: File | null, removeCover: boolean) => Promise<void>;
   onCancel?: () => void;
 }) {
@@ -52,8 +55,10 @@ export function GameForm({
     JSON.stringify([x.title.trim(), x.platform.trim(), x.status, x.rating, x.notes.trim(), x.releaseDate || '', x.genres ?? []]);
   const dirty = norm(v) !== norm(initial) || cover != null || removeCover;
 
-  const set = <K extends keyof GameFormValues>(k: K, val: GameFormValues[K]) =>
+  const set = <K extends keyof GameFormValues>(k: K, val: GameFormValues[K]) => {
     setV((prev) => ({ ...prev, [k]: val }));
+    if (k === 'title') onTitleChange?.(val as string);
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

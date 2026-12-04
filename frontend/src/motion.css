@@ -72,6 +72,11 @@
 @keyframes m-step-fwd { from { opacity: 0; transform: translateX(calc(12px * var(--m-move))); } }
 @keyframes m-step-back { from { opacity: 0; transform: translateX(calc(-12px * var(--m-move))); } }
 
+/* Filter bar and sort menus (ROM-112): fade + 4 px under the trigger, fade out. Reduced: fade only. */
+.fb-menu, .sort-pop .menu { animation: m-pop-in var(--dur-fast) var(--ease-out); }
+@keyframes m-pop-in { from { opacity: 0; transform: translateY(calc(-4px * var(--m-move))); } }
+.fb-menu.is-closing, .sort-pop .menu.is-closing { animation: m-fade-out var(--dur-fast) var(--ease-in) forwards; pointer-events: none; }
+
 /* Display settings popover and the More panel groups */
 .disp-wrap { position: relative; }
 .disp-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; width: 300px; padding: 14px; display: grid; gap: 14px;

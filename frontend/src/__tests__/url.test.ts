@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildUrl, DEFAULT_FILTERS, readUrl } from '../url';
+import { buildUrl, DEFAULT_FILTERS, readUrl, withoutRetiredParams } from '../url';
 
 function at(pathname: string, search = '') {
   vi.stubGlobal('window', { location: { pathname, search }, localStorage: { getItem: () => null, setItem: () => {} } });
@@ -14,14 +14,13 @@ describe('readUrl', () => {
   });
 
   it('reads every filter', () => {
-    at('/', '?q=zelda&platform=Switch&status=playing,owned&genre=RPG,Action&minRating=8&sort=rating&order=desc&game=12');
+    at('/', '?q=zelda&platform=Switch&status=playing,owned&genre=RPG,Action&sort=rating&order=desc&game=12');
     const s = readUrl();
     expect(s.filters).toMatchObject({
       q: 'zelda',
       platform: 'Switch',
       status: ['playing', 'owned'],
       genre: ['RPG', 'Action'],
-      minRating: 8,
       sort: 'rating',
       order: 'desc',
     });
@@ -29,14 +28,27 @@ describe('readUrl', () => {
   });
 
   it('drops invalid values', () => {
-    at('/', '?status=wishlist,bogus,completed&sort=nope&order=sideways&minRating=99&game=-3&genre=,x,');
+    at('/', '?status=wishlist,bogus,completed&sort=nope&order=sideways&game=-3&genre=,x,');
     const s = readUrl();
     expect(s.filters.status).toEqual(['completed']);
     expect(s.filters.sort).toBe('title');
     expect(s.filters.order).toBe('asc');
-    expect(s.filters.minRating).toBeNull();
     expect(s.filters.genre).toEqual(['x']);
     expect(s.gameId).toBeNull();
+  });
+
+  it('ignores the retired minRating parameter', () => {
+    for (const value of ['8', '99', 'abc', '']) {
+      at('/', `?minRating=${value}&platform=PS5`);
+      expect(readUrl().filters).toEqual({ ...DEFAULT_FILTERS, platform: 'PS5' });
+    }
+    expect(buildUrl('/', readUrl().filters, null)).toBe('/?platform=PS5');
+  });
+
+  it('drops retired parameters from the address, keeping the rest', () => {
+    expect(withoutRetiredParams({ pathname: '/', search: '?minRating=8&sort=rating&game=3', hash: '' })).toBe('/?sort=rating&game=3');
+    expect(withoutRetiredParams({ pathname: '/wishlist', search: '?minRating=8', hash: '#consoles' })).toBe('/wishlist#consoles');
+    expect(withoutRetiredParams({ pathname: '/', search: '?sort=rating', hash: '' })).toBeNull();
   });
 
   it('recognises routes, trailing slash and unknown paths', () => {
@@ -66,7 +78,6 @@ describe('buildUrl', () => {
       platform: 'PS5',
       status: ['owned', 'completed'] as const,
       genre: ['Role-playing', 'Action'],
-      minRating: 9,
       sort: 'releaseDate' as const,
       order: 'desc' as const,
     };

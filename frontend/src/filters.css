@@ -1,14 +1,57 @@
-/* Filters, search and sort: sidebar filters, sort menu, active chips and the phone sheet.
+/* Filters, search and sort: the filter bar and its menus (ROM-112), sort menu, active chips and the phone sheet.
    Adapted from design/filters-search.html and design/mobile.html. */
 
-.filter-rating { padding: 0 8px; }
-.filter-more { justify-self: start; margin-left: 2px; }
+/* Filter bar above the results: one row. Triggers shrink (values get an ellipsis) rather than push the page. */
+.fbar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fb-spacer { flex: 1 1 0; min-width: 0; }
+.fb-pop { position: relative; flex: 0 1 auto; min-width: 0; }
+.fb-trig { gap: 6px; padding: 8px 12px; max-width: 100%; }
+.fb-trig .fb-lbl { display: flex; align-items: baseline; min-width: 0; white-space: nowrap; }
+.fb-trig .fb-colon { white-space: pre; }
+.fb-trig .fb-val { min-width: 0; max-width: 13ch; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.fb-trig .icon { flex: none; }
+.fb-trig .fb-n { display: inline-grid; place-items: center; flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fb-trig .fb-n.single { display: none; }
+.fb-trig.on, .fb-trig.on:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+.fb-trig[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.fb-chev { transition: rotate var(--dur-fast) var(--ease-out); }
+[aria-expanded="true"] > .fb-chev { rotate: 180deg; }
+
+.fb-menu {
+  position: absolute; left: 0; top: calc(100% + 6px); z-index: 42; width: 260px; max-height: 340px; margin: 0; padding: 6px; list-style: none;
+  overflow-y: auto; overscroll-behavior: contain; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow);
+}
+.fb-menu[hidden], .sort-pop .menu[hidden] { display: none; }
+.fb-menu:focus-visible { outline: none; }
+.fb-menu .opt { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border-radius: 8px; font-size: 15px; cursor: pointer; }
+.fb-menu .opt.active { background: var(--surface-2); }
+.fb-menu:focus-visible .opt.active { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fb-menu .opt[aria-selected="true"] { font-weight: 700; }
+.fb-menu .fb-opt-label { min-width: 0; overflow-wrap: anywhere; }
+.fb-menu .n { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fb-menu .box { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border: 2px solid var(--border-strong); border-radius: 5px; color: var(--on-accent); }
+.fb-menu .opt[aria-selected="true"] .box { background: var(--accent); border-color: var(--accent); }
+.fb-menu .box .icon { width: 13px; height: 13px; stroke-width: 3; visibility: hidden; }
+.fb-menu .opt[aria-selected="true"] .box .icon { visibility: visible; }
+.fb-menu .radio { flex: none; width: 16px; height: 16px; color: var(--accent-text); }
+.fb-menu .radio .icon { display: block; width: 16px; height: 16px; }
+.fb-menu .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--dot); }
+.fb-menu .fb-empty { padding: 10px; font-size: 14px; color: var(--muted); }
+@media (forced-colors: active) {
+  .fb-menu, .sort-pop .menu { border: 1px solid CanvasText; }
+  .fb-menu .box { border-color: CanvasText; }
+  .fb-menu .opt[aria-selected="true"] .box { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .fb-menu .dot { forced-color-adjust: none; }
+  .fb-menu .opt.active, .sort-pop li.active { outline: 2px solid Highlight; outline-offset: -2px; }
+  .fb-trig.on { border-width: 2px; }
+}
+
 .chip .chip-n { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chip[aria-pressed="true"] .chip-n { color: inherit; }
 
-.sort-pop { position: relative; }
+.sort-pop { position: relative; flex: none; }
 .sort-pop .menu {
-  position: absolute; right: 0; top: calc(100% + 6px); z-index: 25; width: 260px; padding: 6px;
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 42; width: 260px; padding: 6px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow);
 }
 .sort-pop ul { list-style: none; margin: 0; padding: 0; }
@@ -23,7 +66,26 @@
 .sort-pop .order .segmented button { flex: 1; justify-content: center; }
 
 .coll-head .result-count b { color: var(--text); }
+.view-switch { flex: none; }
 .view-switch .seg-text { margin-left: 2px; }
+
+/* Tablet: values collapse to a count badge, sort and view show icons only. The text stays for screen readers. */
+@media (max-width: 1100px) {
+  .fbar .fb-colon, .fbar .fb-val, .fbar .sort-label, .fbar .view-switch .seg-text {
+    position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .fbar .fb-trig .fb-n.single { display: inline-grid; }
+}
+/* Just above the tablet breakpoint there is room for the values only if the rest of the bar tightens up. */
+@media (min-width: 1101px) and (max-width: 1240px) {
+  .fbar .view-switch .seg-text { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fbar .fb-trig, .fbar .sort-pop > .btn { gap: 4px; padding-inline: 9px; }
+}
+@media (min-width: 761px) and (max-width: 860px) {
+  .fbar { gap: 6px; }
+  .fbar .fb-trig, .fbar .sort-pop > .btn { gap: 4px; padding-inline: 8px; }
+  .fbar .segmented button { padding-inline: 8px; }
+}
 
 /* Phone: bottom sheet */
 .sheet-scrim { position: fixed; inset: 0; background: rgb(5 7 12 / .5); z-index: 45; }
@@ -45,6 +107,8 @@
 @media (min-width: 761px) { .sheet, .sheet-scrim { display: none; } }
 @media (max-width: 760px) {
   .coll-head .result-count { flex-basis: 100%; }
-  .sort-pop .menu { right: auto; left: 0; }
-  .sort-pop { display: none; }
+  /* Phone: the "Filters" button and its bottom sheet replace the menus. */
+  .fbar .fb-pop, .fbar .sort-pop, .fbar .fb-spacer { display: none; }
+  .fbar .btn.mobile-only { margin-right: auto; }
+  .fbar .view-switch button { padding: 6px 12px; }
 }

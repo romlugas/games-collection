@@ -239,7 +239,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="duo">{duo}</div></section>
 
   <section aria-labelledby="shell-h" style="display:grid;gap:12px"><div><h2 class="sec-h" id="shell-h">Where “Sign out” goes</h2>
-    <p class="sec-sub"><b>Desktop:</b> pinned to the bottom of the sidebar, always visible even when the filter list scrolls (dashed outline). <b>Phone:</b> the theme button in the top bar becomes a “More” menu with Theme and Sign out. Both only appear when a password is set; without one, the app looks exactly like the other mockups.</p></div>
+    <p class="sec-sub"><b>Desktop:</b> pinned to the bottom of the sidebar, always visible (dashed outline). <b>Phone:</b> the theme button in the top bar becomes a “More” menu with Theme and Sign out. Both only appear when a password is set; without one, the app looks exactly like the other mockups.</p></div>
     {shell}</section>
 
   <section class="ph-sec" aria-labelledby="ph-h"><h2 class="sec-h" id="ph-h">Phone</h2>
