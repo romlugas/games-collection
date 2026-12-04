@@ -25,6 +25,7 @@
   --accent-soft: #e8ecfc;
   --accent-text: #2a43b0;
   --danger: #c4302b;
+  --on-danger: #ffffff;
   --danger-soft: #fdecea;
   --success: #12734f;
   --star: #b87700;               /* graphic contrast >= 3:1 on surface */
@@ -59,6 +60,7 @@
   --accent-soft: #1f2647;
   --accent-text: #aab7ff;
   --danger: #ff7a72;
+  --on-danger: #2a0b09;
   --danger-soft: #3a1c1c;
   --success: #4fd1a0;
   --star: #ffc94d;
@@ -89,6 +91,7 @@
     --accent-soft: #1f2647;
     --accent-text: #aab7ff;
     --danger: #ff7a72;
+    --on-danger: #2a0b09;
     --danger-soft: #3a1c1c;
     --success: #4fd1a0;
     --star: #ffc94d;
@@ -134,8 +137,7 @@ img, svg { display: block; }
 .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .btn-ghost { border-color: transparent; background: transparent; }
 .btn-ghost:hover { background: var(--surface-2); }
-.btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-:root[data-theme="dark"] .btn-danger { color: #2a0b09; }
+.btn-danger { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
 .btn-danger-outline { border-color: var(--danger); color: var(--danger); background: transparent; }
 .btn-danger-outline:hover { background: var(--danger-soft); }
 .btn-sm { min-height: 34px; padding: 6px 12px; font-size: 14px; }

@@ -7,6 +7,7 @@ Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z`
 ### Fixed
 
 - **Add a game:** Search RAWG and Manual entry now use the From photo frame: same dialog width (560 px on desktop), same tab bar position and spacing. Only the photo check list widens the dialog (ROM-118).
+- **Delete confirmation and error toast:** text on the red button and on error toasts now meets 4.5:1 contrast in the System theme on a dark OS (was 2.54:1) (ROM-123).
 
 ## 0.8.0
 

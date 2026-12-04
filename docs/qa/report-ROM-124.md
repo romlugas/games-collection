@@ -41,10 +41,14 @@ Earlier attempts did not complete: Vite failed once with `ENOMEM ... scandir '/r
 ## Findings
 
 1. **Medium, test only: the stylesheet tests pass on empty input.** Under Vitest, `import.meta.glob('../*.css', { query: '?raw' })` returns empty strings. Both the new ROM-120 guard and the older ROM-56 brace check therefore cannot fail. Reproduce: put `color: #0d1020` back in `.btn-primary` in `frontend/src/legacy.css`, run `npx vitest run src/__tests__/stylesheets.test.ts`: all 29 tests pass.
-   **Fix (test file, in the QA branch of this ticket):** read the files with `node:fs` and assert they are not empty. Merged with PR #85: 244 frontend tests, typecheck and build pass, and the guard fails on the reverted colour, `.btn.btn-primary:hover { color: red }`, an `!important` override and `.btn-primary svg { color: #000 }`.
+   **Fix (test file):** read the files with `node:fs` and assert they are not empty. Merged with PR #85: 244 frontend tests, typecheck and build pass, and the guard fails on the reverted colour, `.btn.btn-primary:hover { color: red }`, an `!important` override and `.btn-primary svg { color: #000 }`.
 2. **Low, pre-existing, same on `develop`:** inside dialogs, `.legacy .btn-primary` is more specific than the forced-colours rule in `a11y.css`, so in forced-colours emulation these buttons keep the theme colours instead of `Highlight` / `HighlightText`. Contrast stays above 4.5:1. Not checked on real Windows high contrast.
+
+## After merge: rebase of the QA branch (2026-12-05)
+
+PR #85 was merged into `develop` as `dad4780`, after ROM-123 (PR #87, `9efbca9`) had already changed `stylesheets.test.ts` to read the CSS with `node:fs`. Finding 1 is therefore fixed on `develop` by that change. The QA branch keeps that loading code and only tightens the not-empty assertion (`legacy.css` and `theme.css` must be listed, every sheet must contain a rule). The results above are for `e981ff3` and were not rerun, except the frontend checks and the revert checks listed in the pull request.
 
 ## Remaining test gaps
 
 - The guard still does not see a nested `& span { color }`, `-webkit-text-fill-color`, another selector that targets the same button, or a redefinition of `--on-accent`. Only a computed-style check in a browser covers those; there is no browser test in CI.
-- Nothing automated measures contrast. `.btn-danger` / `.toast-error` in system dark mode is tracked separately and was not assessed.
+- No automated test measures rendered contrast. `.btn-danger` / `.toast-error` in system dark mode was out of scope here (ROM-123, which adds a token-level contrast test).
