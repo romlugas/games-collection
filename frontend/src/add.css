@@ -26,8 +26,11 @@
 }
 
 /* Tabs of "Add a game" (ADR-15 amendment, 0.7.0). Pinned under the title; the panel scrolls, the footer stays. */
-.legacy .tabs { position: sticky; top: -1px; z-index: 5; background: var(--surface); overflow-x: auto; scrollbar-width: none; }
-.legacy .tab { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.legacy .tabs { gap: 2px; position: sticky; top: -1px; z-index: 5; background: var(--surface); overflow-x: auto; scrollbar-width: none; }
+/* ROM-127: the bar is 503px wide when the body has a classic scrollbar, so the side padding is tight enough for
+   the three icons, labels and the photo badge. With wider text a label wraps inside its tab: no sideways scroll. */
+.legacy .tab { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 5px 10px; font-size: 15px; font-weight: 700; line-height: 1.2; text-align: center; }
+.legacy .tab > .icon-sm, .legacy .tab-badge { flex: none; }
 .legacy .tab[aria-disabled='true'] { cursor: not-allowed; opacity: 0.6; }
 .legacy .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .legacy .tab-spin { width: 14px; height: 14px; border-width: 2px; }
@@ -43,7 +46,7 @@
   /* Edge to edge, cancelling the body's side padding. Widths follow the labels, so they never overlap; a label
      that still does not fit (large text, badge) wraps inside its own tab without making the bar taller. */
   .legacy .tabs { gap: 0; padding: 0 2px; margin-left: -20px; margin-right: -20px; }
-  .legacy .tab { flex: 1 1 auto; justify-content: center; padding: 6px 4px; font-size: 14.5px; line-height: 1.2; gap: 4px; white-space: normal; text-align: center; }
+  .legacy .tab { flex: 1 1 auto; padding: 6px 4px; font-size: 14.5px; gap: 4px; }
   .legacy .tab > .icon-sm { display: none; }
   .legacy .tab-badge { padding: 1px 4px; }
 }
