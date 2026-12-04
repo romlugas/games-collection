@@ -48,22 +48,26 @@
   .legacy .tab[aria-selected='true'] { border-bottom-color: Highlight; }
 }
 
-/* ROM-107: the photo tab is a bounded dialog on every width: header, tabs and footer stay put, only the
-   list scrolls. The body has no top/bottom padding so the sticky tabs (top:0) and footer (bottom:0) leave no strip
-   for rows to show through; the spacing lives inside the tab host and the footer instead. */
-.legacy .modal.pi-narrow, .legacy .modal.pi-wide { display: flex; flex-direction: column; max-height: 90vh; max-height: 90dvh; }
-.legacy .modal.pi-narrow .modal-header, .legacy .modal.pi-wide .modal-header { flex: none; }
-.legacy .modal.pi-narrow .modal-body, .legacy .modal.pi-wide .modal-body {
+/* ROM-107, all three tabs since ROM-118: "Add a game" is a bounded dialog on every width. Header, tabs and
+   footer stay put, only the content scrolls. The body has no top/bottom padding so the sticky tabs (top:0) and
+   footer (bottom:0) leave no strip for rows to show through; the spacing lives inside the tab host and the
+   footer (or the panel) instead. */
+.legacy .modal.add-narrow, .legacy .modal.add-wide { display: flex; flex-direction: column; max-height: 90vh; max-height: 90dvh; }
+.legacy .modal.add-narrow .modal-header, .legacy .modal.add-wide .modal-header { flex: none; }
+.legacy .modal.add-narrow .modal-body, .legacy .modal.add-wide .modal-body {
   position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 0; padding-bottom: 0;
 }
-.legacy .modal.pi-narrow .tab-host, .legacy .modal.pi-wide .tab-host { padding-top: 16px; }
-.legacy .modal.pi-narrow .tabs, .legacy .modal.pi-wide .tabs { top: 0; }
-.legacy .modal.pi-narrow .pi-foot, .legacy .modal.pi-wide .pi-foot {
+.legacy .modal.add-narrow .tab-host, .legacy .modal.add-wide .tab-host { padding-top: 16px; }
+.legacy .modal.add-narrow .tabs, .legacy .modal.add-wide .tabs { top: 0; }
+.legacy .modal.add-narrow .pi-foot, .legacy .modal.add-wide .pi-foot {
   bottom: 0; margin-bottom: 0; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); padding-top: 12px; border-top: 1px solid var(--border);
 }
-.legacy .modal.pi-narrow .pi-notice, .legacy .modal.pi-wide .pi-notice { top: 49px; }
+.legacy .modal.add-narrow .pi-notice, .legacy .modal.add-wide .pi-notice { top: 49px; }
+/* Search RAWG and Manual entry have no sticky footer: the panel gives back the body's bottom padding. It sits on
+   the panel, not the body, so the photo footer stays flush and the phone rule below does not remove it. */
+.legacy .modal.add-narrow .tp:not(#panel-photo) { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 760px) {
-  .legacy .modal.pi-narrow, .legacy .modal.pi-wide { max-height: none; height: 100%; }
-  .legacy .modal.pi-narrow .modal-body, .legacy .modal.pi-wide .modal-body { padding-bottom: 0; }
-  .legacy .modal.pi-narrow .pi-notice, .legacy .modal.pi-wide .pi-notice { top: 49px; }
+  .legacy .modal.add-narrow, .legacy .modal.add-wide { max-height: none; height: 100%; }
+  .legacy .modal.add-narrow .modal-body, .legacy .modal.add-wide .modal-body { padding-bottom: 0; }
+  .legacy .modal.add-narrow .pi-notice, .legacy .modal.add-wide .pi-notice { top: 49px; }
 }

@@ -1,7 +1,7 @@
 /* Add from photo (ADR-15, ROM-74). Matches design/photo-import.html. Lives inside the shared Modal (.legacy scope). */
 @media (min-width: 701px) {
-  .legacy .modal.pi-narrow { max-width: 560px; }
-  .legacy .modal.pi-wide { max-width: 1080px; }
+  .legacy .modal.add-narrow { max-width: 560px; }
+  .legacy .modal.add-wide { max-width: 1080px; }
 }
 .pi { display: grid; gap: 14px; outline: none; min-width: 0; }
 .pi > * { min-width: 0; }
