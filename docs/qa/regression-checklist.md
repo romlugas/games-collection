@@ -56,6 +56,8 @@ Attach or list the screenshots in the report. Any deviation from the mockup is a
 ## 5. Exploratory
 - [ ] Mobile width 390 px: no horizontal scroll, filter sheet usable, tap targets large enough.
 - [ ] Keyboard only: every control reachable, visible focus, dialogs trap focus and close with Esc.
+- [ ] Add a game, Tab **and Shift+Tab** on every tab and on the photo check list: the focused control is never behind the tabs, the sticky notice or the footer (`rom-122-scripts/walk.mjs`, `notice.mjs`).
+- [ ] Photo upload: both buttons open the file picker, by pointer and keyboard (`rom-122-scripts/picker.mjs`).
 - [ ] Light and dark theme: both readable; contrast and cover placeholders fine; compare with `design/`.
 - [ ] Empty collection: friendly empty states on every page.
 - [ ] Server down / slow network: error state with retry, no blank page.
