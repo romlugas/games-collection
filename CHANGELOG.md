@@ -2,6 +2,15 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.8.0
+
+Filters move to a filter bar above the results, and the Minimum rating filter is removed from the UI (ROM-112). Frontend only: no API change, no database change, no new setting, no breaking change.
+
+- **Filter bar.** On desktop, **Status**, **Platform** and **Genre** are menus above the results, next to sort and Grid/List. Each menu shows the same counts as before. Status and Genre allow several values, Platform one. Active filters stay as removable chips with "Clear all" and the result count. The left sidebar now holds navigation only (ROM-113, ROM-114).
+- **Phone:** filters stay in the bottom sheet opened from "Filters" (ROM-114).
+- **Minimum rating removed from the UI:** no rating control, no "Rating N+" chip, not counted in the filter badge, not kept in the URL. An old link with `?minRating=` still opens and the value is ignored. The API still accepts `minRating`. Sorting by rating is unchanged (ROM-114).
+- Menus are keyboard accessible (arrow keys, Esc returns focus to the button) and follow the Display setting (Full / Reduced / Off) (ROM-114).
+
 ## 0.7.0
 
 "Add from photo" becomes a tab of "Add a game" (ADR-15 amendment, ROM-103). No API change, no database change, no new setting, no breaking change.
