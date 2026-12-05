@@ -42,6 +42,9 @@
 .card-title { font-size: 15px; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .card-meta { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .card-meta .sep { opacity: .6; }
+/* Legacy platforms are free text: a very long word wraps inside the card instead of widening the page.
+   Only such names get this, so ordinary ones are never cut in the middle on a narrow card. */
+.card-meta .long-word { min-width: 0; overflow-wrap: anywhere; }
 .card .quick { position: absolute; top: 8px; right: 8px; z-index: 3; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
 .card:hover .quick, .card:focus-within .quick, .card .quick:has([aria-expanded="true"]) { opacity: 1; }
 .quick .icon-btn { width: 34px; height: 34px; background: var(--surface); color: var(--text); box-shadow: 0 2px 8px rgb(0 0 0 / .25); }

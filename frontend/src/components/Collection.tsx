@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useFlipList } from '../useMotion';
 import type { Game, SortField, Order, Status } from '../types';
 import { Icon } from '../icons';
+import { hasLongWord } from '../platformNames';
 import { gameHref, onLinkClick, QuickMenu, Rating, ShelfCover, StatusChip } from './ShelfParts';
 import { STATUS_LABELS } from '../types';
 
@@ -42,7 +43,7 @@ function GameGrid({ games, onOpen, onStatus }: Props) {
           <div className="card-body">
             <h3 className="card-title" title={g.title}>{g.title}</h3>
             <div className="card-meta">
-              <span>{g.platform}</span>
+              <span className={hasLongWord(g.platform) ? 'long-word' : undefined}>{g.platform}</span>
               {g.releaseDate && (
                 <>
                   <span className="sep" aria-hidden="true">·</span>
