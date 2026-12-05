@@ -64,10 +64,10 @@
 .rs-untouched .icon { color: var(--success); margin-top: 2px; flex: none; }
 
 /* Photo import row action and tag */
-.pi-research { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px 4px 6px; margin-left: -6px; border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--accent-text); cursor: pointer; justify-self: start; white-space: nowrap; }
+.pi-research { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px 4px 6px; margin-left: -6px; border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--accent-text); cursor: pointer; justify-self: start; line-height: 1.3; }
 .pi-research:hover { background: var(--accent-soft); }
 .pi-research:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.pi-research .icon { width: 16px; height: 16px; }
+.pi-research .icon { flex: none; width: 16px; height: 16px; }
 .pi-mini.picked { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: var(--accent-soft); color: var(--accent-text); }
 
 /* Phone: bottom sheet, up to 92 % high. */
