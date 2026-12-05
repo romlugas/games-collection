@@ -87,6 +87,8 @@ export async function page({ base = APP, url = '/', w = 1280, h = 900, theme = '
   const context = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, hasTouch: w < 500, isMobile: w < 500, extraHTTPHeaders: { 'x-forwarded-for': nextIp() } });
   context.setDefaultTimeout(8000);
   await context.addInitScript(([t, m]) => { if (sessionStorage.getItem('qa')) return; sessionStorage.setItem('qa', '1'); localStorage.setItem('gc-theme', t); localStorage.setItem('gc.motion', m); }, [theme, motion]);
+  // Pick dialogs and the batch review show IGDB previews straight from images.igdb.com: answer them here.
+  await context.route('https://images.igdb.com/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
   const p = await context.newPage();
   open.add(context);
   context.on('close', () => open.delete(context));
