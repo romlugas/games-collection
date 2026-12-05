@@ -16,9 +16,10 @@ const root = (p, name) => p.evaluate((a) => document.documentElement.getAttribut
 const cardColor = (p) => p.evaluate(() => getComputedStyle(document.querySelector('.set-card')).backgroundColor);
 const radio = (p, group, name) => p.getByRole('group', { name: group }).getByRole('radio', { name, exact: true });
 const pick = (p, group, name) => p.getByRole('group', { name: group }).getByText(name, { exact: true }).click();
-const status = (p) => p.locator('.set-status').textContent();
+const rawg = (p) => p.locator('section[aria-labelledby=set-rawg]'); // the IGDB card below has the same classes
+const status = (p) => rawg(p).locator('.set-status').textContent();
 const field = (p) => p.locator('#rawg-key');
-const save = (p) => p.locator('.set-form button[type=submit]');
+const save = (p) => rawg(p).locator('.set-form button[type=submit]');
 const removeButton = (p) => p.getByRole('button', { name: 'Remove saved key' });
 const error = async (p) => ((await p.locator('#rawg-key-error').count()) ? (await p.locator('#rawg-key-error').textContent()).trim() : '');
 const fits = async (p) => (await overflow(p)) <= 0;
@@ -66,7 +67,7 @@ async function navigation() {
     await p.keyboard.press('Enter');
     await expect(`${w}: More > Settings opens the page and closes the panel`, async () => path(p) === '/settings' && (await panel.count()) === 0);
     await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-    await expect(`${w}: Save key is not covered at the end of the page`, () => save(p).evaluate((e) => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }));
+    await expect(`${w}: the last link is not covered at the end of the page`, () => p.getByRole('link', { name: /^IGDB\.com/ }).evaluate((e) => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }));
   });
 }
 
@@ -130,7 +131,7 @@ async function keyCycle() {
     await equals(`${w}: the field hides what is typed`, () => field(p).getAttribute('type'), 'password');
     await save(p).click();
     await expect(`${w}: empty field asks for a key and takes focus`, async () => (await error(p)) === 'Paste a key first.' && (await isFocused(field(p))));
-    for (const [key, label, message] of [['short', 'malformed', 'That does not look like a RAWG API key'], [BAD, 'refused', 'RAWG rejected this key'], [DOWN, 'unreachable', 'Metadata provider unreachable']]) {
+    for (const [key, label, message] of [['short', 'malformed', 'That does not look like a RAWG API key'], [BAD, 'refused', 'RAWG rejected this key'], [DOWN, 'unreachable', 'RAWG is unreachable']]) {
       await field(p).fill(key);
       await save(p).click();
       await expect(`${w}: ${label} key: message`, () => error(p), (v) => v === message);
@@ -197,7 +198,7 @@ async function failures() {
     await expect('error 500: Try again recovers', () => status(p), (v) => v === NONE);
     mode = 'down';
     await go(p, `${OFF}/settings`);
-    const banner = p.locator('.set-card').getByRole('alert').filter({ hasText: 'reach the server' });
+    const banner = rawg(p).getByRole('alert').filter({ hasText: 'reach the server' });
     await expect('server down: banner on the card', () => banner.isVisible());
     mode = 'ok';
     await banner.getByRole('button', { name: 'Retry' }).click();
