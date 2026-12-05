@@ -1,0 +1,51 @@
+/* The + button and its two choices (ROM-142). Only transform and opacity animate: the open colour is a second
+   layer that fades in. Reduced: fades only (--m-move is 0). Off: theme.css removes every animation. */
+.fab-wrap { position: fixed; right: 24px; bottom: 24px; z-index: 33; }
+.fab-scrim { position: fixed; inset: 0; z-index: 32; background: rgb(8 10 16 / .55); animation: m-fade-in var(--dur-base) var(--ease-out); }
+.fab-scrim.is-closing { animation: m-fade-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
+
+/* Transitions: the base rules time the way back (quicker), the open state times the way in. */
+.fab {
+  position: relative; isolation: isolate; display: grid; place-items: center; width: 60px; height: 60px; padding: 0;
+  border: 0; border-radius: 18px; background: var(--accent); color: var(--on-accent); cursor: pointer;
+  box-shadow: 0 10px 28px -6px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 24px -4px color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.fab:active { transform: scale(calc(1 - .03 * var(--m-move))); }
+.fab::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--muted); opacity: 0; transition: opacity var(--dur-exit) var(--ease-out); }
+.fab[aria-expanded="true"] { color: var(--surface); }
+.fab[aria-expanded="true"]::before { opacity: 1; transition-duration: var(--dur-base); }
+.fab .icon { width: 26px; height: 26px; transition: transform calc(var(--dur-exit) * var(--m-move)) var(--ease-move); }
+.fab[aria-expanded="true"] .icon { transform: rotate(45deg); transition-duration: calc(var(--dur-base) * var(--m-move)); }
+.fab:focus-visible { border-radius: 18px; outline-offset: 3px; }
+
+/* column-reverse: the first choice in focus order sits next to the button. */
+.fab-menu { position: absolute; right: 0; bottom: calc(100% + 14px); display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 10px; }
+.fab-item {
+  display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 9px 20px 9px 10px; white-space: nowrap;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text);
+  font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: var(--pop-shadow);
+  animation: m-fab-in var(--dur-base) var(--ease-out) backwards;
+}
+.fab-item:hover { background: var(--surface-2); }
+.fab-item:focus-visible { border-radius: 16px; }
+/* The choice next to the button appears first. */
+.fab-item:nth-child(2) { animation-delay: 45ms; }
+.fab-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; }
+.fab-item-game .fab-ico { background: var(--accent-soft); color: var(--accent-text); }
+.fab-item-console .fab-ico { background: color-mix(in srgb, var(--playing) 16%, transparent); color: var(--playing); }
+@keyframes m-fab-in { from { opacity: 0; transform: translateY(calc(14px * var(--m-move))) scale(calc(1 - .06 * var(--m-move))); } }
+.fab-menu.is-closing { animation: m-fade-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
+
+/* Room to scroll the last row clear of the button. */
+.content { padding-bottom: 112px; }
+@media (max-width: 760px) {
+  /* Above the bottom navigation, never over it. Toasts move above the button. */
+  .fab-wrap { right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .content { padding-bottom: calc(168px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(156px + env(safe-area-inset-bottom)); }
+}
+
+@media (forced-colors: active) {
+  .fab, .fab-item { border: 1px solid ButtonText; }
+}
