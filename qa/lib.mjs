@@ -122,8 +122,11 @@ export const options = async (p, name) => (await listbox(p, name).getByRole('opt
 export const query = (p) => decodeURIComponent(new URL(p.url()).search);
 export const isFocused = (loc) => loc.evaluate((e) => e === document.activeElement);
 export const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+export const fab = (p) => p.locator('.fab');
+export const fabItems = (p) => p.locator('.fab-item');
+export const focusName = (p) => p.evaluate(() => { const e = document.activeElement; return e.id || e.getAttribute('aria-label') || e.textContent.trim().slice(0, 40) || e.tagName; });
 export async function openAdd(p) {
-  await p.locator('.fab').click();
+  await fab(p).click();
   await p.getByRole('button', { name: /^add game/i }).click();
   const d = p.getByRole('dialog', { name: 'Add a game' });
   await d.waitFor();
