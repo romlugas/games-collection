@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IGDB images: Console logos — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+.phones { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; padding: 32px 20px 40px; }
+.phone-wrap { display: grid; gap: 12px; justify-items: center; align-content: start; }
+.phone-wrap > p { font-weight: 700; font-size: 15px; max-width: 390px; text-align: center; }
+.phone { position: relative; width: 390px; height: 844px; border-radius: 48px; border: 12px solid #0c0d10; background: var(--bg); overflow: hidden; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .45); }
+.phone .notch { position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 110px; height: 30px; border-radius: 20px; background: #0c0d10; z-index: 60; }
+.phone .scroll { position: absolute; inset: 0; overflow-y: auto; padding-top: 44px; padding-bottom: 96px; }
+.phone .topbar { position: sticky; top: 0; padding: 8px 14px; gap: 8px; }
+.phone .search .input { min-height: 44px; }
+.phone .search kbd { display: none; }
+.phone .content { padding: 14px 14px 24px; gap: 14px; }
+.phone .page-head h1 { font-size: 24px; }
+.phone .grid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; }
+.phone .card .quick { display: none; }
+.phone .bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); position: absolute; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 8px 22px; z-index: 40; }
+.phone .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 52px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.phone .bottom-nav a[aria-current="page"] { color: var(--accent-text); }
+.phone .fab { display: inline-grid; place-items: center; position: absolute; right: 16px; bottom: 98px; width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--on-accent); box-shadow: var(--pop-shadow); z-index: 41; }
+
+.sec { display: grid; gap: 14px; }
+.sec-h { font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+.sec-h .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font-size: 15px; }
+.sec-sub { color: var(--text-2); margin-top: 2px; max-width: 92ch; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+.frame.flat { padding: 20px; background: var(--bg); border: 1px solid var(--border); }
+.frame.flat > .frame-inner { max-width: 100%; }
+.var-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); }
+.var-tag.rec { background: var(--accent); color: var(--on-accent); }
+.stack { position: relative; }
+.stack > .dialog.under { opacity: .55; filter: saturate(.6); pointer-events: none; }
+.stack > .scrim { position: absolute; inset: 0; background: rgb(5 7 12 / .45); border-radius: 16px; }
+.stack > .over { position: absolute; left: 50%; top: 54px; translate: -50% 0; width: min(560px, calc(100% - 32px)); z-index: 3; }
+
+/* ---- Row action in the check step ---- */
+.link-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px 4px 6px; margin-left: -6px; border-radius: 8px;
+  font-size: 14px; font-weight: 700; color: var(--accent-text); cursor: pointer; justify-self: start; white-space: nowrap; }
+.link-btn:hover { background: var(--accent-soft); }
+.link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.link-btn .icon { width: 16px; height: 16px; }
+.t-actions { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; }
+.mini.picked { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: var(--accent-soft); color: var(--accent-text); }
+.row.flash { box-shadow: inset 0 0 0 2px var(--accent); }
+.ba { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.ba > .arrow { color: var(--muted); justify-self: center; rotate: 90deg; }
+.ba .rows { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.ba .row { border-bottom: 0; }
+.ba-cap { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+
+/* ---- Inline candidates (variant B) ---- */
+.cands { display: flex; flex-wrap: wrap; gap: 6px; }
+.cand { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; align-items: center; padding: 4px 10px 4px 4px; min-height: 44px; max-width: 220px;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 13px; line-height: 1.25; }
+.cand .cover { width: 30px; border-radius: 3px; box-shadow: none; } .cand .cover .cover-title { display: none; }
+.cand b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cand small { color: var(--muted); font-size: 12.5px; }
+.cand[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.cand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cand.more { grid-template-columns: auto; padding: 4px 12px; color: var(--accent-text); font-weight: 700; display: inline-flex; gap: 6px; }
+.row.vb { grid-template-columns: 28px 48px minmax(0, 1fr) 160px 140px; }
+
+/* ---- Search dialog ---- */
+.sd { max-width: 560px; }
+.sd .dialog-head { padding: 14px 20px; }
+.sd .dialog-head h2 { font-size: 18px; }
+.sd .dialog-body { padding: 16px 20px; gap: 12px; }
+.sd .dialog-foot { padding: 12px 20px; }
+.sd-for { font-size: 14px; color: var(--text-2); }
+.sd-for q { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.sd-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.sd-form .search .input { padding-right: 12px; }
+.sd-label { font-size: 14px; font-weight: 700; }
+.sd-count { font-size: 13px; color: var(--muted); }
+.rl { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 360px; overflow: auto; }
+.rr { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 6px 8px; min-height: 56px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; }
+.rr:hover { background: var(--surface-2); }
+.rr:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.rr.is-focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.rr .cover { border-radius: 6px; box-shadow: none; } .rr .cover .cover-title { display: none; }
+.rr b { display: block; font-size: 15px; line-height: 1.3; }
+.rr small { display: block; font-size: 13px; color: var(--muted); }
+.rr .tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-2); white-space: nowrap; }
+.rr .tag.now { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent-text); background: var(--accent-soft); }
+.rr .tag.dup { border-color: color-mix(in srgb, #f5a623 70%, transparent); background: color-mix(in srgb, #f5a623 14%, var(--surface)); color: var(--text); }
+.rr[aria-disabled="true"] { cursor: default; opacity: .7; }
+.rr[aria-disabled="true"]:hover { background: transparent; }
+.sk { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: center; padding: 6px 8px; }
+.sk i { display: block; border-radius: 6px; background: var(--surface-3); }
+.sk i:first-child { aspect-ratio: 16 / 9; }
+.sk span { display: grid; gap: 6px; } .sk span i { height: 12px; } .sk span i + i { width: 55%; height: 10px; }
+@keyframes rl-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+.sk i { animation: rl-shimmer 1.4s linear infinite; }
+:root[data-motion="reduced"] .sk i { animation: none; } :root[data-motion="off"] .sk i { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sk i { animation: none; } }
+.sd .empty { padding: 14px 8px; }
+.sd .banner p { font-size: 14px; color: var(--text-2); margin-top: 2px; }
+.sd .banner b { display: block; }
+
+/* ---- Confirmation (before / after) ---- */
+.cf { max-width: 680px; }
+.cf .dialog-head .icon-btn.back { margin-left: 0; }
+.cf .dialog-head .icon-btn:last-child { margin-left: auto; }
+.picked-line { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px; border-radius: 10px; background: var(--surface-2); }
+.picked-line .cover { border-radius: 6px; box-shadow: none; } .picked-line .cover .cover-title { display: none; }
+.picked-line small { display: block; font-size: 13px; color: var(--muted); }
+table.ba-t { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.ba-t th, table.ba-t td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+table.ba-t thead th { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-top: 0; }
+table.ba-t tbody th { font-weight: 700; width: 112px; color: var(--text-2); font-size: 14px; }
+table.ba-t td.now { color: var(--text-2); width: 40%; }
+table.ba-t td.after { font-weight: 600; }
+table.ba-t .same { font-weight: 500; color: var(--muted); font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+table.ba-t .kept { font-weight: 600; color: var(--success); display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+table.ba-t .none { color: var(--muted); font-style: italic; font-weight: 500; }
+table.ba-t .chg { display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--accent-text); margin-bottom: 2px; }
+table.ba-t .clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 1.45; }
+table.ba-t td.after .clamp { font-weight: 500; }
+table.ba-t .chips { gap: 4px; } table.ba-t .chip { font-size: 13px; min-height: 26px; padding: 2px 10px; }
+.cv { display: flex; gap: 10px; align-items: center; }
+.cv .cover { width: 52px; border-radius: 5px; box-shadow: none; flex: none; } .cv .cover .cover-title { display: none; }
+.cover.upl { background: repeating-linear-gradient(135deg, hsl(var(--h) 30% 42%) 0 8px, hsl(var(--h) 30% 36%) 8px 16px); }
+.upl-badge { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.keep { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; min-height: 32px; }
+.keep input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.struck { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--muted); font-weight: 500; }
+.untouched { font-size: 14px; color: var(--text-2); display: flex; gap: 8px; align-items: flex-start; }
+.untouched .icon { color: var(--success); margin-top: 2px; flex: none; }
+.cf .banner p { font-size: 14px; color: var(--text-2); margin-top: 2px; }
+.cf .banner b { display: block; }
+
+/* ---- Game sheet crops ---- */
+.gs { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.gs-hero { height: 84px; background: radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .55), transparent 60%), linear-gradient(120deg, hsl(var(--h) 55% 32%), hsl(calc(var(--h) + 40) 50% 18%)); }
+.gs-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 28px; padding: 0 28px 24px; margin-top: -56px; }
+.gs-cover { display: grid; gap: 12px; align-content: start; }
+.gs-cover .cover { box-shadow: var(--pop-shadow); }
+.gs-actions { display: grid; gap: 8px; }
+.gs-actions .btn { justify-content: flex-start; }
+.gs-info { display: grid; gap: 12px; align-content: start; padding-top: 70px; }
+.gs-info h3 { font-size: 26px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
+.gs .meta { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--border); }
+.gs .meta dt { font-size: 13px; color: var(--muted); } .gs .meta dd { margin: 0; font-weight: 600; font-size: 15px; }
+.gs .meta .off { font-weight: 500; color: var(--text-2); font-size: 14px; }
+.btn .new-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: auto; }
+.hl { position: relative; display: grid; }
+.hl > .btn { justify-content: flex-start; }
+.hl::after { content: ""; position: absolute; inset: -4px; border: 2px dashed var(--accent); border-radius: 12px; pointer-events: none; }
+.callout { font-size: 13px; font-weight: 700; color: var(--accent-text); display: flex; gap: 6px; align-items: center; }
+.desc-s { font-size: 14px; color: var(--text-2); max-width: 62ch; }
+
+/* ---- Phone ---- */
+.phone .m-detail .head .cover.upl { box-shadow: var(--pop-shadow); }
+.phone .m-detail .band { height: 150px; background: radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .55), transparent 60%), linear-gradient(120deg, hsl(var(--h) 55% 32%), hsl(calc(var(--h) + 40) 50% 18%)); }
+.phone .m-detail .head { display: grid; grid-template-columns: 120px 1fr; gap: 14px; align-items: end; padding: 0 16px; margin-top: -90px; }
+.phone .m-detail .head h1 { font-size: 21px; font-weight: 800; line-height: 1.2; }
+.phone .m-detail .body { display: grid; gap: 14px; padding: 16px; }
+.phone .m-detail .segmented { display: grid; grid-template-columns: repeat(4, 1fr); }
+.phone .m-detail .segmented button { justify-content: center; padding: 6px 4px; font-size: 13px; }
+.phone .m-detail .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.phone .m-detail .actions .btn { min-height: 46px; justify-content: center; }
+.phone .m-detail .meta-m { font-size: 14px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; }
+.m-back { position: absolute; top: 52px; left: 12px; z-index: 5; background: rgb(0 0 0 / .45); color: #fff; }
+.psheet-scrim { position: absolute; inset: 0; background: rgb(5 7 12 / .55); z-index: 45; }
+.psheet { position: absolute; inset: auto 0 0 0; z-index: 46; background: var(--surface); border-radius: 20px 20px 0 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; max-height: 92%; }
+.psheet.full { height: 92%; }
+.psheet .grab { width: 40px; height: 5px; border-radius: 9px; background: var(--surface-3); justify-self: center; margin: 8px 0 2px; }
+.psheet .ph-head { display: flex; align-items: center; gap: 8px; padding: 4px 12px 8px 16px; }
+.psheet .ph-head h2 { font-size: 17px; font-weight: 800; }
+.psheet .ph-head .icon-btn:last-child { margin-left: auto; }
+.psheet .ph-body { overflow: auto; padding: 4px 16px 16px; display: grid; gap: 12px; align-content: start; }
+.psheet .ph-foot { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; padding: 12px 16px 28px; border-top: 1px solid var(--border); background: var(--surface-2); }
+.psheet .ph-foot.one { grid-template-columns: 1fr; }
+.psheet .ph-foot .btn { min-height: 48px; justify-content: center; }
+.psheet .rl { max-height: none; }
+.psheet .rr { grid-template-columns: 64px minmax(0, 1fr); min-height: 60px; }
+.psheet .rr .tag { grid-column: 2; justify-self: start; }
+.psheet .sd-form { grid-template-columns: minmax(0, 1fr) 48px; }
+.psheet .sd-form .btn { min-height: 44px; padding: 0; justify-content: center; }
+.psheet .btn-text-wide { display: none; }
+.psheet .search .input { min-height: 44px; }
+.bf { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
+.bf > b { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.bf .l { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; font-size: 14px; align-items: start; }
+.bf .l > span:first-child { font-size: 12.5px; color: var(--muted); padding-top: 1px; }
+.bf .l .v-now { color: var(--text-2); } .bf .l .v-new { font-weight: 700; }
+.bf.same { grid-template-columns: auto 1fr; display: grid; align-items: center; }
+.bf.same > span { justify-self: end; font-size: 13px; color: var(--muted); }
+.bf .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bf .cv .cover { width: 40px; }
+.phone .row .t-actions .link-btn { min-height: 44px; }
+.phone .ba-crop { padding: 0; }
+.phone-cap-note { font-size: 13px; color: var(--muted); font-weight: 500; }
+
+/* ---- Toast ---- */
+.toast-s { display: inline-flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; min-height: 48px; background: var(--text); color: var(--bg); border-radius: 999px; box-shadow: var(--pop-shadow); font-size: 15px; font-weight: 600; }
+.toast-s .icon { color: var(--bg); }
+.phone .toast-s { position: absolute; left: 50%; translate: -50% 0; bottom: 104px; z-index: 50; white-space: nowrap; font-size: 14px; }
+
+/* ---- Motion table ---- */
+table.spec-t { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+table.spec-t th, table.spec-t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.spec-t thead th { background: var(--surface-2); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+table.spec-t td:nth-child(2), table.spec-t td:nth-child(3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ---- Live motion demo ---- */
+.demo-bar { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+.demo-bar .lbl { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.demo-stage { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--bg); min-height: 460px; margin: 0 auto; max-width: 1100px; width: 100%; container-type: inline-size; }
+.demo-stage.narrow { max-width: 390px; border: 10px solid #0c0d10; border-radius: 28px; }
+.demo-in { padding: 18px; display: grid; gap: 16px; }
+.demo-in .rows { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.demo-in .row:last-child { border-bottom: 0; }
+.demo-scrim { position: absolute; inset: 0; background: rgb(5 7 12 / .5); z-index: 20; }
+.demo-dlg { position: absolute; z-index: 21; left: 50%; top: 40px; translate: -50% 0; width: min(560px, calc(100% - 32px)); }
+.demo-dlg .dialog { max-width: none; }
+@container (max-width: 480px) {
+  .demo-dlg { left: 0; right: 0; top: auto; bottom: 0; translate: none; width: auto; }
+  .demo-dlg .dialog { border-radius: 20px 20px 0 0; border: 0; }
+  .demo-in .row { grid-template-columns: 24px 44px minmax(0, 1fr); }
+  .demo-in .row .ps { grid-column: 2 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .demo-in .rows-head { display: none; }
+  .demo-gs .gs-grid { grid-template-columns: 1fr; margin-top: -40px; padding: 0 14px 16px; }
+  .demo-gs .gs-cover { grid-template-columns: 110px 1fr; align-items: end; }
+  .demo-gs .gs-info { padding-top: 0; }
+  table.ba-t thead { display: none; }
+  table.ba-t tr { display: grid; grid-template-columns: 1fr 1fr; }
+  table.ba-t tbody th { grid-column: 1 / -1; width: auto; padding-bottom: 0; border: 0; }
+  table.ba-t td.now { width: auto; }
+}
+.demo-toast { position: absolute; left: 50%; translate: -50% 0; bottom: 16px; z-index: 30; }
+.demo-note { font-size: 14px; color: var(--muted); }
+.demo-dlg h2[tabindex="-1"]:focus { outline: none; }
+
+@media (max-width: 1100px) { .trio { grid-template-columns: 1fr; } .stack > .over { position: relative; left: auto; top: auto; translate: none; margin: -40% auto 0; } }
+@media (max-width: 760px) { .gs-grid { grid-template-columns: 1fr; margin-top: -40px; } .gs-info { padding-top: 0; } table.ba-t tbody th { width: 80px; } }
+
+/* ---- Consoles (ROM-82): generated tile instead of a photo ---- */
+.ctile { position: relative; aspect-ratio: 16 / 10; border-radius: var(--cover-radius); overflow: hidden; display: grid; align-content: end; gap: 0; padding: 12px 14px;
+  color: #fff; box-shadow: var(--cover-shadow);
+  background: radial-gradient(90% 120% at 85% 0%, hsl(var(--h) 70% 52% / .55), transparent 60%), linear-gradient(135deg, hsl(var(--h) 48% 30%), hsl(calc(var(--h) + 25) 42% 17%)); }
+.ctile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .10); pointer-events: none; }
+.ctile-ico { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; opacity: .55; }
+.ctile-name { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
+.ctile-ed { font-size: 13px; font-weight: 600; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctile.lg .ctile-name { font-size: 44px; } .ctile.lg .ctile-ed { font-size: 15px; } .ctile.lg .ctile-ico { width: 48px; height: 48px; }
+.ctile.sm { padding: 6px 8px; border-radius: 6px; box-shadow: none; } .ctile.sm .ctile-name { font-size: 15px; } .ctile.sm .ctile-ed, .ctile.sm .ctile-ico { display: none; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 20px; }
+.ccard { position: relative; display: grid; gap: 10px; align-content: start; }
+.ccard > .status { position: absolute; top: 8px; left: 8px; z-index: 2; }
+.ccard .quick { position: absolute; top: 6px; right: 6px; z-index: 3; opacity: 0; }
+.ccard:hover .quick, .ccard:focus-within .quick { opacity: 1; }
+.ccard .quick .icon-btn { background: var(--surface); box-shadow: var(--cover-shadow); }
+.ccard .card-title { font-size: 16px; }
+.ccard .ced { font-weight: 500; color: var(--text-2); }
+.ccard .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cgames { position: relative; z-index: 3; justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; padding: 2px 0; }
+.cgames.none { color: var(--muted); text-decoration: none; font-weight: 600; }
+.cond { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+.cond::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .7; }
+.cond-new::before, .cond-like-new::before { background: var(--completed); opacity: 1; }
+.cond-worn::before { background: var(--playing); opacity: 1; }
+.cond-faulty { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); } .cond-faulty::before { background: var(--danger); opacity: 1; }
+.runs-on { display: grid; gap: 8px; }
+.runs-on ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.runs-on a.rc { display: grid; grid-template-columns: 64px auto; gap: 10px; align-items: center; padding: 6px 12px 6px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-decoration: none; min-height: 48px; }
+.runs-on a.rc:hover { border-color: var(--border-strong); }
+.runs-on a.rc b { display: block; font-size: 14px; } .runs-on a.rc small { font-size: 13px; color: var(--muted); }
+.runs-on .none { font-size: 14px; color: var(--muted); }
+@media (max-width: 760px) { .cgrid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; } .ctile { padding: 8px 10px; } .ctile-name { font-size: 22px; } .ctile-ico { width: 26px; height: 26px; top: 8px; right: 8px; } .ctile-ed { font-size: 12px; } }
+
+[hidden] { display: none !important; }
+.sec { display: grid; gap: 14px; }
+.sec-h { font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+.sec-h .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font-size: 15px; }
+.sec-sub { color: var(--text-2); margin-top: 2px; max-width: 92ch; }
+.page-wrap { max-width: 1320px; margin: 0 auto; width: 100%; padding: 24px 28px 40px; display: grid; gap: 36px; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+.frame-cap { margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.frame { border-radius: 16px; padding: 28px 20px; background: color-mix(in srgb, #05070c 55%, var(--bg)); }
+.frame.flat { padding: 20px; background: var(--bg); border: 1px solid var(--border); }
+.frame .dialog { max-width: 720px; }
+.frame .dialog.wide { max-width: 1080px; }
+.rec-box { display: grid; gap: 8px; padding: 16px 18px; border-radius: 12px; border: 2px solid var(--accent); background: var(--surface); }
+.rec-box h3 { font-size: 17px; font-weight: 800; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rec-box ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--text-2); }
+.var-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); }
+.var-tag.rec { background: var(--accent); color: var(--on-accent); }
+.ph-note { font-size: 13px; color: var(--muted); }
+
+/* ---- Logo plate (ADR-19: logo with object-fit: contain; the plate is ours) ---- */
+.plate { position: relative; aspect-ratio: 16 / 10; border-radius: var(--cover-radius); overflow: hidden; display: grid; place-items: center; padding: 11% 15% 13%; }
+.plate.light { background: #eef0f3; box-shadow: inset 0 0 0 1px rgb(16 20 30 / .10); }
+.plate.dark { background: #1d2027; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
+.plate .logo-img { width: 100%; height: 100%; display: block; }
+.plate-strip { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: hsl(var(--h) 55% 46%); }
+.plate.lg { padding: 12% 16% 14%; box-shadow: var(--pop-shadow); }
+.plate.sm { padding: 10% 12%; border-radius: 6px; }
+.ccard .plate { box-shadow: var(--cover-shadow); }
+.ccard .plate.light { box-shadow: var(--cover-shadow), inset 0 0 0 1px rgb(16 20 30 / .10); }
+.plate.raw { background: transparent; box-shadow: none; }
+.plate.on-tile { background: radial-gradient(90% 120% at 85% 0%, hsl(var(--h) 70% 52% / .55), transparent 60%), linear-gradient(135deg, hsl(var(--h) 48% 30%), hsl(calc(var(--h) + 25) 42% 17%)); box-shadow: none; }
+.plate.on-surface { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+.plate.check { background: repeating-conic-gradient(#c9cdd5 0 25%, #f2f3f6 0 50%) 0 0 / 16px 16px; }
+
+/* Logo study table */
+table.study { width: 100%; border-collapse: separate; border-spacing: 10px 8px; table-layout: fixed; }
+table.study th { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); text-align: left; vertical-align: bottom; padding: 0 2px; }
+table.study th.rh { text-transform: none; letter-spacing: 0; font-size: 13.5px; color: var(--text); vertical-align: middle; width: 132px; }
+table.study th.rh small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; }
+table.study td { vertical-align: top; padding: 0; }
+table.study .plate { padding: 12% 14%; }
+.verdict { display: flex; gap: 5px; align-items: center; margin-top: 5px; font-size: 12.5px; font-weight: 700; }
+.verdict.ok { color: var(--success); } .verdict.ko { color: var(--danger); } .verdict.meh { color: var(--text-2); }
+.verdict .icon { width: 14px; height: 14px; flex: none; }
+.col-rec { color: var(--accent-text) !important; }
+
+/* ---- Settings IGDB card ---- */
+.set-card h3 { font-size: 16px; font-weight: 800; }
+.set-sub { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--border); }
+.set-counts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 15px; }
+.set-counts li { display: inline-flex; gap: 8px; align-items: center; }
+.set-counts b { font-variant-numeric: tabular-nums; }
+.set-counts .icon { color: var(--muted); }
+.attrib { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.attrib a { color: var(--text-2); }
+.set-form .input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; }
+.form-error { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--danger-soft); border: 1px solid color-mix(in srgb, var(--danger) 50%, transparent); font-size: 14px; }
+.form-error .icon { color: var(--danger); flex: none; margin-top: 2px; }
+.form-error b { display: block; }
+.form-error span span { color: var(--text-2); }
+.dframe .settings { gap: 12px; }
+.dframe.xtall { height: 1020px; } .dframe.xtall .sidebar { height: 1020px; }
+
+/* ---- Cover picker ---- */
+.ig { max-width: 760px; }
+.ig .dialog-head { padding: 14px 20px; } .ig .dialog-head h2 { font-size: 18px; }
+.ig .dialog-body { padding: 16px 20px; gap: 12px; }
+.ig .dialog-foot { padding: 12px 20px; align-items: center; }
+.ig .dialog-foot .sel-note { margin-right: auto; font-size: 14px; color: var(--text-2); }
+.ig-form { display: grid; grid-template-columns: minmax(0, 1fr) 170px auto; gap: 8px; align-items: end; }
+.ig-form .fld { display: grid; gap: 4px; }
+.ig-form .fld > label { font-size: 13px; font-weight: 700; color: var(--text-2); }
+.trio .ig-form { grid-template-columns: minmax(0, 1fr) auto; }
+.trio .ig-form .fld.pl { grid-column: 1 / -1; grid-row: 2; }
+.trio .ig-form > .btn { grid-column: 2; grid-row: 1; }
+.trio .ig-form .btn .btn-text-wide { display: none; }
+.trio .ccg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ig-form .search .input { padding-right: 12px; }
+.ig-form .select, .ig-form .input { min-height: 42px; }
+.ig-note { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--text-2); }
+.ig-note .icon { flex: none; margin-top: 2px; color: var(--muted); }
+.ccg { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px 12px; max-height: 470px; overflow: auto; padding: 4px; margin: -4px; }
+.cc { position: relative; display: grid; gap: 6px; align-content: start; padding: 6px; border-radius: 12px; border: 2px solid transparent; cursor: pointer; }
+.cc:hover { background: var(--surface-2); }
+.cc input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cc .cover { border-radius: 6px; box-shadow: var(--cover-shadow); }
+.cc .cover .cover-title { font-size: 12px; left: 8px; right: 8px; bottom: 8px; }
+.cc b { font-size: 13.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cc small { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+.cc:has(input:checked), .cc.is-sel { border-color: var(--accent); background: var(--accent-soft); }
+.cc:has(input:focus-visible), .cc.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cc .tick { position: absolute; top: 12px; right: 12px; display: none; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 2px var(--surface); }
+.cc .tick .icon { width: 16px; height: 16px; }
+.cc:has(input:checked) .tick, .cc.is-sel .tick { display: grid; }
+.cc .plate { padding: 12% 14%; }
+.ccg.logos { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.ccg-sk { display: grid; gap: 6px; padding: 6px; }
+.ccg-sk i { display: block; border-radius: 6px; background: var(--surface-3); animation: rl-shimmer 1.4s linear infinite; }
+.ccg-sk i:first-child { aspect-ratio: 264 / 374; } .ccg-sk i + i { height: 11px; } .ccg-sk i + i + i { width: 60%; }
+.ccg-sk.lg i:first-child { aspect-ratio: 16 / 10; }
+@keyframes rl-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+:root[data-motion="reduced"] .ccg-sk i, :root[data-motion="off"] .ccg-sk i { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ccg-sk i { animation: none; } }
+.cover.ig-cov { aspect-ratio: 264 / 374; }
+.cover.upl { background: repeating-linear-gradient(135deg, hsl(var(--h) 30% 42%) 0 8px, hsl(var(--h) 30% 36%) 8px 16px); }
+.swap { display: grid; grid-template-columns: 150px auto 150px; gap: 18px; align-items: center; justify-content: center; padding: 6px 0; }
+.swap figure { margin: 0; display: grid; gap: 6px; text-align: center; font-size: 13px; color: var(--muted); font-weight: 600; }
+.swap .arrow { color: var(--muted); }
+.warn-line { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; }
+.warn-line .icon { color: var(--danger); flex: none; margin-top: 2px; }
+.bg-toggle { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--text-2); }
+.bg-toggle .segmented button { min-height: 32px; padding: 4px 12px; font-size: 14px; }
+
+/* Game sheet crop */
+.gs { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.gs-hero { height: 84px; background: radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .55), transparent 60%), linear-gradient(120deg, hsl(var(--h) 55% 32%), hsl(calc(var(--h) + 40) 50% 18%)); }
+.gs-hero.none { background: linear-gradient(120deg, var(--surface-3), var(--surface-2)); }
+.gs-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 28px; padding: 0 28px 24px; margin-top: -56px; }
+.gs-cover { display: grid; gap: 12px; align-content: start; }
+.gs-cover .cover { box-shadow: var(--pop-shadow); }
+.gs-actions { display: grid; gap: 8px; }
+.gs-actions .btn { justify-content: flex-start; }
+.gs-info { display: grid; gap: 12px; align-content: start; padding-top: 70px; }
+.gs-info h3 { font-size: 26px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
+.gs .meta { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--border); }
+.gs .meta dt { font-size: 13px; color: var(--muted); } .gs .meta dd { margin: 0; font-weight: 600; font-size: 15px; }
+.hl { position: relative; display: grid; }
+.hl > .btn { justify-content: flex-start; width: 100%; }
+.hl::after { content: ""; position: absolute; inset: -4px; border: 2px dashed var(--accent); border-radius: 12px; pointer-events: none; }
+.cover.missing .in-btn { margin-top: 6px; font-size: 13px; min-height: 34px; padding: 4px 10px; }
+.cover.missing .miss { display: grid; justify-items: center; gap: 6px; padding: 12px; text-align: center; }
+.src { display: inline-flex; gap: 6px; align-items: center; }
+.src .icon { width: 15px; height: 15px; color: var(--muted); }
+
+/* ---- Console sheet crop ---- */
+.cs { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.cs-hero { height: 110px; background: radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .5), transparent 60%), linear-gradient(120deg, hsl(var(--h) 50% 30%), hsl(calc(var(--h) + 30) 45% 16%)); }
+.cs-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; padding: 0 28px 26px; margin-top: -72px; }
+.cs-side { display: grid; gap: 12px; align-content: start; }
+.cs-side .ctile { box-shadow: var(--pop-shadow); }
+.cs-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cs-actions .wide { grid-column: 1 / -1; justify-content: flex-start; }
+.cs-info { display: grid; gap: 14px; align-content: start; padding-top: 84px; }
+.cs-info h3 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.cs-info h3 span { display: block; font-size: 18px; font-weight: 600; color: var(--text-2); letter-spacing: 0; margin-top: 4px; }
+.cs .meta { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 0; padding-top: 12px; border-top: 1px solid var(--border); }
+.cs .meta dt { font-size: 13px; color: var(--muted); } .cs .meta dd { margin: 0; font-weight: 600; font-size: 15px; }
+.cgrid.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* ---- Batch fill ---- */
+.bf-dlg .dialog-body { gap: 14px; }
+.bf-steps { display: flex; flex-wrap: wrap; gap: 4px 6px; list-style: none; margin: 0; padding: 0 24px 12px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.bf-steps li { display: inline-flex; align-items: center; gap: 6px; }
+.bf-steps li + li::before { content: ""; width: 18px; height: 2px; background: var(--border-strong); border-radius: 2px; margin-right: 2px; }
+.bf-steps .n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-strong); font-size: 12px; }
+.bf-steps [aria-current] { color: var(--accent-text); } .bf-steps [aria-current] .n { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.bf-steps .done { color: var(--text-2); } .bf-steps .done .n { border-color: var(--success); color: var(--success); }
+.scope { display: grid; gap: 10px; }
+.scope-opt { display: grid; grid-template-columns: 22px 64px minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; }
+.scope-opt:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+.scope-opt input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.scope-opt b { font-size: 16px; display: block; } .scope-opt small { font-size: 14px; color: var(--text-2); }
+.scope-opt .n { font-variant-numeric: tabular-nums; }
+.scope-opt.off { opacity: .65; cursor: default; }
+.scope-ic { display: grid; place-items: center; width: 64px; height: 48px; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
+.prog { display: grid; gap: 8px; }
+.prog-top { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.prog-top span { font-weight: 500; color: var(--text-2); }
+.pbar { height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.pbar i { display: block; height: 100%; width: var(--p); border-radius: 99px; background: var(--accent); transition: width var(--dur-base, 200ms) var(--ease-out, ease-out); }
+.tally { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.tally li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tally .icon { width: 15px; height: 15px; }
+.k-ok .icon, .k-ok > .icon { color: var(--success); }
+.k-check .icon { color: #b06a00; }
+.theme-dark .k-check .icon, :root[data-theme="dark"] .k-check .icon { color: #f5b54a; }
+.k-none .icon { color: var(--muted); }
+.k-fail .icon { color: var(--danger); }
+.now-line { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; color: var(--text-2); padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.now-line .cover { width: 30px; border-radius: 3px; box-shadow: none; } .now-line .cover .cover-title { display: none; }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--surface-3); border-top-color: var(--accent); animation: rot .9s linear infinite; flex: none; }
+@keyframes rot { to { transform: rotate(360deg); } }
+:root[data-motion="off"] .spin { animation: none; }
+.filt { display: flex; flex-wrap: wrap; gap: 6px; }
+.filt .chip { min-height: 34px; }
+.filt .chip .n { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; margin-left: 4px; }
+.filt .chip[aria-pressed="true"] .n { color: var(--accent-text); }
+.rv-group { display: grid; gap: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.rv-group > h3 { display: flex; gap: 8px; align-items: center; padding: 10px 14px; font-size: 13px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.rv { display: grid; grid-template-columns: 24px 120px minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px 14px; border-bottom: 1px solid var(--border); border-left: 3px solid transparent; }
+.rv:last-child { border-bottom: 0; }
+.rv.on { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+.rv > input[type=checkbox] { width: 20px; height: 20px; margin: 4px 0 0; accent-color: var(--accent); }
+.rv > input[disabled] { opacity: .35; }
+.rv .pair { display: grid; grid-template-columns: 44px 18px 52px; gap: 3px; align-items: center; }
+.rv .pair .cover { box-shadow: none; border-radius: 4px; } .rv .pair .cover .cover-title { display: none; }
+.rv .pair .cover.missing .icon { width: 16px; height: 16px; }
+.rv .pair .ar { color: var(--muted); width: 16px; height: 16px; }
+.rv .pair.logo { grid-template-columns: 1fr; }
+.rv .pair.logo .plate { padding: 10% 12%; border-radius: 6px; }
+.rv .pair .q { display: grid; place-items: center; aspect-ratio: 264 / 374; border-radius: 4px; border: 1px dashed var(--border-strong); color: var(--muted); }
+.rv .pair.logo .q { aspect-ratio: 16 / 10; }
+.rv-t { display: grid; gap: 4px; min-width: 0; }
+.rv-t b { font-size: 15px; }
+.rv-t .sub { font-size: 13.5px; color: var(--muted); }
+.rv-tags { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.mini { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border-radius: 99px; font-size: 12.5px; font-weight: 700; border: 1px solid var(--border-strong); color: var(--text-2); white-space: nowrap; }
+.mini .icon { width: 14px; height: 14px; }
+.mini.ok { border-color: color-mix(in srgb, var(--success) 60%, transparent); color: var(--success); }
+.mini.check { border-color: color-mix(in srgb, #f5a623 70%, transparent); background: color-mix(in srgb, #f5a623 14%, var(--surface)); color: var(--text); }
+.mini.fail { border-color: var(--danger); color: var(--danger); }
+.mini.picked { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: var(--accent-soft); color: var(--accent-text); }
+.alts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.alt { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: center; padding: 4px 10px 4px 4px; min-height: 52px; max-width: 230px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 13px; line-height: 1.25; }
+.alt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.alt .cover { width: 34px; border-radius: 3px; box-shadow: none; } .alt .cover .cover-title { display: none; }
+.alt .plate { width: 64px; padding: 8% 10%; border-radius: 5px; }
+.alt.lg { grid-template-columns: 64px minmax(0, 1fr); }
+.alt b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .alt small { color: var(--muted); font-size: 12.5px; }
+.alt:has(input:checked), .alt.is-sel { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.alt:has(input:focus-visible), .alt.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.link-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px 4px 6px; margin-left: -6px; border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--accent-text); cursor: pointer; white-space: nowrap; }
+.link-btn:hover { background: var(--accent-soft); }
+.link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.link-btn .icon { width: 16px; height: 16px; }
+.rv-more { padding: 10px 14px; font-size: 14px; color: var(--muted); }
+.ap-list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.ap-list li { display: grid; grid-template-columns: 22px 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 15px; }
+.ap-list li:last-child { border-bottom: 0; }
+.ap-list .cover { width: 30px; border-radius: 3px; box-shadow: none; } .ap-list .cover .cover-title { display: none; }
+.ap-list .plate { width: 40px; padding: 8% 10%; border-radius: 4px; }
+.ap-list .st { font-size: 14px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.ap-list .st.ok { color: var(--success); } .ap-list .st.ko { color: var(--danger); font-weight: 600; }
+.ap-list li.failed { background: var(--danger-soft); }
+.ap-list .t small { display: block; font-size: 13px; color: var(--muted); }
+.ap-list li.failed .t small { color: var(--text-2); }
+.sum-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sum-tile { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+.sum-tile b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; display: flex; gap: 8px; align-items: center; }
+.sum-tile b .icon { width: 20px; height: 20px; }
+.sum-tile span { font-size: 14px; color: var(--text-2); }
+.summary-h { display: flex; gap: 12px; align-items: flex-start; }
+.summary-h > .icon { width: 28px; height: 28px; color: var(--success); flex: none; }
+.summary-h h3 { font-size: 19px; font-weight: 800; }
+.summary-h p { color: var(--text-2); font-size: 15px; }
+.banner.err { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.banner.err > .icon { color: var(--danger); }
+.banner b { display: block; } .banner p { font-size: 14px; color: var(--text-2); margin-top: 2px; }
+.empty { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 18px 8px; }
+.empty .icon-lg { color: var(--muted); }
+.empty h3 { font-size: 18px; } .empty p { color: var(--text-2); font-size: 15px; max-width: 50ch; }
+.stack-c { position: relative; }
+.stack-c .scrim-c { position: absolute; inset: 0; background: rgb(5 7 12 / .5); border-radius: 16px; }
+.stack-c .confirm { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(440px, calc(100% - 32px)); background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--pop-shadow); overflow: hidden; z-index: 3; }
+.confirm .dialog-body { gap: 8px; } .confirm h2 { font-size: 18px; font-weight: 800; } .confirm p { color: var(--text-2); font-size: 15px; }
+
+/* ---- Phone ---- */
+.phone .pdlg { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface); z-index: 50; }
+.phone .pdlg > .dialog { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 0; border: 0; box-shadow: none; max-width: 100%; }
+.phone .pdlg .dialog-head { padding: 52px 16px 10px; }
+.phone .pdlg .dialog-head h2 { font-size: 18px; }
+.phone .pdlg .bf-steps { padding: 0 16px 10px; font-size: 12px; }
+.phone .pdlg .bf-steps .lbl { display: none; } .phone .pdlg .bf-steps [aria-current] .lbl { display: inline; }
+.phone .pdlg .dialog-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 18px; align-content: start; }
+.phone .pdlg .dialog-foot { flex: none; padding: 12px 16px 28px; }
+.phone .pdlg .dialog-foot .btn { flex: 1; justify-content: center; min-height: 48px; }
+.phone .rv { grid-template-columns: 24px 86px minmax(0, 1fr); gap: 10px; padding: 12px 10px; }
+.phone .rv .pair { grid-template-columns: 30px 14px 38px; gap: 2px; }
+.phone .rv .pair.logo { grid-template-columns: 1fr; }
+.phone .rv .alts { grid-column: 2 / -1; }
+.phone .alts { display: grid; grid-template-columns: 1fr; }
+.phone .alt { max-width: none; min-height: 56px; }
+.phone .sum-grid { grid-template-columns: 1fr 1fr; }
+.phone .scope-opt { grid-template-columns: 22px minmax(0, 1fr); }
+.phone .scope-opt .scope-ic { display: none; }
+.phone .filt { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+.phone .filt .chip { white-space: nowrap; min-height: 40px; }
+.phone .ap-list li { grid-template-columns: 22px 34px minmax(0, 1fr); }
+.phone .ap-list li .st { grid-column: 3; }
+.phone .ccg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; max-height: none; }
+.phone .ccg.logos { grid-template-columns: 1fr 1fr; }
+.phone .cc { padding: 4px; }
+.phone .ig-form { grid-template-columns: minmax(0, 1fr) 48px; }
+.phone .ig-form .fld.pl { grid-column: 1 / -1; grid-row: 2; }
+.phone .ig-form .btn { min-height: 44px; padding: 0; justify-content: center; }
+.phone .ig-form .btn .btn-text-wide { display: none; }
+.phone .psheet .ph-foot.sel { grid-template-columns: 1fr 1.4fr; }
+.phone .swap { grid-template-columns: 110px auto 110px; gap: 10px; }
+.phone .m-detail .head .cover.missing { box-shadow: var(--pop-shadow); }
+.phone .m-console { display: grid; gap: 14px; padding: 52px 16px 24px; }
+.phone .m-console .plate, .phone .m-console .ctile { box-shadow: var(--pop-shadow); }
+.phone .m-console h1 { font-size: 24px; font-weight: 800; line-height: 1.15; }
+.phone .m-console h1 span { display: block; font-size: 16px; font-weight: 600; color: var(--text-2); }
+.phone .m-console .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.phone .m-console .actions .btn { min-height: 46px; justify-content: center; }
+.phone .m-console .actions .wide { grid-column: 1 / -1; }
+.phone .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+.phone .cgrid .ctile-name { font-size: 20px; } .phone .cgrid .ctile { padding: 8px 10px; } .phone .cgrid .ctile-ico { width: 24px; height: 24px; top: 8px; right: 8px; }
+.phone .toast-s { position: absolute; left: 50%; translate: -50% 0; bottom: 104px; z-index: 60; white-space: nowrap; font-size: 14px; }
+.toast-s { display: inline-flex; align-items: center; gap: 12px; padding: 8px 18px; min-height: 48px; background: var(--text); color: var(--bg); border-radius: 999px; box-shadow: var(--pop-shadow); font-size: 15px; font-weight: 600; }
+.toast-s .icon { color: var(--bg); }
+
+@media (max-width: 1100px) { .duo, .trio { grid-template-columns: 1fr; } .cgrid.six { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .gs-grid, .cs-grid { grid-template-columns: 1fr; margin-top: -40px; } .gs-info, .cs-info { padding-top: 0; } .ig-form { grid-template-columns: 1fr; } .rv { grid-template-columns: 24px 86px minmax(0, 1fr); } .sum-grid { grid-template-columns: 1fr 1fr; } .page-wrap { padding: 16px 14px 32px; } table.study { border-spacing: 4px; } }
+</style>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>IGDB · Console logos</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">From photo</a><a href="motion.html">Motion</a><a href="consoles.html">Consoles</a><a href="console-detail.html">Console sheet</a><a href="console-edit.html">Console add/edit</a><a href="consoles-phone.html">Consoles · phone</a><a href="rawg-link.html">RAWG link</a><a href="add-menu.html">+ menu</a><a href="settings.html">Settings</a><a href="igdb-settings.html">IGDB settings</a><a href="igdb-cover.html">IGDB cover</a><a href="igdb-logos.html" aria-current="page">IGDB logos</a><a href="igdb-batch.html">IGDB batch</a></nav>
+</div>
+<div class="page-wrap">
+  <div class="page-head"><div><h1>Console logos (IGDB) · 0.10.0</h1>
+    <p class="sub">ROM-156 / ADR-19. Board decision: console images are IGDB <b>platform logos only</b>. Logos are transparent PNGs of very different shapes and inks, so this page first tests them on light and dark themes, then shows cards, the sheet and the “Choose logo (IGDB)” dialog. <b>The logos here are placeholders drawn for the mockup</b> (shapes and inks like the real ones), not IGDB artwork.</p></div></div>
+  <section class="sec" aria-labelledby="s1"><div><h2 class="sec-h" id="s1"><span class="num">1</span>Logo study: shapes, inks, backgrounds</h2><p class="sec-sub">Three shapes (wide wordmark, square mark, 2:1 badge) and three inks (dark, white, colour), on four possible backgrounds, in both themes. Only a plate chosen per logo works everywhere.</p></div><div><div class="frame-cap">Light theme · five logo shapes on four backgrounds</div><div class="frame flat theme-light"><table class="study"><caption class="sr-only">Five logo shapes on four backgrounds, light theme</caption><thead><tr><th scope="col"><span class="sr-only">Logo</span></th><th scope="col">Today's colour tile</th><th scope="col">Card surface, no plate</th><th scope="col">Light plate, always</th><th scope="col" class=col-rec>Adaptive plate ★</th></tr></thead><tbody><tr><th scope="row" class="rh">PS5<small>Wide wordmark, dark ink</small></th><td><div class="plate on-tile" style="--h:222" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg></div><p class="verdict ko"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg>Lost on the tile</p></td><td><div class="plate on-surface" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg><span class="plate-strip" style="--h:222"></span></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable, same in both themes</p></td></tr><tr><th scope="row" class="rh">PS4<small>Wide wordmark, white ink</small></th><td><div class="plate on-tile" style="--h:222" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate on-surface" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg></div><p class="verdict ko"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg>Invisible in light theme</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg></div><p class="verdict ko"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg>White logo invisible</p></td><td><div class="plate dark " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg><span class="plate-strip" style="--h:222"></span></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable, same in both themes</p></td></tr><tr><th scope="row" class="rh">Switch<small>Square mark, red</small></th><td><div class="plate on-tile" style="--h:352" aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg></div><p class="verdict ko"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg>Red on red</p></td><td><div class="plate on-surface" aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg><span class="plate-strip" style="--h:352"></span></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable, same in both themes</p></td></tr><tr><th scope="row" class="rh">Nintendo 3DS<small>2:1 badge, red</small></th><td><div class="plate on-tile" style="--h:352" aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg></div><p class="verdict ko"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg>Red on red</p></td><td><div class="plate on-surface" aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg><span class="plate-strip" style="--h:352"></span></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable, same in both themes</p></td></tr><tr><th scope="row" class="rh">SNES<small>Wide wordmark, dark + colour dots</small></th><td><div class="plate on-tile" style="--h:262" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><circle cx="40" cy="80" r="18" fill="#5d4fc9"/><circle cx="86" cy="80" r="18" fill="#8f84e8"/><circle cx="132" cy="80" r="18" fill="#d63a3a"/><circle cx="178" cy="80" r="18" fill="#2f8f5b"/><text x="372" y="112" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="92" font-weight="800" letter-spacing="6" fill="#33343c">SNES</text></svg></div><p class="verdict ko"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg>Lost on the tile</p></td><td><div class="plate on-surface" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><circle cx="40" cy="80" r="18" fill="#5d4fc9"/><circle cx="86" cy="80" r="18" fill="#8f84e8"/><circle cx="132" cy="80" r="18" fill="#d63a3a"/><circle cx="178" cy="80" r="18" fill="#2f8f5b"/><text x="372" y="112" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="92" font-weight="800" letter-spacing="6" fill="#33343c">SNES</text></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><circle cx="40" cy="80" r="18" fill="#5d4fc9"/><circle cx="86" cy="80" r="18" fill="#8f84e8"/><circle cx="132" cy="80" r="18" fill="#d63a3a"/><circle cx="178" cy="80" r="18" fill="#2f8f5b"/><text x="372" y="112" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="92" font-weight="800" letter-spacing="6" fill="#33343c">SNES</text></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><circle cx="40" cy="80" r="18" fill="#5d4fc9"/><circle cx="86" cy="80" r="18" fill="#8f84e8"/><circle cx="132" cy="80" r="18" fill="#d63a3a"/><circle cx="178" cy="80" r="18" fill="#2f8f5b"/><text x="372" y="112" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="92" font-weight="800" letter-spacing="6" fill="#33343c">SNES</text></svg><span class="plate-strip" style="--h:262"></span></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable, same in both themes</p></td></tr></tbody></table></div></div><div><div class="frame-cap">Dark theme · the same logos</div><div class="frame flat theme-dark"><table class="study"><caption class="sr-only">Five logo shapes on four backgrounds, dark theme</caption><thead><tr><th scope="col"><span class="sr-only">Logo</span></th><th scope="col">Today's colour tile</th><th scope="col">Card surface, no plate</th><th scope="col">Light plate, always</th><th scope="col" class=col-rec>Adaptive plate ★</th></tr></thead><tbody><tr><th scope="row" class="rh">PS5<small>Wide wordmark, dark ink</small></th><td><div class="plate on-tile" style="--h:222" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg></div><p class="verdict ko"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg>Lost on the tile</p></td><td><div class="plate on-surface" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg></div><p class="verdict ko"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg>Lost in dark theme</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg><span class="plate-strip" style="--h:222"></span></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable, same in both themes</p></td></tr><tr><th scope="row" class="rh">PS4<small>Wide wordmark, white ink</small></th><td><div class="plate on-tile" style="--h:222" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate on-surface" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg></div><p class="verdict ko"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg>White logo invisible</p></td><td><div class="plate dark " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg><span class="plate-strip" style="--h:222"></span></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable, same in both themes</p></td></tr><tr><th scope="row" class="rh">Switch<small>Square mark, red</small></th><td><div class="plate on-tile" style="--h:352" aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg></div><p class="verdict ko"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg>Red on red</p></td><td><div class="plate on-surface" aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg><span class="plate-strip" style="--h:352"></span></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable, same in both themes</p></td></tr><tr><th scope="row" class="rh">Nintendo 3DS<small>2:1 badge, red</small></th><td><div class="plate on-tile" style="--h:352" aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg></div><p class="verdict ko"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg>Red on red</p></td><td><div class="plate on-surface" aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg><span class="plate-strip" style="--h:352"></span></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable, same in both themes</p></td></tr><tr><th scope="row" class="rh">SNES<small>Wide wordmark, dark + colour dots</small></th><td><div class="plate on-tile" style="--h:262" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><circle cx="40" cy="80" r="18" fill="#5d4fc9"/><circle cx="86" cy="80" r="18" fill="#8f84e8"/><circle cx="132" cy="80" r="18" fill="#d63a3a"/><circle cx="178" cy="80" r="18" fill="#2f8f5b"/><text x="372" y="112" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="92" font-weight="800" letter-spacing="6" fill="#33343c">SNES</text></svg></div><p class="verdict ko"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg>Lost on the tile</p></td><td><div class="plate on-surface" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><circle cx="40" cy="80" r="18" fill="#5d4fc9"/><circle cx="86" cy="80" r="18" fill="#8f84e8"/><circle cx="132" cy="80" r="18" fill="#d63a3a"/><circle cx="178" cy="80" r="18" fill="#2f8f5b"/><text x="372" y="112" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="92" font-weight="800" letter-spacing="6" fill="#33343c">SNES</text></svg></div><p class="verdict ko"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg>Lost in dark theme</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><circle cx="40" cy="80" r="18" fill="#5d4fc9"/><circle cx="86" cy="80" r="18" fill="#8f84e8"/><circle cx="132" cy="80" r="18" fill="#d63a3a"/><circle cx="178" cy="80" r="18" fill="#2f8f5b"/><text x="372" y="112" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="92" font-weight="800" letter-spacing="6" fill="#33343c">SNES</text></svg></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable</p></td><td><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><circle cx="40" cy="80" r="18" fill="#5d4fc9"/><circle cx="86" cy="80" r="18" fill="#8f84e8"/><circle cx="132" cy="80" r="18" fill="#d63a3a"/><circle cx="178" cy="80" r="18" fill="#2f8f5b"/><text x="372" y="112" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="92" font-weight="800" letter-spacing="6" fill="#33343c">SNES</text></svg><span class="plate-strip" style="--h:262"></span></div><p class="verdict ok"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Readable, same in both themes</p></td></tr></tbody></table></div></div><div><div class="frame-cap">For reference · the same placeholders on a transparency checkerboard (what IGDB sends)</div><div class="frame flat theme-light"><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px"><div><div class="plate check" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg></div><p class="verdict meh"><svg class="icon " aria-hidden="true"><use href="#i-info"/></svg>PS5 · Wide wordmark, dark ink</p></div><div><div class="plate check" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg></div><p class="verdict meh"><svg class="icon " aria-hidden="true"><use href="#i-info"/></svg>PS4 · Wide wordmark, white ink</p></div><div><div class="plate check" aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg></div><p class="verdict meh"><svg class="icon " aria-hidden="true"><use href="#i-info"/></svg>Switch · Square mark, red</p></div><div><div class="plate check" aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg></div><p class="verdict meh"><svg class="icon " aria-hidden="true"><use href="#i-info"/></svg>Nintendo 3DS · 2:1 badge, red</p></div><div><div class="plate check" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="112" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="104" font-weight="900" font-style="italic" letter-spacing="10" fill="#2d2a8f">GBA</text><path d="M70 136c120-26 300-26 428 0" fill="none" stroke="#2d2a8f" stroke-width="9" stroke-linecap="round"/></svg></div><p class="verdict meh"><svg class="icon " aria-hidden="true"><use href="#i-info"/></svg>Game Boy Advance · Wide wordmark, indigo</p></div></div></div></div><div class="rec-box"><h3>Decision: the logo sits on a neutral plate that follows the logo, not the theme <span class="var-tag rec">Recommended</span></h3>
+  <ul><li><b>Light plate</b> (#eef0f3) for dark and coloured logos, <b>dark plate</b> (#1d2027) for white or very light logos. A logo always looks the same, in both themes: it is artwork, like a cover.</li>
+    <li>The frontend picks the plate once per image: draw the downloaded PNG (same origin, <code>/covers/…</code>) on a small canvas and average the lightness of its non-transparent pixels; above 0.6 → dark plate. About 20 lines, cached per URL; if it fails, light plate.</li>
+    <li>A 4 px band in the console's family colour runs along the bottom of the plate, so a grid with logos keeps the colour cues of today's tiles. A console without a logo keeps its generated tile, unchanged.</li>
+    <li>Rejected: the logo on today's colour tile (dark and red logos disappear), straight on the card surface (white logos vanish in light theme, dark ones in dark theme), a light plate always (white logos vanish).</li>
+    <li>Logo inside the plate: <code>object-fit: contain</code>, padding 11 % top, 13 % bottom (above the band), 15 % sides, so wide wordmarks and square marks get the same visual weight.</li></ul></div></section>
+  <section class="sec" aria-labelledby="s2"><div><h2 class="sec-h" id="s2"><span class="num">2</span>Console cards</h2><p class="sec-sub">Same card as today (ROM-82); only the media changes: the logo plate (16:10, same size and radius as the tile) when the console has a logo, the generated tile when it does not. Title, edition, condition, year, value and the games link are unchanged under it.</p></div><div class="duo"><div><div class="frame-cap">Light · console grid: 5 logos, Switch 2 keeps its generated tile</div><div class="frame flat theme-light"><section class="cgrid six" aria-label="Consoles"><article class="ccard" data-id="5">
+  <a class="card-link" href="console-detail.html" aria-label="Nintendo 3DS New 3DS XL · Galaxy, 0 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Nintendo 3DS New 3DS XL · Galaxy"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg><span class="plate-strip" style="--h:352"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Nintendo 3DS <span class="ced">New 3DS XL · Galaxy</span></h3>
+    <div class="card-meta"><span class="cond cond-good">Good</span><span>2016</span><span class="sep" aria-hidden="true">·</span><span>Est. €180</span></div>
+    <span class="cgames none"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>No games yet</span>
+  </div>
+</article><article class="ccard" data-id="4">
+  <a class="card-link" href="console-detail.html" aria-label="PS4 Pro · 1 TB, 18 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for PS4 Pro · 1 TB"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate dark " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg><span class="plate-strip" style="--h:222"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">PS4 <span class="ced">Pro · 1 TB</span></h3>
+    <div class="card-meta"><span class="cond cond-worn">Worn</span><span>2017</span><span class="sep" aria-hidden="true">·</span><span>Est. €150</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=PS4"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>18 games</a>
+  </div>
+</article><article class="ccard" data-id="1">
+  <a class="card-link" href="console-detail.html" aria-label="PS5 Slim · Disc edition, 31 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for PS5 Slim · Disc edition"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg><span class="plate-strip" style="--h:222"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">PS5 <span class="ced">Slim · Disc edition</span></h3>
+    <div class="card-meta"><span class="cond cond-good">Good</span><span>2024</span><span class="sep" aria-hidden="true">·</span><span>Est. €380</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=PS5"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>31 games</a>
+  </div>
+</article><article class="ccard" data-id="6">
+  <a class="card-link" href="console-detail.html" aria-label="SNES PAL, 0 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for SNES PAL"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><circle cx="40" cy="80" r="18" fill="#5d4fc9"/><circle cx="86" cy="80" r="18" fill="#8f84e8"/><circle cx="132" cy="80" r="18" fill="#d63a3a"/><circle cx="178" cy="80" r="18" fill="#2f8f5b"/><text x="372" y="112" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="92" font-weight="800" letter-spacing="6" fill="#33343c">SNES</text></svg><span class="plate-strip" style="--h:262"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">SNES <span class="ced">PAL</span></h3>
+    <div class="card-meta"><span class="cond cond-worn">Worn</span><span>2019</span><span class="sep" aria-hidden="true">·</span><span>Est. €140</span></div>
+    <span class="cgames none"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>No games yet</span>
+  </div>
+</article><article class="ccard" data-id="3">
+  <a class="card-link" href="console-detail.html" aria-label="Switch 2 Mario Kart World bundle, 3 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Switch 2 Mario Kart World bundle"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="ctile " style="--h:352" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">Switch 2</span><span class="ctile-ed">Mario Kart World bundle</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Switch 2 <span class="ced">Mario Kart World bundle</span></h3>
+    <div class="card-meta"><span class="cond cond-new">New (sealed)</span><span>2025</span><span class="sep" aria-hidden="true">·</span><span>Est. €480</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=Switch 2"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>3 games</a>
+  </div>
+</article><article class="ccard" data-id="2">
+  <a class="card-link" href="console-detail.html" aria-label="Switch OLED · White, 38 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Switch OLED · White"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg><span class="plate-strip" style="--h:352"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Switch <span class="ced">OLED · White</span></h3>
+    <div class="card-meta"><span class="cond cond-like-new">Like new</span><span>2022</span><span class="sep" aria-hidden="true">·</span><span>Est. €260</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=Switch"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>38 games</a>
+  </div>
+</article></section></div></div><div><div class="frame-cap">Dark · same grid: the plates do not change with the theme</div><div class="frame flat theme-dark"><section class="cgrid six" aria-label="Consoles"><article class="ccard" data-id="5">
+  <a class="card-link" href="console-detail.html" aria-label="Nintendo 3DS New 3DS XL · Galaxy, 0 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Nintendo 3DS New 3DS XL · Galaxy"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg><span class="plate-strip" style="--h:352"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Nintendo 3DS <span class="ced">New 3DS XL · Galaxy</span></h3>
+    <div class="card-meta"><span class="cond cond-good">Good</span><span>2016</span><span class="sep" aria-hidden="true">·</span><span>Est. €180</span></div>
+    <span class="cgames none"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>No games yet</span>
+  </div>
+</article><article class="ccard" data-id="4">
+  <a class="card-link" href="console-detail.html" aria-label="PS4 Pro · 1 TB, 18 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for PS4 Pro · 1 TB"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate dark " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg><span class="plate-strip" style="--h:222"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">PS4 <span class="ced">Pro · 1 TB</span></h3>
+    <div class="card-meta"><span class="cond cond-worn">Worn</span><span>2017</span><span class="sep" aria-hidden="true">·</span><span>Est. €150</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=PS4"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>18 games</a>
+  </div>
+</article><article class="ccard" data-id="1">
+  <a class="card-link" href="console-detail.html" aria-label="PS5 Slim · Disc edition, 31 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for PS5 Slim · Disc edition"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg><span class="plate-strip" style="--h:222"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">PS5 <span class="ced">Slim · Disc edition</span></h3>
+    <div class="card-meta"><span class="cond cond-good">Good</span><span>2024</span><span class="sep" aria-hidden="true">·</span><span>Est. €380</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=PS5"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>31 games</a>
+  </div>
+</article><article class="ccard" data-id="6">
+  <a class="card-link" href="console-detail.html" aria-label="SNES PAL, 0 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for SNES PAL"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><circle cx="40" cy="80" r="18" fill="#5d4fc9"/><circle cx="86" cy="80" r="18" fill="#8f84e8"/><circle cx="132" cy="80" r="18" fill="#d63a3a"/><circle cx="178" cy="80" r="18" fill="#2f8f5b"/><text x="372" y="112" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="92" font-weight="800" letter-spacing="6" fill="#33343c">SNES</text></svg><span class="plate-strip" style="--h:262"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">SNES <span class="ced">PAL</span></h3>
+    <div class="card-meta"><span class="cond cond-worn">Worn</span><span>2019</span><span class="sep" aria-hidden="true">·</span><span>Est. €140</span></div>
+    <span class="cgames none"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>No games yet</span>
+  </div>
+</article><article class="ccard" data-id="3">
+  <a class="card-link" href="console-detail.html" aria-label="Switch 2 Mario Kart World bundle, 3 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Switch 2 Mario Kart World bundle"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="ctile " style="--h:352" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">Switch 2</span><span class="ctile-ed">Mario Kart World bundle</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Switch 2 <span class="ced">Mario Kart World bundle</span></h3>
+    <div class="card-meta"><span class="cond cond-new">New (sealed)</span><span>2025</span><span class="sep" aria-hidden="true">·</span><span>Est. €480</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=Switch 2"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>3 games</a>
+  </div>
+</article><article class="ccard" data-id="2">
+  <a class="card-link" href="console-detail.html" aria-label="Switch OLED · White, 38 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Switch OLED · White"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg><span class="plate-strip" style="--h:352"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Switch <span class="ced">OLED · White</span></h3>
+    <div class="card-meta"><span class="cond cond-like-new">Like new</span><span>2022</span><span class="sep" aria-hidden="true">·</span><span>Est. €260</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=Switch"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>38 games</a>
+  </div>
+</article></section></div></div></div></section>
+  <section class="sec" aria-labelledby="s3"><div><h2 class="sec-h" id="s3"><span class="num">3</span>Console sheet</h2><p class="sec-sub">The large plate replaces the large tile. Under Edit / Delete: <b>Choose logo (IGDB)</b> (full width) and, when there is a logo, <b>Remove logo</b> (ghost, no confirmation: it can be picked again; toast “Logo removed”). The facts get an “Image” line. Choose logo is hidden when IGDB is not configured; Remove logo stays, so a logo can always be removed.</p></div><div class="duo"><div><div class="frame-cap">Light · console sheet with a logo: Choose logo (IGDB), Remove logo</div><div class="frame flat theme-light"><article class="cs" aria-label="Console sheet, PS5 Slim · Disc edition"><div class="cs-hero" style="--h:222" aria-hidden="true"></div>
+  <div class="cs-grid"><div class="cs-side"><div class="plate light lg" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg><span class="plate-strip" style="--h:222"></span></div>
+    <div class="cs-actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button><div class="hl wide" style="grid-column:1/-1"><button class="btn wide" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose logo (IGDB)</button></div><button class="btn btn-ghost btn-sm wide" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg>Remove logo</button></div></div>
+  <div class="cs-info"><div class="chips"><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-console"/></svg>PS5</span><span class="cond cond-good">Good</span></div>
+    <h3>PS5<span>Slim · Disc edition</span></h3>
+    <dl class="meta"><div><dt>Purchased</dt><dd>Mar 15, 2024</dd></div><div><dt>Estimated value</dt><dd>€380</dd></div><div><dt>Image</dt><dd class="src"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Logo from IGDB</dd></div></dl></div></div>
+</article></div></div><div><div class="frame-cap">Dark · no logo yet: generated tile, Choose logo (IGDB)</div><div class="frame flat theme-dark"><article class="cs" aria-label="Console sheet, Switch 2 Mario Kart World bundle"><div class="cs-hero" style="--h:352" aria-hidden="true"></div>
+  <div class="cs-grid"><div class="cs-side"><div class="ctile lg" style="--h:352" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">Switch 2</span><span class="ctile-ed">Mario Kart World bundle</span></div>
+    <div class="cs-actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button><div class="hl wide" style="grid-column:1/-1"><button class="btn wide" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose logo (IGDB)</button></div></div></div>
+  <div class="cs-info"><div class="chips"><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-console"/></svg>Switch 2</span><span class="cond cond-new">New (sealed)</span></div>
+    <h3>Switch 2<span>Mario Kart World bundle</span></h3>
+    <dl class="meta"><div><dt>Purchased</dt><dd>Jun 5, 2025</dd></div><div><dt>Estimated value</dt><dd>€480</dd></div><div><dt>Image</dt><dd class="src"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Generated tile (no logo yet)</dd></div></dl></div></div>
+</article></div></div></div><div class="duo"><div><div class="frame-cap">Light · white logo on the dark plate (PS4)</div><div class="frame flat theme-light"><article class="cs" aria-label="Console sheet, PS4 Pro · 1 TB"><div class="cs-hero" style="--h:222" aria-hidden="true"></div>
+  <div class="cs-grid"><div class="cs-side"><div class="plate dark lg" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg><span class="plate-strip" style="--h:222"></span></div>
+    <div class="cs-actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button><button class="btn wide" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose logo (IGDB)</button><button class="btn btn-ghost btn-sm wide" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg>Remove logo</button></div></div>
+  <div class="cs-info"><div class="chips"><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-console"/></svg>PS4</span><span class="cond cond-worn">Worn</span></div>
+    <h3>PS4<span>Pro · 1 TB</span></h3>
+    <dl class="meta"><div><dt>Purchased</dt><dd>Dec 20, 2017</dd></div><div><dt>Estimated value</dt><dd>€150</dd></div><div><dt>Image</dt><dd class="src"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Logo from IGDB</dd></div></dl></div></div>
+</article></div></div><div><div class="frame-cap">Dark · coloured square mark on the light plate (Switch)</div><div class="frame flat theme-dark"><article class="cs" aria-label="Console sheet, Switch OLED · White"><div class="cs-hero" style="--h:352" aria-hidden="true"></div>
+  <div class="cs-grid"><div class="cs-side"><div class="plate light lg" aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg><span class="plate-strip" style="--h:352"></span></div>
+    <div class="cs-actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button><button class="btn wide" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose logo (IGDB)</button><button class="btn btn-ghost btn-sm wide" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg>Remove logo</button></div></div>
+  <div class="cs-info"><div class="chips"><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-console"/></svg>Switch</span><span class="cond cond-like-new">Like new</span></div>
+    <h3>Switch<span>OLED · White</span></h3>
+    <dl class="meta"><div><dt>Purchased</dt><dd>Oct 2, 2022</dd></div><div><dt>Estimated value</dt><dd>€260</dd></div><div><dt>Image</dt><dd class="src"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Logo from IGDB</dd></div></dl></div></div>
+</article></div></div></div></section>
+  <section class="sec" aria-labelledby="s4"><div><h2 class="sec-h" id="s4"><span class="num">4</span>Choose logo (IGDB)</h2><p class="sec-sub">Candidates load at once from the console's platform: the platform logo first, then its versions (“Version: OLED Model”). Wide cards (logos are wide). Remote previews cannot be measured (other origin), so a <b>Light / Dark</b> preview switch lets you check a white logo; after saving, the card picks the plate by itself. For a platform with no IGDB mapping, or to find another logo, search IGDB platforms by name below the grid. Select, then “Use this logo”.</p></div><div class="duo"><div><div class="frame-cap">Light · Switch: platform logo and 2 versions, first one selected</div><div class="frame theme-light"><div class="dialog ig" role="dialog" aria-modal="true" aria-labelledby="l1-h">
+  <div class="dialog-head"><h2 id="l1-h">Choose logo (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Logos for your <b>Switch OLED · White</b>: the IGDB platform and its versions. Only the image changes.</span></p><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center"><p class="sd-count" role="status">3 logos from IGDB</p><div class="bg-toggle"><span id="l1-bg">Preview background</span><div class="segmented" role="group" aria-labelledby="l1-bg"><button type="button" aria-pressed="true">Light</button><button type="button" aria-pressed="false">Dark</button></div></div></div><div class="ccg logos" role="radiogroup" aria-label="Logos from IGDB"><label class="cc is-sel"><input type="radio" name="l1-l" checked><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Nintendo Switch</b><small>Platform logo</small></label><label class="cc"><input type="radio" name="l1-l"><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Nintendo Switch</b><small>Version: OLED Model</small></label><label class="cc"><input type="radio" name="l1-l"><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Nintendo Switch</b><small>Version: Lite</small></label></div><form class="ig-form" role="search" onsubmit="return false" style="grid-template-columns:minmax(0,1fr) auto">
+      <div class="fld"><label for="l1-q">Another IGDB platform</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="l1-q" type="search" value="" placeholder="Search by name, for example “Game Boy”" autocomplete="off"></div></div>
+      <button class="btn" type="submit" aria-label="Search IGDB platforms"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form></div>
+  <div class="dialog-foot"><span class="sel-note" aria-live="polite">Selected: Nintendo Switch</span><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Use this logo</button></div>
+</div></div></div><div><div class="frame-cap">Dark · PS4: white logos, preview switched to the dark background, keyboard focus</div><div class="frame theme-dark"><div class="dialog ig" role="dialog" aria-modal="true" aria-labelledby="l2-h">
+  <div class="dialog-head"><h2 id="l2-h">Choose logo (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Logos for your <b>PS4 Pro · 1 TB</b>: the IGDB platform and its versions. Only the image changes.</span></p><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center"><p class="sd-count" role="status">3 logos from IGDB</p><div class="bg-toggle"><span id="l2-bg">Preview background</span><div class="segmented" role="group" aria-labelledby="l2-bg"><button type="button" aria-pressed="false">Light</button><button type="button" aria-pressed="true">Dark</button></div></div></div><div class="ccg logos" role="radiogroup" aria-label="Logos from IGDB"><label class="cc"><input type="radio" name="l2-l"><div class="plate dark " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>PlayStation 4</b><small>Platform logo</small></label><label class="cc is-sel is-focus"><input type="radio" name="l2-l" checked><div class="plate dark " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>PlayStation 4</b><small>Version: Pro</small></label><label class="cc"><input type="radio" name="l2-l"><div class="plate dark " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>PlayStation 4</b><small>Version: Slim</small></label></div><form class="ig-form" role="search" onsubmit="return false" style="grid-template-columns:minmax(0,1fr) auto">
+      <div class="fld"><label for="l2-q">Another IGDB platform</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="l2-q" type="search" value="" placeholder="Search by name, for example “Game Boy”" autocomplete="off"></div></div>
+      <button class="btn" type="submit" aria-label="Search IGDB platforms"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form></div>
+  <div class="dialog-foot"><span class="sel-note" aria-live="polite">Selected: PlayStation 4 · Pro</span><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Use this logo</button></div>
+</div></div></div></div><div class="trio"><div><div class="frame-cap">Light · loading</div><div class="frame theme-light"><div class="dialog ig" role="dialog" aria-modal="true" aria-labelledby="l3-h">
+  <div class="dialog-head"><h2 id="l3-h">Choose logo (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Logos for your <b>Switch OLED · White</b>: the IGDB platform and its versions. Only the image changes.</span></p><p class="sd-count" role="status">Loading logos from IGDB…</p><div class="ccg logos" aria-hidden="true"><div class="ccg-sk lg"><i></i><i></i><i></i></div><div class="ccg-sk lg"><i></i><i></i><i></i></div><div class="ccg-sk lg"><i></i><i></i><i></i></div></div><form class="ig-form" role="search" onsubmit="return false" style="grid-template-columns:minmax(0,1fr) auto">
+      <div class="fld"><label for="l3-q">Another IGDB platform</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="l3-q" type="search" value="" placeholder="Search by name, for example “Game Boy”" autocomplete="off"></div></div>
+      <button class="btn" type="submit" aria-label="Search IGDB platforms"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form></div>
+  <div class="dialog-foot"><span class="sel-note" aria-live="polite">Pick a logo</span><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button" aria-disabled="true" style="opacity:.55"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Use this logo</button></div>
+</div></div></div><div><div class="frame-cap">Dark · no logo on IGDB yet (Switch 2)</div><div class="frame theme-dark"><div class="dialog ig" role="dialog" aria-modal="true" aria-labelledby="l4-h">
+  <div class="dialog-head"><h2 id="l4-h">Choose logo (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Logos for your <b>Switch 2 Mario Kart World bundle</b>: the IGDB platform and its versions. Only the image changes.</span></p><div class="empty" role="status"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-image"/></svg><h3>No logo on IGDB for “Switch 2” yet</h3><p>Your console keeps its generated tile. Search another IGDB platform by name below, or try again later.</p></div><form class="ig-form" role="search" onsubmit="return false" style="grid-template-columns:minmax(0,1fr) auto">
+      <div class="fld"><label for="l4-q">Another IGDB platform</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="l4-q" type="search" value="" placeholder="Search by name, for example “Game Boy”" autocomplete="off"></div></div>
+      <button class="btn" type="submit" aria-label="Search IGDB platforms"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form></div>
+  <div class="dialog-foot"><span class="sel-note" aria-live="polite">Pick a logo</span><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button" aria-disabled="true" style="opacity:.55"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Use this logo</button></div>
+</div></div></div><div><div class="frame-cap">Light · IGDB down</div><div class="frame theme-light"><div class="dialog ig" role="dialog" aria-modal="true" aria-labelledby="l5-h">
+  <div class="dialog-head"><h2 id="l5-h">Choose logo (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Logos for your <b>Nintendo 3DS New 3DS XL · Galaxy</b>: the IGDB platform and its versions. Only the image changes.</span></p><div class="banner err" role="alert"><svg class="icon " aria-hidden="true"><use href="#i-cloud-off"/></svg><div><b>IGDB is not responding</b><p>Nothing was changed. Try again in a moment.</p><button class="btn btn-sm" type="button" style="margin-top:8px"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Try again</button></div></div><form class="ig-form" role="search" onsubmit="return false" style="grid-template-columns:minmax(0,1fr) auto">
+      <div class="fld"><label for="l5-q">Another IGDB platform</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="l5-q" type="search" value="" placeholder="Search by name, for example “Game Boy”" autocomplete="off"></div></div>
+      <button class="btn" type="submit" aria-label="Search IGDB platforms"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form></div>
+  <div class="dialog-foot"><span class="sel-note" aria-live="polite">Pick a logo</span><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button" aria-disabled="true" style="opacity:.55"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Use this logo</button></div>
+</div></div></div></div></section>
+  <section class="sec" aria-labelledby="s5"><div><h2 class="sec-h" id="s5"><span class="num">5</span>Phone 390 px</h2>
+    <p class="sec-sub">Two cards a row with the same plates; the sheet stacks the plate, title and a 2-column action grid; the dialog is a bottom sheet with two logos a row.</p></div>
+    <div class="phones"><div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="Consoles grid with logos"><span class="notch" aria-hidden="true"></span><div class="scroll"><div class="content"><div class="page-head"><div><h1>Consoles</h1><p class="sub">6 consoles you own</p></div></div><section class="cgrid" aria-label="Consoles"><article class="ccard" data-id="5">
+  <a class="card-link" href="console-detail.html" aria-label="Nintendo 3DS New 3DS XL · Galaxy, 0 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Nintendo 3DS New 3DS XL · Galaxy"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg><span class="plate-strip" style="--h:352"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Nintendo 3DS <span class="ced">New 3DS XL · Galaxy</span></h3>
+    <div class="card-meta"><span class="cond cond-good">Good</span><span>2016</span><span class="sep" aria-hidden="true">·</span><span>Est. €180</span></div>
+    <span class="cgames none"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>No games yet</span>
+  </div>
+</article><article class="ccard" data-id="4">
+  <a class="card-link" href="console-detail.html" aria-label="PS4 Pro · 1 TB, 18 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for PS4 Pro · 1 TB"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate dark " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg><span class="plate-strip" style="--h:222"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">PS4 <span class="ced">Pro · 1 TB</span></h3>
+    <div class="card-meta"><span class="cond cond-worn">Worn</span><span>2017</span><span class="sep" aria-hidden="true">·</span><span>Est. €150</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=PS4"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>18 games</a>
+  </div>
+</article><article class="ccard" data-id="1">
+  <a class="card-link" href="console-detail.html" aria-label="PS5 Slim · Disc edition, 31 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for PS5 Slim · Disc edition"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg><span class="plate-strip" style="--h:222"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">PS5 <span class="ced">Slim · Disc edition</span></h3>
+    <div class="card-meta"><span class="cond cond-good">Good</span><span>2024</span><span class="sep" aria-hidden="true">·</span><span>Est. €380</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=PS5"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>31 games</a>
+  </div>
+</article><article class="ccard" data-id="6">
+  <a class="card-link" href="console-detail.html" aria-label="SNES PAL, 0 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for SNES PAL"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><circle cx="40" cy="80" r="18" fill="#5d4fc9"/><circle cx="86" cy="80" r="18" fill="#8f84e8"/><circle cx="132" cy="80" r="18" fill="#d63a3a"/><circle cx="178" cy="80" r="18" fill="#2f8f5b"/><text x="372" y="112" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="92" font-weight="800" letter-spacing="6" fill="#33343c">SNES</text></svg><span class="plate-strip" style="--h:262"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">SNES <span class="ced">PAL</span></h3>
+    <div class="card-meta"><span class="cond cond-worn">Worn</span><span>2019</span><span class="sep" aria-hidden="true">·</span><span>Est. €140</span></div>
+    <span class="cgames none"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>No games yet</span>
+  </div>
+</article><article class="ccard" data-id="3">
+  <a class="card-link" href="console-detail.html" aria-label="Switch 2 Mario Kart World bundle, 3 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Switch 2 Mario Kart World bundle"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="ctile " style="--h:352" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">Switch 2</span><span class="ctile-ed">Mario Kart World bundle</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Switch 2 <span class="ced">Mario Kart World bundle</span></h3>
+    <div class="card-meta"><span class="cond cond-new">New (sealed)</span><span>2025</span><span class="sep" aria-hidden="true">·</span><span>Est. €480</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=Switch 2"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>3 games</a>
+  </div>
+</article><article class="ccard" data-id="2">
+  <a class="card-link" href="console-detail.html" aria-label="Switch OLED · White, 38 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Switch OLED · White"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg><span class="plate-strip" style="--h:352"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Switch <span class="ced">OLED · White</span></h3>
+    <div class="card-meta"><span class="cond cond-like-new">Like new</span><span>2022</span><span class="sep" aria-hidden="true">·</span><span>Est. €260</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=Switch"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>38 games</a>
+  </div>
+</article></section></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav></div><p>Consoles grid with logos</p></div><div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Same grid, dark theme"><span class="notch" aria-hidden="true"></span><div class="scroll"><div class="content"><div class="page-head"><div><h1>Consoles</h1><p class="sub">6 consoles you own</p></div></div><section class="cgrid" aria-label="Consoles"><article class="ccard" data-id="5">
+  <a class="card-link" href="console-detail.html" aria-label="Nintendo 3DS New 3DS XL · Galaxy, 0 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Nintendo 3DS New 3DS XL · Galaxy"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg><span class="plate-strip" style="--h:352"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Nintendo 3DS <span class="ced">New 3DS XL · Galaxy</span></h3>
+    <div class="card-meta"><span class="cond cond-good">Good</span><span>2016</span><span class="sep" aria-hidden="true">·</span><span>Est. €180</span></div>
+    <span class="cgames none"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>No games yet</span>
+  </div>
+</article><article class="ccard" data-id="4">
+  <a class="card-link" href="console-detail.html" aria-label="PS4 Pro · 1 TB, 18 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for PS4 Pro · 1 TB"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate dark " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg><span class="plate-strip" style="--h:222"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">PS4 <span class="ced">Pro · 1 TB</span></h3>
+    <div class="card-meta"><span class="cond cond-worn">Worn</span><span>2017</span><span class="sep" aria-hidden="true">·</span><span>Est. €150</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=PS4"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>18 games</a>
+  </div>
+</article><article class="ccard" data-id="1">
+  <a class="card-link" href="console-detail.html" aria-label="PS5 Slim · Disc edition, 31 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for PS5 Slim · Disc edition"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#111216">PS5</text><rect x="104" y="136" width="360" height="10" rx="5" fill="#111216"/></svg><span class="plate-strip" style="--h:222"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">PS5 <span class="ced">Slim · Disc edition</span></h3>
+    <div class="card-meta"><span class="cond cond-good">Good</span><span>2024</span><span class="sep" aria-hidden="true">·</span><span>Est. €380</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=PS5"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>31 games</a>
+  </div>
+</article><article class="ccard" data-id="6">
+  <a class="card-link" href="console-detail.html" aria-label="SNES PAL, 0 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for SNES PAL"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><circle cx="40" cy="80" r="18" fill="#5d4fc9"/><circle cx="86" cy="80" r="18" fill="#8f84e8"/><circle cx="132" cy="80" r="18" fill="#d63a3a"/><circle cx="178" cy="80" r="18" fill="#2f8f5b"/><text x="372" y="112" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="92" font-weight="800" letter-spacing="6" fill="#33343c">SNES</text></svg><span class="plate-strip" style="--h:262"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">SNES <span class="ced">PAL</span></h3>
+    <div class="card-meta"><span class="cond cond-worn">Worn</span><span>2019</span><span class="sep" aria-hidden="true">·</span><span>Est. €140</span></div>
+    <span class="cgames none"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>No games yet</span>
+  </div>
+</article><article class="ccard" data-id="3">
+  <a class="card-link" href="console-detail.html" aria-label="Switch 2 Mario Kart World bundle, 3 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Switch 2 Mario Kart World bundle"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="ctile " style="--h:352" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">Switch 2</span><span class="ctile-ed">Mario Kart World bundle</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Switch 2 <span class="ced">Mario Kart World bundle</span></h3>
+    <div class="card-meta"><span class="cond cond-new">New (sealed)</span><span>2025</span><span class="sep" aria-hidden="true">·</span><span>Est. €480</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=Switch 2"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>3 games</a>
+  </div>
+</article><article class="ccard" data-id="2">
+  <a class="card-link" href="console-detail.html" aria-label="Switch OLED · White, 38 games"></a>
+  
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Switch OLED · White"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 320 320" aria-hidden="true"><path fill="none" stroke="#e4002b" stroke-width="28" stroke-linejoin="round" d="M160 30 273 95v130L160 290 47 225V95Z"/><circle cx="160" cy="160" r="46" fill="#e4002b"/></svg><span class="plate-strip" style="--h:352"></span></div>
+  <div class="card-body">
+    <h3 class="card-title">Switch <span class="ced">OLED · White</span></h3>
+    <div class="card-meta"><span class="cond cond-like-new">Like new</span><span>2022</span><span class="sep" aria-hidden="true">·</span><span>Est. €260</span></div>
+    <a class="cgames" href="b-collection-grid.html?platform=Switch"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-library"/></svg>38 games</a>
+  </div>
+</article></section></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav></div><p>Same grid, dark theme</p></div><div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="Console sheet with a white logo (dark plate)"><span class="notch" aria-hidden="true"></span><div class="scroll"><button class="icon-btn m-back" aria-label="Back"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button><div class="m-console"><div class="plate dark lg" aria-hidden="true"><svg class="logo-img" viewBox="0 0 568 160" aria-hidden="true"><text x="284" y="118" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="26" fill="#ffffff">PS4</text><path d="M110 142h348" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/></svg><span class="plate-strip" style="--h:222"></span></div><h1>PS4<span>Pro · 1 TB</span></h1><div class="actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button><button class="btn wide" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose logo (IGDB)</button><button class="btn btn-ghost wide" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg>Remove logo</button></div><p class="ph-note">Image: logo from IGDB</p></div></div></div><p>Console sheet with a white logo (dark plate)</p></div><div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="No logo yet: generated tile"><span class="notch" aria-hidden="true"></span><div class="scroll"><button class="icon-btn m-back" aria-label="Back"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button><div class="m-console"><div class="ctile lg" style="--h:352" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">Switch 2</span><span class="ctile-ed">Mario Kart World bundle</span></div><h1>Switch 2<span>Mario Kart World bundle</span></h1><div class="actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button><button class="btn wide" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose logo (IGDB)</button></div><p class="ph-note">Image: generated tile, no logo yet</p></div></div></div><p>No logo yet: generated tile</p></div><div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="Choose logo (IGDB): bottom sheet"><span class="notch" aria-hidden="true"></span><div class="scroll"><button class="icon-btn m-back" aria-label="Back"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button><div class="m-console"><div class="ctile lg" style="--h:352" aria-hidden="true"><svg class="icon ctile-ico" aria-hidden="true"><use href="#i-console"/></svg><span class="ctile-name">Nintendo 3DS</span><span class="ctile-ed">New 3DS XL · Galaxy</span></div><h1>Nintendo 3DS<span>New 3DS XL · Galaxy</span></h1><div class="actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button><button class="btn wide" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose logo (IGDB)</button></div><p class="ph-note">Image: generated tile, no logo yet</p></div></div><div class="psheet-scrim" aria-hidden="true"></div>
+<div class="psheet full" role="dialog" aria-modal="true" aria-labelledby="pl1-h"><span class="grab" aria-hidden="true"></span>
+  <div class="ph-head"><h2 id="pl1-h">Choose logo (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="ph-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Logos for your <b>Nintendo 3DS New 3DS XL · Galaxy</b>: the IGDB platform and its versions. Only the image changes.</span></p><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center"><p class="sd-count" role="status">2 logos from IGDB</p><div class="bg-toggle"><span id="pl1-bg">Preview background</span><div class="segmented" role="group" aria-labelledby="pl1-bg"><button type="button" aria-pressed="true">Light</button><button type="button" aria-pressed="false">Dark</button></div></div></div><div class="ccg logos" role="radiogroup" aria-label="Logos from IGDB"><label class="cc is-sel"><input type="radio" name="pl1-l" checked><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Nintendo 3DS</b><small>Version: New Nintendo 3DS</small></label><label class="cc"><input type="radio" name="pl1-l"><div class="plate light " aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#5b5f69" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#5b5f69">3DS</text></svg></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Nintendo 3DS</b><small>Version: Nintendo 3DS XL</small></label></div><form class="ig-form" role="search" onsubmit="return false" style="grid-template-columns:minmax(0,1fr) auto">
+      <div class="fld"><label for="pl1-q">Another IGDB platform</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="pl1-q" type="search" value="" placeholder="Search by name, for example “Game Boy”" autocomplete="off"></div></div>
+      <button class="btn" type="submit" aria-label="Search IGDB platforms"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form></div><div class="ph-foot sel"><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button">Use this logo</button></div>
+</div></div><p>Choose logo (IGDB): bottom sheet</p></div><div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Done: logo saved, toast"><span class="notch" aria-hidden="true"></span><div class="scroll"><button class="icon-btn m-back" aria-label="Back"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button><div class="m-console"><div class="plate light lg" aria-hidden="true"><svg class="logo-img" viewBox="0 0 400 200" aria-hidden="true"><rect x="14" y="20" width="372" height="160" rx="80" fill="none" stroke="#c8102e" stroke-width="16"/><text x="200" y="132" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="4" fill="#c8102e">3DS</text></svg><span class="plate-strip" style="--h:352"></span></div><h1>Nintendo 3DS<span>New 3DS XL · Galaxy</span></h1><div class="actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button><button class="btn wide" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose logo (IGDB)</button><button class="btn btn-ghost wide" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg>Remove logo</button></div><p class="ph-note">Image: logo from IGDB</p></div></div><div class="toast-s" role="status"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Logo saved from IGDB</div></div><p>Done: logo saved, toast</p></div></div></section>
+</div><section class="spec" aria-label="Design note"><h2>Console logos from IGDB (ADR-19)</h2><div class="cols"><div><h3>What is shown</h3><ul><li><b>Plate</b>: 16:10, light (#eef0f3) or dark (#1d2027) chosen from the logo's lightness, 4 px family-colour band at the bottom, logo <code>object-fit: contain</code>. Same in both themes. No logo → today's generated tile.</li><li><b>Cards</b> (grid, wishlist, “Your consoles” on the game sheet, statistics): plate instead of the tile when <code>imageUrl</code> is set. The small 64 px tile of the game sheet becomes a small plate.</li><li><b>Sheet</b>: large plate; Choose logo (IGDB); Remove logo (when set); “Image: Logo from IGDB / Generated tile”. Toasts “Logo saved from IGDB”, “Logo removed”.</li><li><b>Dialog</b>: context line, count, Light / Dark preview switch, logo grid (radio group): name + “Platform logo” / “Version: …”; search by platform name; loading, no logo, IGDB down; Cancel / Use this logo.</li></ul></div><div><h3>Backend data / API</h3><ul><li><code>GET /api/igdb/platform-logos?platform=&amp;q=</code> → <code>{ results: [{ igdbPlatformId, name, version, imageId, previewUrl }] }</code>.</li><li><code>POST /api/consoles/:id/igdb-logo</code> <code>{ imageId }</code> → <code>Console</code> with <code>imageUrl</code>, <code>imageSource: 'igdb'</code>. <code>DELETE /api/consoles/:id/image</code> → both null.</li><li><code>GET /api/consoles</code> and <code>/:id</code> now return <code>imageUrl</code> and <code>imageSource</code>; cards read <code>imageUrl</code>.</li></ul></div><div><h3>New backend work</h3><ul><li><b>Backend:</b> nothing beyond ADR-19. The downloaded logo must stay a <b>PNG with transparency</b> (ADR-19 already says so); the plate choice depends on it.</li><li><b>Frontend:</b> a <code>ConsoleMedia</code> component (plate or tile) used everywhere a console tile shows today, with the lightness check (canvas, same-origin image, cached; fallback light plate). New <code>IgdbLogoPicker</code> sharing the cover picker's shell.</li><li><b>Check for FE:</b> if <code>images.igdb.com</code> sends CORS headers, the dialog could measure previews too and drop the Light / Dark switch. Not needed for 0.10.0.</li></ul></div><div><h3>Accessibility</h3><ul><li>The plate is decorative (<code>aria-hidden</code>): the card and sheet already name the platform in text. The logo never carries information alone.</li><li>Contrast of the logo on its plate: the adaptive rule keeps dark and coloured ink on the light plate (dark ink about 16:1, the red marks 4.2 to 5.2:1, all above the 3:1 asked for graphics) and white ink on the dark plate (about 16:1). The plate edge is a 1 px line (light plate in light theme, dark plate in dark theme) so the shape stays visible.</li><li>Dialog: native radio group, arrow keys, each option named “Nintendo Switch, Version: OLED Model”; the preview switch is a pair of toggle buttons (<code>aria-pressed</code>). Focus starts on the first logo; Esc returns focus to “Choose logo (IGDB)”.</li><li>After Remove logo, focus stays on the sheet's “Choose logo (IGDB)” button (the removed button is gone).</li></ul></div></div></section>
+</body>
+</html>
