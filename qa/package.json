@@ -1,0 +1,9 @@
+{
+  "name": "games-collection-qa",
+  "private": true,
+  "type": "module",
+  "description": "Browser regression suite. Dev-only: never copied into the production image.",
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

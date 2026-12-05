@@ -177,6 +177,23 @@ For an urgent bug in production that cannot wait for the next release:
 2. Same QA gate, same board approval, same merge commit and tag as a release (steps 2 to 4).
 3. Back-merge `main` into `develop` (step 5). If a `release/*` branch is open, also merge `main` into it through a PR.
 
+## Browser regression suite
+
+One command, from the root of a checkout or worktree:
+
+```bash
+scripts/qa.sh                      # every suite
+scripts/qa.sh overflow keyboard    # only these suites
+QA_SELFTEST_FAIL=1 scripts/qa.sh   # adds one deliberate failure, to see what a failure looks like
+```
+
+It builds the production image, starts it against fake RAWG and ocr services with throw-away data, and runs the checks of `qa/` with Playwright. It needs only Docker: no Node on the host, no RAWG key, no secret and no free port. The app containers have no internet access.
+
+- It prints one line per suite, then the failures. Exit code 0: all passed; 1: a check failed; 2: the suite could not run.
+- After a run, `qa/out/` (ignored by git) holds `checks.log` (every check), `build.log`, and on failure the app logs and screenshots of steps that stopped.
+- Playwright is a dev-only dependency of `qa/package.json`. The `Dockerfile` copies only `backend/` and `frontend/`, so nothing of `qa/` reaches the production image.
+- It is not part of `scripts/check.sh` or CI. Suites and how to add a check: `qa/README.md`.
+
 ## How QA fits
 
 - No release branch is merged into `main` without the QA Engineer's "OK to release" for its exact head commit.

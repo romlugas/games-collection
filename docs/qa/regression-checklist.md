@@ -5,6 +5,7 @@ Use throw-away data (temporary `DATA_DIR`, free port). Never use `data/` or its 
 
 ## 1. Automated (about 10 min)
 - [ ] `scripts/check.sh` ends with "All checks passed" (backend and frontend typecheck + tests, frontend build, multi-arch build).
+- [ ] `scripts/qa.sh` (browser regression suite, CONTRIBUTING.md) ends with "OK".
 - [ ] Any bug fixed since the last release has a test.
 
 ## 2. Smoke test of the real image
