@@ -7,18 +7,143 @@
 <link rel="stylesheet" href="assets/app.css">
 <script src="assets/mockup.js"></script>
 <style>
+[hidden] { display: none !important; }
+/* ---- Motion tokens of 0.9.0 (theme.css). --dur-exit is the closing time of small things. ---- */
+:root { --dur-fast: 120ms; --dur-base: 200ms; --dur-exit: 150ms; --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1); --ease-move: cubic-bezier(.4, 0, .2, 1); --m-move: 1; }
+:root[data-motion="reduced"] { --m-move: 0; }
+:root[data-motion="off"] { --dur-fast: 0ms; --dur-base: 0ms; --dur-exit: 0ms; --m-move: 0; }
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { transition: none !important; animation: none !important; }
+@keyframes m-fade-in { from { opacity: 0; } }
+@keyframes m-fade-out { to { opacity: 0; } }
+
+/* ---- 0.9.0 shell: Settings at the bottom of the sidebar; the top bar has only search (+ More on the phone) ---- */
+.vfoot { gap: 4px; }
+.vfoot .nav { gap: 0; }
+.topbar .more-wrap { display: none; }
+.more-menu .more-link { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border-radius: 8px; color: var(--text); font-size: 15px; font-weight: 600; text-decoration: none; }
+.more-menu .more-link:hover { background: var(--surface-2); }
+.more-menu .more-link[aria-current="page"] { background: var(--accent-soft); color: var(--accent-text); }
+.more-menu .more-link.is-focus { border-radius: 8px; outline-offset: -2px; }
+.content { padding-bottom: 112px; }
+@media (max-width: 760px) { .topbar .more-wrap { display: block; } .content { padding-bottom: 168px; } }
+.phone .topbar .more-wrap { display: block; }
+.phone .topbar .search { flex: 1; min-width: 0; }
+.phone .topbar .spacer { display: none; }
+@media (max-width: 760px) { .topbar .search { flex: 1; min-width: 0; } .topbar .spacer { display: none; } }
+
+/* ---- + add menu (fab.css). Only transform and opacity animate; the open colour is a layer that fades in. ---- */
+.add-wrap { position: fixed; right: 24px; bottom: 24px; z-index: 33; }
+.add-scrim { position: fixed; inset: 0; z-index: 32; background: rgb(8 10 16 / .55); animation: m-fade-in var(--dur-base) var(--ease-out); }
+.add-scrim.is-closing { animation: m-fade-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
+.add-fab { position: relative; isolation: isolate; display: grid; place-items: center; width: 60px; height: 60px; padding: 0;
+  border: 0; border-radius: 18px; background: var(--accent); color: var(--on-accent); cursor: pointer;
+  box-shadow: 0 10px 28px -6px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 24px -4px color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: transform var(--dur-fast) var(--ease-out); }
+.add-fab:active { transform: scale(calc(1 - .03 * var(--m-move))); }
+.add-fab::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--muted); opacity: 0; transition: opacity var(--dur-exit) var(--ease-out); }
+.add-fab[aria-expanded="true"] { color: var(--surface); }
+.add-fab[aria-expanded="true"]::before { opacity: 1; transition-duration: var(--dur-base); }
+.add-fab .icon { width: 26px; height: 26px; transition: transform calc(var(--dur-exit) * var(--m-move)) var(--ease-move); }
+.add-fab[aria-expanded="true"] .icon { transform: rotate(45deg); transition-duration: calc(var(--dur-base) * var(--m-move)); }
+.add-fab:focus-visible, .add-fab.is-focus { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 18px; }
+.add-menu { position: absolute; right: 0; bottom: calc(100% + 14px); display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 10px; }
+.add-item { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 9px 20px 9px 10px; white-space: nowrap;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text);
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: var(--pop-shadow);
+  animation: add-in var(--dur-base) var(--ease-out) backwards; }
+.add-item:hover { background: var(--surface-2); }
+.add-item:focus-visible, .add-item.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 16px; }
+.add-item:nth-child(2) { animation-delay: 45ms; }
+.add-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; }
+.add-item-game .add-ico { background: var(--accent-soft); color: var(--accent-text); }
+.add-item-console .add-ico { background: color-mix(in srgb, var(--playing) 16%, transparent); color: var(--playing); }
+.add-menu.is-closing { animation: m-fade-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
+@keyframes add-in { from { opacity: 0; transform: translateY(calc(14px * var(--m-move))) scale(calc(1 - .06 * var(--m-move))); } }
+@media (max-width: 760px) { .add-wrap { right: 16px; bottom: 84px; } .bottom-nav { z-index: 30; } }
+@media (forced-colors: active) { .add-fab, .add-item { border: 1px solid ButtonText; } }
+
+/* Toasts (unchanged component). On the phone they sit above the + button. */
+.toasts { position: fixed; z-index: 100; left: 50%; bottom: 20px; translate: -50% 0; display: grid; gap: 8px; justify-items: center; width: max-content; max-width: calc(100vw - 24px); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 10px 18px; min-height: 48px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 15px; font-weight: 600; box-shadow: var(--pop-shadow); animation: m-fade-in var(--dur-base) var(--ease-out); }
+.toast .icon { width: 18px; height: 18px; }
+@media (max-width: 760px) { .toasts { bottom: 156px; } }
+
+/* Pictures (frames): everything is drawn inside the frame instead of the window. */
+.dframe { position: relative; }
+.dframe .add-wrap, .dframe .add-scrim, .dframe .toasts, .phone .add-scrim, .phone .toasts { position: absolute; }
+.dframe .add-scrim, .phone .add-scrim, .dframe .add-item, .phone .add-item, .dframe .toast, .phone .toast { animation: none; }
+.phone .add-wrap { position: absolute; right: 16px; bottom: 98px; z-index: 43; }
+.phone .add-scrim { z-index: 42; }
+.phone .toasts { bottom: 172px; z-index: 44; }
+.phone .scroll { padding-bottom: 170px; }
+.phone .more-menu { z-index: 45; }
+
+/* ---- Settings page (settings.css) ---- */
+.settings { display: grid; gap: 16px; max-width: 640px; min-width: 0; }
+.set-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.set-card h2 { font-size: 18px; font-weight: 700; }
+.set-card h2:focus-visible, .set-card h2.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.set-text, .set-status { font-size: 15px; color: var(--text-2); overflow-wrap: anywhere; }
+.set-text a { color: var(--accent-text); }
+.set-status { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.set-status b { color: var(--text); font-weight: 700; }
+.set-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.set-form .field { display: grid; gap: 6px; }
+.set-form .field > label { font-weight: 600; font-size: 14px; }
+.set-key { display: flex; gap: 6px; align-items: center; }
+.set-key .input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; }
+.set-key .input[aria-invalid="true"] { border-color: var(--danger, #c0392b); }
+.set-key .input[readonly] { background: var(--surface-2); color: var(--text-2); }
+.set-key .input.is-focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field-error { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; font-weight: 600; color: var(--danger-text, var(--danger, #b3261e)); }
+.field-error .icon { width: 16px; height: 16px; margin-top: 2px; flex: none; }
+.set-form .hint { font-size: 13px; color: var(--muted); }
+.set-pending { font-size: 14px; color: var(--text-2); }
+.set-pending:empty { display: none; }
+.set-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.set-actions .btn[aria-disabled="true"] { opacity: .7; cursor: progress; }
+.set-note { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.set-load-error { display: grid; gap: 8px; justify-items: start; }
+.spinner-sm { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 1s linear infinite; }
+:root[data-motion="off"] .spinner-sm { animation: none !important; border-right-color: currentColor; opacity: .6; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.banner { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 14px; border: 1px solid color-mix(in srgb, var(--playing) 55%, transparent); background: color-mix(in srgb, var(--playing) 12%, var(--surface)); }
+.banner .icon { color: var(--playing); }
+
+/* Theme and Animations radio groups */
+.disp-group { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 6px; }
+.disp-group legend { padding: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.disp-seg.segmented { display: grid; grid-template-columns: repeat(3, 1fr); }
+.disp-seg.segmented label { justify-content: center; min-height: 36px; padding: 6px 8px; font-size: 14px; font-weight: 600; }
+.disp-seg label.is-focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.disp-desc { font-size: 13px; color: var(--muted); }
+@media (max-width: 760px) { .set-card { padding: 16px; } .disp-seg.segmented label { min-height: 44px; } }
+.phone .set-card { padding: 16px; }
+.phone .disp-seg.segmented label { min-height: 44px; }
+
+/* "Remove the saved key?" confirmation (ConfirmDelete) */
+.cd-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgb(5 7 12 / .55); animation: m-fade-in var(--dur-base) var(--ease-out); }
+.dframe .cd-backdrop, .phone .cd-backdrop { position: absolute; animation: none; }
+.cd { width: min(440px, 100%); display: grid; gap: 12px; padding: 22px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--pop-shadow); }
+.cd h2 { font-size: 19px; font-weight: 800; }
+.cd p { color: var(--text-2); font-size: 15px; }
+.cd .form-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.cd .btn.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 /* ==== Motion tokens (proposed for frontend/src/theme.css) ==== */
 :root {
   --dur-fast: 120ms;   /* hover, press, small fades, exits of small things */
   --dur-base: 200ms;   /* toasts, dialogs, badges, cover fade-in */
   --dur-slow: 280ms;   /* side panel, bottom sheet, grid reordering */
+  --dur-exit: 150ms;   /* closing of small things (+ menu, dialogs) */
   --ease-out: cubic-bezier(.2, .8, .2, 1);   /* things that enter */
   --ease-in: cubic-bezier(.4, 0, 1, 1);      /* things that leave */
   --ease-move: cubic-bezier(.4, 0, .2, 1);   /* things that move on screen */
   --m-move: 1;          /* multiplies every translate / scale distance */
 }
 :root[data-motion="reduced"] { --m-move: 0; }                 /* fades only: no slide, no scale */
-:root[data-motion="off"] { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; --m-move: 0; }
+:root[data-motion="off"] { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; --dur-exit: 0ms; --m-move: 0; }
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { transition: none !important; animation: none !important; }
 
 .phones { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; padding: 32px 20px 40px; }
@@ -47,6 +172,34 @@
 .more-menu button:hover { background: var(--surface-2); }
 .more-menu .val { margin-left: auto; font-weight: 500; color: var(--muted); font-size: 14px; }
 .more-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 6px; }
+
+/* ---- Version footer and update badge (ADR-14) ---- */
+.vfoot { display: grid; gap: 6px; }
+.app-version { padding: 2px 12px 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.app-version:focus-visible { outline-offset: 0; }
+.update-badge { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: start; padding: 6px 2px 6px 8px;
+  border-radius: var(--radius-sm); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.update-badge > .icon { margin-top: 3px; color: var(--accent-text); }
+.update-link { align-self: center; padding: 2px 0; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--accent-text);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.update-link:hover { text-decoration-thickness: 2px; }
+.update-link .icon { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+.update-link .nw { white-space: nowrap; }
+.update-x { width: 32px; height: 32px; margin-top: -1px; color: var(--text-2); }
+.update-x:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+/* Static "keyboard focus" states for the mockup only (same look as :focus-visible) */
+.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.update-x.is-focus { border-radius: 999px; }
+
+/* Phone "More" panel: a disclosure (not role=menu) so it can hold a link, a dismiss button and plain text */
+.more-btn.has-update { position: relative; }
+.more-btn .upd-dot { position: absolute; top: 7px; right: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
+.more-menu.more-panel { width: 272px; gap: 2px; }
+.more-panel .update-badge { margin: 2px 2px 4px; padding: 6px 2px 6px 12px; align-items: center; }
+.more-panel .update-badge > .icon { margin-top: 0; }
+.more-panel .update-link { font-size: 15px; padding: 10px 0; }
+.more-panel .update-x { width: 44px; height: 44px; }
+.more-panel .app-version { padding: 8px 12px 6px; }
 
 [hidden] { display: none !important; }
 .sec { display: grid; gap: 14px; }
@@ -182,26 +335,21 @@ body.pv-phone .stage { max-width: 390px; border-radius: 28px; border: 10px solid
 .m-toast button:focus-visible { outline: 2px solid var(--bg); outline-offset: 1px; }
 @container (max-width: 480px) { .m-toasts { bottom: 12px; } .m-toast { font-size: 14px; } }
 
-/* ---- Settings placement frames ---- */
+/* ---- Where the setting lives (0.9.0: Settings screen) ---- */
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .frame-cap { margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
-.set-frame { position: relative; height: 470px; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--bg); color: var(--text); }
-.set-frame .topbar { position: relative; }
-.set-frame .content { padding: 18px; }
-.set-frame .grid { grid-template-columns: repeat(4, 1fr); gap: 18px 14px; }
-.disp-btn[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
-.pop { position: absolute; z-index: 45; right: 128px; top: 62px; width: 320px; padding: 14px; display: grid; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow); }
-.pop h3 { font-size: 15px; font-weight: 800; }
-.setting { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
-.setting > legend { font-size: 14px; font-weight: 700; padding: 0; margin-bottom: 8px; }
-.setting .segmented { display: grid; grid-template-columns: repeat(3, 1fr); }
-.setting .segmented label { justify-content: center; min-height: 36px; padding: 6px 8px; font-size: 14px; }
-.setting .desc { font-size: 13px; color: var(--muted); }
-.more-panel .setting { padding: 6px 10px 8px; }
-.more-panel .setting .segmented label { min-height: 40px; }
-.more-menu.more-panel { width: 290px; gap: 2px; }
-.app-version { padding: 8px 12px 6px; font-size: 13px; color: var(--muted); }
+.set-frame { position: relative; height: 500px; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--bg); color: var(--text);
+  display: grid; grid-template-columns: 196px minmax(0, 1fr); }
+.set-frame .sidebar { position: static; height: 500px; padding: 18px 12px 32px; }
+.set-frame .sidebar .brand { font-size: 15px; }
+.set-frame .sidebar-foot { margin: auto -12px -32px; padding: 8px 12px 12px; }
+.set-frame .content { padding: 20px 18px; min-width: 0; }
+.set-frame .page-head h1 { font-size: 24px; }
 .focus-demo { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* + menu demo inside the dialogs stage */
+.stage .add-wrap { position: absolute; right: 20px; bottom: 20px; }
+.stage .add-scrim { position: absolute; }
+body.pv-phone .stage .add-wrap { right: 14px; bottom: 14px; }
 
 /* ---- Spec table ---- */
 table.spec-t { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
@@ -211,7 +359,7 @@ table.spec-t td:nth-child(2), table.spec-t td:nth-child(3) { white-space: nowrap
 table.spec-t code { font-size: 13px; }
 .tbl-wrap { overflow-x: auto; }
 @media (max-width: 1100px) { .duo { grid-template-columns: 1fr; } }
-@media (max-width: 760px) { .pv { padding: 10px 14px; } .set-frame.desk { display: none; } }
+@media (max-width: 760px) { .pv { padding: 10px 14px; } .set-frame { display: none; } }
 </style><script>
 /* ============================================================================
    Motion mockup engine. Plain JS + the Web Animations API, no library.
@@ -223,10 +371,10 @@ table.spec-t code { font-size: 13px; }
 (function () {
   var KEY = 'gc-mockup-motion';           /* the app would use gc.motion */
   var root = document.documentElement;
-  var BASE = { fast: 120, base: 200, slow: 280 };
+  var BASE = { fast: 120, base: 200, slow: 280, exit: 150 };
   var EASE = { out: 'cubic-bezier(.2,.8,.2,1)', in: 'cubic-bezier(.4,0,1,1)', move: 'cubic-bezier(.4,0,.2,1)' };
   var speed = 1;
-  var osReduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var osReduce = false;  /* ROM-81: the app does not follow the OS reduced-motion setting; Full until the user picks */
   function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function level() { return root.getAttribute('data-motion') || 'full'; }
   function D(k) { return BASE[k] * speed; }
@@ -241,8 +389,8 @@ table.spec-t code { font-size: 13px; }
   }
   function applySpeed() {
     var s = root.style;
-    s.setProperty('--dur-fast', D('fast') + 'ms'); s.setProperty('--dur-base', D('base') + 'ms'); s.setProperty('--dur-slow', D('slow') + 'ms');
-    if (speed === 1) { s.removeProperty('--dur-fast'); s.removeProperty('--dur-base'); s.removeProperty('--dur-slow'); }
+    s.setProperty('--dur-fast', D('fast') + 'ms'); s.setProperty('--dur-base', D('base') + 'ms'); s.setProperty('--dur-slow', D('slow') + 'ms'); s.setProperty('--dur-exit', D('exit') + 'ms');
+    if (speed === 1) { s.removeProperty('--dur-fast'); s.removeProperty('--dur-base'); s.removeProperty('--dur-slow'); s.removeProperty('--dur-exit'); }
   }
 
   /* play(): opacity always survives in Reduced; transforms are dropped. Off: no animation. */
@@ -525,17 +673,74 @@ table.spec-t code { font-size: 13px; }
   var s0 = saved(); if (s0 && s0 !== 'full') root.setAttribute('data-motion', s0); else if (!s0 && osReduce) root.setAttribute('data-motion', 'reduced');
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+</script><script>
+/* + menu demo: a disclosure. Open: focus on the first choice. Esc, a click on the scrim or tabbing out closes it
+   and (for Esc / scrim) focus goes back to +. A choice closes it, focus to +, then the dialog would open. */
+document.addEventListener('DOMContentLoaded', function () {
+  function exitMs() { var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-exit')); return isNaN(v) ? 150 : v; }
+  document.querySelectorAll('[data-add-live]').forEach(function (wrap) {
+    var host = wrap.parentElement, btn = wrap.querySelector('.add-fab'), menu = wrap.querySelector('.add-menu'), scrim = null, timer = null;
+    function isOpen() { return btn.getAttribute('aria-expanded') === 'true'; }
+    function open() {
+      clearTimeout(timer); menu.classList.remove('is-closing'); if (scrim) scrim.remove();
+      scrim = document.createElement('div'); scrim.className = 'add-scrim'; scrim.setAttribute('aria-hidden', 'true');
+      scrim.addEventListener('click', function () { btn.focus(); close(); });
+      host.insertBefore(scrim, wrap);
+      menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      menu.querySelector('.add-item').focus();
+    }
+    function close() {
+      if (!isOpen()) return;
+      btn.setAttribute('aria-expanded', 'false');
+      var s = scrim; scrim = null; menu.classList.add('is-closing'); if (s) s.classList.add('is-closing');
+      timer = setTimeout(function () { menu.hidden = true; menu.classList.remove('is-closing'); if (s) s.remove(); }, exitMs());
+    }
+    btn.addEventListener('click', function () { if (isOpen()) close(); else open(); });
+    wrap.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && isOpen()) { ev.stopPropagation(); btn.focus(); close(); } });
+    wrap.addEventListener('focusout', function (ev) { if (isOpen() && ev.relatedTarget && !wrap.contains(ev.relatedTarget)) close(); });
+    menu.addEventListener('click', function (ev) {
+      var it = ev.target.closest('.add-item'); if (!it) return;
+      btn.focus(); close();
+      var wl = btn.getAttribute('aria-label') === 'Add to wishlist';
+      var msg = it.dataset.kind === 'game'
+        ? (wl ? 'Mockup: “Add a game” would open on Search RAWG, status Wishlist' : 'Mockup: “Add a game” would open (From photo when photo import is on)')
+        : (wl ? 'Mockup: “Add a console” would open with the wishlist short form' : 'Mockup: “Add a console” would open');
+      toast(msg);
+    });
+  });
+  function toast(msg) {
+    var box = document.querySelector('.live-toasts'); if (!box) return;
+    box.innerHTML = '<div class="toast">' + msg + '</div>';
+    setTimeout(function () { box.innerHTML = ''; }, 3200);
+  }
+  window.gcToast = toast;
+  /* Page context switch (mockup chrome): Collection or Wishlist. */
+  document.querySelectorAll('input[data-mock-page]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      var wl = r.value === 'wishlist';
+      document.querySelectorAll('[data-page]').forEach(function (m) { m.hidden = m.getAttribute('data-page') !== r.value; });
+      document.querySelectorAll('.app .sidebar .nav[aria-label=Main] a, .bottom-nav a').forEach(function (a) {
+        var on = a.getAttribute('href') === (wl ? 'wishlist.html' : 'b-collection-grid.html');
+        if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('[data-add-live]').forEach(function (w) {
+        var name = wl ? 'Add to wishlist' : 'Add';
+        w.querySelector('.add-fab').setAttribute('aria-label', name); w.querySelector('.add-menu').setAttribute('aria-label', name);
+        w.querySelectorAll('.add-item').forEach(function (it) { it.querySelector('.add-label').textContent = (it.dataset.kind === 'game' ? 'Add game' : 'Add console') + (wl ? ' to wishlist' : ''); });
+      });
+    });
+  });
+});
 </script>
 </head>
 <body>
 <div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
   <span class="tag">Mockup</span><strong>Motion</strong>
-  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">From photo</a><a href="motion.html" aria-current="page">Motion</a><a href="consoles.html">Consoles</a><a href="console-detail.html">Console sheet</a><a href="console-edit.html">Console add/edit</a><a href="consoles-phone.html">Consoles · phone</a><a href="rawg-link.html">RAWG link</a></nav>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">From photo</a><a href="motion.html" aria-current="page">Motion</a><a href="consoles.html">Consoles</a><a href="console-detail.html">Console sheet</a><a href="console-edit.html">Console add/edit</a><a href="consoles-phone.html">Consoles · phone</a><a href="rawg-link.html">RAWG link</a><a href="add-menu.html">+ menu</a><a href="settings.html">Settings</a></nav>
 </div>
 <div class="pv" role="region" aria-label="Preview controls">
   <fieldset class="pv-group"><legend>Animations</legend><div class="segmented"><input type="radio" name="pv" id="pv-full" value="full" data-motion-radio checked><label for="pv-full">Full</label><input type="radio" name="pv" id="pv-reduced" value="reduced" data-motion-radio><label for="pv-reduced">Reduced</label><input type="radio" name="pv" id="pv-off" value="off" data-motion-radio><label for="pv-off">Off</label></div></fieldset>
   <span class="hint" data-motion-desc>Fades, slides and movement.</span>
-  <span class="os-note" id="os-note" hidden>(Your device asks for less motion, so Reduced was picked for you.)</span>
   <span class="spacer"></span>
   <fieldset class="pv-group"><legend>Width</legend><div class="segmented">
     <input type="radio" name="pv-width" id="pvw-d" value="desktop" checked><label for="pvw-d">Desktop</label>
@@ -545,7 +750,7 @@ table.spec-t code { font-size: 13px; }
 </div>
 <div class="content" style="max-width:1280px;margin:0 auto;width:100%">
   <div class="page-head"><div><h1>Motion: subtle, fluid, optional</h1>
-    <p class="sub">ROM-75. Short fades and light slides (120–280 ms) on the grid, dialogs and action feedback. Only <code>transform</code> and <code>opacity</code> are animated, nothing waits for an animation to finish, and no page-to-page transitions. Use the bar above to switch <b>Full / Reduced / Off</b> (it is the same control as the app setting in section 4), the width (<b>Desktop / Phone 390</b>) and the theme. “Slow motion” only helps review the details.</p></div></div>
+    <p class="sub">ROM-75. Short fades and light slides (120–280 ms) on the grid, dialogs and action feedback. Only <code>transform</code> and <code>opacity</code> are animated, nothing waits for an animation to finish, and no page-to-page transitions. Use the bar above to switch <b>Full / Reduced / Off</b> (it is the same control as the Animations setting of the Settings screen, section 4), the width (<b>Desktop / Phone 390</b>) and the theme. “Slow motion” only helps review the details.</p></div></div>
 
   <section class="sec" aria-labelledby="h1s"><div><h2 class="sec-h" id="h1s"><span class="num">1</span>Games grid and cards</h2>
     <p class="sec-sub">Hover a card (desktop): the cover lifts 3 px. Change the status filter or the sort: leaving cards fade out, the others glide to their new place, new ones fade in. “Reload covers” replays how covers appear when their images arrive.</p></div>
@@ -685,13 +890,14 @@ table.spec-t code { font-size: 13px; }
     </div></section>
 
   <section class="sec" aria-labelledby="h2s"><div><h2 class="sec-h" id="h2s"><span class="num">2</span>Dialogs and panels</h2>
-    <p class="sec-sub">Open each one, then close it with ×, Cancel, Esc or a click on the backdrop. Focus moves into the dialog at once and goes back to the button on close. In “Add game”, press “Analyse photo” to see the step change, then switch tabs: the panel slides from the side of the tab you picked, and the analysis goes on in the background (spinner, then a count on “From photo”). Switch the width to “Phone 390”: dialogs become full screen and the filter panel a bottom sheet.</p></div>
+    <p class="sec-sub">Open each one, then close it with ×, Cancel, Esc or a click on the backdrop. The + add menu (0.9.0) is at the bottom right. Focus moves into the dialog at once and goes back to the button on close. In “Add game”, press “Analyse photo” to see the step change, then switch tabs: the panel slides from the side of the tab you picked, and the analysis goes on in the background (spinner, then a count on “From photo”). Switch the width to “Phone 390”: dialogs become full screen and the filter panel a bottom sheet.</p></div>
     <div class="stage tall" id="s2">
       <div class="stage-top"><h3>Open a dialog</h3></div>
       <div class="stage-body"><div class="dlg-launch">
         <button class="btn btn-primary" type="button" data-open="t-add"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg>Add game</button>
         <button class="btn" type="button" data-open="t-side"><svg class="icon " aria-hidden="true"><use href="#i-filter"/></svg>Filters panel</button>
         <button class="btn btn-danger-outline" type="button" data-open="t-confirm"><svg class="icon " aria-hidden="true"><use href="#i-trash"/></svg>Delete…</button></div>
+        <p class="sec-sub" style="margin-top:10px">The <b>+</b> at the bottom right of this frame is the 0.9.0 add menu: press it to see the choices come in, press it again (or Esc, or the scrim) to close.</p>
         <section class="mo-grid" style="margin-top:20px" aria-hidden="true"><article class="card">
   <a class="card-link" href="game-detail.html" aria-label="Super Mario Odyssey, Switch, Completed"></a>
   <span class="status completed">Completed</span>
@@ -753,6 +959,7 @@ table.spec-t code { font-size: 13px; }
     <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
   </div>
 </article></section></div>
+      <div class="add-wrap" data-add-live><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-mo"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-mo" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div>
       <div class="m-toasts" role="region" aria-label="Notifications"></div>
       
 <template id="t-add"><div class="m-dialog" role="dialog" aria-modal="true" aria-labelledby="ta-h">
@@ -890,194 +1097,39 @@ table.spec-t code { font-size: 13px; }
       <div class="m-toasts" role="region" aria-label="Notifications"></div>
     </div></section>
 
-  <section class="sec" aria-labelledby="h4s"><div><h2 class="sec-h" id="h4s"><span class="num">4</span>Where the setting lives</h2>
-    <p class="sec-sub">A new <b>“Display”</b> settings group holds <b>Theme</b> and <b>Animations</b>, the two per-device display preferences. <b>Desktop:</b> the theme button in the top bar becomes a “Display settings” button (sliders icon) that opens a small popover. <b>Phone:</b> the same two controls replace the “Theme” row of the “More” (⋯) panel. Both are plain radio groups (arrow keys move between options) and apply at once; the choice is saved in <code>localStorage</code> on this device. The interactive light frame below is wired to the preview.</p></div>
+  <section class="sec" aria-labelledby="h4s"><div><h2 class="sec-h" id="h4s"><span class="num">4</span>Where the setting lives: the Settings screen (0.9.0)</h2>
+    <p class="sec-sub">Since release 0.9.0 (ROM-143), <b>Theme</b> and <b>Animations</b> are the <b>Appearance</b> card of the <b>Settings</b> screen (<code>/settings</code>), next to the RAWG API key. <b>Desktop:</b> Settings at the bottom of the sidebar. <b>Phone:</b> More (⋯) → Settings. The ROM-81 “Display” popover and the theme button of the top bar are gone. Both settings are plain radio groups (arrow keys move between options) that apply at once and are saved in <code>localStorage</code> on this device. The light frame below is wired to the preview bar. Full page with every state: <a href="settings.html">settings.html</a>.</p></div>
     <div class="duo">
-      <div><div class="frame-cap">Desktop · light · live</div><div class="set-frame desk theme-light" role="group" aria-label="Desktop, light theme, Display settings open"><header class="topbar">
-  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"><kbd aria-hidden="true">/</kbd></div>
-  <span class="spacer"></span>
-  <button class="icon-btn disp-btn" type="button" aria-label="Display settings" aria-expanded="true" aria-controls="pop-d1" title="Display settings"><svg class="icon " aria-hidden="true"><use href="#i-sliders"/></svg></button>
-  <a class="btn btn-primary" href="add-game.html"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg>Add game</a>
-</header><div class="pop" id="pop-d1" role="group" aria-label="Display settings"><h3>Display</h3><fieldset class="setting"><legend>Theme</legend><div class="segmented"><input type="radio" name="th-d1" id="th-d1-system" value="system" checked><label for="th-d1-system">System</label><input type="radio" name="th-d1" id="th-d1-light" value="light"><label for="th-d1-light">Light</label><input type="radio" name="th-d1" id="th-d1-dark" value="dark"><label for="th-d1-dark">Dark</label></div></fieldset>
-      <fieldset class="setting" aria-describedby="mo-d1-d"><legend>Animations</legend><div class="segmented"><input type="radio" name="mo-d1" id="mo-d1-full" value="full" data-motion-radio checked><label for="mo-d1-full">Full</label><input type="radio" name="mo-d1" id="mo-d1-reduced" value="reduced" data-motion-radio><label for="mo-d1-reduced">Reduced</label><input type="radio" name="mo-d1" id="mo-d1-off" value="off" data-motion-radio><label for="mo-d1-off">Off</label></div><p class="desc" id="mo-d1-d" data-motion-desc>Fades, slides and movement.</p></fieldset>
-    <p class="desc" style="font-size:13px;color:var(--muted)">Saved on this device only.</p></div>
-  <div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid"><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
-  <span class="status playing">Playing</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
-    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
-  <span class="status completed">Completed</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Elden Ring</h3>
-    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
-  <span class="status completed">Completed</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
-  <div class="card-body">
-    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
-    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
-  <span class="status completed">Completed</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Hades</h3>
-    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
-  <span class="status owned">Owned</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Hollow Knight</h3>
-    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
-    <div><span class="unrated">Not rated</span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
-  <span class="status playing">Playing</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
-    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Super Mario Odyssey, Switch, Completed"></a>
-  <span class="status completed">Completed</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Super Mario Odyssey"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:0" aria-hidden="true"><span class="cover-title">Super Mario Odyssey</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Super Mario Odyssey</h3>
-    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Cyberpunk 2077, PC, Owned"></a>
-  <span class="status owned">Owned</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Cyberpunk 2077"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:56" aria-hidden="true"><span class="cover-title">Cyberpunk 2077</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Cyberpunk 2077</h3>
-    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 7 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article></section></div></div></div>
-      <div><div class="frame-cap">Desktop · dark · keyboard focus on “Off”</div><div class="set-frame desk theme-dark" role="group" aria-label="Desktop, dark theme, Display settings open"><header class="topbar">
-  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"><kbd aria-hidden="true">/</kbd></div>
-  <span class="spacer"></span>
-  <button class="icon-btn disp-btn" type="button" aria-label="Display settings" aria-expanded="true" aria-controls="pop-d2" title="Display settings"><svg class="icon " aria-hidden="true"><use href="#i-sliders"/></svg></button>
-  <a class="btn btn-primary" href="add-game.html"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg>Add game</a>
-</header><div class="pop" id="pop-d2" role="group" aria-label="Display settings"><h3>Display</h3><fieldset class="setting"><legend>Theme</legend><div class="segmented"><input type="radio" name="th-d2" id="th-d2-system" value="system" checked><label for="th-d2-system">System</label><input type="radio" name="th-d2" id="th-d2-light" value="light"><label for="th-d2-light">Light</label><input type="radio" name="th-d2" id="th-d2-dark" value="dark"><label for="th-d2-dark">Dark</label></div></fieldset>
-      <fieldset class="setting" aria-describedby="mo-d2-d"><legend>Animations</legend><div class="segmented"><input type="radio" name="mo-d2" id="mo-d2-full" value="full"><label for="mo-d2-full">Full</label><input type="radio" name="mo-d2" id="mo-d2-reduced" value="reduced"><label for="mo-d2-reduced">Reduced</label><input type="radio" name="mo-d2" id="mo-d2-off" value="off" checked><label for="mo-d2-off" class="focus-demo">Off</label></div><p class="desc" id="mo-d2-d">No animations. Changes happen at once.</p></fieldset>
-    <p class="desc" style="font-size:13px;color:var(--muted)">Saved on this device only.</p></div>
-  <div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid"><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
-  <span class="status playing">Playing</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
-    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
-  <span class="status completed">Completed</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Elden Ring</h3>
-    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
-  <span class="status completed">Completed</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
-  <div class="card-body">
-    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
-    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
-  <span class="status completed">Completed</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Hades</h3>
-    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
-  <span class="status owned">Owned</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Hollow Knight</h3>
-    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
-    <div><span class="unrated">Not rated</span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
-  <span class="status playing">Playing</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
-    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Super Mario Odyssey, Switch, Completed"></a>
-  <span class="status completed">Completed</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Super Mario Odyssey"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:0" aria-hidden="true"><span class="cover-title">Super Mario Odyssey</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Super Mario Odyssey</h3>
-    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Cyberpunk 2077, PC, Owned"></a>
-  <span class="status owned">Owned</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Cyberpunk 2077"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:56" aria-hidden="true"><span class="cover-title">Cyberpunk 2077</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Cyberpunk 2077</h3>
-    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 7 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article></section></div></div></div>
+      <div><div class="frame-cap">Desktop · light · live</div><div class="set-frame theme-light" role="group" aria-label="Desktop, light theme, Settings screen"><aside class="sidebar" aria-label="Navigation">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <div class="sidebar-foot vfoot"><div class="nav"><a href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a></div><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    <p class="app-version" tabindex="-1"><span class="sr-only">App version </span>v0.9.0</p></div>
+</aside>
+  <div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-d1">
+  <h2 id="set-display-d1">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-d1" id="th-d1-system" value="system" aria-describedby="th-d1-d"><label for="th-d1-system">System</label><input type="radio" name="th-d1" id="th-d1-light" value="light" checked aria-describedby="th-d1-d"><label for="th-d1-light">Light</label><input type="radio" name="th-d1" id="th-d1-dark" value="dark" aria-describedby="th-d1-d"><label for="th-d1-dark">Dark</label></div><p class="disp-desc" id="th-d1-d">Always light.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-d1" data-motion-radio id="mo-d1-full" value="full" checked aria-describedby="mo-d1-d"><label for="mo-d1-full">Full</label><input type="radio" name="mo-d1" data-motion-radio id="mo-d1-reduced" value="reduced" aria-describedby="mo-d1-d"><label for="mo-d1-reduced">Reduced</label><input type="radio" name="mo-d1" data-motion-radio id="mo-d1-off" value="off" aria-describedby="mo-d1-d"><label for="mo-d1-off">Off</label></div><p class="disp-desc" id="mo-d1-d" data-motion-desc>Fades, slides and movement.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section></div></div></div></div>
+      <div><div class="frame-cap">Desktop · dark · keyboard focus on “Off”</div><div class="set-frame theme-dark" role="group" aria-label="Desktop, dark theme, Settings screen"><aside class="sidebar" aria-label="Navigation">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <div class="sidebar-foot vfoot"><div class="nav"><a href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a></div><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    <p class="app-version" tabindex="-1"><span class="sr-only">App version </span>v0.9.0</p></div>
+</aside>
+  <div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-d2">
+  <h2 id="set-display-d2">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-d2" id="th-d2-system" value="system" aria-describedby="th-d2-d"><label for="th-d2-system">System</label><input type="radio" name="th-d2" id="th-d2-light" value="light" aria-describedby="th-d2-d"><label for="th-d2-light">Light</label><input type="radio" name="th-d2" id="th-d2-dark" value="dark" checked aria-describedby="th-d2-d"><label for="th-d2-dark">Dark</label></div><p class="disp-desc" id="th-d2-d">Always dark.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-d2" id="mo-d2-full" value="full" aria-describedby="mo-d2-d"><label for="mo-d2-full">Full</label><input type="radio" name="mo-d2" id="mo-d2-reduced" value="reduced" aria-describedby="mo-d2-d"><label for="mo-d2-reduced">Reduced</label><input type="radio" name="mo-d2" id="mo-d2-off" value="off" checked aria-describedby="mo-d2-d"><label for="mo-d2-off" class="is-focus">Off</label></div><p class="disp-desc" id="mo-d2-d">No animations. Changes happen at once.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section></div></div></div></div>
     </div>
-    <div class="phones" style="padding-top:8px"><div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="Phone, light: “More” panel, Full"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar"><div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div>
-    <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="true" aria-controls="more-p1"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button><div class="more-menu more-panel" id="more-p1" style="top:calc(100% + 6px)">
-      <fieldset class="setting"><legend>Theme</legend><div class="segmented"><input type="radio" name="th-p1" id="th-p1-system" value="system" checked><label for="th-p1-system">System</label><input type="radio" name="th-p1" id="th-p1-light" value="light"><label for="th-p1-light">Light</label><input type="radio" name="th-p1" id="th-p1-dark" value="dark"><label for="th-p1-dark">Dark</label></div></fieldset>
-      <fieldset class="setting" aria-describedby="mo-p1-d"><legend>Animations</legend><div class="segmented"><input type="radio" name="mo-p1" id="mo-p1-full" value="full" checked><label for="mo-p1-full">Full</label><input type="radio" name="mo-p1" id="mo-p1-reduced" value="reduced"><label for="mo-p1-reduced">Reduced</label><input type="radio" name="mo-p1" id="mo-p1-off" value="off"><label for="mo-p1-off">Off</label></div><p class="desc" id="mo-p1-d">Fades, slides and movement.</p></fieldset>
-      <button type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button><hr><p class="app-version">Games Collection v0.4.0</p></div></div></header>
-    <div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid"><article class="card">
+    <div class="phones" style="padding-top:8px"><div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="Phone, light: More (⋯) → Settings"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-p1">Search</label><input class="input" id="q-p1" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="true" aria-controls="more-p1"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button><div class="more-menu more-panel" id="more-p1"><a class="more-link is-focus" href="settings.html"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a><button type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button><hr><p class="app-version" tabindex="-1"><span class="sr-only">App version </span>Games Collection v0.9.0</p></div></div>
+</header><div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid"><article class="card">
   <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
   <span class="status playing">Playing</span>
   <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
@@ -1137,79 +1189,42 @@ table.spec-t code { font-size: 13px; }
     <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
     <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
   </div>
-</article></section></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a></div><p>Phone, light: “More” panel, Full</p></div><div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Phone, dark: “More” panel, Reduced"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar"><div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div>
-    <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="true" aria-controls="more-p2"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button><div class="more-menu more-panel" id="more-p2" style="top:calc(100% + 6px)">
-      <fieldset class="setting"><legend>Theme</legend><div class="segmented"><input type="radio" name="th-p2" id="th-p2-system" value="system" checked><label for="th-p2-system">System</label><input type="radio" name="th-p2" id="th-p2-light" value="light"><label for="th-p2-light">Light</label><input type="radio" name="th-p2" id="th-p2-dark" value="dark"><label for="th-p2-dark">Dark</label></div></fieldset>
-      <fieldset class="setting" aria-describedby="mo-p2-d"><legend>Animations</legend><div class="segmented"><input type="radio" name="mo-p2" id="mo-p2-full" value="full"><label for="mo-p2-full">Full</label><input type="radio" name="mo-p2" id="mo-p2-reduced" value="reduced" checked><label for="mo-p2-reduced">Reduced</label><input type="radio" name="mo-p2" id="mo-p2-off" value="off"><label for="mo-p2-off">Off</label></div><p class="desc" id="mo-p2-d">Fades only. Nothing slides, scales or moves.</p></fieldset>
-      <button type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button><hr><p class="app-version">Games Collection v0.4.0</p></div></div></header>
-    <div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid"><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
-  <span class="status playing">Playing</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
-    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
-  <span class="status completed">Completed</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Elden Ring</h3>
-    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
-  <span class="status completed">Completed</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
-  <div class="card-body">
-    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
-    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
-  <span class="status completed">Completed</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Hades</h3>
-    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
-  <span class="status owned">Owned</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Hollow Knight</h3>
-    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
-    <div><span class="unrated">Not rated</span></div>
-  </div>
-</article><article class="card">
-  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
-  <span class="status playing">Playing</span>
-  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
-  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
-  <div class="card-body">
-    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
-    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
-    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
-  </div>
-</article></section></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><a class="fab" href="add-game.html" aria-label="Add game"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></a></div><p>Phone, dark: “More” panel, Reduced</p></div></div>
+</article></section></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-p1"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-p1" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div><p>Phone, light: More (⋯) → Settings</p></div><div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Phone, dark: Settings, Animations Reduced"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-p2">Search</label><input class="input" id="q-p2" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-p2"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-p2">
+  <h2 id="set-display-p2">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-p2" id="th-p2-system" value="system" aria-describedby="th-p2-d"><label for="th-p2-system">System</label><input type="radio" name="th-p2" id="th-p2-light" value="light" aria-describedby="th-p2-d"><label for="th-p2-light">Light</label><input type="radio" name="th-p2" id="th-p2-dark" value="dark" checked aria-describedby="th-p2-d"><label for="th-p2-dark">Dark</label></div><p class="disp-desc" id="th-p2-d">Always dark.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-p2" id="mo-p2-full" value="full" aria-describedby="mo-p2-d"><label for="mo-p2-full">Full</label><input type="radio" name="mo-p2" id="mo-p2-reduced" value="reduced" checked aria-describedby="mo-p2-d"><label for="mo-p2-reduced">Reduced</label><input type="radio" name="mo-p2" id="mo-p2-off" value="off" aria-describedby="mo-p2-d"><label for="mo-p2-off">Off</label></div><p class="disp-desc" id="mo-p2-d">Fades only. Nothing slides, scales or moves.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-p2">
+  <h2 id="set-rawg-p2" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>From RAWG_API_KEY, ends with <b>9c1e</b>.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-p2" data-key-label>New key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-p2" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-p2">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-p2" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-p2">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button></div>
+    
+  </form>
+</section></div></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-p2"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-p2" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div><p>Phone, dark: Settings, Animations Reduced</p></div></div>
   </section>
 
   <section class="sec" aria-labelledby="h5s"><div><h2 class="sec-h" id="h5s"><span class="num">5</span>Motion spec</h2>
     <p class="sec-sub">Tokens: <code>--dur-fast 120ms</code>, <code>--dur-base 200ms</code>, <code>--dur-slow 280ms</code>; <code>--ease-out cubic-bezier(.2,.8,.2,1)</code> for things that enter, <code>--ease-in cubic-bezier(.4,0,1,1)</code> for things that leave, <code>--ease-move cubic-bezier(.4,0,.2,1)</code> for things that move. Exits are shorter than entrances. No spring, no overshoot, no bounce. Same table in <code>design/README.md</code>.</p></div>
     <div class="tbl-wrap"><table class="spec-t"><thead><tr><th>What</th><th>Duration</th><th>Easing</th><th>Full (default)</th><th>Reduced</th><th>Off</th></tr></thead>
-  <tbody><tr><td><b>Card hover (desktop)</b></td><td>120 ms</td><td><code>out</code></td><td>Cover lifts 3 px; a pre-drawn shadow layer fades in; quick-action button fades in</td><td>Shadow and button fade, no lift</td><td>Instant</td></tr><tr><td><b>Button / chip press</b></td><td>120 ms</td><td><code>out</code></td><td>Scale to 97 % while pressed</td><td>None</td><td>None</td></tr><tr><td><b>Cover appears (image ready)</b></td><td>240 ms</td><td><code>out</code></td><td>Fade in + rise 8 px; space is reserved, no layout shift. Stagger 30 ms, first 10 visible covers only (≤ 300 ms)</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Filter / sort / search change</b></td><td>150 + 280 ms</td><td><code>in, move</code></td><td>Leaving cards fade + shrink to 96 % (150 ms), the others glide to their new place (FLIP, 280 ms), new ones fade in</td><td>Leaving cards fade; moved and new cards fade in (200 ms)</td><td>Instant</td></tr><tr><td><b>Filter bar menus (Status / Platform / Genre) and sort menu, desktop (ROM-112)</b></td><td>120 ms / 120 ms</td><td><code>out / in</code></td><td>Menu fades in and rises 4 px under its trigger; closes with a fade; the trigger chevron turns 180°. Same token for the sort menu</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Dialog open (Add a game, Edit)</b></td><td>220 ms</td><td><code>out</code></td><td>Backdrop fades; dialog fades in, rises 8 px from 98 %. Phone (full screen): rises 24 px, 260 ms</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Dialog close</b></td><td>150 ms</td><td><code>in</code></td><td>Fade + 98 % (phone: drop 16 px). The page behind is usable at once</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Confirmation (Delete)</b></td><td>160 ms / 150 ms</td><td><code>out / in</code></td><td>Fade + scale from 96 %</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Side panel (desktop) / filter sheet (phone)</b></td><td>280 ms / 200 ms</td><td><code>out / in</code></td><td>Panel slides 32 px from the right + fades. Phone: sheet slides up from the bottom edge</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Step change inside a dialog (photo import) and tab switch in “Add a game” (ROM-104)</b></td><td>200 ms</td><td><code>out</code></td><td>New step / panel fades in, slides 12 px (forward or to a tab on the right: from the right; back or to a tab on the left: from the left)</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Toast in / out</b></td><td>200 ms / 150 ms</td><td><code>out / in</code></td><td>Rises 12 px + fades in; leaves by fading and dropping 8 px; other toasts glide (FLIP)</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Game added</b></td><td>240 ms + ring 1.6 s</td><td><code>out</code></td><td>New card fades/scales in at its sorted place, neighbours glide; accent ring fades out; toast</td><td>Card and ring fade</td><td>Card appears, no ring; toast still shown</td></tr><tr><td><b>Game deleted / Done (Now playing)</b></td><td>150 + 280 ms</td><td><code>in, move</code></td><td>Card fades + shrinks to 96 %, neighbours close the gap (FLIP); Undo toast</td><td>Card fades; neighbours fade in place</td><td>Instant; Undo toast still shown</td></tr><tr><td><b>Status change</b></td><td>180 ms</td><td><code>out</code></td><td>Badge cross-fades and settles from 92 % (no overshoot), on the detail and the card</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Rating stars</b></td><td>180 ms</td><td><code>out</code></td><td>Newly filled stars scale in from 80 %, 25 ms apart; number fades</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Loading: skeleton / spinner / photo progress</b></td><td>1.4 s loop</td><td><code>linear</code></td><td>Shimmer, spinner, sliding bar (unchanged)</td><td>No shimmer; spinner slowed to 2.4 s; bar pulses</td><td>Static: plain skeleton, static ring + “Loading…”, striped bar + elapsed time</td></tr></tbody></table></div>
+  <tbody><tr><td><b>Card hover (desktop)</b></td><td>120 ms</td><td><code>out</code></td><td>Cover lifts 3 px; a pre-drawn shadow layer fades in; quick-action button fades in</td><td>Shadow and button fade, no lift</td><td>Instant</td></tr><tr><td><b>Button / chip press</b></td><td>120 ms</td><td><code>out</code></td><td>Scale to 97 % while pressed</td><td>None</td><td>None</td></tr><tr><td><b>Cover appears (image ready)</b></td><td>240 ms</td><td><code>out</code></td><td>Fade in + rise 8 px; space is reserved, no layout shift. Stagger 30 ms, first 10 visible covers only (≤ 300 ms)</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Filter / sort / search change</b></td><td>150 + 280 ms</td><td><code>in, move</code></td><td>Leaving cards fade + shrink to 96 % (150 ms), the others glide to their new place (FLIP, 280 ms), new ones fade in</td><td>Leaving cards fade; moved and new cards fade in (200 ms)</td><td>Instant</td></tr><tr><td><b>Filter bar menus (Status / Platform / Genre) and sort menu, desktop (ROM-112)</b></td><td>120 ms / 120 ms</td><td><code>out / in</code></td><td>Menu fades in and rises 4 px under its trigger; closes with a fade; the trigger chevron turns 180°. Same token for the sort menu</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Dialog open (Add a game, Edit)</b></td><td>220 ms</td><td><code>out</code></td><td>Backdrop fades; dialog fades in, rises 8 px from 98 %. Phone (full screen): rises 24 px, 260 ms</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Dialog close</b></td><td>150 ms</td><td><code>in</code></td><td>Fade + 98 % (phone: drop 16 px). The page behind is usable at once</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Confirmation (Delete)</b></td><td>160 ms / 150 ms</td><td><code>out / in</code></td><td>Fade + scale from 96 %</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>+ add menu (ROM-142, 0.9.0)</b></td><td>200 ms / 150 ms</td><td><code>out / in</code></td><td>Scrim fades in; the two choices fade in and rise 14 px from 94 %, the one next to + first, the other 45 ms later; + turns 45° into × while a grey layer fades in. Closing: choices and scrim fade out; × turns back</td><td>Fades only; the × appears without turning</td><td>Instant</td></tr><tr><td><b>Side panel (desktop) / filter sheet (phone)</b></td><td>280 ms / 200 ms</td><td><code>out / in</code></td><td>Panel slides 32 px from the right + fades. Phone: sheet slides up from the bottom edge</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Step change inside a dialog (photo import) and tab switch in “Add a game” (ROM-104)</b></td><td>200 ms</td><td><code>out</code></td><td>New step / panel fades in, slides 12 px (forward or to a tab on the right: from the right; back or to a tab on the left: from the left)</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Toast in / out</b></td><td>200 ms / 150 ms</td><td><code>out / in</code></td><td>Rises 12 px + fades in; leaves by fading and dropping 8 px; other toasts glide (FLIP)</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Game added</b></td><td>240 ms + ring 1.6 s</td><td><code>out</code></td><td>New card fades/scales in at its sorted place, neighbours glide; accent ring fades out; toast</td><td>Card and ring fade</td><td>Card appears, no ring; toast still shown</td></tr><tr><td><b>Game deleted / Done (Now playing)</b></td><td>150 + 280 ms</td><td><code>in, move</code></td><td>Card fades + shrinks to 96 %, neighbours close the gap (FLIP); Undo toast</td><td>Card fades; neighbours fade in place</td><td>Instant; Undo toast still shown</td></tr><tr><td><b>Status change</b></td><td>180 ms</td><td><code>out</code></td><td>Badge cross-fades and settles from 92 % (no overshoot), on the detail and the card</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Rating stars</b></td><td>180 ms</td><td><code>out</code></td><td>Newly filled stars scale in from 80 %, 25 ms apart; number fades</td><td>Fade only</td><td>Instant</td></tr><tr><td><b>Loading: skeleton / spinner / photo progress</b></td><td>1.4 s loop</td><td><code>linear</code></td><td>Shimmer, spinner, sliding bar (unchanged)</td><td>No shimmer; spinner slowed to 2.4 s; bar pulses</td><td>Static: plain skeleton, static ring + “Loading…”, striped bar + elapsed time</td></tr></tbody></table></div>
   </section>
-</div><section class="spec" aria-label="Design note"><h2>Motion design and the Animations setting (ROM-75)</h2><div class="cols"><div><h3>What is shown</h3><ul><li><b>Grid:</b> cover fade-in when the image is ready (stagger ≤ 300 ms), hover lift, FLIP reordering on filter / sort / search, card enter and exit.</li><li><b>Dialogs:</b> Add a game (three tabs, incl. the photo step changes and the tab switch, ROM-104), Edit, Delete confirmation, side panel (desktop) and bottom sheet (phone). Backdrop fades; dialog fades and rises; full screen on the phone.</li><li><b>Feedback:</b> toast in/out and stacking, game added (ring), game deleted / Done (gap closes, Undo), status badge change, rating stars.</li><li><b>Setting:</b> “Display” popover (desktop) and “More” panel (phone) with Theme and Animations: Full / Reduced / Off. Full is the default; Reduced = fades only; Off = nothing moves.</li><li>Not animated on purpose: page-to-page navigation, focus rings, text, colours, layout size (width/height), scrolling.</li></ul></div><div><h3>Backend data / API</h3><ul><li><b>None.</b> The setting is stored per device in <code>localStorage</code> <code>gc.motion</code> = <code>full | reduced | off</code>, like the theme (<code>gc-theme</code>) and the view (<code>gc.view</code>).</li><li><b>Default:</b> no stored value → Full, unless the OS asks for reduced motion (<code>prefers-reduced-motion: reduce</code>) → Reduced. A stored choice always wins, also Full. The current <code>theme.css</code> rule that kills every transition under <code>prefers-reduced-motion</code> is replaced by this.</li><li><b>Apply at once:</b> set <code>&lt;html data-motion="reduced|off"&gt;</code> before first paint (same place the theme is applied), and update it when the setting changes. CSS reads the tokens; JS animations read the attribute.</li></ul></div><div><h3>New backend work</h3><ul><li><b>Backend:</b> none.</li><li><b>Frontend (flag for estimate, after 0.4.0):</b> (1) motion tokens + <code>data-motion</code> in <code>theme.css</code>; (2) a ~60-line <code>motion.ts</code> helper: <code>level()</code>, <code>play()</code> and <code>flip()</code> on the Web Animations API, no library; (3) <b>exit animations</b>: <code>Modal</code>, <code>FilterSheet</code>, <code>ConfirmDelete</code>, <code>Toast</code> and removed cards unmount at once today, so they need a short “closing” state (keep mounted ~150 ms, then unmount; skipped in Off); (4) FLIP on the grid keyed by game id; (5) the Display popover (desktop) replacing the theme button, and the two radio groups in the phone “More” panel.</li><li><b>Performance:</b> only <code>transform</code> and <code>opacity</code>. The bigger hover shadow is a pre-drawn layer whose opacity changes (today <code>box-shadow</code> itself is transitioned). No <code>will-change</code> left on permanently. FLIP only for cards inside or near the viewport; skip it above ~150 visible cards. Animations are cancelled when a new change comes in.</li><li><b>Never blocks:</b> no input waits for an animation. Focus moves into a dialog immediately and back on close; a closing dialog stops catching clicks at once.</li></ul></div><div><h3>Accessibility</h3><ul><li>Respects <code>prefers-reduced-motion</code> by default (→ Reduced) and offers Off for anyone who wants nothing to move.</li><li>No flashing, nothing loops except loading indicators; in Off they become static (striped bar, “Loading…” text, elapsed time).</li><li>Settings are native radio groups with a <code>legend</code>, visible 2 px focus ring, 40–44 px targets on the phone; the description under Animations is linked with <code>aria-describedby</code>.</li><li>Toasts keep the existing live-region behaviour; animation does not change what is announced or when. Undo stays reachable by keyboard for the toast's full 8 s.</li></ul></div></div></section>
+</div><section class="spec" aria-label="Design note"><h2>Motion design and the Animations setting (ROM-75)</h2><div class="cols"><div><h3>What is shown</h3><ul><li><b>Grid:</b> cover fade-in when the image is ready (stagger ≤ 300 ms), hover lift, FLIP reordering on filter / sort / search, card enter and exit.</li><li><b>Dialogs:</b> Add a game (three tabs, incl. the photo step changes and the tab switch, ROM-104), Edit, Delete confirmation, side panel (desktop) and bottom sheet (phone). Backdrop fades; dialog fades and rises; full screen on the phone.</li><li><b>Feedback:</b> toast in/out and stacking, game added (ring), game deleted / Done (gap closes, Undo), status badge change, rating stars.</li><li><b>Setting:</b> Animations: Full / Reduced / Off, in the Appearance card of the <b>Settings</b> screen (0.9.0; sidebar → Settings, phone More → Settings), next to Theme. Full is the default; Reduced = fades only; Off = nothing moves. (The ROM-81 “Display” popover was replaced by this screen in 0.9.0.)</li><li>Not animated on purpose: page-to-page navigation, focus rings, text, colours, layout size (width/height), scrolling.</li></ul></div><div><h3>Backend data / API</h3><ul><li><b>None.</b> The setting is stored per device in <code>localStorage</code> <code>gc.motion</code> = <code>full | reduced | off</code>, like the theme (<code>gc-theme</code>) and the view (<code>gc.view</code>).</li><li><b>Default:</b> no stored value → Full on every device (board decision, ROM-81). The OS <code>prefers-reduced-motion</code> preference is not followed; only the user picks Reduced or Off, and <code>&lt;html data-motion&gt;</code> is the single source.</li><li><b>Apply at once:</b> set <code>&lt;html data-motion="reduced|off"&gt;</code> before first paint (same place the theme is applied), and update it when the setting changes. CSS reads the tokens; JS animations read the attribute.</li></ul></div><div><h3>New backend work</h3><ul><li><b>Backend:</b> none.</li><li><b>Frontend (flag for estimate, after 0.4.0):</b> (1) motion tokens + <code>data-motion</code> in <code>theme.css</code>; (2) a ~60-line <code>motion.ts</code> helper: <code>level()</code>, <code>play()</code> and <code>flip()</code> on the Web Animations API, no library; (3) <b>exit animations</b>: <code>Modal</code>, <code>FilterSheet</code>, <code>ConfirmDelete</code>, <code>Toast</code> and removed cards unmount at once today, so they need a short “closing” state (keep mounted ~150 ms, then unmount; skipped in Off); (4) FLIP on the grid keyed by game id; (5) the setting itself: shipped in 0.9.0 as the Appearance card of the Settings screen (<code>Settings.tsx</code>), see <code>settings.html</code>.</li><li><b>Performance:</b> only <code>transform</code> and <code>opacity</code>. The bigger hover shadow is a pre-drawn layer whose opacity changes (today <code>box-shadow</code> itself is transitioned). No <code>will-change</code> left on permanently. FLIP only for cards inside or near the viewport; skip it above ~150 visible cards. Animations are cancelled when a new change comes in.</li><li><b>Never blocks:</b> no input waits for an animation. Focus moves into a dialog immediately and back on close; a closing dialog stops catching clicks at once.</li></ul></div><div><h3>Accessibility</h3><ul><li>Reduced (fades only) and Off (nothing moves) are one tap away in Settings for anyone who wants less motion.</li><li>No flashing, nothing loops except loading indicators; in Off they become static (striped bar, “Loading…” text, elapsed time).</li><li>Settings are native radio groups with a <code>legend</code>, visible 2 px focus ring, 44 px targets on the phone; the description under each group is linked with <code>aria-describedby</code>.</li><li>Toasts keep the existing live-region behaviour; animation does not change what is announced or when. Undo stays reachable by keyboard for the toast's full 8 s.</li></ul></div></div></section>
 </body>
 </html>

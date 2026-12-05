@@ -3,6 +3,8 @@ plus the per-device "Animations: Full / Reduced / Off" setting. Animated, intera
 from common import *  # noqa: F401,F403
 from common import e
 from pages_login import MENU_CSS
+from pages_version import VERSION_CSS
+from pages_settings import SHELL_CSS, SETTINGS_CSS, ADD_JS, add_fab, appearance_card, pframe, settings_main, side090, ENV_HINT
 
 # ------------------------------------------------------------------ motion tokens (the proposed production CSS)
 TOKENS_CSS = '''
@@ -11,13 +13,14 @@ TOKENS_CSS = '''
   --dur-fast: 120ms;   /* hover, press, small fades, exits of small things */
   --dur-base: 200ms;   /* toasts, dialogs, badges, cover fade-in */
   --dur-slow: 280ms;   /* side panel, bottom sheet, grid reordering */
+  --dur-exit: 150ms;   /* closing of small things (+ menu, dialogs) */
   --ease-out: cubic-bezier(.2, .8, .2, 1);   /* things that enter */
   --ease-in: cubic-bezier(.4, 0, 1, 1);      /* things that leave */
   --ease-move: cubic-bezier(.4, 0, .2, 1);   /* things that move on screen */
   --m-move: 1;          /* multiplies every translate / scale distance */
 }
 :root[data-motion="reduced"] { --m-move: 0; }                 /* fades only: no slide, no scale */
-:root[data-motion="off"] { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; --m-move: 0; }
+:root[data-motion="off"] { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; --dur-exit: 0ms; --m-move: 0; }
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { transition: none !important; animation: none !important; }
 '''
 
@@ -156,26 +159,21 @@ body.pv-phone .stage { max-width: 390px; border-radius: 28px; border: 10px solid
 .m-toast button:focus-visible { outline: 2px solid var(--bg); outline-offset: 1px; }
 @container (max-width: 480px) { .m-toasts { bottom: 12px; } .m-toast { font-size: 14px; } }
 
-/* ---- Settings placement frames ---- */
+/* ---- Where the setting lives (0.9.0: Settings screen) ---- */
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .frame-cap { margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
-.set-frame { position: relative; height: 470px; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--bg); color: var(--text); }
-.set-frame .topbar { position: relative; }
-.set-frame .content { padding: 18px; }
-.set-frame .grid { grid-template-columns: repeat(4, 1fr); gap: 18px 14px; }
-.disp-btn[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
-.pop { position: absolute; z-index: 45; right: 128px; top: 62px; width: 320px; padding: 14px; display: grid; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow); }
-.pop h3 { font-size: 15px; font-weight: 800; }
-.setting { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
-.setting > legend { font-size: 14px; font-weight: 700; padding: 0; margin-bottom: 8px; }
-.setting .segmented { display: grid; grid-template-columns: repeat(3, 1fr); }
-.setting .segmented label { justify-content: center; min-height: 36px; padding: 6px 8px; font-size: 14px; }
-.setting .desc { font-size: 13px; color: var(--muted); }
-.more-panel .setting { padding: 6px 10px 8px; }
-.more-panel .setting .segmented label { min-height: 40px; }
-.more-menu.more-panel { width: 290px; gap: 2px; }
-.app-version { padding: 8px 12px 6px; font-size: 13px; color: var(--muted); }
+.set-frame { position: relative; height: 500px; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--bg); color: var(--text);
+  display: grid; grid-template-columns: 196px minmax(0, 1fr); }
+.set-frame .sidebar { position: static; height: 500px; padding: 18px 12px 32px; }
+.set-frame .sidebar .brand { font-size: 15px; }
+.set-frame .sidebar-foot { margin: auto -12px -32px; padding: 8px 12px 12px; }
+.set-frame .content { padding: 20px 18px; min-width: 0; }
+.set-frame .page-head h1 { font-size: 24px; }
 .focus-demo { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* + menu demo inside the dialogs stage */
+.stage .add-wrap { position: absolute; right: 20px; bottom: 20px; }
+.stage .add-scrim { position: absolute; }
+body.pv-phone .stage .add-wrap { right: 14px; bottom: 14px; }
 
 /* ---- Spec table ---- */
 table.spec-t { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
@@ -185,7 +183,7 @@ table.spec-t td:nth-child(2), table.spec-t td:nth-child(3) { white-space: nowrap
 table.spec-t code { font-size: 13px; }
 .tbl-wrap { overflow-x: auto; }
 @media (max-width: 1100px) { .duo { grid-template-columns: 1fr; } }
-@media (max-width: 760px) { .pv { padding: 10px 14px; } .set-frame.desk { display: none; } }
+@media (max-width: 760px) { .pv { padding: 10px 14px; } .set-frame { display: none; } }
 '''
 
 DEMO_JS = r'''<script>
@@ -199,10 +197,10 @@ DEMO_JS = r'''<script>
 (function () {
   var KEY = 'gc-mockup-motion';           /* the app would use gc.motion */
   var root = document.documentElement;
-  var BASE = { fast: 120, base: 200, slow: 280 };
+  var BASE = { fast: 120, base: 200, slow: 280, exit: 150 };
   var EASE = { out: 'cubic-bezier(.2,.8,.2,1)', in: 'cubic-bezier(.4,0,1,1)', move: 'cubic-bezier(.4,0,.2,1)' };
   var speed = 1;
-  var osReduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var osReduce = false;  /* ROM-81: the app does not follow the OS reduced-motion setting; Full until the user picks */
   function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function level() { return root.getAttribute('data-motion') || 'full'; }
   function D(k) { return BASE[k] * speed; }
@@ -217,8 +215,8 @@ DEMO_JS = r'''<script>
   }
   function applySpeed() {
     var s = root.style;
-    s.setProperty('--dur-fast', D('fast') + 'ms'); s.setProperty('--dur-base', D('base') + 'ms'); s.setProperty('--dur-slow', D('slow') + 'ms');
-    if (speed === 1) { s.removeProperty('--dur-fast'); s.removeProperty('--dur-base'); s.removeProperty('--dur-slow'); }
+    s.setProperty('--dur-fast', D('fast') + 'ms'); s.setProperty('--dur-base', D('base') + 'ms'); s.setProperty('--dur-slow', D('slow') + 'ms'); s.setProperty('--dur-exit', D('exit') + 'ms');
+    if (speed === 1) { s.removeProperty('--dur-fast'); s.removeProperty('--dur-base'); s.removeProperty('--dur-slow'); s.removeProperty('--dur-exit'); }
   }
 
   /* play(): opacity always survives in Reduced; transforms are dropped. Off: no animation. */
@@ -523,52 +521,25 @@ def motion_seg(name, theme_scope=""):
     return f'<div class="segmented">{opts}</div>'
 
 
-def static_seg(name, options, checked, focus=None):
-    out = ""
-    for v, lbl in options:
-        c = " checked" if v == checked else ""
-        f = ' class="focus-demo"' if v == focus else ""
-        out += f'<input type="radio" name="{name}" id="{name}-{v}" value="{v}"{c}><label for="{name}-{v}"{f}>{lbl}</label>'
-    return f'<div class="segmented">{out}</div>'
-
-
-THEMES = (("system", "System"), ("light", "Light"), ("dark", "Dark"))
-LEVELS = (("full", "Full"), ("reduced", "Reduced"), ("off", "Off"))
-LEVEL_DESC = {"full": "Fades, slides and movement.", "reduced": "Fades only. Nothing slides, scales or moves.", "off": "No animations. Changes happen at once."}
-
-
-def display_settings(key, level="full", theme="system", focus=None, live=False):
-    """The 'Display' settings group: Theme + Animations. Used in the desktop popover and the phone More panel."""
-    anim = motion_seg(f"mo-{key}") if live else static_seg(f"mo-{key}", LEVELS, level, focus)
-    desc = f'<p class="desc" id="mo-{key}-d"{" data-motion-desc" if live else ""}>{LEVEL_DESC[level]}</p>'
-    return f'''<fieldset class="setting"><legend>Theme</legend>{static_seg(f"th-{key}", THEMES, theme)}</fieldset>
-      <fieldset class="setting" aria-describedby="mo-{key}-d"><legend>Animations</legend>{anim}{desc}</fieldset>'''
-
-
 def desk_frame(theme, level, key, live=False, focus=None):
-    cards = "".join(card(g) for g in COLLECTION[:8])
-    top = f'''<header class="topbar">
-  <div class="search" role="search">{icon("search")}<input class="input" type="search" placeholder="Search your games…" aria-label="Search games"><kbd aria-hidden="true">/</kbd></div>
-  <span class="spacer"></span>
-  <button class="icon-btn disp-btn" type="button" aria-label="Display settings" aria-expanded="true" aria-controls="pop-{key}" title="Display settings">{icon("sliders")}</button>
-  <a class="btn btn-primary" href="add-game.html">{icon("plus")}Add game</a>
-</header>'''
-    pop = f'''<div class="pop" id="pop-{key}" role="group" aria-label="Display settings"><h3>Display</h3>{display_settings(key, level, focus=focus, live=live)}
-    <p class="desc" style="font-size:13px;color:var(--muted)">Saved on this device only.</p></div>'''
-    return f'''<div class="set-frame desk theme-{theme}" role="group" aria-label="Desktop, {theme} theme, Display settings open">{top}{pop}
-  <div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid">{cards}</section></div></div>'''
+    """0.9.0: Theme and Animations are the "Appearance" card of the Settings screen (ROM-143), reached from
+    Settings at the bottom of the sidebar. The ROM-81 "Display" popover is gone."""
+    card = appearance_card(key, theme, level, ("motion", focus) if focus else None)
+    if live:
+        # wire the Animations radios to the preview bar of this page
+        card = card.replace(f'name="mo-{key}"', f'name="mo-{key}" data-motion-radio').replace(f'id="mo-{key}-d"', f'id="mo-{key}-d" data-motion-desc')
+    return f'''<div class="set-frame theme-{theme}" role="group" aria-label="Desktop, {theme} theme, Settings screen">{side090("settings")}
+  <div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings">{card}</div></div></div>'''
 
 
-def phone_settings(caption, theme, level, key, signout=True):
-    so = f'<button type="button">{icon("logout")}Sign out</button>' if signout else ""
-    panel = f'''<div class="more-menu more-panel" id="more-{key}" style="top:calc(100% + 6px)">
-      {display_settings(key, level)}
-      {so}<hr><p class="app-version">Games Collection v0.4.0</p></div>'''
-    cards = "".join(card(g) for g in COLLECTION[:6])
-    inner = f'''<div class="scroll"><header class="topbar"><div class="search" role="search">{icon("search")}<input class="input" type="search" placeholder="Search your games…" aria-label="Search games"></div>
-    <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="true" aria-controls="more-{key}">{icon("more")}</button>{panel}</div></header>
-    <div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid">{cards}</section></div></div>'''
-    return phone_frame(caption, inner, theme=theme)
+def phone_more(caption, theme, key):
+    coll = "".join(card(g) for g in COLLECTION[:6])
+    main = f'<div class="page-head"><div><h1>Collection</h1><p class="sub">126 games</p></div></div><section class="grid">{coll}</section>'
+    return pframe(caption, theme, "collection", main, add_fab(key), uid=key, more_open=True, more_focus=True)
+
+
+def phone_settings(caption, theme, level, key):
+    return pframe(caption, theme, None, settings_main(key, theme=theme, motion=level, source="env", hint=ENV_HINT), add_fab(key), uid=key)
 
 
 SPEC_ROWS = [
@@ -581,6 +552,7 @@ SPEC_ROWS = [
     ("Dialog open (Add a game, Edit)", "220 ms", "out", "Backdrop fades; dialog fades in, rises 8 px from 98 %. Phone (full screen): rises 24 px, 260 ms", "Fade only", "Instant"),
     ("Dialog close", "150 ms", "in", "Fade + 98 % (phone: drop 16 px). The page behind is usable at once", "Fade only", "Instant"),
     ("Confirmation (Delete)", "160 ms / 150 ms", "out / in", "Fade + scale from 96 %", "Fade only", "Instant"),
+    ("+ add menu (ROM-142, 0.9.0)", "200 ms / 150 ms", "out / in", "Scrim fades in; the two choices fade in and rise 14 px from 94 %, the one next to + first, the other 45 ms later; + turns 45° into × while a grey layer fades in. Closing: choices and scrim fade out; × turns back", "Fades only; the × appears without turning", "Instant"),
     ("Side panel (desktop) / filter sheet (phone)", "280 ms / 200 ms", "out / in", "Panel slides 32 px from the right + fades. Phone: sheet slides up from the bottom edge", "Fade only", "Instant"),
     ("Step change inside a dialog (photo import) and tab switch in “Add a game” (ROM-104)", "200 ms", "out", "New step / panel fades in, slides 12 px (forward or to a tab on the right: from the right; back or to a tab on the left: from the left)", "Fade only", "Instant"),
     ("Toast in / out", "200 ms / 150 ms", "out / in", "Rises 12 px + fades in; leaves by fading and dropping 8 px; other toasts glide (FLIP)", "Fade only", "Instant"),
@@ -600,7 +572,7 @@ def spec_table():
 
 # ------------------------------------------------------------------ page
 def motion():
-    css = "<style>" + TOKENS_CSS + PHONE_CSS + MENU_CSS + PAGE_CSS + "</style>" + DEMO_JS
+    css = "<style>" + SHELL_CSS + SETTINGS_CSS + TOKENS_CSS + PHONE_CSS + MENU_CSS + VERSION_CSS + PAGE_CSS + "</style>" + DEMO_JS + ADD_JS
     grid_games = [g for g in COLLECTION if g[0] != "Celeste Classic"][:12]
     g1 = "".join(m_card(g) for g in grid_games)
 
@@ -655,7 +627,6 @@ def motion():
     preview = f'''<div class="pv" role="region" aria-label="Preview controls">
   <fieldset class="pv-group"><legend>Animations</legend>{motion_seg("pv")}</fieldset>
   <span class="hint" data-motion-desc>Fades, slides and movement.</span>
-  <span class="os-note" id="os-note" hidden>(Your device asks for less motion, so Reduced was picked for you.)</span>
   <span class="spacer"></span>
   <fieldset class="pv-group"><legend>Width</legend><div class="segmented">
     <input type="radio" name="pv-width" id="pvw-d" value="desktop" checked><label for="pvw-d">Desktop</label>
@@ -665,14 +636,14 @@ def motion():
 </div>'''
 
     phones = "".join([
-        phone_settings("Phone, light: “More” panel, Full", "light", "full", "p1"),
-        phone_settings("Phone, dark: “More” panel, Reduced", "dark", "reduced", "p2"),
+        phone_more("Phone, light: More (⋯) → Settings", "light", "p1"),
+        phone_settings("Phone, dark: Settings, Animations Reduced", "dark", "reduced", "p2"),
     ])
 
     main = f'''{preview}
 <div class="content" style="max-width:1280px;margin:0 auto;width:100%">
   <div class="page-head"><div><h1>Motion: subtle, fluid, optional</h1>
-    <p class="sub">ROM-75. Short fades and light slides (120–280 ms) on the grid, dialogs and action feedback. Only <code>transform</code> and <code>opacity</code> are animated, nothing waits for an animation to finish, and no page-to-page transitions. Use the bar above to switch <b>Full / Reduced / Off</b> (it is the same control as the app setting in section 4), the width (<b>Desktop / Phone 390</b>) and the theme. “Slow motion” only helps review the details.</p></div></div>
+    <p class="sub">ROM-75. Short fades and light slides (120–280 ms) on the grid, dialogs and action feedback. Only <code>transform</code> and <code>opacity</code> are animated, nothing waits for an animation to finish, and no page-to-page transitions. Use the bar above to switch <b>Full / Reduced / Off</b> (it is the same control as the Animations setting of the Settings screen, section 4), the width (<b>Desktop / Phone 390</b>) and the theme. “Slow motion” only helps review the details.</p></div></div>
 
   <section class="sec" aria-labelledby="h1s"><div><h2 class="sec-h" id="h1s"><span class="num">1</span>Games grid and cards</h2>
     <p class="sec-sub">Hover a card (desktop): the cover lifts 3 px. Change the status filter or the sort: leaving cards fade out, the others glide to their new place, new ones fade in. “Reload covers” replays how covers appear when their images arrive.</p></div>
@@ -692,14 +663,16 @@ def motion():
     </div></section>
 
   <section class="sec" aria-labelledby="h2s"><div><h2 class="sec-h" id="h2s"><span class="num">2</span>Dialogs and panels</h2>
-    <p class="sec-sub">Open each one, then close it with ×, Cancel, Esc or a click on the backdrop. Focus moves into the dialog at once and goes back to the button on close. In “Add game”, press “Analyse photo” to see the step change, then switch tabs: the panel slides from the side of the tab you picked, and the analysis goes on in the background (spinner, then a count on “From photo”). Switch the width to “Phone 390”: dialogs become full screen and the filter panel a bottom sheet.</p></div>
+    <p class="sec-sub">Open each one, then close it with ×, Cancel, Esc or a click on the backdrop. The + add menu (0.9.0) is at the bottom right. Focus moves into the dialog at once and goes back to the button on close. In “Add game”, press “Analyse photo” to see the step change, then switch tabs: the panel slides from the side of the tab you picked, and the analysis goes on in the background (spinner, then a count on “From photo”). Switch the width to “Phone 390”: dialogs become full screen and the filter panel a bottom sheet.</p></div>
     <div class="stage tall" id="s2">
       <div class="stage-top"><h3>Open a dialog</h3></div>
       <div class="stage-body"><div class="dlg-launch">
         <button class="btn btn-primary" type="button" data-open="t-add">{icon("plus")}Add game</button>
         <button class="btn" type="button" data-open="t-side">{icon("filter")}Filters panel</button>
         <button class="btn btn-danger-outline" type="button" data-open="t-confirm">{icon("trash")}Delete…</button></div>
+        <p class="sec-sub" style="margin-top:10px">The <b>+</b> at the bottom right of this frame is the 0.9.0 add menu: press it to see the choices come in, press it again (or Esc, or the scrim) to close.</p>
         <section class="mo-grid" style="margin-top:20px" aria-hidden="true">{"".join(card(g) for g in COLLECTION[6:12])}</section></div>
+      {add_fab("mo", live=True)}
       <div class="m-toasts" role="region" aria-label="Notifications"></div>
       {templates}
     </div></section>
@@ -730,8 +703,8 @@ def motion():
       <div class="m-toasts" role="region" aria-label="Notifications"></div>
     </div></section>
 
-  <section class="sec" aria-labelledby="h4s"><div><h2 class="sec-h" id="h4s"><span class="num">4</span>Where the setting lives</h2>
-    <p class="sec-sub">A new <b>“Display”</b> settings group holds <b>Theme</b> and <b>Animations</b>, the two per-device display preferences. <b>Desktop:</b> the theme button in the top bar becomes a “Display settings” button (sliders icon) that opens a small popover. <b>Phone:</b> the same two controls replace the “Theme” row of the “More” (⋯) panel. Both are plain radio groups (arrow keys move between options) and apply at once; the choice is saved in <code>localStorage</code> on this device. The interactive light frame below is wired to the preview.</p></div>
+  <section class="sec" aria-labelledby="h4s"><div><h2 class="sec-h" id="h4s"><span class="num">4</span>Where the setting lives: the Settings screen (0.9.0)</h2>
+    <p class="sec-sub">Since release 0.9.0 (ROM-143), <b>Theme</b> and <b>Animations</b> are the <b>Appearance</b> card of the <b>Settings</b> screen (<code>/settings</code>), next to the RAWG API key. <b>Desktop:</b> Settings at the bottom of the sidebar. <b>Phone:</b> More (⋯) → Settings. The ROM-81 “Display” popover and the theme button of the top bar are gone. Both settings are plain radio groups (arrow keys move between options) that apply at once and are saved in <code>localStorage</code> on this device. The light frame below is wired to the preview bar. Full page with every state: <a href="settings.html">settings.html</a>.</p></div>
     <div class="duo">
       <div><div class="frame-cap">Desktop · light · live</div>{desk_frame("light", "full", "d1", live=True)}</div>
       <div><div class="frame-cap">Desktop · dark · keyboard focus on “Off”</div>{desk_frame("dark", "off", "d2", focus="off")}</div>
@@ -750,17 +723,17 @@ def motion():
         ["<b>Grid:</b> cover fade-in when the image is ready (stagger ≤ 300 ms), hover lift, FLIP reordering on filter / sort / search, card enter and exit.",
          "<b>Dialogs:</b> Add a game (three tabs, incl. the photo step changes and the tab switch, ROM-104), Edit, Delete confirmation, side panel (desktop) and bottom sheet (phone). Backdrop fades; dialog fades and rises; full screen on the phone.",
          "<b>Feedback:</b> toast in/out and stacking, game added (ring), game deleted / Done (gap closes, Undo), status badge change, rating stars.",
-         "<b>Setting:</b> “Display” popover (desktop) and “More” panel (phone) with Theme and Animations: Full / Reduced / Off. Full is the default; Reduced = fades only; Off = nothing moves.",
+         "<b>Setting:</b> Animations: Full / Reduced / Off, in the Appearance card of the <b>Settings</b> screen (0.9.0; sidebar → Settings, phone More → Settings), next to Theme. Full is the default; Reduced = fades only; Off = nothing moves. (The ROM-81 “Display” popover was replaced by this screen in 0.9.0.)",
          "Not animated on purpose: page-to-page navigation, focus rings, text, colours, layout size (width/height), scrolling."],
         ["<b>None.</b> The setting is stored per device in <code>localStorage</code> <code>gc.motion</code> = <code>full | reduced | off</code>, like the theme (<code>gc-theme</code>) and the view (<code>gc.view</code>).",
-         "<b>Default:</b> no stored value → Full, unless the OS asks for reduced motion (<code>prefers-reduced-motion: reduce</code>) → Reduced. A stored choice always wins, also Full. The current <code>theme.css</code> rule that kills every transition under <code>prefers-reduced-motion</code> is replaced by this.",
+         "<b>Default:</b> no stored value → Full on every device (board decision, ROM-81). The OS <code>prefers-reduced-motion</code> preference is not followed; only the user picks Reduced or Off, and <code>&lt;html data-motion&gt;</code> is the single source.",
          "<b>Apply at once:</b> set <code>&lt;html data-motion=\"reduced|off\"&gt;</code> before first paint (same place the theme is applied), and update it when the setting changes. CSS reads the tokens; JS animations read the attribute."],
         ["<b>Backend:</b> none.",
-         "<b>Frontend (flag for estimate, after 0.4.0):</b> (1) motion tokens + <code>data-motion</code> in <code>theme.css</code>; (2) a ~60-line <code>motion.ts</code> helper: <code>level()</code>, <code>play()</code> and <code>flip()</code> on the Web Animations API, no library; (3) <b>exit animations</b>: <code>Modal</code>, <code>FilterSheet</code>, <code>ConfirmDelete</code>, <code>Toast</code> and removed cards unmount at once today, so they need a short “closing” state (keep mounted ~150 ms, then unmount; skipped in Off); (4) FLIP on the grid keyed by game id; (5) the Display popover (desktop) replacing the theme button, and the two radio groups in the phone “More” panel.",
+         "<b>Frontend (flag for estimate, after 0.4.0):</b> (1) motion tokens + <code>data-motion</code> in <code>theme.css</code>; (2) a ~60-line <code>motion.ts</code> helper: <code>level()</code>, <code>play()</code> and <code>flip()</code> on the Web Animations API, no library; (3) <b>exit animations</b>: <code>Modal</code>, <code>FilterSheet</code>, <code>ConfirmDelete</code>, <code>Toast</code> and removed cards unmount at once today, so they need a short “closing” state (keep mounted ~150 ms, then unmount; skipped in Off); (4) FLIP on the grid keyed by game id; (5) the setting itself: shipped in 0.9.0 as the Appearance card of the Settings screen (<code>Settings.tsx</code>), see <code>settings.html</code>.",
          "<b>Performance:</b> only <code>transform</code> and <code>opacity</code>. The bigger hover shadow is a pre-drawn layer whose opacity changes (today <code>box-shadow</code> itself is transitioned). No <code>will-change</code> left on permanently. FLIP only for cards inside or near the viewport; skip it above ~150 visible cards. Animations are cancelled when a new change comes in.",
          "<b>Never blocks:</b> no input waits for an animation. Focus moves into a dialog immediately and back on close; a closing dialog stops catching clicks at once."],
-        ("Accessibility", ["Respects <code>prefers-reduced-motion</code> by default (→ Reduced) and offers Off for anyone who wants nothing to move.",
+        ("Accessibility", ["Reduced (fades only) and Off (nothing moves) are one tap away in Settings for anyone who wants less motion.",
                            "No flashing, nothing loops except loading indicators; in Off they become static (striped bar, “Loading…” text, elapsed time).",
-                           "Settings are native radio groups with a <code>legend</code>, visible 2 px focus ring, 40–44 px targets on the phone; the description under Animations is linked with <code>aria-describedby</code>.",
+                           "Settings are native radio groups with a <code>legend</code>, visible 2 px focus ring, 44 px targets on the phone; the description under each group is linked with <code>aria-describedby</code>.",
                            "Toasts keep the existing live-region behaviour; animation does not change what is announced or when. Undo stays reachable by keyboard for the toast's full 8 s."]))
     return doc("motion.html", "Motion", body, title="Motion design", head_extra=css)
