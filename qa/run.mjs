@@ -4,7 +4,7 @@
 import { writeFileSync } from 'node:fs';
 import { APP, OUT, api, equals, finish, results, section, setSuite } from './lib.mjs';
 
-const ALL = ['crud', 'auth', 'filters', 'keyboard', 'motion', 'overflow', 'resilience'];
+const ALL = ['crud', 'auth', 'filters', 'addmenu', 'settings', 'keyboard', 'motion', 'overflow', 'resilience'];
 const wanted = process.argv.slice(2);
 const unknown = wanted.filter((s) => !ALL.includes(s));
 if (unknown.length) { console.error(`unknown suite: ${unknown.join(', ')} (known: ${ALL.join(', ')})`); process.exit(2); }

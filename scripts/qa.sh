@@ -51,7 +51,7 @@ start_app() {
     -e UPDATE_CHECK=false -e TRUST_PROXY=true "$@" "$RUN" >/dev/null || die "cannot start $alias"
 }
 # Every value below is fake.
-start_app qa-app -e RAWG_API_KEY=fake-qa-key -e OCR_URL=http://fake-ocr.invalid
+start_app qa-app -e RAWG_API_KEY=fake-qa-env-key-e1v9 -e OCR_URL=http://fake-ocr.invalid
 start_app qa-auth -e APP_PASSWORD=fake-qa-password
 start_app qa-off
 

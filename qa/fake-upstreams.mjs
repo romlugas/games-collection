@@ -16,6 +16,11 @@ globalThis.fetch = async (input, init) => {
     return json({ candidates: names.map((text, i) => ({ text, confidence: i === 4 ? 0.3 : 0.9, platformHint: 'Switch' })) });
   }
   if (url.hostname === 'api.rawg.io') {
+    // Any key is accepted, except fake keys that contain one of these words (checks/settings.mjs).
+    const key = url.searchParams.get('key') ?? '';
+    if (key.includes('rejected')) return new Response('{}', { status: 401, headers: { 'content-type': 'application/json' } });
+    if (key.includes('unreachable')) throw new Error('QA: RAWG unreachable');
+    if (key.includes('slowkey')) await new Promise((r) => setTimeout(r, 2500));
     const id = /\/games\/(\d+)/.exec(url.pathname)?.[1];
     // Details always carry a cover, so a metadata refresh has something it could overwrite with.
     if (id) return json({ ...(games.find((g) => g.id === Number(id)) ?? games[0]), background_image: 'https://media.rawg.io/media/qa.png', description: 'fake' });
