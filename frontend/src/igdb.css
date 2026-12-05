@@ -207,7 +207,7 @@
 .bf .bf-left { margin-right: auto; }
 
 @media (max-width: 760px) {
-  .ig-form { grid-template-columns: minmax(0, 1fr) 48px; }
+  .ig-form, .ig-form.logos { grid-template-columns: minmax(0, 1fr) 48px; }
   .ig-form .ig-fld.pl { grid-column: 1 / -1; grid-row: 2; }
   .ig-form > .btn { grid-column: 2; grid-row: 1; padding: 0; justify-content: center; }
   .ig-form .rs-wide { display: none; }
