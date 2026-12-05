@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Modal } from '../components/Modal';
 import { Shell } from '../components/Shell';
 import type { RoutePath } from '../url';
 
@@ -96,5 +98,47 @@ describe('+ add menu (ROM-142)', () => {
     expect(choices()).toHaveLength(2);
     fireEvent.keyDown(screen.getByRole('button', { name: 'Add console' }), { key: 'Tab' });
     expect(choices()).toEqual([]);
+  });
+});
+
+describe('a dialog opened from + and closed by its backdrop (ROM-152)', () => {
+  function App() {
+    const [kind, setKind] = useState<'game' | 'console' | null>(null);
+    return (
+      <Shell path="/" q="" onSearch={noop} onNavigate={noop} onAdd={setKind}>
+        {kind && (
+          <Modal title={kind} onClose={() => setKind(null)}>
+            <input aria-label="field" />
+          </Modal>
+        )}
+      </Shell>
+    );
+  }
+
+  /** jsdom has no default action for mousedown: a browser moves focus to body unless the event is cancelled. */
+  const pressBackdrop = () => {
+    if (fireEvent.mouseDown(document.querySelector('.modal-backdrop')!)) (document.activeElement as HTMLElement | null)?.blur();
+  };
+
+  it.each(['full', 'reduced', 'off'])('returns focus to + with Animations %s', (motion) => {
+    vi.useFakeTimers();
+    if (motion !== 'full') document.documentElement.setAttribute('data-motion', motion);
+    render(<App />);
+    for (const label of ['Add game', 'Add console']) {
+      fireEvent.click(plus());
+      fireEvent.click(screen.getByRole('button', { name: label }));
+      act(() => screen.getByRole('textbox', { name: 'field' }).focus());
+      pressBackdrop();
+      exit();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(document.activeElement).toBe(plus());
+    }
+  });
+
+  it('a press inside the dialog keeps its default action, so fields can still be focused', () => {
+    render(<App />);
+    fireEvent.click(plus());
+    fireEvent.click(screen.getByRole('button', { name: 'Add game' }));
+    expect(fireEvent.mouseDown(screen.getByRole('textbox', { name: 'field' }))).toBe(true);
   });
 });
