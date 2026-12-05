@@ -73,7 +73,7 @@ export class RawgClient implements MetadataProvider {
       });
     } catch {
       // Deliberately drop the underlying error: it may embed the request URL (and key).
-      throw new MetadataError('Metadata provider unreachable');
+      throw new MetadataError('RAWG is unreachable');
     }
   }
 
