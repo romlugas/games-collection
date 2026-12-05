@@ -8,6 +8,13 @@ import { fileURLToPath } from 'node:url';
 
 const PORT = Number(process.env.MOCK_PORT ?? 8080);
 const METADATA = !process.argv.includes('--no-metadata');
+// ADR-18 RAWG key: --no-metadata starts without one. A saved key wins over the "environment" one.
+// PUT: a key starting with "bad" is rejected (400), "down" answers 502.
+let savedKey = null;
+const rawgStatus = () => {
+  const key = savedKey ?? (METADATA ? 'mockenvironmentkey0cd34' : null);
+  return { configured: !!key, source: savedKey ? 'saved' : key ? 'env' : 'none', hint: key ? key.slice(-4) : null };
+};
 // ADR-15 photo import. --no-import: status says disabled. MOCK_IMPORT_ERROR=413|415|429|503|504 forces that error. MOCK_IMPORT_ROWS=0 returns no rows.
 const IMPORT = !process.argv.includes('--no-import');
 const EMPTY = process.argv.includes('--empty');
@@ -271,7 +278,18 @@ const server = createServer(async (req, res) => {
     return err(res, 401, 'Unauthorized');
   }
 
-  if (path === '/api/health') return send(res, 200, { ok: true, metadataEnabled: METADATA });
+  if (path === '/api/health') return send(res, 200, { ok: true, metadataEnabled: rawgStatus().configured });
+  if (path === '/api/settings/rawg') {
+    if (req.method === 'PUT') {
+      const key = String((await readJson(req))?.key ?? '').trim();
+      if (!/^[A-Za-z0-9]{16,64}$/.test(key)) return err(res, 400, 'That does not look like a RAWG API key');
+      await new Promise((r) => setTimeout(r, 1500));
+      if (key.startsWith('bad')) return err(res, 400, 'RAWG rejected this key');
+      if (key.startsWith('down')) return err(res, 502, 'Cannot reach RAWG');
+      savedKey = key;
+    } else if (req.method === 'DELETE') savedKey = null;
+    return send(res, 200, rawgStatus());
+  }
   if (path === '/api/platforms') return send(res, 200, [...new Set([...games.values()].map((g) => g.platform))].sort());
 
   if (path === '/api/import/status') return send(res, 200, { enabled: IMPORT });
@@ -300,7 +318,7 @@ const server = createServer(async (req, res) => {
   }
 
   if (path === '/api/metadata/search') {
-    if (!METADATA) return err(res, 503, 'Metadata lookup disabled');
+    if (!rawgStatus().configured) return err(res, 503, 'Metadata lookup disabled');
     const q = (url.searchParams.get('q') ?? '').toLowerCase();
     const results = CATALOG.filter((c) => c.title.toLowerCase().includes(q)).map((c, i) => ({
       rawgId: c.rawgId, title: c.title, releaseDate: c.releaseDate, platforms: c.platforms,
@@ -312,14 +330,14 @@ const server = createServer(async (req, res) => {
   // ADR-17: preview of one RAWG game, then link a game to it.
   const rg = path.match(/^\/api\/metadata\/games\/(\d+)$/);
   if (rg) {
-    if (!METADATA) return err(res, 503, 'Metadata lookup disabled');
+    if (!rawgStatus().configured) return err(res, 503, 'Metadata lookup disabled');
     const c = CATALOG.find((x) => x.rawgId === Number(rg[1]));
     if (!c) return err(res, 404, `RAWG game ${rg[1]} not found`);
     return send(res, 200, { rawgId: c.rawgId, title: c.title, releaseDate: c.releaseDate, genres: c.genres ?? ['Action'], description: c.description ?? `${c.title} from the mock RAWG catalogue.`, coverUrl: `data:image/svg+xml,${encodeURIComponent(svgCover(c.title, 40))}` });
   }
   const lk = path.match(/^\/api\/games\/(\d+)\/rawg-link$/);
   if (lk && req.method === 'POST') {
-    if (!METADATA) return err(res, 503, 'Metadata lookup disabled');
+    if (!rawgStatus().configured) return err(res, 503, 'Metadata lookup disabled');
     const g = games.get(Number(lk[1]));
     const b = await readJson(req);
     const c = CATALOG.find((x) => x.rawgId === b?.rawgId);
@@ -406,7 +424,7 @@ const server = createServer(async (req, res) => {
       }
     }
     if (m[2] && req.method === 'POST') {
-      if (!METADATA) return err(res, 503, 'Metadata lookup disabled');
+      if (!rawgStatus().configured) return err(res, 503, 'Metadata lookup disabled');
       if (g.rawgId == null) return err(res, 400, 'Game has no rawgId');
       g.description = `${g.description ?? ''}<p>Refreshed at ${now()}.</p>`;
       if (g.coverSource !== 'upload' && !g.coverUrl) { g.coverUrl = `/covers/${g.id}.svg`; g.coverSource = 'rawg'; covers.set(`${g.id}.svg`, { type: 'image/svg+xml', data: svgCover(g.title, (g.id * 67) % 360) }); }

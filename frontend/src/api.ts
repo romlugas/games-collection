@@ -1,4 +1,4 @@
-import type { Console, ConsoleInput, ConsoleList, Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, RawgGamePreview, Session, VersionInfo } from './types';
+import type { Console, ConsoleInput, ConsoleList, Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, RawgGamePreview, RawgKeyStatus, Session, VersionInfo } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -68,6 +68,9 @@ export const login = (password: string) =>
 export const logout = () => request<void>('/api/logout', { method: 'POST' });
 
 export const getHealth = () => request<Health>('/api/health');
+export const getRawgKey = () => request<RawgKeyStatus>('/api/settings/rawg');
+export const saveRawgKey = (key: string) => request<RawgKeyStatus>('/api/settings/rawg', { method: 'PUT', body: JSON.stringify({ key }) });
+export const removeRawgKey = () => request<RawgKeyStatus>('/api/settings/rawg', { method: 'DELETE' });
 export const getVersion = () => request<VersionInfo>('/api/version');
 export const getPlatforms = () => request<string[]>('/api/platforms');
 export const getGame = (id: number) => request<Game>(`/api/games/${id}`);

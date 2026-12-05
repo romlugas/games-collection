@@ -1,0 +1,32 @@
+/* Settings page (ROM-143). */
+.settings { display: grid; gap: 16px; max-width: 640px; min-width: 0; }
+.set-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.set-card h2 { font-size: 18px; font-weight: 700; }
+.set-text, .set-status { font-size: 15px; color: var(--text-2); overflow-wrap: anywhere; }
+.set-text a { color: var(--accent-text); }
+.set-status { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.set-load-error { display: grid; gap: 8px; justify-items: start; }
+.set-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.set-key { display: flex; gap: 6px; align-items: center; }
+.set-key .input { flex: 1; min-width: 0; }
+.set-pending { font-size: 14px; color: var(--text-2); }
+.set-pending:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.set-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.set-note { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Theme and Animations radio groups */
+.disp-group { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 6px; }
+.disp-group legend { padding: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.disp-seg { display: flex; position: relative; }
+.disp-opt { flex: 1; display: flex; position: relative; }
+.disp-opt label { flex: 1; display: grid; place-items: center; min-height: 36px; padding: 0 8px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.disp-opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.disp-opt input:checked + label { background: var(--surface); color: var(--accent-text); box-shadow: 0 0 0 1px var(--border-strong); }
+.disp-opt input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 1px; }
+.disp-desc { font-size: 13px; color: var(--muted); }
+@media (pointer: coarse), (max-width: 760px) { .disp-opt label { min-height: 44px; } }
+@media (max-width: 760px) { .set-card { padding: 16px; } }
+@media (forced-colors: active) {
+  .set-card { border-color: CanvasText; }
+  .disp-opt input:checked + label { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+}
