@@ -12,10 +12,11 @@ const shell = () =>
   );
 
 describe('No separate "Add from photo" entry (ROM-105)', () => {
-  it('the top bar and the phone + only open "Add a game"', () => {
+  it('the shell has one + button and nothing that opens the photo import directly', () => {
     const html = shell();
     expect(html).not.toContain('Add from photo');
-    expect(html).toContain('aria-label="Add game"');
+    expect(html.match(/class="fab"/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Add"');
     expect(html).not.toContain('aria-haspopup');
   });
 });

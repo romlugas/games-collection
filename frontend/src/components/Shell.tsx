@@ -3,6 +3,7 @@ import { Icon, type IconName } from '../icons';
 import type { ThemeMode } from '../theme';
 import type { MotionLevel } from '../motion';
 import { DisplayGroups, DisplayPopover } from './DisplaySettings';
+import { AddMenu, type AddKind } from './AddMenu';
 import type { RoutePath } from '../url';
 import type { UpdateBadge as Badge } from '../updateModel';
 import { UpdateBadge } from './UpdateBadge';
@@ -202,7 +203,6 @@ export function Shell({
   badge,
   onDismissUpdate,
   counts,
-  addKind = 'game',
   searchNoun = 'games',
   children,
 }: {
@@ -214,7 +214,8 @@ export function Shell({
   onTheme: (m: ThemeMode) => void;
   motion: MotionLevel;
   onMotion: (m: MotionLevel) => void;
-  onAdd: () => void;
+  /** A choice of the + menu. On the Wishlist page both choices add to the wishlist. */
+  onAdd: (kind: AddKind) => void;
   /** Set only when APP_PASSWORD is configured: shows "Sign out". */
   onSignOut?: () => void;
   /** Running app version from GET /api/version; null when unknown (request failed or not loaded yet). */
@@ -224,8 +225,6 @@ export function Shell({
   onDismissUpdate?: () => void;
   /** Navigation counts: owned consoles, and wished games plus wished consoles (ADR-16). Hidden until loaded. */
   counts?: { consoles: number; wishlist: number } | null;
-  /** The + button adds a console on the Consoles page and a game everywhere else. */
-  addKind?: 'game' | 'console';
   searchNoun?: 'games' | 'consoles';
   children: ReactNode;
 }) {
@@ -286,10 +285,6 @@ export function Shell({
             badge={badge ?? null}
             onDismissUpdate={dismiss}
           />
-          <button type="button" className="btn btn-primary desktop-only" onClick={onAdd}>
-            <Icon name="plus" />
-            {addKind === 'console' ? 'Add console' : 'Add game'}
-          </button>
         </header>
         <main className="content" id="main" tabIndex={-1}>
           {children}
@@ -303,14 +298,8 @@ export function Shell({
           </NavLink>
         ))}
       </nav>
-      <button
-        type="button"
-        className="fab"
-        onClick={onAdd}
-        aria-label={addKind === 'console' ? 'Add console' : 'Add game'}
-      >
-        <Icon name="plus" />
-      </button>
+      {/* A new page starts with the menu closed. */}
+      <AddMenu key={path ?? ''} wishlist={path === '/wishlist'} onAdd={onAdd} />
     </div>
   );
 }

@@ -493,8 +493,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
         onTheme={setTheme}
         motion={motion}
         onMotion={setMotion}
-        onAdd={() => (path === '/consoles' ? setConsoleDialog({}) : openAdd())}
-        addKind={path === '/consoles' ? 'console' : 'game'}
+        onAdd={(kind) => (kind === 'game' ? openAdd() : setConsoleDialog(path === '/wishlist' ? { status: 'wishlist' } : {}))}
         searchNoun={path === '/consoles' || (path === '/wishlist' && wlTab === 'consoles') ? 'consoles' : 'games'}
         counts={allLoaded && consolesLoaded ? navCounts(allGames, consoles) : null}
         onSignOut={onSignOut}
@@ -693,10 +692,6 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                 </div>
                 <div className="tools">
                   <SortConsoles sort={consoleSort} onChange={setConsoleSort} />
-                  <button type="button" className="btn btn-primary desktop-only" onClick={() => setConsoleDialog({})}>
-                    <Icon name="plus" className="icon-sm" />
-                    Add console
-                  </button>
                 </div>
               </div>
               {!consolesLoaded && !consolesError && <SkeletonGrid label="Loading your consoles" count={4} />}
@@ -767,9 +762,8 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                       }`}
                 </p>
               </div>
+              {wlTab === 'games' && (
               <div className="tools wl-tools">
-                {wlTab === 'games' && (
-                <>
                 <div className="segmented" role="group" aria-label="Show">
                   {(
                     [
@@ -791,19 +785,8 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                     ))}
                   </select>
                 </label>
-                <button type="button" className="btn btn-primary" onClick={() => openAdd()}>
-                  <Icon name="plus" className="icon-sm" />
-                  Add to wishlist
-                </button>
-                </>
-                )}
-                {wlTab === 'consoles' && (
-                  <button type="button" className="btn btn-primary" onClick={() => setConsoleDialog({ status: 'wishlist' })}>
-                    <Icon name="plus" className="icon-sm" />
-                    Add a console to the wishlist
-                  </button>
-                )}
               </div>
+              )}
             </div>
             <WishlistTabs tab={wlTab} games={wishlistGames.length} consoles={wishedConsoles.length} onChange={changeTab} />
             <div id="wl-panel" role="tabpanel" aria-labelledby={`wl-tab-${wlTab}`} className="wl-panel">

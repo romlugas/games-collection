@@ -17,8 +17,8 @@
 .card:hover .shelf-cover, .np-card:hover .shelf-cover { transform: translateY(calc(-3px * var(--m-move))); }
 
 /* Button and chip press */
-.btn, .chip, .icon-btn, .fab { transition: transform var(--dur-fast) var(--ease-out); }
-.btn:active, .chip:active, .icon-btn:active, .fab:active { transform: scale(calc(1 - .03 * var(--m-move))); }
+.btn, .chip, .icon-btn { transition: transform var(--dur-fast) var(--ease-out); }
+.btn:active, .chip:active, .icon-btn:active { transform: scale(calc(1 - .03 * var(--m-move))); }
 
 /* Cover appears when the image is ready: fade, rise 8 px in Full. First ten covers stagger by 30 ms. */
 .cover-in { animation: m-cover-in 240ms var(--ease-out) backwards; }
