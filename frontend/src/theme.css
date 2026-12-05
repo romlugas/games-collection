@@ -190,7 +190,12 @@ kbd { font: 12px/1 var(--font); padding: 4px 6px; border: 1px solid var(--border
 .chip:hover { background: var(--surface-2); }
 .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
 .chip .x { margin-right: -4px; }
-.chip-static { cursor: default; border-color: var(--border); background: var(--surface-2); }
+/* Static chips show stored text (genres, platform names) of any length: wrap inside the card. */
+.chip-static {
+  cursor: default; border-color: var(--border); background: var(--surface-2);
+  max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+.chip-static .icon { flex: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 /* ---------- App shell ---------- */
 .app { display: grid; grid-template-columns: var(--sidebar-w) 1fr; min-height: calc(100vh - 44px); }

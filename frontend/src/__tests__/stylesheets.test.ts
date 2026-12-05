@@ -98,4 +98,11 @@ describe('stylesheets', () => {
       }
     }
   });
+
+  // ROM-138: .chip is nowrap, so a very long genre on the game sheet ran past the card and was cut off.
+  it('lets static chips wrap long text inside their container', () => {
+    const theme = sheets.find(([name]) => name.endsWith('/theme.css'))![1];
+    const body = theme.match(/\n\.chip-static \{([^{}]*)\}/)![1];
+    for (const rule of ['max-width: 100%', 'white-space: normal', 'overflow-wrap: anywhere']) expect(body).toContain(rule);
+  });
 });
