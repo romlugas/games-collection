@@ -16,16 +16,13 @@ const patch = (id: number, payload: unknown) =>
 describe('migration 3', () => {
   it('upgrades a v2 database and keeps games', () => {
     const db = new Database(':memory:');
-    // Replay migrations 1-2 by hand through the public function, then rewind.
-    migrate(db);
-    db.exec('DROP TABLE consoles');
-    db.pragma('user_version = 2');
+    migrate(db, 2);
     db.prepare(
       `INSERT INTO games (title, platform, status, genres, created_at, updated_at) VALUES ('Zelda','Switch','owned','[]','t','t')`,
     ).run();
     migrate(db);
     migrate(db); // idempotent
-    expect(db.pragma('user_version', { simple: true })).toBe(3);
+    expect(db.pragma('user_version', { simple: true })).toBe(4);
     expect((db.prepare('SELECT COUNT(*) AS n FROM games').get() as { n: number }).n).toBe(1);
     expect((db.prepare('SELECT COUNT(*) AS n FROM consoles').get() as { n: number }).n).toBe(0);
     db.close();

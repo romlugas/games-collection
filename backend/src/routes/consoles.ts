@@ -6,11 +6,13 @@ import {
   type ConsoleRepository,
   type ConsoleStatus,
 } from '../consoles.js';
+import type { CoverStore } from '../covers.js';
 import { HttpError } from '../errors.js';
 import { isRealDate } from './games.js';
 
 interface Deps {
   repo: ConsoleRepository;
+  covers: CoverStore;
 }
 
 const text = (max: number) => ({ type: 'string', minLength: 1, maxLength: max, pattern: '\\S' }) as const;
@@ -69,7 +71,7 @@ function assertDate(body: Body | undefined): void {
   }
 }
 
-export function registerConsoleRoutes(app: FastifyInstance, { repo }: Deps): void {
+export function registerConsoleRoutes(app: FastifyInstance, { repo, covers }: Deps): void {
   app.get<{ Querystring: { status?: ConsoleStatus; platform?: string } }>(
     '/api/consoles',
     {
@@ -128,7 +130,12 @@ export function registerConsoleRoutes(app: FastifyInstance, { repo }: Deps): voi
   );
 
   app.delete<{ Params: { id: number } }>('/api/consoles/:id', { schema: { params: idParams } }, async (req, reply) => {
-    if (!repo.delete(req.params.id)) throw new HttpError(404, 'Console not found');
+    const c = repo.get(req.params.id);
+    if (!c) throw new HttpError(404, 'Console not found');
+    repo.delete(c.id);
+    await covers.remove(c.imageUrl).catch((err: Error) => {
+      req.log.warn({ consoleId: c.id, msg: err.message }, 'logo removal failed');
+    });
     return reply.status(204).send();
   });
 }

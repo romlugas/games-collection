@@ -58,7 +58,10 @@ export function registerCoverRoutes(app: FastifyInstance, { repo, covers }: Deps
 
         const newUrl = await covers.saveUpload(game.id, data, ext);
         let updated;
+        let previous: string | null | undefined;
         try {
+          // Read now: the cover may have changed while the upload was in flight.
+          previous = repo.get(game.id)?.coverUrl;
           updated = repo.update(game.id, { coverUrl: newUrl, coverSource: 'upload' });
         } catch (err) {
           await covers.remove(newUrl).catch(() => undefined);
@@ -70,7 +73,7 @@ export function registerCoverRoutes(app: FastifyInstance, { repo, covers }: Deps
           throw new HttpError(404, 'Game not found');
         }
         // Old file goes only after the DB points at the new one.
-        await covers.remove(game.coverUrl).catch((err: Error) => {
+        await covers.remove(previous).catch((err: Error) => {
           req.log.warn({ gameId: game.id, msg: err.message }, 'previous cover removal failed');
         });
         return updated;

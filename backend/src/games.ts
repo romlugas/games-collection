@@ -14,8 +14,13 @@ export const SORT_FIELDS = [
 ] as const;
 export type SortField = (typeof SORT_FIELDS)[number];
 
-export const COVER_SOURCES = ['rawg', 'upload'] as const;
+export const COVER_SOURCES = ['rawg', 'upload', 'igdb'] as const;
 export type CoverSource = (typeof COVER_SOURCES)[number];
+
+/** A cover the user picked (upload, ADR-3; IGDB, ADR-19): RAWG never replaces or removes it. */
+export function isPickedCover(source: CoverSource | null): boolean {
+  return source === 'upload' || source === 'igdb';
+}
 
 export interface Game {
   id: number;

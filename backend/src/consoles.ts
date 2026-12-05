@@ -23,6 +23,9 @@ export interface Console {
   serialNumber: string | null;
   notes: string | null;
   accessories: Accessory[];
+  /** Platform logo stored under /covers/ (ADR-19). Not writable through create/update. */
+  imageUrl: string | null;
+  imageSource: 'igdb' | null;
   gameCount: number;
   createdAt: string;
   updatedAt: string;
@@ -54,6 +57,8 @@ interface Row {
   serial_number: string | null;
   notes: string | null;
   accessories: string;
+  image_url: string | null;
+  image_source: 'igdb' | null;
   created_at: string;
   updated_at: string;
   game_count: number;
@@ -99,6 +104,8 @@ function toConsole(row: Row): Console {
     serialNumber: row.serial_number,
     notes: row.notes,
     accessories,
+    imageUrl: row.image_url,
+    imageSource: row.image_url ? row.image_source : null,
     gameCount: row.game_count,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -153,6 +160,14 @@ export class ConsoleRepository {
     const sets = [...keys.map((k) => `${COLUMNS[k]} = ?`), 'updated_at = ?'];
     const values = [...keys.map((k) => toDbValue(k, fields[k])), new Date().toISOString(), id];
     const info = this.db.prepare(`UPDATE consoles SET ${sets.join(', ')} WHERE id = ?`).run(...values);
+    return info.changes ? this.get(id) : undefined;
+  }
+
+  /** Sets the IGDB logo, or clears it with null. */
+  setImage(id: number, imageUrl: string | null): Console | undefined {
+    const info = this.db
+      .prepare('UPDATE consoles SET image_url = ?, image_source = ?, updated_at = ? WHERE id = ?')
+      .run(imageUrl, imageUrl === null ? null : 'igdb', new Date().toISOString(), id);
     return info.changes ? this.get(id) : undefined;
   }
 

@@ -13,7 +13,7 @@ describe('health', () => {
   it('reports metadata disabled without a provider', async () => {
     const res = await ctx.app.inject('/api/health');
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ok: true, metadataEnabled: false });
+    expect(res.json()).toEqual({ ok: true, metadataEnabled: false, igdbEnabled: false });
   });
 });
 
