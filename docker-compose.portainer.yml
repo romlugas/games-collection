@@ -19,6 +19,8 @@
 #         sudo chown -R 1026:100 /volume1/docker/games-collection
 #   3. In Portainer, add these environment variables (all optional):
 #         RAWG_API_KEY   your RAWG key (secret: never put it in this file)
+#         IGDB_CLIENT_ID      Twitch Client ID for IGDB images (README -> IGDB images)
+#         IGDB_CLIENT_SECRET  its Client Secret (secret: never put it in this file)
 #         PUID / PGID    NAS user and group (Synology admin is usually 1026 / 100)
 #         HOST_PORT      port of the web UI (default 8080)
 #         TZ             e.g. Europe/Paris
@@ -44,6 +46,10 @@ services:
       TZ: ${TZ:-UTC}
       # Empty or unset = metadata/cover lookup disabled; manual entry still works.
       RAWG_API_KEY: ${RAWG_API_KEY:-}
+      # Optional IGDB images (README -> IGDB images). Used only when both are set;
+      # credentials saved in the app's Settings win. The secret is a secret.
+      IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
+      IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
       # Empty or unset = no login. Set it before exposing the app outside the LAN.
       APP_PASSWORD: ${APP_PASSWORD:-}
       # true only behind a reverse proxy that sends X-Forwarded-For (see README).

@@ -19,6 +19,10 @@ services:
     environment:
       PORT: "8080"
       DATA_DIR: /data
+      # Optional IGDB images (README -> IGDB images). Used only when both are set;
+      # credentials saved in the app's Settings win. The secret is a secret.
+      IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
+      IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
       # Empty or unset = no login. Set it before exposing the app outside the LAN.
       APP_PASSWORD: ${APP_PASSWORD:-}
       # true only behind a reverse proxy that sends X-Forwarded-For (see README).

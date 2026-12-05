@@ -7,6 +7,7 @@ A self-hosted manager for your video game collection, built to run on a **Synolo
 - Search, filter by status, platform or genre, and sort the collection (by rating too). Works on a phone too.
 - Optional **RAWG** lookup: type a title, pick the match, and the release date, genres, description and cover art are filled in. Covers are downloaded once and stored on your NAS.
 - **Link a game to RAWG** (or fix a wrong link) from its sheet, and **search something else** when the photo import guessed wrong. Both need a RAWG key ([section 13](#13-add-games-from-a-photo-of-spines), [section 14](#14-link-or-fix-the-rawg-link-of-a-game)).
+- Optional **IGDB** images: pick a cover for a game or a logo for a console, or fill the missing ones in one go ([IGDB images](#igdb-images)).
 - Add games by hand with a release date, genres and **your own cover image** (JPG, PNG or WebP, up to 5 MiB), or replace a RAWG cover with your own.
 - Optional **password login** (`APP_PASSWORD`): one shared password, no accounts. Recommended whenever the app is reachable beyond your LAN.
 - Everything lives in one folder (`data/`): a single SQLite database plus the cached and uploaded covers. Back that folder up and you've backed up everything.
@@ -39,6 +40,7 @@ Browser ──HTTP :8080──▶ games-collection container
 12. [Troubleshooting](#12-troubleshooting)
 13. [Add games from a photo of spines](#13-add-games-from-a-photo-of-spines)
 14. [Link or fix the RAWG link of a game](#14-link-or-fix-the-rawg-link-of-a-game)
+15. [IGDB images](#igdb-images)
 
 ---
 
@@ -97,6 +99,8 @@ If you got the project as a ZIP, extract it on your computer first and upload th
 
    ```ini
    RAWG_API_KEY=paste-your-key-here   # or leave empty and set it later in Settings
+   IGDB_CLIENT_ID=                    # optional, with the next line (see IGDB images)
+   IGDB_CLIENT_SECRET=
    APP_PASSWORD=                      # your login password, or leave empty (see section 6)
    TRUST_PROXY=false
    HOST_PORT=8080
@@ -191,8 +195,9 @@ Everything is in `docker/games-collection/data/`:
 ```
 data/
   games.db        ← your collection
-  covers/         ← cached RAWG covers and the covers you uploaded
+  covers/         ← covers and console logos: from RAWG, IGDB or your uploads
   rawg-key        ← your RAWG key, only if you saved one in Settings
+  igdb-credentials ← your Twitch Client ID and Secret, only if you saved them in Settings
 ```
 
 The simplest consistent backup is to **stop the project**, copy `data/`, then **start it** again. Stopping makes sure SQLite has flushed everything to `games.db`.
@@ -201,13 +206,15 @@ The simplest consistent backup is to **stop the project**, copy `data/`, then **
 - **Snapshot Replication** (Btrfs volumes): snapshot the `docker` shared folder. Snapshots are effectively instant.
 - **Manual:** copy `data/` somewhere else with File Station.
 
-To restore, stop the project, put the backed-up `games.db` (and `covers/`, and `rawg-key` if there is one) back in `data/`, and start it again.
+To restore, stop the project, put the backed-up `games.db` (and `covers/`, plus `rawg-key` and `igdb-credentials` if present) back in `data/`, and start it again.
 
 Backups are manual: nothing is backed up automatically. Uploaded covers exist only in `data/covers/`, so a backup without that folder loses them.
 
 **Backups contain your RAWG key** if you saved one in Settings: `data/rawg-key` is plain text. Keep copies of `data/` (File Station copies, Hyper Backup targets, snapshots) somewhere only you can read, and don't share them. If one leaks, get a new key from RAWG and save it in Settings.
 
-Keep `.env` in a safe place too. It's not needed to restore data, but it holds your RAWG key, login password and port/user settings.
+**Backups also contain your Twitch credentials** if you saved them in Settings: `data/igdb-credentials` holds the Client ID and Secret in plain text. Protect copies of `data/` like `.env`. If one leaks, generate a **New Secret** in the Twitch console and save the new pair in Settings ([IGDB images](#igdb-images)).
+
+Keep `.env` in a safe place too. It's not needed to restore data, but it holds your RAWG key, Twitch credentials, login password and port/user settings.
 
 ---
 
@@ -233,7 +240,7 @@ It is one shared password for everyone, with no user accounts. Sessions last 30 
 ### Behind a reverse proxy
 
 - **`TRUST_PROXY=true`**: set it when the app sits behind DSM's reverse proxy. The app then uses the real client IP (from `X-Forwarded-For`) for rate limits and knows the connection is HTTPS, so the login cookie is marked `Secure`. Only set it when the container can't be reached directly, otherwise clients can spoof their IP: set `HOST_PORT=127.0.0.1:8080` too. Leave it `false` without a proxy. If it's `false` behind a proxy, every client shares one limit of 30 metadata searches per minute.
-- **CSP:** the app already sends a Content-Security-Policy, so don't add a second one in the proxy. If your proxy sets its own, it must allow `img-src 'self' data: blob: https://media.rawg.io` (search previews load RAWG thumbnails directly), or covers and previews break.
+- **CSP:** the app already sends a Content-Security-Policy, so don't add a second one in the proxy. If your proxy sets its own, it must allow `img-src 'self' data: blob: https://media.rawg.io https://images.igdb.com` (search previews load RAWG and IGDB thumbnails directly), or covers and previews break.
 - **HSTS:** the app sends no `Strict-Transport-Security`. Add it on the proxy if it terminates HTTPS.
 - **Upload size:** the proxy must accept request bodies of at least **6 MiB** for cover uploads (nginx: `client_max_body_size 6m;`; the default 1m breaks them). DSM's reverse proxy has no such limit by default.
 - **Rate limits** are kept in memory, so they reset when the container restarts.
@@ -262,6 +269,8 @@ In prebuilt mode you configure these variables (see the [configuration reference
 | `OCR_IMAGE` | `ghcr.io/romlugas/games-collection-ocr:latest` | Image of the photo-import service. Pin `:X.Y.Z` to match `IMAGE` ([section 13](#13-add-games-from-a-photo-of-spines)) |
 | `OCR_URL` | `http://ocr:8000` | Empty = photo import off ([section 13](#13-add-games-from-a-photo-of-spines)) |
 | `RAWG_API_KEY` | | Optional, secret. Can also be set in the app's Settings, and a saved key wins. No key at all = metadata lookup disabled |
+| `IGDB_CLIENT_ID` | | Optional. Twitch Client ID for [IGDB images](#igdb-images). Used only with the secret |
+| `IGDB_CLIENT_SECRET` | | Optional, secret. Its Client Secret. A pair saved in Settings wins |
 | `APP_PASSWORD` | | Optional, secret. Empty = no login. Set it if exposed beyond your LAN |
 | `UPDATE_CHECK` | `true` | `false` disables the update check ([details](#update-check)) |
 | `UPDATE_CHECK_TOKEN` | | Optional, secret. GitHub token for the update check. Empty = the UI only shows the version ([details](#update-check)) |
@@ -433,6 +442,8 @@ Set in `.env`:
 | Variable | Default | Purpose |
 |---|---|---|
 | `RAWG_API_KEY` | *(empty)* | Optional, secret. RAWG key; it can also be set in the app's Settings, and a saved key wins ([section 1](#1-get-a-rawg-api-key-optional)). No key at all = metadata lookup disabled, manual entry still works |
+| `IGDB_CLIENT_ID` | *(empty)* | Optional. Twitch Client ID for IGDB covers and console logos. Used only when `IGDB_CLIENT_SECRET` is set too ([IGDB images](#igdb-images)) |
+| `IGDB_CLIENT_SECRET` | *(empty)* | Optional, secret. Twitch Client Secret. A pair saved in the app's Settings wins over both variables |
 | `APP_PASSWORD` | *(empty)* | Login password. Empty = no login. Set it if the app is reachable outside your LAN ([section 6](#6-reverse-proxy--https-optional)) |
 | `UPDATE_CHECK` | `true` | `false` turns the update check off. See [Update check](#update-check) |
 | `UPDATE_CHECK_TOKEN` | *(empty)* | Optional, secret. Read-only GitHub token so the app can see new releases of the private repo. Empty = the UI only shows its version. See [Update check](#update-check) |
@@ -457,7 +468,7 @@ The container has a health check on `GET /api/health`. Container Manager shows i
 
 ### Update check
 
-The app shows its version in the UI and can tell you when a newer release exists. Once every 24 hours it makes **one call to the GitHub Releases API** of the private repository `romlugas/games-collection`. This is the only outbound call the app makes besides RAWG. Set `UPDATE_CHECK=false` to turn it off.
+The app shows its version in the UI and can tell you when a newer release exists. Once every 24 hours it makes **one call to the GitHub Releases API** of the private repository `romlugas/games-collection`. Apart from this check, the app calls out only to RAWG and, if configured, to Twitch and IGDB. Set `UPDATE_CHECK=false` to turn it off.
 
 The repository is private, so the call needs a token. **Without `UPDATE_CHECK_TOKEN` the UI only shows the version**, with no "update available" indicator. Everything else works the same.
 
@@ -565,3 +576,36 @@ Open a game's sheet and use **Link to RAWG** (the game has no RAWG link, for exa
 - **No undo.** The confirmation lists what will change. You can always link back to the previous game.
 - **Needs a RAWG key** ([section 1](#1-get-a-rawg-api-key-optional)). Without one, **Link to RAWG** / **Fix RAWG link** are hidden, like **Refresh metadata**.
 - **Nothing to change on the NAS.** Same image, no migration, no new variable, and both compose files are unchanged.
+
+<a id="igdb-images"></a>
+
+## 15. IGDB images
+
+Optional. [IGDB](https://www.igdb.com/) is used for **images only: game covers and console logos**. RAWG stays the source of search, game details (title, release date, genres, description) and RAWG links: IGDB never changes them. It works with or without a RAWG key.
+
+- **Game covers:** open a game's sheet and use **Choose cover (IGDB)**.
+- **Console logos:** open a console's sheet and use **Choose logo (IGDB)**. These are platform logos, not photos of your hardware. A console without a logo keeps the usual tile.
+- **Fill the gaps:** **Settings → IGDB images → Find missing images…** searches for games without a cover and consoles without a logo. You review the matches, and nothing is saved before you confirm.
+- **Your covers are safe:** the batch never replaces an existing image, refreshing or relinking with RAWG keeps an IGDB cover, and replacing a photo you uploaded asks for confirmation.
+- **Storage:** chosen images are downloaded into `data/covers/`. The picker loads its previews directly from `images.igdb.com`.
+
+Without credentials the IGDB actions are hidden and the rest of the app works as before.
+
+### Get Twitch credentials
+
+IGDB belongs to Twitch, so you register a Twitch application. It is **free for non-commercial use** under the [Twitch Developer Service Agreement](https://www.twitch.tv/p/legal/developer-agreement/).
+
+1. Create or sign in to a Twitch account and turn on **two-factor authentication (2FA)**. It is required to register an application.
+2. Open the [Twitch developer console](https://dev.twitch.tv/console) → **Applications → Register Your Application**.
+3. **Name:** any name not already taken. **OAuth Redirect URL:** `http://localhost`. **Category:** pick one that fits, for example *Application Integration*. **Client Type:** **Confidential** (a public application has no secret).
+4. Create the application, then open it with **Manage**.
+5. Copy the **Client ID**, click **New Secret** and copy the **Client Secret** right away. Generating a new secret later invalidates the old one.
+
+### Where to enter them
+
+- **In the app (easiest):** **Settings → IGDB images**, paste both values and save. The server checks them with Twitch before storing them in `data/igdb-credentials` and applies them without a restart. The secret is never sent back to the browser: the app shows only the last 4 characters of the Client ID. Without a login password, anyone who can open the app can replace or remove them ([section 6](#6-reverse-proxy--https-optional)).
+- **Or as environment variables:** set **both** `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET` in `.env` (then recreate the container: **Project → Action → Build**, or `docker compose up -d`) or in Portainer's stack variables (then update the stack).
+
+A pair saved in Settings wins over the variables; removing it in Settings falls back to them, if both are set. Never put the values in a compose file or commit them.
+
+**Backups of `data/` contain `data/igdb-credentials`** when you saved them in Settings: protect them like `.env` ([section 5](#5-backing-up)).
