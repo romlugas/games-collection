@@ -1,0 +1,66 @@
+/** Candidate lookup and the confidence rules of ADR-19. Reads from IGDB only; writes nothing. */
+import type { IgdbClient, IgdbGame, IgdbLogo } from './igdb.js';
+import { igdbPlatformId } from './igdbPlatforms.js';
+import { titleSimilarity } from './importMatch.js';
+
+/** Stricter than photo import (ADR-15): stored titles are not OCR text. */
+export const CONFIDENT_THRESHOLD = 0.8;
+export const SUGGESTION_LIMIT = 3;
+export const MAX_QUERY_LENGTH = 100;
+
+export interface Suggestion<T> {
+  candidates: T[];
+  confident: boolean;
+}
+
+/** With a mapped platform the filtered search runs first; when it finds nothing, an unfiltered one follows. */
+export async function findGames(
+  client: IgdbClient,
+  query: string,
+  platform: string | undefined,
+): Promise<{ games: IgdbGame[]; filtered: boolean }> {
+  const id = igdbPlatformId(platform);
+  if (id !== undefined) {
+    const games = await client.searchGames(query, id);
+    if (games.length > 0) return { games, filtered: true };
+  }
+  return { games: await client.searchGames(query), filtered: false };
+}
+
+export async function suggestCover(
+  client: IgdbClient,
+  game: { title: string; platform: string },
+): Promise<Suggestion<IgdbGame>> {
+  const { games, filtered } = await findGames(client, game.title.slice(0, MAX_QUERY_LENGTH), game.platform);
+  const id = igdbPlatformId(game.platform);
+  // Stable sort: IGDB's relevance order breaks ties.
+  const scored = games
+    .map((g) => ({ g, score: titleSimilarity(game.title, g.title) }))
+    .sort((a, b) => b.score - a.score);
+  const matches = scored.filter((s) => s.score >= CONFIDENT_THRESHOLD && s.g.platformIds.includes(id ?? -1));
+  const confident = filtered && matches.length === 1;
+  const ordered = confident ? [matches[0], ...scored.filter((s) => s !== matches[0])] : scored;
+  return { candidates: ordered.slice(0, SUGGESTION_LIMIT).map((s) => s.g), confident };
+}
+
+/** A non-blank `query` searches platforms by name; otherwise the mapped platform of the label is listed. */
+export async function findLogos(
+  client: IgdbClient,
+  platform: string | undefined,
+  query: string | undefined,
+): Promise<IgdbLogo[]> {
+  if (query) return client.searchPlatformLogos(query);
+  const id = igdbPlatformId(platform);
+  return id === undefined ? [] : client.platformLogos(id);
+}
+
+export async function suggestLogo(client: IgdbClient, platform: string): Promise<Suggestion<IgdbLogo>> {
+  const id = igdbPlatformId(platform);
+  if (id !== undefined) {
+    const logos = await client.platformLogos(id);
+    // Confident only with the platform's own logo; version logos are just candidates.
+    if (logos.length > 0) return { candidates: logos.slice(0, SUGGESTION_LIMIT), confident: logos[0].version === null };
+  }
+  const logos = await client.searchPlatformLogos(platform.slice(0, MAX_QUERY_LENGTH));
+  return { candidates: logos.slice(0, SUGGESTION_LIMIT), confident: false };
+}

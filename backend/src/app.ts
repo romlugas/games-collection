@@ -14,6 +14,9 @@ import { registerImportRoutes } from './routes/import.js';
 import { registerMetadataRoutes } from './routes/metadata.js';
 import { registerSettingsRoutes } from './routes/settings.js';
 import { RawgSettings } from './rawgSettings.js';
+import { IgdbError, type IgdbClientOptions } from './igdb.js';
+import { IgdbSettings } from './igdbSettings.js';
+import { registerIgdbRoutes } from './routes/igdb.js';
 import { OcrClient, type OcrOptions } from './ocr.js';
 import { GameRepository } from './games.js';
 import { JSON_BODY_LIMIT, registerSecurity } from './security.js';
@@ -30,6 +33,8 @@ export interface AppOptions {
   /** RAWG_API_KEY and a fetch test hook. A key saved in Settings wins over both this and `metadata`. */
   rawg?: { envKey?: string; fetchFn?: typeof fetch };
   covers?: CoverStore;
+  /** IGDB_CLIENT_ID / IGDB_CLIENT_SECRET (ADR-19) and client test hooks. Saved credentials win. */
+  igdb?: { envClientId?: string; envClientSecret?: string; client?: IgdbClientOptions };
   /** ADR-15 photo import. Off unless `url` (OCR_URL) is set. Other fields are test hooks. */
   ocr?: Partial<OcrOptions> & { rawgBudgetMs?: number };
   logger?: FastifyServerOptions['logger'];
@@ -79,6 +84,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     const message = status >= 500 && !(err instanceof HttpError) && !(err instanceof MetadataError)
       ? 'Internal server error'
       : err.message;
+    if (err instanceof IgdbError && err.retryAfter) reply.header('Retry-After', err.retryAfter);
     reply.status(status).send({ error: message });
   });
 
@@ -93,7 +99,13 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   });
   const metadata = rawg.provider;
 
-  app.get('/api/health', async () => ({ ok: true, metadataEnabled: !!metadata() }));
+  const igdb = new IgdbSettings({
+    ...opts.igdb,
+    dataDir: opts.dataDir,
+    onReadError: (code) => app.log.warn({ code }, 'saved IGDB credentials cannot be read; ignoring them'),
+  });
+
+  app.get('/api/health', async () => ({ ok: true, metadataEnabled: !!metadata(), igdbEnabled: !!igdb.client() }));
 
   const updates = new UpdateChecker({ ...opts.updateCheck, version: opts.version ?? readAppVersion(), log: app.log });
   app.get('/api/version', async (_req, reply) => {
@@ -103,9 +115,11 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   registerGameRoutes(app, { repo, covers, metadata });
   registerCoverRoutes(app, { repo, covers });
-  registerConsoleRoutes(app, { repo: new ConsoleRepository(opts.db) });
+  const consoles = new ConsoleRepository(opts.db);
+  registerConsoleRoutes(app, { repo: consoles, covers });
+  registerIgdbRoutes(app, { games: repo, consoles, covers, igdb: igdb.client });
   registerMetadataRoutes(app, { metadata });
-  registerSettingsRoutes(app, { rawg });
+  registerSettingsRoutes(app, { rawg, igdb });
   const ocrUrl = opts.ocr?.url?.trim();
   registerImportRoutes(app, {
     ocr: ocrUrl ? new OcrClient({ ...opts.ocr, url: ocrUrl }) : undefined,

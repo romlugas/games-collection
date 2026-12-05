@@ -2,6 +2,16 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## Unreleased
+
+IGDB images for game covers and console logos (ADR-19, ROM-156). **Database migration 4** runs at startup and keeps all data. Two new optional variables, `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET`. Credentials saved from the app are stored in `data/igdb-credentials`, so **backups of `data/` contain them**.
+
+### Added
+
+- **IGDB API** (backend): save or remove Twitch credentials (`/api/settings/igdb`, write-only), search game covers and console logos, get a suggestion per item, pick an image and remove a console logo. Images are downloaded and served from `data/covers`. `/api/health` gains `igdbEnabled` (ROM-157).
+- Consoles gain `imageUrl` and `imageSource`; `Game.coverSource` can be `igdb`. RAWG never replaces or removes an IGDB cover (ROM-157).
+- The content security policy allows images from `images.igdb.com` (ROM-157).
+
 ## 0.9.0
 
 One + button to add games and consoles, and a Settings screen with the theme, the animations and the RAWG key (ADR-18, ROM-140). No database change, no new variable, no breaking change. A RAWG key saved in Settings is stored in `data/rawg-key`, so **backups of `data/` now contain it**.

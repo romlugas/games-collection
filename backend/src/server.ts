@@ -12,6 +12,7 @@ const app = await buildApp({
   dataDir: config.dataDir,
   staticDir: config.staticDir,
   rawg: { envKey: config.rawgApiKey },
+  igdb: { envClientId: config.igdbClientId, envClientSecret: config.igdbClientSecret },
   covers: new CoverStore(config.dataDir),
   ocr: { url: config.ocrUrl },
   trustProxy: config.trustProxy,
@@ -21,7 +22,7 @@ const app = await buildApp({
 });
 
 app.log.info(
-  { dataDir: config.dataDir, staticDir: config.staticDir, rawgEnvKey: !!config.rawgApiKey, authEnabled: !!config.appPassword, photoImport: !!config.ocrUrl, updateCheck: config.updateCheck && !!config.updateCheckToken },
+  { dataDir: config.dataDir, staticDir: config.staticDir, rawgEnvKey: !!config.rawgApiKey, igdbEnvCredentials: !!(config.igdbClientId && config.igdbClientSecret), authEnabled: !!config.appPassword, photoImport: !!config.ocrUrl, updateCheck: config.updateCheck && !!config.updateCheckToken },
   'starting games-collection backend',
 );
 
