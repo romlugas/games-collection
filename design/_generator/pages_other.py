@@ -502,6 +502,10 @@ def overview():
         ("motion.html", "Motion (animated)", "ROM-75, after 0.4.0: grid, dialogs and action feedback with a live Full / Reduced / Off switch; where the Animations setting lives (Settings screen since 0.9.0); + menu demo; motion spec."),
         ("add-menu.html", "+ add menu (0.9.0)", "ROM-142: the single + button at the bottom right, Add game / Add console, “to wishlist” on the Wishlist page; desktop 1280 and phone 390, light and dark."),
         ("settings.html", "Settings screen (0.9.0)", "ROM-143: Theme, Animations and the RAWG API key (ADR-18) with every key state; sidebar → Settings, phone More → Settings; light and dark."),
+        ("igdb-settings.html", "IGDB images: Settings (0.10.0)", "ROM-158 / ADR-19: the IGDB card under the RAWG one: Client ID and Secret, status (not configured, saved, from env), Twitch errors, Remove, “Images from IGDB.com” and the “Find missing images…” entry; light, dark, phone."),
+        ("igdb-cover.html", "IGDB images: Choose cover (0.10.0)", "ROM-158: “Choose cover (IGDB)” on the game sheet: search prefilled with title + platform, cover grid, loading / empty / error / 429, replacing an uploaded cover; phone sheet."),
+        ("igdb-logos.html", "IGDB images: Console logos (0.10.0)", "ROM-158: logo study (5 shapes × 4 backgrounds × light / dark) and the plate decision, console cards and sheet with a logo, “Choose logo (IGDB)”; phone."),
+        ("igdb-batch.html", "IGDB images: Find missing images (0.10.0)", "ROM-158: batch fill: choose → find (progress, Cancel) → review (sure, to check, no match, failed) → save (progress, Stop) → summary; desktop and phone."),
     ]
     cards = "".join(f'<a class="ov-card" href="{f}"><b>{e(t)}</b><span>{e(d)}</span><code>{f}</code></a>' for f, t, d in screens)
     css = '''<style>

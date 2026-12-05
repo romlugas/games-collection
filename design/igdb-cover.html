@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IGDB images: Choose cover — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+.phones { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; padding: 32px 20px 40px; }
+.phone-wrap { display: grid; gap: 12px; justify-items: center; align-content: start; }
+.phone-wrap > p { font-weight: 700; font-size: 15px; max-width: 390px; text-align: center; }
+.phone { position: relative; width: 390px; height: 844px; border-radius: 48px; border: 12px solid #0c0d10; background: var(--bg); overflow: hidden; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .45); }
+.phone .notch { position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 110px; height: 30px; border-radius: 20px; background: #0c0d10; z-index: 60; }
+.phone .scroll { position: absolute; inset: 0; overflow-y: auto; padding-top: 44px; padding-bottom: 96px; }
+.phone .topbar { position: sticky; top: 0; padding: 8px 14px; gap: 8px; }
+.phone .search .input { min-height: 44px; }
+.phone .search kbd { display: none; }
+.phone .content { padding: 14px 14px 24px; gap: 14px; }
+.phone .page-head h1 { font-size: 24px; }
+.phone .grid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; }
+.phone .card .quick { display: none; }
+.phone .bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); position: absolute; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 8px 22px; z-index: 40; }
+.phone .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 52px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.phone .bottom-nav a[aria-current="page"] { color: var(--accent-text); }
+.phone .fab { display: inline-grid; place-items: center; position: absolute; right: 16px; bottom: 98px; width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--on-accent); box-shadow: var(--pop-shadow); z-index: 41; }
+
+.sec { display: grid; gap: 14px; }
+.sec-h { font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+.sec-h .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font-size: 15px; }
+.sec-sub { color: var(--text-2); margin-top: 2px; max-width: 92ch; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+.frame.flat { padding: 20px; background: var(--bg); border: 1px solid var(--border); }
+.frame.flat > .frame-inner { max-width: 100%; }
+.var-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); }
+.var-tag.rec { background: var(--accent); color: var(--on-accent); }
+.stack { position: relative; }
+.stack > .dialog.under { opacity: .55; filter: saturate(.6); pointer-events: none; }
+.stack > .scrim { position: absolute; inset: 0; background: rgb(5 7 12 / .45); border-radius: 16px; }
+.stack > .over { position: absolute; left: 50%; top: 54px; translate: -50% 0; width: min(560px, calc(100% - 32px)); z-index: 3; }
+
+/* ---- Row action in the check step ---- */
+.link-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px 4px 6px; margin-left: -6px; border-radius: 8px;
+  font-size: 14px; font-weight: 700; color: var(--accent-text); cursor: pointer; justify-self: start; white-space: nowrap; }
+.link-btn:hover { background: var(--accent-soft); }
+.link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.link-btn .icon { width: 16px; height: 16px; }
+.t-actions { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; }
+.mini.picked { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: var(--accent-soft); color: var(--accent-text); }
+.row.flash { box-shadow: inset 0 0 0 2px var(--accent); }
+.ba { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.ba > .arrow { color: var(--muted); justify-self: center; rotate: 90deg; }
+.ba .rows { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.ba .row { border-bottom: 0; }
+.ba-cap { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+
+/* ---- Inline candidates (variant B) ---- */
+.cands { display: flex; flex-wrap: wrap; gap: 6px; }
+.cand { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; align-items: center; padding: 4px 10px 4px 4px; min-height: 44px; max-width: 220px;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 13px; line-height: 1.25; }
+.cand .cover { width: 30px; border-radius: 3px; box-shadow: none; } .cand .cover .cover-title { display: none; }
+.cand b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cand small { color: var(--muted); font-size: 12.5px; }
+.cand[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.cand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cand.more { grid-template-columns: auto; padding: 4px 12px; color: var(--accent-text); font-weight: 700; display: inline-flex; gap: 6px; }
+.row.vb { grid-template-columns: 28px 48px minmax(0, 1fr) 160px 140px; }
+
+/* ---- Search dialog ---- */
+.sd { max-width: 560px; }
+.sd .dialog-head { padding: 14px 20px; }
+.sd .dialog-head h2 { font-size: 18px; }
+.sd .dialog-body { padding: 16px 20px; gap: 12px; }
+.sd .dialog-foot { padding: 12px 20px; }
+.sd-for { font-size: 14px; color: var(--text-2); }
+.sd-for q { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.sd-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.sd-form .search .input { padding-right: 12px; }
+.sd-label { font-size: 14px; font-weight: 700; }
+.sd-count { font-size: 13px; color: var(--muted); }
+.rl { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 360px; overflow: auto; }
+.rr { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 6px 8px; min-height: 56px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; }
+.rr:hover { background: var(--surface-2); }
+.rr:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.rr.is-focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.rr .cover { border-radius: 6px; box-shadow: none; } .rr .cover .cover-title { display: none; }
+.rr b { display: block; font-size: 15px; line-height: 1.3; }
+.rr small { display: block; font-size: 13px; color: var(--muted); }
+.rr .tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-2); white-space: nowrap; }
+.rr .tag.now { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent-text); background: var(--accent-soft); }
+.rr .tag.dup { border-color: color-mix(in srgb, #f5a623 70%, transparent); background: color-mix(in srgb, #f5a623 14%, var(--surface)); color: var(--text); }
+.rr[aria-disabled="true"] { cursor: default; opacity: .7; }
+.rr[aria-disabled="true"]:hover { background: transparent; }
+.sk { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: center; padding: 6px 8px; }
+.sk i { display: block; border-radius: 6px; background: var(--surface-3); }
+.sk i:first-child { aspect-ratio: 16 / 9; }
+.sk span { display: grid; gap: 6px; } .sk span i { height: 12px; } .sk span i + i { width: 55%; height: 10px; }
+@keyframes rl-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+.sk i { animation: rl-shimmer 1.4s linear infinite; }
+:root[data-motion="reduced"] .sk i { animation: none; } :root[data-motion="off"] .sk i { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sk i { animation: none; } }
+.sd .empty { padding: 14px 8px; }
+.sd .banner p { font-size: 14px; color: var(--text-2); margin-top: 2px; }
+.sd .banner b { display: block; }
+
+/* ---- Confirmation (before / after) ---- */
+.cf { max-width: 680px; }
+.cf .dialog-head .icon-btn.back { margin-left: 0; }
+.cf .dialog-head .icon-btn:last-child { margin-left: auto; }
+.picked-line { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px; border-radius: 10px; background: var(--surface-2); }
+.picked-line .cover { border-radius: 6px; box-shadow: none; } .picked-line .cover .cover-title { display: none; }
+.picked-line small { display: block; font-size: 13px; color: var(--muted); }
+table.ba-t { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.ba-t th, table.ba-t td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+table.ba-t thead th { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-top: 0; }
+table.ba-t tbody th { font-weight: 700; width: 112px; color: var(--text-2); font-size: 14px; }
+table.ba-t td.now { color: var(--text-2); width: 40%; }
+table.ba-t td.after { font-weight: 600; }
+table.ba-t .same { font-weight: 500; color: var(--muted); font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+table.ba-t .kept { font-weight: 600; color: var(--success); display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+table.ba-t .none { color: var(--muted); font-style: italic; font-weight: 500; }
+table.ba-t .chg { display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--accent-text); margin-bottom: 2px; }
+table.ba-t .clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 1.45; }
+table.ba-t td.after .clamp { font-weight: 500; }
+table.ba-t .chips { gap: 4px; } table.ba-t .chip { font-size: 13px; min-height: 26px; padding: 2px 10px; }
+.cv { display: flex; gap: 10px; align-items: center; }
+.cv .cover { width: 52px; border-radius: 5px; box-shadow: none; flex: none; } .cv .cover .cover-title { display: none; }
+.cover.upl { background: repeating-linear-gradient(135deg, hsl(var(--h) 30% 42%) 0 8px, hsl(var(--h) 30% 36%) 8px 16px); }
+.upl-badge { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.keep { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; min-height: 32px; }
+.keep input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.struck { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--muted); font-weight: 500; }
+.untouched { font-size: 14px; color: var(--text-2); display: flex; gap: 8px; align-items: flex-start; }
+.untouched .icon { color: var(--success); margin-top: 2px; flex: none; }
+.cf .banner p { font-size: 14px; color: var(--text-2); margin-top: 2px; }
+.cf .banner b { display: block; }
+
+/* ---- Game sheet crops ---- */
+.gs { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.gs-hero { height: 84px; background: radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .55), transparent 60%), linear-gradient(120deg, hsl(var(--h) 55% 32%), hsl(calc(var(--h) + 40) 50% 18%)); }
+.gs-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 28px; padding: 0 28px 24px; margin-top: -56px; }
+.gs-cover { display: grid; gap: 12px; align-content: start; }
+.gs-cover .cover { box-shadow: var(--pop-shadow); }
+.gs-actions { display: grid; gap: 8px; }
+.gs-actions .btn { justify-content: flex-start; }
+.gs-info { display: grid; gap: 12px; align-content: start; padding-top: 70px; }
+.gs-info h3 { font-size: 26px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
+.gs .meta { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--border); }
+.gs .meta dt { font-size: 13px; color: var(--muted); } .gs .meta dd { margin: 0; font-weight: 600; font-size: 15px; }
+.gs .meta .off { font-weight: 500; color: var(--text-2); font-size: 14px; }
+.btn .new-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: auto; }
+.hl { position: relative; display: grid; }
+.hl > .btn { justify-content: flex-start; }
+.hl::after { content: ""; position: absolute; inset: -4px; border: 2px dashed var(--accent); border-radius: 12px; pointer-events: none; }
+.callout { font-size: 13px; font-weight: 700; color: var(--accent-text); display: flex; gap: 6px; align-items: center; }
+.desc-s { font-size: 14px; color: var(--text-2); max-width: 62ch; }
+
+/* ---- Phone ---- */
+.phone .m-detail .head .cover.upl { box-shadow: var(--pop-shadow); }
+.phone .m-detail .band { height: 150px; background: radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .55), transparent 60%), linear-gradient(120deg, hsl(var(--h) 55% 32%), hsl(calc(var(--h) + 40) 50% 18%)); }
+.phone .m-detail .head { display: grid; grid-template-columns: 120px 1fr; gap: 14px; align-items: end; padding: 0 16px; margin-top: -90px; }
+.phone .m-detail .head h1 { font-size: 21px; font-weight: 800; line-height: 1.2; }
+.phone .m-detail .body { display: grid; gap: 14px; padding: 16px; }
+.phone .m-detail .segmented { display: grid; grid-template-columns: repeat(4, 1fr); }
+.phone .m-detail .segmented button { justify-content: center; padding: 6px 4px; font-size: 13px; }
+.phone .m-detail .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.phone .m-detail .actions .btn { min-height: 46px; justify-content: center; }
+.phone .m-detail .meta-m { font-size: 14px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; }
+.m-back { position: absolute; top: 52px; left: 12px; z-index: 5; background: rgb(0 0 0 / .45); color: #fff; }
+.psheet-scrim { position: absolute; inset: 0; background: rgb(5 7 12 / .55); z-index: 45; }
+.psheet { position: absolute; inset: auto 0 0 0; z-index: 46; background: var(--surface); border-radius: 20px 20px 0 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; max-height: 92%; }
+.psheet.full { height: 92%; }
+.psheet .grab { width: 40px; height: 5px; border-radius: 9px; background: var(--surface-3); justify-self: center; margin: 8px 0 2px; }
+.psheet .ph-head { display: flex; align-items: center; gap: 8px; padding: 4px 12px 8px 16px; }
+.psheet .ph-head h2 { font-size: 17px; font-weight: 800; }
+.psheet .ph-head .icon-btn:last-child { margin-left: auto; }
+.psheet .ph-body { overflow: auto; padding: 4px 16px 16px; display: grid; gap: 12px; align-content: start; }
+.psheet .ph-foot { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; padding: 12px 16px 28px; border-top: 1px solid var(--border); background: var(--surface-2); }
+.psheet .ph-foot.one { grid-template-columns: 1fr; }
+.psheet .ph-foot .btn { min-height: 48px; justify-content: center; }
+.psheet .rl { max-height: none; }
+.psheet .rr { grid-template-columns: 64px minmax(0, 1fr); min-height: 60px; }
+.psheet .rr .tag { grid-column: 2; justify-self: start; }
+.psheet .sd-form { grid-template-columns: minmax(0, 1fr) 48px; }
+.psheet .sd-form .btn { min-height: 44px; padding: 0; justify-content: center; }
+.psheet .btn-text-wide { display: none; }
+.psheet .search .input { min-height: 44px; }
+.bf { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
+.bf > b { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.bf .l { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; font-size: 14px; align-items: start; }
+.bf .l > span:first-child { font-size: 12.5px; color: var(--muted); padding-top: 1px; }
+.bf .l .v-now { color: var(--text-2); } .bf .l .v-new { font-weight: 700; }
+.bf.same { grid-template-columns: auto 1fr; display: grid; align-items: center; }
+.bf.same > span { justify-self: end; font-size: 13px; color: var(--muted); }
+.bf .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bf .cv .cover { width: 40px; }
+.phone .row .t-actions .link-btn { min-height: 44px; }
+.phone .ba-crop { padding: 0; }
+.phone-cap-note { font-size: 13px; color: var(--muted); font-weight: 500; }
+
+/* ---- Toast ---- */
+.toast-s { display: inline-flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; min-height: 48px; background: var(--text); color: var(--bg); border-radius: 999px; box-shadow: var(--pop-shadow); font-size: 15px; font-weight: 600; }
+.toast-s .icon { color: var(--bg); }
+.phone .toast-s { position: absolute; left: 50%; translate: -50% 0; bottom: 104px; z-index: 50; white-space: nowrap; font-size: 14px; }
+
+/* ---- Motion table ---- */
+table.spec-t { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+table.spec-t th, table.spec-t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.spec-t thead th { background: var(--surface-2); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+table.spec-t td:nth-child(2), table.spec-t td:nth-child(3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ---- Live motion demo ---- */
+.demo-bar { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+.demo-bar .lbl { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.demo-stage { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--bg); min-height: 460px; margin: 0 auto; max-width: 1100px; width: 100%; container-type: inline-size; }
+.demo-stage.narrow { max-width: 390px; border: 10px solid #0c0d10; border-radius: 28px; }
+.demo-in { padding: 18px; display: grid; gap: 16px; }
+.demo-in .rows { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.demo-in .row:last-child { border-bottom: 0; }
+.demo-scrim { position: absolute; inset: 0; background: rgb(5 7 12 / .5); z-index: 20; }
+.demo-dlg { position: absolute; z-index: 21; left: 50%; top: 40px; translate: -50% 0; width: min(560px, calc(100% - 32px)); }
+.demo-dlg .dialog { max-width: none; }
+@container (max-width: 480px) {
+  .demo-dlg { left: 0; right: 0; top: auto; bottom: 0; translate: none; width: auto; }
+  .demo-dlg .dialog { border-radius: 20px 20px 0 0; border: 0; }
+  .demo-in .row { grid-template-columns: 24px 44px minmax(0, 1fr); }
+  .demo-in .row .ps { grid-column: 2 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .demo-in .rows-head { display: none; }
+  .demo-gs .gs-grid { grid-template-columns: 1fr; margin-top: -40px; padding: 0 14px 16px; }
+  .demo-gs .gs-cover { grid-template-columns: 110px 1fr; align-items: end; }
+  .demo-gs .gs-info { padding-top: 0; }
+  table.ba-t thead { display: none; }
+  table.ba-t tr { display: grid; grid-template-columns: 1fr 1fr; }
+  table.ba-t tbody th { grid-column: 1 / -1; width: auto; padding-bottom: 0; border: 0; }
+  table.ba-t td.now { width: auto; }
+}
+.demo-toast { position: absolute; left: 50%; translate: -50% 0; bottom: 16px; z-index: 30; }
+.demo-note { font-size: 14px; color: var(--muted); }
+.demo-dlg h2[tabindex="-1"]:focus { outline: none; }
+
+@media (max-width: 1100px) { .trio { grid-template-columns: 1fr; } .stack > .over { position: relative; left: auto; top: auto; translate: none; margin: -40% auto 0; } }
+@media (max-width: 760px) { .gs-grid { grid-template-columns: 1fr; margin-top: -40px; } .gs-info { padding-top: 0; } table.ba-t tbody th { width: 80px; } }
+
+[hidden] { display: none !important; }
+.sec { display: grid; gap: 14px; }
+.sec-h { font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+.sec-h .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font-size: 15px; }
+.sec-sub { color: var(--text-2); margin-top: 2px; max-width: 92ch; }
+.page-wrap { max-width: 1320px; margin: 0 auto; width: 100%; padding: 24px 28px 40px; display: grid; gap: 36px; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+.frame-cap { margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.frame { border-radius: 16px; padding: 28px 20px; background: color-mix(in srgb, #05070c 55%, var(--bg)); }
+.frame.flat { padding: 20px; background: var(--bg); border: 1px solid var(--border); }
+.frame .dialog { max-width: 720px; }
+.frame .dialog.wide { max-width: 1080px; }
+.rec-box { display: grid; gap: 8px; padding: 16px 18px; border-radius: 12px; border: 2px solid var(--accent); background: var(--surface); }
+.rec-box h3 { font-size: 17px; font-weight: 800; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rec-box ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--text-2); }
+.var-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); }
+.var-tag.rec { background: var(--accent); color: var(--on-accent); }
+.ph-note { font-size: 13px; color: var(--muted); }
+
+/* ---- Logo plate (ADR-19: logo with object-fit: contain; the plate is ours) ---- */
+.plate { position: relative; aspect-ratio: 16 / 10; border-radius: var(--cover-radius); overflow: hidden; display: grid; place-items: center; padding: 11% 15% 13%; }
+.plate.light { background: #eef0f3; box-shadow: inset 0 0 0 1px rgb(16 20 30 / .10); }
+.plate.dark { background: #1d2027; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
+.plate .logo-img { width: 100%; height: 100%; display: block; }
+.plate-strip { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: hsl(var(--h) 55% 46%); }
+.plate.lg { padding: 12% 16% 14%; box-shadow: var(--pop-shadow); }
+.plate.sm { padding: 10% 12%; border-radius: 6px; }
+.ccard .plate { box-shadow: var(--cover-shadow); }
+.ccard .plate.light { box-shadow: var(--cover-shadow), inset 0 0 0 1px rgb(16 20 30 / .10); }
+.plate.raw { background: transparent; box-shadow: none; }
+.plate.on-tile { background: radial-gradient(90% 120% at 85% 0%, hsl(var(--h) 70% 52% / .55), transparent 60%), linear-gradient(135deg, hsl(var(--h) 48% 30%), hsl(calc(var(--h) + 25) 42% 17%)); box-shadow: none; }
+.plate.on-surface { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+.plate.check { background: repeating-conic-gradient(#c9cdd5 0 25%, #f2f3f6 0 50%) 0 0 / 16px 16px; }
+
+/* Logo study table */
+table.study { width: 100%; border-collapse: separate; border-spacing: 10px 8px; table-layout: fixed; }
+table.study th { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); text-align: left; vertical-align: bottom; padding: 0 2px; }
+table.study th.rh { text-transform: none; letter-spacing: 0; font-size: 13.5px; color: var(--text); vertical-align: middle; width: 132px; }
+table.study th.rh small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; }
+table.study td { vertical-align: top; padding: 0; }
+table.study .plate { padding: 12% 14%; }
+.verdict { display: flex; gap: 5px; align-items: center; margin-top: 5px; font-size: 12.5px; font-weight: 700; }
+.verdict.ok { color: var(--success); } .verdict.ko { color: var(--danger); } .verdict.meh { color: var(--text-2); }
+.verdict .icon { width: 14px; height: 14px; flex: none; }
+.col-rec { color: var(--accent-text) !important; }
+
+/* ---- Settings IGDB card ---- */
+.set-card h3 { font-size: 16px; font-weight: 800; }
+.set-sub { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--border); }
+.set-counts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 15px; }
+.set-counts li { display: inline-flex; gap: 8px; align-items: center; }
+.set-counts b { font-variant-numeric: tabular-nums; }
+.set-counts .icon { color: var(--muted); }
+.attrib { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.attrib a { color: var(--text-2); }
+.set-form .input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; }
+.form-error { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--danger-soft); border: 1px solid color-mix(in srgb, var(--danger) 50%, transparent); font-size: 14px; }
+.form-error .icon { color: var(--danger); flex: none; margin-top: 2px; }
+.form-error b { display: block; }
+.form-error span span { color: var(--text-2); }
+.dframe .settings { gap: 12px; }
+.dframe.xtall { height: 1020px; } .dframe.xtall .sidebar { height: 1020px; }
+
+/* ---- Cover picker ---- */
+.ig { max-width: 760px; }
+.ig .dialog-head { padding: 14px 20px; } .ig .dialog-head h2 { font-size: 18px; }
+.ig .dialog-body { padding: 16px 20px; gap: 12px; }
+.ig .dialog-foot { padding: 12px 20px; align-items: center; }
+.ig .dialog-foot .sel-note { margin-right: auto; font-size: 14px; color: var(--text-2); }
+.ig-form { display: grid; grid-template-columns: minmax(0, 1fr) 170px auto; gap: 8px; align-items: end; }
+.ig-form .fld { display: grid; gap: 4px; }
+.ig-form .fld > label { font-size: 13px; font-weight: 700; color: var(--text-2); }
+.trio .ig-form { grid-template-columns: minmax(0, 1fr) auto; }
+.trio .ig-form .fld.pl { grid-column: 1 / -1; grid-row: 2; }
+.trio .ig-form > .btn { grid-column: 2; grid-row: 1; }
+.trio .ig-form .btn .btn-text-wide { display: none; }
+.trio .ccg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ig-form .search .input { padding-right: 12px; }
+.ig-form .select, .ig-form .input { min-height: 42px; }
+.ig-note { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--text-2); }
+.ig-note .icon { flex: none; margin-top: 2px; color: var(--muted); }
+.ccg { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px 12px; max-height: 470px; overflow: auto; padding: 4px; margin: -4px; }
+.cc { position: relative; display: grid; gap: 6px; align-content: start; padding: 6px; border-radius: 12px; border: 2px solid transparent; cursor: pointer; }
+.cc:hover { background: var(--surface-2); }
+.cc input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cc .cover { border-radius: 6px; box-shadow: var(--cover-shadow); }
+.cc .cover .cover-title { font-size: 12px; left: 8px; right: 8px; bottom: 8px; }
+.cc b { font-size: 13.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cc small { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+.cc:has(input:checked), .cc.is-sel { border-color: var(--accent); background: var(--accent-soft); }
+.cc:has(input:focus-visible), .cc.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cc .tick { position: absolute; top: 12px; right: 12px; display: none; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 2px var(--surface); }
+.cc .tick .icon { width: 16px; height: 16px; }
+.cc:has(input:checked) .tick, .cc.is-sel .tick { display: grid; }
+.cc .plate { padding: 12% 14%; }
+.ccg.logos { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.ccg-sk { display: grid; gap: 6px; padding: 6px; }
+.ccg-sk i { display: block; border-radius: 6px; background: var(--surface-3); animation: rl-shimmer 1.4s linear infinite; }
+.ccg-sk i:first-child { aspect-ratio: 264 / 374; } .ccg-sk i + i { height: 11px; } .ccg-sk i + i + i { width: 60%; }
+.ccg-sk.lg i:first-child { aspect-ratio: 16 / 10; }
+@keyframes rl-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+:root[data-motion="reduced"] .ccg-sk i, :root[data-motion="off"] .ccg-sk i { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ccg-sk i { animation: none; } }
+.cover.ig-cov { aspect-ratio: 264 / 374; }
+.cover.upl { background: repeating-linear-gradient(135deg, hsl(var(--h) 30% 42%) 0 8px, hsl(var(--h) 30% 36%) 8px 16px); }
+.swap { display: grid; grid-template-columns: 150px auto 150px; gap: 18px; align-items: center; justify-content: center; padding: 6px 0; }
+.swap figure { margin: 0; display: grid; gap: 6px; text-align: center; font-size: 13px; color: var(--muted); font-weight: 600; }
+.swap .arrow { color: var(--muted); }
+.warn-line { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; }
+.warn-line .icon { color: var(--danger); flex: none; margin-top: 2px; }
+.bg-toggle { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--text-2); }
+.bg-toggle .segmented button { min-height: 32px; padding: 4px 12px; font-size: 14px; }
+
+/* Game sheet crop */
+.gs { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.gs-hero { height: 84px; background: radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .55), transparent 60%), linear-gradient(120deg, hsl(var(--h) 55% 32%), hsl(calc(var(--h) + 40) 50% 18%)); }
+.gs-hero.none { background: linear-gradient(120deg, var(--surface-3), var(--surface-2)); }
+.gs-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 28px; padding: 0 28px 24px; margin-top: -56px; }
+.gs-cover { display: grid; gap: 12px; align-content: start; }
+.gs-cover .cover { box-shadow: var(--pop-shadow); }
+.gs-actions { display: grid; gap: 8px; }
+.gs-actions .btn { justify-content: flex-start; }
+.gs-info { display: grid; gap: 12px; align-content: start; padding-top: 70px; }
+.gs-info h3 { font-size: 26px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
+.gs .meta { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--border); }
+.gs .meta dt { font-size: 13px; color: var(--muted); } .gs .meta dd { margin: 0; font-weight: 600; font-size: 15px; }
+.hl { position: relative; display: grid; }
+.hl > .btn { justify-content: flex-start; width: 100%; }
+.hl::after { content: ""; position: absolute; inset: -4px; border: 2px dashed var(--accent); border-radius: 12px; pointer-events: none; }
+.cover.missing .in-btn { margin-top: 6px; font-size: 13px; min-height: 34px; padding: 4px 10px; }
+.cover.missing .miss { display: grid; justify-items: center; gap: 6px; padding: 12px; text-align: center; }
+.src { display: inline-flex; gap: 6px; align-items: center; }
+.src .icon { width: 15px; height: 15px; color: var(--muted); }
+
+/* ---- Console sheet crop ---- */
+.cs { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.cs-hero { height: 110px; background: radial-gradient(80% 140% at 20% 0%, hsl(var(--h) 80% 55% / .5), transparent 60%), linear-gradient(120deg, hsl(var(--h) 50% 30%), hsl(calc(var(--h) + 30) 45% 16%)); }
+.cs-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; padding: 0 28px 26px; margin-top: -72px; }
+.cs-side { display: grid; gap: 12px; align-content: start; }
+.cs-side .ctile { box-shadow: var(--pop-shadow); }
+.cs-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cs-actions .wide { grid-column: 1 / -1; justify-content: flex-start; }
+.cs-info { display: grid; gap: 14px; align-content: start; padding-top: 84px; }
+.cs-info h3 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.cs-info h3 span { display: block; font-size: 18px; font-weight: 600; color: var(--text-2); letter-spacing: 0; margin-top: 4px; }
+.cs .meta { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 0; padding-top: 12px; border-top: 1px solid var(--border); }
+.cs .meta dt { font-size: 13px; color: var(--muted); } .cs .meta dd { margin: 0; font-weight: 600; font-size: 15px; }
+.cgrid.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* ---- Batch fill ---- */
+.bf-dlg .dialog-body { gap: 14px; }
+.bf-steps { display: flex; flex-wrap: wrap; gap: 4px 6px; list-style: none; margin: 0; padding: 0 24px 12px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.bf-steps li { display: inline-flex; align-items: center; gap: 6px; }
+.bf-steps li + li::before { content: ""; width: 18px; height: 2px; background: var(--border-strong); border-radius: 2px; margin-right: 2px; }
+.bf-steps .n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-strong); font-size: 12px; }
+.bf-steps [aria-current] { color: var(--accent-text); } .bf-steps [aria-current] .n { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.bf-steps .done { color: var(--text-2); } .bf-steps .done .n { border-color: var(--success); color: var(--success); }
+.scope { display: grid; gap: 10px; }
+.scope-opt { display: grid; grid-template-columns: 22px 64px minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; }
+.scope-opt:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+.scope-opt input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.scope-opt b { font-size: 16px; display: block; } .scope-opt small { font-size: 14px; color: var(--text-2); }
+.scope-opt .n { font-variant-numeric: tabular-nums; }
+.scope-opt.off { opacity: .65; cursor: default; }
+.scope-ic { display: grid; place-items: center; width: 64px; height: 48px; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
+.prog { display: grid; gap: 8px; }
+.prog-top { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.prog-top span { font-weight: 500; color: var(--text-2); }
+.pbar { height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.pbar i { display: block; height: 100%; width: var(--p); border-radius: 99px; background: var(--accent); transition: width var(--dur-base, 200ms) var(--ease-out, ease-out); }
+.tally { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.tally li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tally .icon { width: 15px; height: 15px; }
+.k-ok .icon, .k-ok > .icon { color: var(--success); }
+.k-check .icon { color: #b06a00; }
+.theme-dark .k-check .icon, :root[data-theme="dark"] .k-check .icon { color: #f5b54a; }
+.k-none .icon { color: var(--muted); }
+.k-fail .icon { color: var(--danger); }
+.now-line { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; color: var(--text-2); padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.now-line .cover { width: 30px; border-radius: 3px; box-shadow: none; } .now-line .cover .cover-title { display: none; }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--surface-3); border-top-color: var(--accent); animation: rot .9s linear infinite; flex: none; }
+@keyframes rot { to { transform: rotate(360deg); } }
+:root[data-motion="off"] .spin { animation: none; }
+.filt { display: flex; flex-wrap: wrap; gap: 6px; }
+.filt .chip { min-height: 34px; }
+.filt .chip .n { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; margin-left: 4px; }
+.filt .chip[aria-pressed="true"] .n { color: var(--accent-text); }
+.rv-group { display: grid; gap: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.rv-group > h3 { display: flex; gap: 8px; align-items: center; padding: 10px 14px; font-size: 13px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.rv { display: grid; grid-template-columns: 24px 120px minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px 14px; border-bottom: 1px solid var(--border); border-left: 3px solid transparent; }
+.rv:last-child { border-bottom: 0; }
+.rv.on { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+.rv > input[type=checkbox] { width: 20px; height: 20px; margin: 4px 0 0; accent-color: var(--accent); }
+.rv > input[disabled] { opacity: .35; }
+.rv .pair { display: grid; grid-template-columns: 44px 18px 52px; gap: 3px; align-items: center; }
+.rv .pair .cover { box-shadow: none; border-radius: 4px; } .rv .pair .cover .cover-title { display: none; }
+.rv .pair .cover.missing .icon { width: 16px; height: 16px; }
+.rv .pair .ar { color: var(--muted); width: 16px; height: 16px; }
+.rv .pair.logo { grid-template-columns: 1fr; }
+.rv .pair.logo .plate { padding: 10% 12%; border-radius: 6px; }
+.rv .pair .q { display: grid; place-items: center; aspect-ratio: 264 / 374; border-radius: 4px; border: 1px dashed var(--border-strong); color: var(--muted); }
+.rv .pair.logo .q { aspect-ratio: 16 / 10; }
+.rv-t { display: grid; gap: 4px; min-width: 0; }
+.rv-t b { font-size: 15px; }
+.rv-t .sub { font-size: 13.5px; color: var(--muted); }
+.rv-tags { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.mini { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border-radius: 99px; font-size: 12.5px; font-weight: 700; border: 1px solid var(--border-strong); color: var(--text-2); white-space: nowrap; }
+.mini .icon { width: 14px; height: 14px; }
+.mini.ok { border-color: color-mix(in srgb, var(--success) 60%, transparent); color: var(--success); }
+.mini.check { border-color: color-mix(in srgb, #f5a623 70%, transparent); background: color-mix(in srgb, #f5a623 14%, var(--surface)); color: var(--text); }
+.mini.fail { border-color: var(--danger); color: var(--danger); }
+.mini.picked { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: var(--accent-soft); color: var(--accent-text); }
+.alts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.alt { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: center; padding: 4px 10px 4px 4px; min-height: 52px; max-width: 230px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 13px; line-height: 1.25; }
+.alt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.alt .cover { width: 34px; border-radius: 3px; box-shadow: none; } .alt .cover .cover-title { display: none; }
+.alt .plate { width: 64px; padding: 8% 10%; border-radius: 5px; }
+.alt.lg { grid-template-columns: 64px minmax(0, 1fr); }
+.alt b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .alt small { color: var(--muted); font-size: 12.5px; }
+.alt:has(input:checked), .alt.is-sel { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.alt:has(input:focus-visible), .alt.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.link-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px 4px 6px; margin-left: -6px; border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--accent-text); cursor: pointer; white-space: nowrap; }
+.link-btn:hover { background: var(--accent-soft); }
+.link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.link-btn .icon { width: 16px; height: 16px; }
+.rv-more { padding: 10px 14px; font-size: 14px; color: var(--muted); }
+.ap-list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.ap-list li { display: grid; grid-template-columns: 22px 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 15px; }
+.ap-list li:last-child { border-bottom: 0; }
+.ap-list .cover { width: 30px; border-radius: 3px; box-shadow: none; } .ap-list .cover .cover-title { display: none; }
+.ap-list .plate { width: 40px; padding: 8% 10%; border-radius: 4px; }
+.ap-list .st { font-size: 14px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.ap-list .st.ok { color: var(--success); } .ap-list .st.ko { color: var(--danger); font-weight: 600; }
+.ap-list li.failed { background: var(--danger-soft); }
+.ap-list .t small { display: block; font-size: 13px; color: var(--muted); }
+.ap-list li.failed .t small { color: var(--text-2); }
+.sum-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sum-tile { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+.sum-tile b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; display: flex; gap: 8px; align-items: center; }
+.sum-tile b .icon { width: 20px; height: 20px; }
+.sum-tile span { font-size: 14px; color: var(--text-2); }
+.summary-h { display: flex; gap: 12px; align-items: flex-start; }
+.summary-h > .icon { width: 28px; height: 28px; color: var(--success); flex: none; }
+.summary-h h3 { font-size: 19px; font-weight: 800; }
+.summary-h p { color: var(--text-2); font-size: 15px; }
+.banner.err { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.banner.err > .icon { color: var(--danger); }
+.banner b { display: block; } .banner p { font-size: 14px; color: var(--text-2); margin-top: 2px; }
+.empty { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 18px 8px; }
+.empty .icon-lg { color: var(--muted); }
+.empty h3 { font-size: 18px; } .empty p { color: var(--text-2); font-size: 15px; max-width: 50ch; }
+.stack-c { position: relative; }
+.stack-c .scrim-c { position: absolute; inset: 0; background: rgb(5 7 12 / .5); border-radius: 16px; }
+.stack-c .confirm { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(440px, calc(100% - 32px)); background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--pop-shadow); overflow: hidden; z-index: 3; }
+.confirm .dialog-body { gap: 8px; } .confirm h2 { font-size: 18px; font-weight: 800; } .confirm p { color: var(--text-2); font-size: 15px; }
+
+/* ---- Phone ---- */
+.phone .pdlg { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface); z-index: 50; }
+.phone .pdlg > .dialog { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 0; border: 0; box-shadow: none; max-width: 100%; }
+.phone .pdlg .dialog-head { padding: 52px 16px 10px; }
+.phone .pdlg .dialog-head h2 { font-size: 18px; }
+.phone .pdlg .bf-steps { padding: 0 16px 10px; font-size: 12px; }
+.phone .pdlg .bf-steps .lbl { display: none; } .phone .pdlg .bf-steps [aria-current] .lbl { display: inline; }
+.phone .pdlg .dialog-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 18px; align-content: start; }
+.phone .pdlg .dialog-foot { flex: none; padding: 12px 16px 28px; }
+.phone .pdlg .dialog-foot .btn { flex: 1; justify-content: center; min-height: 48px; }
+.phone .rv { grid-template-columns: 24px 86px minmax(0, 1fr); gap: 10px; padding: 12px 10px; }
+.phone .rv .pair { grid-template-columns: 30px 14px 38px; gap: 2px; }
+.phone .rv .pair.logo { grid-template-columns: 1fr; }
+.phone .rv .alts { grid-column: 2 / -1; }
+.phone .alts { display: grid; grid-template-columns: 1fr; }
+.phone .alt { max-width: none; min-height: 56px; }
+.phone .sum-grid { grid-template-columns: 1fr 1fr; }
+.phone .scope-opt { grid-template-columns: 22px minmax(0, 1fr); }
+.phone .scope-opt .scope-ic { display: none; }
+.phone .filt { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+.phone .filt .chip { white-space: nowrap; min-height: 40px; }
+.phone .ap-list li { grid-template-columns: 22px 34px minmax(0, 1fr); }
+.phone .ap-list li .st { grid-column: 3; }
+.phone .ccg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; max-height: none; }
+.phone .ccg.logos { grid-template-columns: 1fr 1fr; }
+.phone .cc { padding: 4px; }
+.phone .ig-form { grid-template-columns: minmax(0, 1fr) 48px; }
+.phone .ig-form .fld.pl { grid-column: 1 / -1; grid-row: 2; }
+.phone .ig-form .btn { min-height: 44px; padding: 0; justify-content: center; }
+.phone .ig-form .btn .btn-text-wide { display: none; }
+.phone .psheet .ph-foot.sel { grid-template-columns: 1fr 1.4fr; }
+.phone .swap { grid-template-columns: 110px auto 110px; gap: 10px; }
+.phone .m-detail .head .cover.missing { box-shadow: var(--pop-shadow); }
+.phone .m-console { display: grid; gap: 14px; padding: 52px 16px 24px; }
+.phone .m-console .plate, .phone .m-console .ctile { box-shadow: var(--pop-shadow); }
+.phone .m-console h1 { font-size: 24px; font-weight: 800; line-height: 1.15; }
+.phone .m-console h1 span { display: block; font-size: 16px; font-weight: 600; color: var(--text-2); }
+.phone .m-console .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.phone .m-console .actions .btn { min-height: 46px; justify-content: center; }
+.phone .m-console .actions .wide { grid-column: 1 / -1; }
+.phone .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+.phone .cgrid .ctile-name { font-size: 20px; } .phone .cgrid .ctile { padding: 8px 10px; } .phone .cgrid .ctile-ico { width: 24px; height: 24px; top: 8px; right: 8px; }
+.phone .toast-s { position: absolute; left: 50%; translate: -50% 0; bottom: 104px; z-index: 60; white-space: nowrap; font-size: 14px; }
+.toast-s { display: inline-flex; align-items: center; gap: 12px; padding: 8px 18px; min-height: 48px; background: var(--text); color: var(--bg); border-radius: 999px; box-shadow: var(--pop-shadow); font-size: 15px; font-weight: 600; }
+.toast-s .icon { color: var(--bg); }
+
+@media (max-width: 1100px) { .duo, .trio { grid-template-columns: 1fr; } .cgrid.six { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .gs-grid, .cs-grid { grid-template-columns: 1fr; margin-top: -40px; } .gs-info, .cs-info { padding-top: 0; } .ig-form { grid-template-columns: 1fr; } .rv { grid-template-columns: 24px 86px minmax(0, 1fr); } .sum-grid { grid-template-columns: 1fr 1fr; } .page-wrap { padding: 16px 14px 32px; } table.study { border-spacing: 4px; } }
+</style>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>IGDB · Choose cover</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">From photo</a><a href="motion.html">Motion</a><a href="consoles.html">Consoles</a><a href="console-detail.html">Console sheet</a><a href="console-edit.html">Console add/edit</a><a href="consoles-phone.html">Consoles · phone</a><a href="rawg-link.html">RAWG link</a><a href="add-menu.html">+ menu</a><a href="settings.html">Settings</a><a href="igdb-settings.html">IGDB settings</a><a href="igdb-cover.html" aria-current="page">IGDB cover</a><a href="igdb-logos.html">IGDB logos</a><a href="igdb-batch.html">IGDB batch</a></nav>
+</div>
+<div class="page-wrap">
+  <div class="page-head"><div><h1>Choose cover (IGDB) · 0.10.0</h1>
+    <p class="sub">ROM-156 / ADR-19. A game sheet action that searches IGDB for covers, prefilled with the game's title and platform, and replaces the cover with the one you pick. Frames are forced light or dark; the theme button switches the rest of the page. Covers are coloured placeholders, not real artwork.</p></div></div>
+  <section class="sec" aria-labelledby="s1"><div><h2 class="sec-h" id="s1"><span class="num">1</span>Where it is: the game sheet</h2><p class="sec-sub">One new action, <b>Choose cover (IGDB)</b> (image icon), in the action column under the cover, after the RAWG actions and before Delete. On the phone it is “Choose cover” in the actions grid. A game without a cover also gets the button <b>inside the empty cover</b>, where you look first. The Metadata line gets a <b>Cover</b> entry with the source: From RAWG / From IGDB / Uploaded by you / None yet. Hidden when IGDB is not configured (<code>igdbEnabled: false</code>), like the RAWG actions without a key.</p></div><div class="duo"><div><div class="frame-cap">Light · cover from RAWG: “Choose cover (IGDB)” after the RAWG actions</div><div class="frame flat theme-light"><article class="gs" aria-label="Game sheet, Persona 5 Royal"><div class="gs-hero" style="--h:350" aria-hidden="true"></div>
+  <div class="gs-grid"><div class="gs-cover"><div class="cover" style="--h:350" aria-hidden="true"><span class="cover-title">Persona 5 Royal</span></div><div class="gs-actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh metadata</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg>Fix RAWG link</button><div class="hl"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose cover (IGDB)</button></div><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button></div></div>
+  <div class="gs-info"><div class="chips"><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-gamepad"/></svg>PS4</span><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"/></svg>Oct 31, 2019</span></div>
+    <h3>Persona 5 Royal</h3><div class="chips"><span class="chip chip-static">RPG</span><span class="chip chip-static">Adventure</span></div>
+    <dl class="meta"><div><dt>Added</dt><dd>Nov 28, 2025</dd></div><div><dt>Metadata</dt><dd>RAWG #58779</dd></div><div><dt>Cover</dt><dd class="src"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>From RAWG</dd></div></dl></div></div>
+</article></div></div><div><div class="frame-cap">Dark · no cover yet: the same action also sits inside the empty cover</div><div class="frame flat theme-dark"><article class="gs" aria-label="Game sheet, Okami HD"><div class="gs-hero none" aria-hidden="true"></div>
+  <div class="gs-grid"><div class="gs-cover"><div class="cover missing"><div class="miss"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-image"/></svg><span style="font-size:13px;font-weight:700;color:var(--text-2)">No cover</span><button class="btn btn-sm in-btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose cover (IGDB)</button></div></div><div class="gs-actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg>Link to RAWG</button><div class="hl"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose cover (IGDB)</button></div><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button></div></div>
+  <div class="gs-info"><div class="chips"><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-gamepad"/></svg>Switch</span></div>
+    <h3>Okami HD</h3><div class="chips"><span class="chip chip-static">Action</span><span class="chip chip-static">Adventure</span></div>
+    <dl class="meta"><div><dt>Added</dt><dd>Dec 3, 2026</dd></div><div><dt>Metadata</dt><dd>Not linked to RAWG</dd></div><div><dt>Cover</dt><dd class="src"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>None yet</dd></div></dl></div></div>
+</article></div></div></div><div class="duo"><div><div class="frame-cap">Light · after a pick: “Cover: From IGDB”</div><div class="frame flat theme-light"><article class="gs" aria-label="Game sheet, Persona 5 Royal"><div class="gs-hero" style="--h:322" aria-hidden="true"></div>
+  <div class="gs-grid"><div class="gs-cover"><div class="cover" style="--h:322" aria-hidden="true"><span class="cover-title">Persona 5 Royal</span></div><div class="gs-actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh metadata</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg>Fix RAWG link</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose cover (IGDB)</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button></div></div>
+  <div class="gs-info"><div class="chips"><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-gamepad"/></svg>PS4</span><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"/></svg>Oct 31, 2019</span></div>
+    <h3>Persona 5 Royal</h3><div class="chips"><span class="chip chip-static">RPG</span><span class="chip chip-static">Adventure</span></div>
+    <dl class="meta"><div><dt>Added</dt><dd>Nov 28, 2025</dd></div><div><dt>Metadata</dt><dd>RAWG #58779</dd></div><div><dt>Cover</dt><dd class="src"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>From IGDB · kept when you refresh metadata</dd></div></dl></div></div>
+</article></div></div><div><div class="frame-cap">Dark · IGDB not configured: no IGDB action at all (as today)</div><div class="frame flat theme-dark"><article class="gs" aria-label="Game sheet, Persona 5 Royal"><div class="gs-hero" style="--h:350" aria-hidden="true"></div>
+  <div class="gs-grid"><div class="gs-cover"><div class="cover" style="--h:350" aria-hidden="true"><span class="cover-title">Persona 5 Royal</span></div><div class="gs-actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh metadata</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg>Fix RAWG link</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button></div></div>
+  <div class="gs-info"><div class="chips"><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-gamepad"/></svg>PS4</span><span class="chip chip-static"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"/></svg>Oct 31, 2019</span></div>
+    <h3>Persona 5 Royal</h3><div class="chips"><span class="chip chip-static">RPG</span><span class="chip chip-static">Adventure</span></div>
+    <dl class="meta"><div><dt>Added</dt><dd>Nov 28, 2025</dd></div><div><dt>Metadata</dt><dd>RAWG #58779</dd></div><div><dt>Cover</dt><dd class="src"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>From RAWG</dd></div></dl></div></div>
+</article></div></div></div></section>
+  <section class="sec" aria-labelledby="s2"><div><h2 class="sec-h" id="s2"><span class="num">2</span>The dialog: search, then pick a cover</h2><p class="sec-sub">Same shape as the RAWG search dialog of 0.6.0, wider (760 px) because covers are the content. The <b>Title</b> field is prefilled with the game's title and the <b>Platform</b> menu with its platform (our ADR-12 labels plus “Any platform”); Search or Enter runs it. Results are a grid of portrait covers (IGDB ratio 264:374) with title, year and up to 3 IGDB platform abbreviations. A click <b>selects</b> (accent border + check), it does not apply: “Use this cover” in the footer applies, so a mis-tap on the phone costs nothing. With a mapped platform the server searches that platform first and falls back to all platforms; a label with no IGDB platform (Emulation, Hack) always searches all.</p></div><div class="duo"><div><div class="frame-cap">Light · prefilled with the title and the platform, one cover selected</div><div class="frame theme-light"><div class="dialog ig" role="dialog" aria-modal="true" aria-labelledby="c1-h">
+  <div class="dialog-head"><h2 id="c1-h">Choose cover (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Covers for <b>Persona 5 Royal</b>. Only the cover changes; nothing is saved until you choose “Use this cover”.</span></p><form class="ig-form" role="search" onsubmit="return false">
+      <div class="fld"><label for="c1-q">Title</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="c1-q" type="search" value="Persona 5 Royal" autocomplete="off"></div></div>
+      <div class="fld pl"><label for="c1-p">Platform</label><select class="select" id="c1-p"><option value="">Any platform</option><option>PS1</option><option>PS2</option><option>PS3</option><option selected>PS4</option><option>PS5</option><option>NES</option><option>SNES</option><option>Nintendo 64</option><option>GameCube</option><option>Wii</option><option>Wii U</option><option>Switch</option><option>Switch 2</option><option>PSP</option><option>PS Vita</option><option>Game Boy</option><option>Game Boy Color</option><option>Game Boy Advance</option><option>Nintendo DS</option><option>Nintendo 3DS</option><option>Steam</option></select></div>
+      <button class="btn" type="submit" aria-label="Search IGDB"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form><p class="sd-count" role="status">6 covers from IGDB</p><div class="ccg" role="radiogroup" aria-label="Covers from IGDB"><label class="cc is-sel"><input type="radio" name="c1-c" checked><div class="cover ig-cov" style="--h:322" aria-hidden="true"><span class="cover-title">Persona 5 Royal</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 5 Royal</b><small>2019 · PS4, PS5, Switch +2</small></label><label class="cc"><input type="radio" name="c1-c"><div class="cover ig-cov" style="--h:352" aria-hidden="true"><span class="cover-title">Persona 5</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 5</b><small>2016 · PS4, PS3</small></label><label class="cc"><input type="radio" name="c1-c"><div class="cover ig-cov" style="--h:330" aria-hidden="true"><span class="cover-title">Persona 5 Strikers</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 5 Strikers</b><small>2020 · PS4, Switch, PC</small></label><label class="cc"><input type="radio" name="c1-c"><div class="cover ig-cov" style="--h:300" aria-hidden="true"><span class="cover-title">Persona 5: Dancing in Starlight</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 5: Dancing in Starlight</b><small>2018 · PS4, Vita</small></label><label class="cc"><input type="radio" name="c1-c"><div class="cover ig-cov" style="--h:50" aria-hidden="true"><span class="cover-title">Persona 4 Golden</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 4 Golden</b><small>2012 · Vita, PC, PS4 +1</small></label><label class="cc"><input type="radio" name="c1-c"><div class="cover ig-cov" style="--h:210" aria-hidden="true"><span class="cover-title">Persona 3 Reload</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 3 Reload</b><small>2024 · PS4, PS5, PC +1</small></label></div></div>
+  <div class="dialog-foot"><span class="sel-note" aria-live="polite">Selected: Persona 5 Royal (2019)</span><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Use this cover</button></div>
+</div></div></div><div><div class="frame-cap">Dark · keyboard: arrow keys move between covers (radio group), focus ring on the 2nd</div><div class="frame theme-dark"><div class="dialog ig" role="dialog" aria-modal="true" aria-labelledby="c2-h">
+  <div class="dialog-head"><h2 id="c2-h">Choose cover (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Covers for <b>Persona 5 Royal</b>. Only the cover changes; nothing is saved until you choose “Use this cover”.</span></p><form class="ig-form" role="search" onsubmit="return false">
+      <div class="fld"><label for="c2-q">Title</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="c2-q" type="search" value="Persona 5 Royal" autocomplete="off"></div></div>
+      <div class="fld pl"><label for="c2-p">Platform</label><select class="select" id="c2-p"><option value="">Any platform</option><option>PS1</option><option>PS2</option><option>PS3</option><option selected>PS4</option><option>PS5</option><option>NES</option><option>SNES</option><option>Nintendo 64</option><option>GameCube</option><option>Wii</option><option>Wii U</option><option>Switch</option><option>Switch 2</option><option>PSP</option><option>PS Vita</option><option>Game Boy</option><option>Game Boy Color</option><option>Game Boy Advance</option><option>Nintendo DS</option><option>Nintendo 3DS</option><option>Steam</option></select></div>
+      <button class="btn" type="submit" aria-label="Search IGDB"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form><p class="sd-count" role="status">6 covers from IGDB</p><div class="ccg" role="radiogroup" aria-label="Covers from IGDB"><label class="cc"><input type="radio" name="c2-c"><div class="cover ig-cov" style="--h:322" aria-hidden="true"><span class="cover-title">Persona 5 Royal</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 5 Royal</b><small>2019 · PS4, PS5, Switch +2</small></label><label class="cc is-sel is-focus"><input type="radio" name="c2-c" checked><div class="cover ig-cov" style="--h:352" aria-hidden="true"><span class="cover-title">Persona 5</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 5</b><small>2016 · PS4, PS3</small></label><label class="cc"><input type="radio" name="c2-c"><div class="cover ig-cov" style="--h:330" aria-hidden="true"><span class="cover-title">Persona 5 Strikers</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 5 Strikers</b><small>2020 · PS4, Switch, PC</small></label><label class="cc"><input type="radio" name="c2-c"><div class="cover ig-cov" style="--h:300" aria-hidden="true"><span class="cover-title">Persona 5: Dancing in Starlight</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 5: Dancing in Starlight</b><small>2018 · PS4, Vita</small></label><label class="cc"><input type="radio" name="c2-c"><div class="cover ig-cov" style="--h:50" aria-hidden="true"><span class="cover-title">Persona 4 Golden</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 4 Golden</b><small>2012 · Vita, PC, PS4 +1</small></label><label class="cc"><input type="radio" name="c2-c"><div class="cover ig-cov" style="--h:210" aria-hidden="true"><span class="cover-title">Persona 3 Reload</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 3 Reload</b><small>2024 · PS4, PS5, PC +1</small></label></div></div>
+  <div class="dialog-foot"><span class="sel-note" aria-live="polite">Selected: Persona 5 (2016)</span><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Use this cover</button></div>
+</div></div></div></div><div class="trio"><div><div class="frame-cap">Light · loading (skeleton covers)</div><div class="frame theme-light"><div class="dialog ig" role="dialog" aria-modal="true" aria-labelledby="c3-h">
+  <div class="dialog-head"><h2 id="c3-h">Choose cover (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Covers for <b>Okami HD</b>. Only the cover changes; nothing is saved until you choose “Use this cover”.</span></p><form class="ig-form" role="search" onsubmit="return false">
+      <div class="fld"><label for="c3-q">Title</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="c3-q" type="search" value="Okami HD" autocomplete="off"></div></div>
+      <div class="fld pl"><label for="c3-p">Platform</label><select class="select" id="c3-p"><option value="">Any platform</option><option>PS1</option><option>PS2</option><option>PS3</option><option>PS4</option><option>PS5</option><option>NES</option><option>SNES</option><option>Nintendo 64</option><option>GameCube</option><option>Wii</option><option>Wii U</option><option selected>Switch</option><option>Switch 2</option><option>PSP</option><option>PS Vita</option><option>Game Boy</option><option>Game Boy Color</option><option>Game Boy Advance</option><option>Nintendo DS</option><option>Nintendo 3DS</option><option>Steam</option></select></div>
+      <button class="btn" type="submit" aria-label="Search IGDB"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form><p class="sd-count" role="status">Searching IGDB…</p><div class="ccg" aria-hidden="true"><div class="ccg-sk"><i></i><i></i><i></i></div><div class="ccg-sk"><i></i><i></i><i></i></div><div class="ccg-sk"><i></i><i></i><i></i></div><div class="ccg-sk"><i></i><i></i><i></i></div><div class="ccg-sk"><i></i><i></i><i></i></div><div class="ccg-sk"><i></i><i></i><i></i></div></div></div>
+  <div class="dialog-foot"><span class="sel-note" aria-live="polite">Pick a cover</span><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button" aria-disabled="true" style="opacity:.55"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Use this cover</button></div>
+</div></div></div><div><div class="frame-cap">Dark · no result (label with no IGDB platform)</div><div class="frame theme-dark"><div class="dialog ig" role="dialog" aria-modal="true" aria-labelledby="c4-h">
+  <div class="dialog-head"><h2 id="c4-h">Choose cover (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Covers for <b>Pokémon Prism</b>. Only the cover changes; nothing is saved until you choose “Use this cover”.</span></p><form class="ig-form" role="search" onsubmit="return false">
+      <div class="fld"><label for="c4-q">Title</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="c4-q" type="search" value="Pokémon Prism" autocomplete="off"></div></div>
+      <div class="fld pl"><label for="c4-p">Platform</label><select class="select" id="c4-p"><option value="">Any platform</option><option>PS1</option><option>PS2</option><option>PS3</option><option>PS4</option><option>PS5</option><option>NES</option><option>SNES</option><option>Nintendo 64</option><option>GameCube</option><option>Wii</option><option>Wii U</option><option>Switch</option><option>Switch 2</option><option>PSP</option><option>PS Vita</option><option>Game Boy</option><option>Game Boy Color</option><option>Game Boy Advance</option><option>Nintendo DS</option><option>Nintendo 3DS</option><option>Steam</option><option selected>Hack (no IGDB platform)</option></select></div>
+      <button class="btn" type="submit" aria-label="Search IGDB"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form><div class="empty" role="status"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-image"/></svg><h3>No cover found for “Pokémon Prism”</h3><p>“Hack” has no IGDB platform, so every platform was searched. Try the original title, or fewer words.</p></div></div>
+  <div class="dialog-foot"><span class="sel-note" aria-live="polite">Pick a cover</span><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button" aria-disabled="true" style="opacity:.55"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Use this cover</button></div>
+</div></div></div><div><div class="frame-cap">Light · IGDB down or timeout (502 / 504)</div><div class="frame theme-light"><div class="dialog ig" role="dialog" aria-modal="true" aria-labelledby="c5-h">
+  <div class="dialog-head"><h2 id="c5-h">Choose cover (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Covers for <b>Okami HD</b>. Only the cover changes; nothing is saved until you choose “Use this cover”.</span></p><form class="ig-form" role="search" onsubmit="return false">
+      <div class="fld"><label for="c5-q">Title</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="c5-q" type="search" value="Okami HD" autocomplete="off"></div></div>
+      <div class="fld pl"><label for="c5-p">Platform</label><select class="select" id="c5-p"><option value="">Any platform</option><option>PS1</option><option>PS2</option><option>PS3</option><option>PS4</option><option>PS5</option><option>NES</option><option>SNES</option><option>Nintendo 64</option><option>GameCube</option><option>Wii</option><option>Wii U</option><option selected>Switch</option><option>Switch 2</option><option>PSP</option><option>PS Vita</option><option>Game Boy</option><option>Game Boy Color</option><option>Game Boy Advance</option><option>Nintendo DS</option><option>Nintendo 3DS</option><option>Steam</option></select></div>
+      <button class="btn" type="submit" aria-label="Search IGDB"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form><div class="banner err" role="alert"><svg class="icon " aria-hidden="true"><use href="#i-cloud-off"/></svg><div><b>IGDB is not responding</b><p>The search took too long or IGDB is down. Nothing was changed. Try again in a moment.</p><button class="btn btn-sm" type="button" style="margin-top:8px"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Try again</button></div></div></div>
+  <div class="dialog-foot"><span class="sel-note" aria-live="polite">Pick a cover</span><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button" aria-disabled="true" style="opacity:.55"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Use this cover</button></div>
+</div></div></div></div></section>
+  <section class="sec" aria-labelledby="s3"><div><h2 class="sec-h" id="s3"><span class="num">3</span>Replacing a cover you uploaded</h2><p class="sec-sub">ADR-19: a manual pick replaces any cover, and asks first when the current one is an upload. The dialog moves to a second step with Now → After and says plainly that the uploaded photo is <b>deleted</b> (the server removes the old file after the update). <b>Replace cover</b> is a danger button; focus starts on Cancel. A cover from RAWG or from IGDB is replaced at once, without this step, and the toast says “Cover updated from IGDB”. There is no Undo (same as the RAWG link).</p></div><div class="duo"><div><div class="frame-cap">Light · current cover uploaded by you: a second step before replacing</div><div class="frame theme-light"><div class="dialog ig" role="dialog" aria-modal="true" aria-labelledby="u1-h">
+  <div class="dialog-head"><button class="icon-btn" type="button" aria-label="Back to the covers" style="margin-left:0"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button><h2 id="u1-h" tabindex="-1">Replace your uploaded cover?</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><div class="swap"><figure><div class="cover ig-cov upl" style="--h:150" aria-hidden="true"><span class="cover-title">Your photo</span></div><figcaption>Now · uploaded by you</figcaption></figure>
+      <span class="arrow"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-arrow-right"/></svg></span><figure><div class="cover ig-cov" style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Breath of the Wild</span></div><figcaption>After · from IGDB</figcaption></figure></div>
+    <p class="warn-line"><svg class="icon " aria-hidden="true"><use href="#i-alert"/></svg><span><b>The photo you uploaded is deleted from the server.</b> To use it again later, upload it from Edit.</span></p>
+    <p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"/></svg><span>Only the cover changes. Title, platform, status, rating, notes and the RAWG link stay as they are.</span></p></div>
+  <div class="dialog-foot"><button class="btn is-focus" type="button">Cancel</button><button class="btn btn-danger" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Replace cover</button></div>
+</div></div></div><div><div class="frame-cap">Dark · same step</div><div class="frame theme-dark"><div class="dialog ig" role="dialog" aria-modal="true" aria-labelledby="u2-h">
+  <div class="dialog-head"><button class="icon-btn" type="button" aria-label="Back to the covers" style="margin-left:0"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button><h2 id="u2-h" tabindex="-1">Replace your uploaded cover?</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body"><div class="swap"><figure><div class="cover ig-cov upl" style="--h:150" aria-hidden="true"><span class="cover-title">Your photo</span></div><figcaption>Now · uploaded by you</figcaption></figure>
+      <span class="arrow"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-arrow-right"/></svg></span><figure><div class="cover ig-cov" style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Breath of the Wild</span></div><figcaption>After · from IGDB</figcaption></figure></div>
+    <p class="warn-line"><svg class="icon " aria-hidden="true"><use href="#i-alert"/></svg><span><b>The photo you uploaded is deleted from the server.</b> To use it again later, upload it from Edit.</span></p>
+    <p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"/></svg><span>Only the cover changes. Title, platform, status, rating, notes and the RAWG link stay as they are.</span></p></div>
+  <div class="dialog-foot"><button class="btn is-focus" type="button">Cancel</button><button class="btn btn-danger" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Replace cover</button></div>
+</div></div></div></div></section>
+  <section class="sec" aria-labelledby="s4"><div><h2 class="sec-h" id="s4"><span class="num">4</span>Phone 390 px</h2>
+    <p class="sec-sub">The dialog is a bottom sheet (92 % high, as the RAWG search). Title and platform stack; 3 covers a row; Cancel and “Use this cover” are pinned at the bottom, 48 px high.</p></div>
+    <div class="phones"><div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="Game sheet: “Choose cover” in the actions grid"><span class="notch" aria-hidden="true"></span><div class="scroll m-detail" style="padding-top:0"><button class="icon-btn m-back" aria-label="Back"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+  <div class="band" style="--h:350"></div>
+  <div class="head"><div class="cover" style="--h:350" aria-hidden="true"><span class="cover-title">Persona 5 Royal</span></div><div><h1>Persona 5 Royal</h1><p class="muted" style="font-size:14px">PS4 · Oct 31, 2019</p></div></div>
+  <div class="body"><div class="chips"><span class="chip chip-static">RPG</span><span class="chip chip-static">Adventure</span></div>
+    <div class="segmented" role="group" aria-label="Status"><button aria-pressed="true">Owned</button><button aria-pressed="false">Playing</button><button aria-pressed="false">Completed</button><button aria-pressed="false">Wishlist</button></div>
+    <div class="actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg>Fix RAWG link</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose cover</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button></div>
+    <p class="meta-m">Cover: From RAWG</p></div></div></div><p>Game sheet: “Choose cover” in the actions grid</p></div><div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Bottom sheet, 3 covers a row, one selected"><span class="notch" aria-hidden="true"></span><div class="scroll m-detail" style="padding-top:0"><button class="icon-btn m-back" aria-label="Back"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+  <div class="band" style="--h:350"></div>
+  <div class="head"><div class="cover" style="--h:350" aria-hidden="true"><span class="cover-title">Persona 5 Royal</span></div><div><h1>Persona 5 Royal</h1><p class="muted" style="font-size:14px">PS4 · Oct 31, 2019</p></div></div>
+  <div class="body"><div class="chips"><span class="chip chip-static">RPG</span><span class="chip chip-static">Adventure</span></div>
+    <div class="segmented" role="group" aria-label="Status"><button aria-pressed="true">Owned</button><button aria-pressed="false">Playing</button><button aria-pressed="false">Completed</button><button aria-pressed="false">Wishlist</button></div>
+    <div class="actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg>Fix RAWG link</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose cover</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button></div>
+    <p class="meta-m">Cover: From RAWG</p></div></div><div class="psheet-scrim" aria-hidden="true"></div>
+<div class="psheet full" role="dialog" aria-modal="true" aria-labelledby="p1-h"><span class="grab" aria-hidden="true"></span>
+  <div class="ph-head"><h2 id="p1-h">Choose cover (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="ph-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Covers for <b>Persona 5 Royal</b>. Only the cover changes; nothing is saved until you choose “Use this cover”.</span></p><form class="ig-form" role="search" onsubmit="return false">
+      <div class="fld"><label for="p1-q">Title</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="p1-q" type="search" value="Persona 5 Royal" autocomplete="off"></div></div>
+      <div class="fld pl"><label for="p1-p">Platform</label><select class="select" id="p1-p"><option value="">Any platform</option><option>PS1</option><option>PS2</option><option>PS3</option><option selected>PS4</option><option>PS5</option><option>NES</option><option>SNES</option><option>Nintendo 64</option><option>GameCube</option><option>Wii</option><option>Wii U</option><option>Switch</option><option>Switch 2</option><option>PSP</option><option>PS Vita</option><option>Game Boy</option><option>Game Boy Color</option><option>Game Boy Advance</option><option>Nintendo DS</option><option>Nintendo 3DS</option><option>Steam</option></select></div>
+      <button class="btn" type="submit" aria-label="Search IGDB"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form><p class="sd-count" role="status">6 covers from IGDB</p><div class="ccg" role="radiogroup" aria-label="Covers from IGDB"><label class="cc is-sel"><input type="radio" name="p1-c" checked><div class="cover ig-cov" style="--h:322" aria-hidden="true"><span class="cover-title">Persona 5 Royal</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 5 Royal</b><small>2019 · PS4, PS5, Switch +2</small></label><label class="cc"><input type="radio" name="p1-c"><div class="cover ig-cov" style="--h:352" aria-hidden="true"><span class="cover-title">Persona 5</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 5</b><small>2016 · PS4, PS3</small></label><label class="cc"><input type="radio" name="p1-c"><div class="cover ig-cov" style="--h:330" aria-hidden="true"><span class="cover-title">Persona 5 Strikers</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 5 Strikers</b><small>2020 · PS4, Switch, PC</small></label><label class="cc"><input type="radio" name="p1-c"><div class="cover ig-cov" style="--h:300" aria-hidden="true"><span class="cover-title">Persona 5: Dancing in Starlight</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 5: Dancing in Starlight</b><small>2018 · PS4, Vita</small></label><label class="cc"><input type="radio" name="p1-c"><div class="cover ig-cov" style="--h:50" aria-hidden="true"><span class="cover-title">Persona 4 Golden</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 4 Golden</b><small>2012 · Vita, PC, PS4 +1</small></label><label class="cc"><input type="radio" name="p1-c"><div class="cover ig-cov" style="--h:210" aria-hidden="true"><span class="cover-title">Persona 3 Reload</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Persona 3 Reload</b><small>2024 · PS4, PS5, PC +1</small></label></div></div><div class="ph-foot sel"><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Use this cover</button></div>
+</div></div><p>Bottom sheet, 3 covers a row, one selected</p></div><div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="No cover yet: Okami HD"><span class="notch" aria-hidden="true"></span><div class="scroll m-detail" style="padding-top:0"><button class="icon-btn m-back" aria-label="Back"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+  <div class="band" style="background:linear-gradient(120deg,var(--surface-3),var(--surface-2))"></div>
+  <div class="head"><div class="cover missing" aria-hidden="true"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-image"/></svg></div><div><h1>Okami HD</h1><p class="muted" style="font-size:14px">Switch · no release date</p></div></div>
+  <div class="body"><div class="chips"><span class="chip chip-static">Action</span><span class="chip chip-static">Adventure</span></div>
+    <div class="segmented" role="group" aria-label="Status"><button aria-pressed="true">Owned</button><button aria-pressed="false">Playing</button><button aria-pressed="false">Completed</button><button aria-pressed="false">Wishlist</button></div>
+    <div class="actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg>Link to RAWG</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose cover</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button></div>
+    <p class="meta-m">Cover: None yet</p></div></div><div class="psheet-scrim" aria-hidden="true"></div>
+<div class="psheet full" role="dialog" aria-modal="true" aria-labelledby="p2-h"><span class="grab" aria-hidden="true"></span>
+  <div class="ph-head"><h2 id="p2-h">Choose cover (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="ph-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Covers for <b>Okami HD</b>. Only the cover changes; nothing is saved until you choose “Use this cover”.</span></p><form class="ig-form" role="search" onsubmit="return false">
+      <div class="fld"><label for="p2-q">Title</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="p2-q" type="search" value="Okami HD" autocomplete="off"></div></div>
+      <div class="fld pl"><label for="p2-p">Platform</label><select class="select" id="p2-p"><option value="">Any platform</option><option>PS1</option><option>PS2</option><option>PS3</option><option>PS4</option><option>PS5</option><option>NES</option><option>SNES</option><option>Nintendo 64</option><option>GameCube</option><option>Wii</option><option>Wii U</option><option selected>Switch</option><option>Switch 2</option><option>PSP</option><option>PS Vita</option><option>Game Boy</option><option>Game Boy Color</option><option>Game Boy Advance</option><option>Nintendo DS</option><option>Nintendo 3DS</option><option>Steam</option></select></div>
+      <button class="btn" type="submit" aria-label="Search IGDB"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form><p class="sd-count" role="status">3 covers from IGDB</p><div class="ccg" role="radiogroup" aria-label="Covers from IGDB"><label class="cc"><input type="radio" name="p2-c"><div class="cover ig-cov" style="--h:8" aria-hidden="true"><span class="cover-title">Okami HD</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Okami HD</b><small>2017 · Switch, PS4, XONE +1</small></label><label class="cc"><input type="radio" name="p2-c"><div class="cover ig-cov" style="--h:14" aria-hidden="true"><span class="cover-title">Okami</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Okami</b><small>2006 · PS2, Wii</small></label><label class="cc"><input type="radio" name="p2-c"><div class="cover ig-cov" style="--h:22" aria-hidden="true"><span class="cover-title">Okamiden</span></div><span class="tick" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></span><b>Okamiden</b><small>2010 · DS</small></label></div></div><div class="ph-foot sel"><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button" aria-disabled="true" style="opacity:.55"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Use this cover</button></div>
+</div></div><p>No cover yet: Okami HD</p></div><div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Uploaded cover: replace?"><span class="notch" aria-hidden="true"></span><div class="scroll m-detail" style="padding-top:0"><button class="icon-btn m-back" aria-label="Back"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+  <div class="band" style="--h:150"></div>
+  <div class="head"><div class="cover upl" style="--h:150" aria-hidden="true"><span class="cover-title">Your photo</span></div><div><h1>Zelda Breath of the Wild (Collector&#x27;s)</h1><p class="muted" style="font-size:14px">Switch · no release date</p></div></div>
+  <div class="body"><div class="chips"><span class="chip chip-static">Adventure</span></div>
+    <div class="segmented" role="group" aria-label="Status"><button aria-pressed="true">Owned</button><button aria-pressed="false">Playing</button><button aria-pressed="false">Completed</button><button aria-pressed="false">Wishlist</button></div>
+    <div class="actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg>Link to RAWG</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose cover</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button></div>
+    <p class="meta-m">Cover: Uploaded by you</p></div></div><div class="psheet-scrim" aria-hidden="true"></div>
+<div class="psheet" role="dialog" aria-modal="true" aria-labelledby="p3-h"><span class="grab" aria-hidden="true"></span>
+  <div class="ph-head"><button class="icon-btn" type="button" aria-label="Back to results"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button><h2 id="p3-h">Replace your uploaded cover?</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="ph-body"><div class="swap"><figure><div class="cover ig-cov upl" style="--h:150" aria-hidden="true"><span class="cover-title">Your photo</span></div><figcaption>Now · uploaded by you</figcaption></figure>
+      <span class="arrow"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-arrow-right"/></svg></span><figure><div class="cover ig-cov" style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Breath of the Wild</span></div><figcaption>After · from IGDB</figcaption></figure></div>
+    <p class="warn-line"><svg class="icon " aria-hidden="true"><use href="#i-alert"/></svg><span><b>The photo you uploaded is deleted from the server.</b> To use it again later, upload it from Edit.</span></p>
+    <p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"/></svg><span>Only the cover changes. Title, platform, status, rating, notes and the RAWG link stay as they are.</span></p></div><div class="ph-foot"><button class="btn" type="button">Cancel</button><button class="btn btn-danger" type="button">Replace cover</button></div>
+</div></div><p>Uploaded cover: replace?</p></div><div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="Done: cover updated, toast"><span class="notch" aria-hidden="true"></span><div class="scroll m-detail" style="padding-top:0"><button class="icon-btn m-back" aria-label="Back"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+  <div class="band" style="--h:322"></div>
+  <div class="head"><div class="cover" style="--h:322" aria-hidden="true"><span class="cover-title">Persona 5 Royal</span></div><div><h1>Persona 5 Royal</h1><p class="muted" style="font-size:14px">PS4 · Oct 31, 2019</p></div></div>
+  <div class="body"><div class="chips"><span class="chip chip-static">RPG</span><span class="chip chip-static">Adventure</span></div>
+    <div class="segmented" role="group" aria-label="Status"><button aria-pressed="true">Owned</button><button aria-pressed="false">Playing</button><button aria-pressed="false">Completed</button><button aria-pressed="false">Wishlist</button></div>
+    <div class="actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg>Fix RAWG link</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose cover</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button></div>
+    <p class="meta-m">Cover: From IGDB · kept when you refresh metadata</p></div></div><div class="toast-s" role="status"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>Cover updated from IGDB</div></div><p>Done: cover updated, toast</p></div><div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Too many requests (429)"><span class="notch" aria-hidden="true"></span><div class="scroll m-detail" style="padding-top:0"><button class="icon-btn m-back" aria-label="Back"><svg class="icon " aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+  <div class="band" style="--h:350"></div>
+  <div class="head"><div class="cover" style="--h:350" aria-hidden="true"><span class="cover-title">Persona 5 Royal</span></div><div><h1>Persona 5 Royal</h1><p class="muted" style="font-size:14px">PS4 · Oct 31, 2019</p></div></div>
+  <div class="body"><div class="chips"><span class="chip chip-static">RPG</span><span class="chip chip-static">Adventure</span></div>
+    <div class="segmented" role="group" aria-label="Status"><button aria-pressed="true">Owned</button><button aria-pressed="false">Playing</button><button aria-pressed="false">Completed</button><button aria-pressed="false">Wishlist</button></div>
+    <div class="actions"><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg>Fix RAWG link</button><button class="btn" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Choose cover</button><button class="btn btn-danger-outline" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button></div>
+    <p class="meta-m">Cover: From RAWG</p></div></div><div class="psheet-scrim" aria-hidden="true"></div>
+<div class="psheet" role="dialog" aria-modal="true" aria-labelledby="p4-h"><span class="grab" aria-hidden="true"></span>
+  <div class="ph-head"><h2 id="p4-h">Choose cover (IGDB)</h2><button class="icon-btn" type="button" aria-label="Close"><svg class="icon " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="ph-body"><p class="ig-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Covers for <b>Persona 5 Royal</b>. Only the cover changes; nothing is saved until you choose “Use this cover”.</span></p><form class="ig-form" role="search" onsubmit="return false">
+      <div class="fld"><label for="p4-q">Title</label><div class="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="p4-q" type="search" value="Persona 5 Royal" autocomplete="off"></div></div>
+      <div class="fld pl"><label for="p4-p">Platform</label><select class="select" id="p4-p"><option value="">Any platform</option><option>PS1</option><option>PS2</option><option>PS3</option><option selected>PS4</option><option>PS5</option><option>NES</option><option>SNES</option><option>Nintendo 64</option><option>GameCube</option><option>Wii</option><option>Wii U</option><option>Switch</option><option>Switch 2</option><option>PSP</option><option>PS Vita</option><option>Game Boy</option><option>Game Boy Color</option><option>Game Boy Advance</option><option>Nintendo DS</option><option>Nintendo 3DS</option><option>Steam</option></select></div>
+      <button class="btn" type="submit" aria-label="Search IGDB"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="btn-text-wide">Search</span></button></form><div class="banner warn" role="alert"><svg class="icon " aria-hidden="true"><use href="#i-clock"/></svg><div><b>Too many requests to IGDB</b><p>Wait a few seconds, then search again. Nothing was changed.</p></div></div></div><div class="ph-foot sel"><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button" aria-disabled="true" style="opacity:.55"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Use this cover</button></div>
+</div></div><p>Too many requests (429)</p></div></div></section>
+</div><section class="spec" aria-label="Design note"><h2>Choose cover (IGDB) on the game sheet (ADR-19)</h2><div class="cols"><div><h3>What is shown</h3><ul><li><b>Game sheet</b>: “Choose cover (IGDB)” (phone: “Choose cover”) after the RAWG actions; also inside an empty cover. Metadata line: “Cover: From RAWG / From IGDB · kept when you refresh metadata / Uploaded by you / None yet”.</li><li><b>Dialog</b> (desktop 760 px, phone bottom sheet): context line, Title (prefilled) + Platform menu (prefilled, “Any platform”) + Search, count “6 covers from IGDB”, cover grid as a radio group, footer “Selected: … / Pick a cover”, Cancel, Use this cover.</li><li><b>States</b>: loading (6 skeleton covers), no result (with the “no IGDB platform” note for Emulation / Hack), IGDB down / timeout with Try again, 429. Errors never change the game.</li><li><b>Uploaded cover</b>: second step “Replace your uploaded cover?” (Now / After, “The photo you uploaded is deleted from the server”), Cancel (focused) / Replace cover. After any pick: the sheet cover cross-fades, toast “Cover updated from IGDB”.</li></ul></div><div><h3>Backend data / API</h3><ul><li><code>GET /api/health</code> → <code>igdbEnabled</code> (show or hide the actions).</li><li><code>GET /api/igdb/games?q=&amp;platform=</code> → <code>{ results: [{ igdbId, title, year, platforms, imageId, previewUrl }] }</code>, max 12. Previews load straight from <code>images.igdb.com</code> (CSP <code>img-src</code>).</li><li><code>POST /api/games/:id/igdb-cover</code> <code>{ imageId }</code> → updated <code>Game</code> with <code>coverSource: 'igdb'</code>. 502 / 504 when the download fails: the dialog stays open with the error and the game is unchanged.</li><li>The “Cover” line reads <code>coverSource</code> (<code>rawg | upload | igdb | null</code>).</li></ul></div><div><h3>New backend work</h3><ul><li><b>Backend:</b> nothing beyond ADR-19.</li><li><b>Optional, small (for the CTO):</b> the search does not say when it fell back from the platform to all platforms. A <code>platformFallback: true</code> in the response would let the count line say “Nothing on PS4: showing every platform”. Without it, the UI says nothing; acceptable.</li><li><b>Frontend:</b> new <code>IgdbCoverPicker</code> (dialog / sheet), reusing the RAWG search dialog's shell, states and focus rules; the confirmation step reuses the step pattern of the RAWG link.</li></ul></div><div><h3>Accessibility</h3><ul><li>Dialog labelled by its title; focus starts in the Title field. Esc / Cancel close it; focus returns to the button that opened it.</li><li>The grid is a native radio group (“Covers from IGDB”): Tab enters it, arrow keys move, Space selects. Each option is named “Title, year · platforms”. The selection is a 2 px accent border, a tinted background <b>and</b> a check mark, never colour only; the footer repeats it in words (polite live region).</li><li>“Use this cover” is <code>aria-disabled</code> until a pick (it stays focusable and says “Pick a cover”). The upload step: focus on the step title, then Cancel first in the tab order of the footer.</li><li>Text ≥ 12.5 px (meta), titles 13.5 px; 44 px targets on the phone (covers are about 110 px wide).</li></ul></div></div></section>
+</body>
+</html>
