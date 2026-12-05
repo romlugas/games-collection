@@ -1,4 +1,5 @@
 import { Icon } from '../icons';
+import { hasLongWord } from '../platformNames';
 import { formatDate } from './GameDetail';
 import { gameHref, onLinkClick, ShelfCover } from './ShelfParts';
 import type { Console, Game } from '../types';
@@ -38,7 +39,7 @@ export function Wishlist({
             <div className="w-body">
               <h3 className="card-title" title={g.title}>{g.title}</h3>
               <div className="card-meta">
-                <span>{g.platform}</span>
+                <span className={hasLongWord(g.platform) ? 'long-word' : undefined}>{g.platform}</span>
                 <span className="sep" aria-hidden="true">·</span>
                 <span>{formatDate(g.releaseDate) ?? 'TBA'}</span>
               </div>
