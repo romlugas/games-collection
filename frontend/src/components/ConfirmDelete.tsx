@@ -12,6 +12,7 @@ export function ConfirmDelete({
   body,
   confirmLabel,
   busyLabel,
+  cancelLabel,
 }: {
   title: string;
   busy: boolean;
@@ -23,6 +24,7 @@ export function ConfirmDelete({
   body?: ReactNode;
   confirmLabel?: string;
   busyLabel?: string;
+  cancelLabel?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -86,7 +88,7 @@ export function ConfirmDelete({
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="form-actions">
           <button ref={cancel} type="button" className="btn" onClick={onCancel} disabled={busy}>
-            Cancel
+            {cancelLabel ?? 'Cancel'}
           </button>
           <button type="button" className="btn btn-danger" onClick={onConfirm} disabled={busy}>
             {busy ? (busyLabel ?? 'Deleting…') : (confirmLabel ?? 'Delete game')}

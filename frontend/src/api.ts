@@ -1,4 +1,4 @@
-import type { Console, ConsoleInput, ConsoleList, Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, RawgGamePreview, RawgKeyStatus, Session, VersionInfo } from './types';
+import type { Console, ConsoleInput, ConsoleList, Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, RawgGamePreview, RawgKeyStatus, Session, VersionInfo, IgdbGameResult, IgdbLogoResult, IgdbStatus, IgdbSuggestion } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -119,3 +119,34 @@ export const createConsole = (input: ConsoleInput & Pick<Console, 'platform' | '
 export const updateConsole = (id: number, patch: ConsoleInput) =>
   request<Console>(`/api/consoles/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
 export const deleteConsole = (id: number) => request<void>(`/api/consoles/${id}`, { method: 'DELETE' });
+
+// ADR-19: IGDB images. The credentials are write-only; the server builds every image URL from an `imageId`.
+export const getIgdbSettings = () => request<IgdbStatus>('/api/settings/igdb');
+export const saveIgdbSettings = (clientId: string, clientSecret: string) =>
+  request<IgdbStatus>('/api/settings/igdb', { method: 'PUT', body: JSON.stringify({ clientId, clientSecret }) });
+export const removeIgdbSettings = () => request<IgdbStatus>('/api/settings/igdb', { method: 'DELETE' });
+
+export function searchIgdbGames(q: string, platform: string, signal?: AbortSignal) {
+  const p = new URLSearchParams({ q });
+  if (platform) p.set('platform', platform);
+  return request<{ results: IgdbGameResult[] }>(`/api/igdb/games?${p}`, { signal });
+}
+
+/** The platform's own logo and its versions; a non-blank `q` searches IGDB platforms by name instead. */
+export function searchIgdbLogos(platform: string, q: string, signal?: AbortSignal) {
+  const p = new URLSearchParams({ platform });
+  if (q) p.set('q', q);
+  return request<{ results: IgdbLogoResult[] }>(`/api/igdb/platform-logos?${p}`, { signal });
+}
+
+export const suggestGameCover = (id: number, signal?: AbortSignal) =>
+  request<IgdbSuggestion<IgdbGameResult>>(`/api/games/${id}/igdb-suggestion`, { signal });
+export const suggestConsoleLogo = (id: number, signal?: AbortSignal) =>
+  request<IgdbSuggestion<IgdbLogoResult>>(`/api/consoles/${id}/igdb-suggestion`, { signal });
+
+/** `onlyIfEmpty`: answer 409 instead of replacing an image that exists (the batch fill always sets it). */
+export const pickGameCover = (id: number, imageId: string, onlyIfEmpty = false) =>
+  request<Game>(`/api/games/${id}/igdb-cover`, { method: 'POST', body: JSON.stringify({ imageId, onlyIfEmpty }) });
+export const pickConsoleLogo = (id: number, imageId: string, onlyIfEmpty = false) =>
+  request<Console>(`/api/consoles/${id}/igdb-logo`, { method: 'POST', body: JSON.stringify({ imageId, onlyIfEmpty }) });
+export const removeConsoleLogo = (id: number) => request<Console>(`/api/consoles/${id}/image`, { method: 'DELETE' });

@@ -12,7 +12,7 @@ npm run build      # type-check + production build → dist/
 Without a backend you can use the bundled mock of the v1 API contract (in-memory, no dependencies):
 
 ```sh
-npm run build && MOCK_PORT=8099 node mock-server.mjs   # add --no-metadata to simulate a missing RAWG key; --no-consoles starts without consoles (first-run state)
+npm run build && MOCK_PORT=8099 node mock-server.mjs   # add --no-metadata to simulate a missing RAWG key; --no-igdb a missing IGDB pair; --no-consoles starts without consoles (first-run state)
 ```
 
 Filter, sort, view and the open game are all kept in the URL query string, so views can be bookmarked and the back button works.

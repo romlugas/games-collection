@@ -57,6 +57,11 @@ function change(now: string | null, after: string | null): Change {
   return 'replaced';
 }
 
+/** ADR-19: covers RAWG never replaces or removes. */
+export const keptCover = (g: Pick<Game, 'coverSource'>) => g.coverSource === 'upload' || g.coverSource === 'igdb';
+
+export const COVER_SOURCE_LABELS = { rawg: 'From RAWG', igdb: 'From IGDB', upload: 'Uploaded by you' } as const;
+
 export interface Diff {
   title: Change;
   cover: Change;
@@ -66,14 +71,14 @@ export interface Diff {
 }
 
 /**
- * What "Replace" would do, field by field. An uploaded cover is never replaced (ADR-3). The title stays when
+ * What "Replace" would do, field by field. A cover the user uploaded or picked on IGDB is never replaced (ADR-19). The title stays when
  * `keepTitle` is ticked. A RAWG game without a date, genres, description or cover clears those fields.
  */
 export function diffGame(game: Game, p: RawgGamePreview, keepTitle: boolean): Diff {
   const list = (a: readonly string[]) => (a.length > 0 ? a.join('\n') : null);
   return {
     title: keepTitle ? 'kept' : change(game.title, p.title.trim()),
-    cover: game.coverSource === 'upload' ? 'kept' : p.coverUrl ? (game.coverUrl ? 'replaced' : 'added') : game.coverUrl ? 'cleared' : 'same',
+    cover: keptCover(game) ? 'kept' : p.coverUrl ? (game.coverUrl ? 'replaced' : 'added') : game.coverUrl ? 'cleared' : 'same',
     releaseDate: change(game.releaseDate, p.releaseDate),
     genres: change(list(game.genres), list(p.genres)),
     description: change(game.description, p.description),

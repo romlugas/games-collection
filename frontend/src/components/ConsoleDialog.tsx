@@ -4,7 +4,7 @@ import { Icon } from '../icons';
 import { centsToInput, parseEuros } from '../money';
 import { CONSOLE_PLATFORM_GROUPS, CONSOLE_PLATFORMS } from '../platformList';
 import { CONDITION_LABELS, CONDITIONS, CONSOLE_STATUSES, type Accessory, type Condition, type Console, type ConsoleInput, type ConsoleStatus } from '../types';
-import { ConsoleTile } from './ConsoleParts';
+import { ConsoleMedia } from './ConsoleMedia';
 import { Modal } from './Modal';
 
 const MAX_ACCESSORIES = 30;
@@ -127,7 +127,7 @@ export function ConsoleDialog({ console: c, status: initialStatus, platform: ini
     <Modal title={title} onClose={onClose} wide>
       <form ref={form} className="game-form cform" onSubmit={(e) => void submit(e)} noValidate>
         <div className="cf-preview">
-          <ConsoleTile console={{ platform: platform || 'Platform', edition: edition.trim() || null }} />
+          <ConsoleMedia console={{ platform: platform || 'Platform', edition: edition.trim() || null, imageUrl: c?.imageUrl ?? null }} />
           <div className="cf-grid">
             <div className="field">
               <label htmlFor="cf-platform">Platform <span className="req" aria-hidden="true">*</span></label>
