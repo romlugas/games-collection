@@ -16,7 +16,8 @@ import { rateLimitConfig } from '../security.js';
 interface Deps {
   repo: GameRepository;
   covers: CoverStore;
-  metadata?: MetadataProvider;
+  /** Read on every use: the key can change while the server runs. */
+  metadata: () => MetadataProvider | undefined;
 }
 
 const nonBlank = { type: 'string', minLength: 1, maxLength: 500, pattern: '\\S' } as const;
@@ -87,8 +88,9 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
     id: number,
     opts: { setTitle?: boolean } = {},
   ): Promise<Game> {
-    if (!metadata) throw new HttpError(503, 'Metadata lookup disabled');
-    const details = await metadata.getGame(id);
+    const provider = metadata();
+    if (!provider) throw new HttpError(503, 'Metadata lookup disabled');
+    const details = await provider.getGame(id);
     if (!details) throw new HttpError(404, `RAWG game ${id} not found`);
 
     let coverUrl = game.coverUrl;
@@ -204,7 +206,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
       assertReleaseDate(req.body);
       const body = clean(req.body) as Body & Pick<GameFields, 'title' | 'platform' | 'status'>;
       let game = repo.create(body);
-      if (body.rawgId != null && metadata) {
+      if (body.rawgId != null && metadata()) {
         try {
           game = await applyMetadata(game, body.rawgId);
         } catch (err) {
@@ -250,7 +252,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
     '/api/games/:id/refresh-metadata',
     { schema: { params: idParams } },
     async (req) => {
-      if (!metadata) throw new HttpError(503, 'Metadata lookup disabled');
+      if (!metadata()) throw new HttpError(503, 'Metadata lookup disabled');
       const game = repo.get(req.params.id);
       if (!game) throw new HttpError(404, 'Game not found');
       if (game.rawgId == null) throw new HttpError(400, 'Game is not linked to RAWG (rawgId is empty)');
@@ -276,7 +278,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
       },
     },
     async (req) => {
-      if (!metadata) throw new HttpError(503, 'Metadata lookup disabled');
+      if (!metadata()) throw new HttpError(503, 'Metadata lookup disabled');
       const game = repo.get(req.params.id);
       if (!game) throw new HttpError(404, 'Game not found');
       // The RAWG fetch happens before any write, so a failure leaves the row untouched.
