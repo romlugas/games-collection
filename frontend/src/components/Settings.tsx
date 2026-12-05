@@ -5,6 +5,7 @@ import type { MotionLevel } from '../motion';
 import type { ThemeMode } from '../theme';
 import type { RawgKeyStatus } from '../types';
 import { ConfirmDelete } from './ConfirmDelete';
+import { IgdbSettingsCard, type ImageLibrary } from './IgdbSettingsCard';
 import { ServerBanner } from './States';
 import { useToast } from './Toast';
 
@@ -278,9 +279,13 @@ export interface SettingsProps {
   onMotion: (m: MotionLevel) => void;
   /** The RAWG key changed: whatever reads `metadataEnabled` must be refreshed. */
   onRawgChange: (configured: boolean) => void;
+  /** ADR-19: `igdbEnabled` from /api/health. */
+  igdbEnabled: boolean;
+  onIgdbChange: (configured: boolean) => void;
+  library: ImageLibrary;
 }
 
-export function SettingsPage({ theme, onTheme, motion, onMotion, onRawgChange }: SettingsProps) {
+export function SettingsPage({ theme, onTheme, motion, onMotion, onRawgChange, igdbEnabled, onIgdbChange, library }: SettingsProps) {
   return (
     <>
       <div className="page-head">
@@ -297,6 +302,7 @@ export function SettingsPage({ theme, onTheme, motion, onMotion, onRawgChange }:
           <p className="set-note">Saved on this device only.</p>
         </section>
         <RawgKeyCard onChange={onRawgChange} />
+        <IgdbSettingsCard enabled={igdbEnabled} onChange={onIgdbChange} library={library} />
       </div>
     </>
   );

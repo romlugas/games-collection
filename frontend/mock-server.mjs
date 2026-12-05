@@ -1,5 +1,6 @@
 // Dependency-free mock of the v1 API contract (ARCHITECTURE.md) for frontend development.
-// Usage: node mock-server.mjs [--no-metadata] [--no-import] [--empty] [--no-consoles] [--password=secret]
+// Usage: node mock-server.mjs [--no-metadata] [--no-import] [--no-igdb] [--empty] [--no-consoles] [--password=secret]
+//   --no-igdb: start without IGDB credentials. PUT: a Client ID starting with 0000 is rejected (400), 9999 answers 502.
 //   --empty: start with no games (first run). --password: behave as if APP_PASSWORD is set (login, 401, 429 after 5 wrong tries).   → http://localhost:8080 (also serves ./dist)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -23,6 +24,13 @@ const sessions = new Set();
 let wrongTries = 0;
 let lockedUntil = 0;
 const sessionOf = (req) => /(?:^|;\s*)mock_session=([^;]+)/.exec(req.headers.cookie ?? '')?.[1];
+// ADR-19 IGDB images. Candidates and images are placeholders drawn here, not IGDB artwork.
+const IGDB_ENV = !process.argv.includes('--no-igdb');
+let savedIgdb = null;
+const igdbStatus = () => {
+  const id = savedIgdb ?? (IGDB_ENV ? 'mockenvironmentclientidm3kd' : null);
+  return { configured: !!id, source: savedIgdb ? 'saved' : id ? 'env' : 'none', hint: id ? id.slice(-4) : null };
+};
 const DIST = join(fileURLToPath(new URL('.', import.meta.url)), 'dist');
 const STATUSES = ['owned', 'wishlist', 'playing', 'completed'];
 const SORTS = ['title', 'platform', 'status', 'rating', 'releaseDate', 'createdAt', 'updatedAt'];
@@ -84,7 +92,7 @@ const withCount = (c) => ({
 function addConsole(c) {
   const id = nextConsoleId++;
   const t = now();
-  consoles.set(id, { id, edition: null, condition: null, purchaseDate: null, purchasePrice: null, estimatedValue: null, serialNumber: null, notes: null, accessories: [], createdAt: t, updatedAt: t, ...c });
+  consoles.set(id, { id, imageUrl: null, imageSource: null, edition: null, condition: null, purchaseDate: null, purchasePrice: null, estimatedValue: null, serialNumber: null, notes: null, accessories: [], createdAt: t, updatedAt: t, ...c });
 }
 if (!process.argv.includes('--no-consoles')) {
   addConsole({ platform: 'PS5', edition: 'Slim · Disc edition', status: 'owned', condition: 'good', purchaseDate: '2024-03-15', purchasePrice: 44900, estimatedValue: 38000, serialNumber: 'S01-F4321 9874B', notes: 'Vertical stand in the box.', accessories: [{ name: 'Controller (DualSense)', quantity: 2 }, { name: 'HDMI cable', quantity: 1 }, { name: 'Original box', quantity: 1 }] });
@@ -129,7 +137,7 @@ async function handleConsoles(req, res, url, path) {
     if (bad) return err(res, 400, bad);
     const nid = nextConsoleId++;
     const t = now();
-    const c = { id: nid, edition: null, condition: null, purchaseDate: null, purchasePrice: null, estimatedValue: null, serialNumber: null, notes: null, accessories: [], ...b, platform: b.platform.trim(), createdAt: t, updatedAt: t };
+    const c = { id: nid, imageUrl: null, imageSource: null, edition: null, condition: null, purchaseDate: null, purchasePrice: null, estimatedValue: null, serialNumber: null, notes: null, accessories: [], ...b, platform: b.platform.trim(), createdAt: t, updatedAt: t };
     consoles.set(nid, c);
     return send(res, 201, withCount(c));
   }
@@ -232,6 +240,90 @@ function dropCover(g) {
   g.coverSource = null;
 }
 
+// Logos like IGDB's: a 720 px square with wide transparent margins, in dark, white or coloured ink.
+const logoSvg = (imageId) => {
+  const ink = imageId.includes('white') ? '#ffffff' : imageId.includes('red') ? '#e4002b' : '#111216';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720"><text x="360" y="385" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="112" fill="${ink}">LOGO</text><rect x="214" y="410" width="292" height="14" rx="7" fill="${ink}"/></svg>`;
+};
+const dataSvg = (svg) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
+const hueOf = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+const coverResults = (q) =>
+  ['', ' II', ' Remastered', ' Deluxe Edition', ' Origins', ' Collection'].map((suffix, i) => ({
+    igdbId: 100 + i, title: `${q}${suffix}`, year: 2015 + i, platforms: ['PS4', 'PS5', 'Switch', 'PC'].slice(0, 1 + (i % 4)),
+    imageId: `${i === 5 ? 'broken' : 'co'}${hueOf(q)}x${i}`, previewUrl: dataSvg(svgCover(`${q}${suffix}`.slice(0, 22), (hueOf(q) + i * 47) % 360)),
+  }));
+const logoResults = (name) =>
+  [[null, 'dark'], ['Slim', 'white'], ['Pro', 'red']].map(([version, ink], i) => {
+    const imageId = `pl${ink}${hueOf(name)}x${i}`;
+    return { igdbPlatformId: 48, name, version, imageId, previewUrl: dataSvg(logoSvg(imageId)) };
+  });
+const noIgdbPlatform = (p) => ['Emulation', 'Hack'].includes(p);
+
+async function handleIgdb(req, res, url, path) {
+  if (path === '/api/settings/igdb') {
+    if (req.method === 'PUT') {
+      const b = await readJson(req);
+      const id = String(b?.clientId ?? '').trim();
+      const secret = String(b?.clientSecret ?? '').trim();
+      if (![id, secret].every((v) => /^[A-Za-z0-9]{20,64}$/.test(v))) return err(res, 400, 'Invalid credentials');
+      await delay(1200);
+      if (id.startsWith('0000')) return err(res, 400, 'Twitch rejected these credentials');
+      if (id.startsWith('9999')) return err(res, 502, 'Cannot reach Twitch');
+      savedIgdb = id;
+    } else if (req.method === 'DELETE') savedIgdb = null;
+    return send(res, 200, igdbStatus());
+  }
+  const image = path.match(/^\/api\/consoles\/(\d+)\/image$/);
+  if (image && req.method === 'DELETE') {
+    const c = consoles.get(Number(image[1]));
+    if (!c) return err(res, 404, 'Console not found');
+    c.imageUrl = null;
+    c.imageSource = null;
+    return send(res, 200, withCount(c));
+  }
+  if (!igdbStatus().configured) return err(res, 503, 'IGDB is not configured');
+  if (path === '/api/igdb/games') {
+    const q = (url.searchParams.get('q') ?? '').trim();
+    await delay(500);
+    if (/^down/i.test(q)) return err(res, 502, 'IGDB is not responding');
+    if (/^busy/i.test(q)) return err(res, 429, 'Too many requests');
+    return send(res, 200, { results: /^zzz/i.test(q) ? [] : coverResults(q) });
+  }
+  if (path === '/api/igdb/platform-logos') {
+    const q = url.searchParams.get('q') ?? '';
+    const platform = url.searchParams.get('platform') ?? '';
+    await delay(400);
+    return send(res, 200, { results: /^zzz/i.test(q) || (!q && platform === 'Switch 2') ? [] : logoResults(q || platform) });
+  }
+  const m = path.match(/^\/api\/(games|consoles)\/(\d+)\/(igdb-suggestion|igdb-cover|igdb-logo)$/);
+  if (!m) return err(res, 404, 'Not found');
+  const isGame = m[1] === 'games';
+  const item = (isGame ? games : consoles).get(Number(m[2]));
+  if (!item) return err(res, 404, isGame ? 'Game not found' : 'Console not found');
+  if (m[3] === 'igdb-suggestion') {
+    await delay(600);
+    if (!isGame) {
+      if (item.platform === 'Switch 2') return send(res, 200, { candidates: [], confident: false });
+      return send(res, 200, { candidates: logoResults(item.platform), confident: item.platform !== 'Game Boy Advance' });
+    }
+    if (item.title.startsWith('A Very Long')) return err(res, 504, 'IGDB timed out');
+    if (noIgdbPlatform(item.platform)) return send(res, 200, { candidates: [], confident: false });
+    return send(res, 200, { candidates: coverResults(item.title).slice(0, 3), confident: !/Mario/.test(item.title) });
+  }
+  const b = await readJson(req);
+  if (!/^[a-z0-9]{1,64}$/.test(b?.imageId ?? '')) return err(res, 400, 'Bad imageId');
+  const has = isGame ? item.coverUrl : item.imageUrl;
+  if (b.onlyIfEmpty && has) return err(res, 409, 'An image is already set');
+  await delay(700);
+  if (b.imageId.startsWith('broken')) return err(res, 502, 'Image download failed');
+  const name = `${isGame ? '' : 'console-'}${item.id}-${Date.now()}.svg`;
+  covers.set(name, { type: 'image/svg+xml', data: isGame ? svgCover(item.title.slice(0, 22), hueOf(b.imageId)) : logoSvg(b.imageId) });
+  if (isGame) Object.assign(item, { coverUrl: `/covers/${name}`, coverSource: 'igdb' });
+  else Object.assign(item, { imageUrl: `/covers/${name}`, imageSource: 'igdb' });
+  item.updatedAt = now();
+  return send(res, 200, isGame ? item : withCount(item));
+}
+
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const server = createServer(async (req, res) => {
@@ -278,7 +370,8 @@ const server = createServer(async (req, res) => {
     return err(res, 401, 'Unauthorized');
   }
 
-  if (path === '/api/health') return send(res, 200, { ok: true, metadataEnabled: rawgStatus().configured });
+  if (path === '/api/health') return send(res, 200, { ok: true, metadataEnabled: rawgStatus().configured, igdbEnabled: igdbStatus().configured });
+  if (path === '/api/settings/igdb' || path.startsWith('/api/igdb/') || /\/(igdb-suggestion|igdb-cover|igdb-logo|image)$/.test(path)) return handleIgdb(req, res, url, path);
   if (path === '/api/settings/rawg') {
     if (req.method === 'PUT') {
       const key = String((await readJson(req))?.key ?? '').trim();
@@ -348,7 +441,7 @@ const server = createServer(async (req, res) => {
     g.releaseDate = c.releaseDate;
     g.genres = c.genres ?? ['Action'];
     g.description = c.description ?? `${c.title} from the mock RAWG catalogue.`;
-    if (g.coverSource !== 'upload') {
+    if (g.coverSource !== 'upload' && g.coverSource !== 'igdb') {
       g.coverUrl = `data:image/svg+xml,${encodeURIComponent(svgCover(c.title, 40))}`;
       g.coverSource = 'rawg';
     }

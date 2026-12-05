@@ -6,7 +6,8 @@ import type { Console, Game } from '../types';
 import { consoleName } from '../consoleModel';
 import { formatEur } from '../money';
 import { isReleased, type WishlistTab } from '../wishlistModel';
-import { ConsoleTile, consoleHref, gamesLabel } from './ConsoleParts';
+import { consoleHref, gamesLabel } from './ConsoleParts';
+import { ConsoleMedia } from './ConsoleMedia';
 import { useRef, type KeyboardEvent } from 'react';
 
 export function Wishlist({
@@ -117,7 +118,7 @@ export function WishlistConsoles({
         return (
           <article className="w-card is-console" key={c.id}>
             <a className="card-link" href={consoleHref(c.id)} aria-label={`${name}, wishlist`} onClick={(e) => onLinkClick(e, () => onOpen(c))} />
-            <div className="w-cover"><ConsoleTile console={c} /></div>
+            <div className="w-cover"><ConsoleMedia console={c} /></div>
             <div className="w-body">
               <h3 className="card-title">{c.platform}{c.edition && <span className="ced"> {c.edition}</span>}</h3>
               <div className="card-meta">

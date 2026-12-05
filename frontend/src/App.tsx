@@ -119,6 +119,8 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   const [list, setList] = useState<ListState>({ kind: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const [metadataEnabled, setMetadataEnabled] = useState(false);
+  // ADR-19: every IGDB action is hidden unless /api/health says credentials are in force.
+  const [igdbEnabled, setIgdbEnabled] = useState(false);
   // ADR-15: "Add from photo" exists only while GET /api/import/status says enabled.
   const [importEnabled, setImportEnabled] = useState(false);
   // The tab set is decided when the dialog opens: importEnabled is captured here, not read later.
@@ -250,12 +252,19 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
     };
   }, []);
 
-  const readHealth = useCallback((fallback: boolean) => {
+  // `fallback`: what a settings card just learnt, used if the health read fails.
+  const readHealth = useCallback((fallback: { metadata?: boolean; igdb?: boolean } = {}) => {
     getHealth()
-      .then((h) => setMetadataEnabled(h.metadataEnabled))
-      .catch(() => setMetadataEnabled(fallback));
+      .then((h) => {
+        setMetadataEnabled(h.metadataEnabled);
+        setIgdbEnabled(h.igdbEnabled === true);
+      })
+      .catch(() => {
+        if (fallback.metadata !== undefined) setMetadataEnabled(fallback.metadata);
+        if (fallback.igdb !== undefined) setIgdbEnabled(fallback.igdb);
+      });
   }, []);
-  useEffect(() => readHealth(false), [readHealth]);
+  useEffect(() => readHealth(), [readHealth]);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -362,7 +371,8 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
       action: {
         label: 'Undo',
         onClick: () => {
-          const { id: _id, gameCount: _g, createdAt: _c, updatedAt: _u, ...fields } = c;
+          // The logo file went with the console (ADR-19): the restored one gets its tile back.
+          const { id: _id, gameCount: _g, imageUrl: _i, imageSource: _s, createdAt: _c, updatedAt: _u, ...fields } = c;
           createConsole(fields)
             .then(() => reload())
             .catch(() => showToast(`Couldn’t restore “${consoleName(c)}”`, { tone: 'error' }));
@@ -509,6 +519,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
             id={gameId}
             initial={selected ?? allGames.find((g) => g.id === gameId)}
             metadataEnabled={metadataEnabled}
+            igdbEnabled={igdbEnabled}
             games={allGames}
             consoles={consoles}
             consolesLoaded={consolesLoaded}
@@ -657,6 +668,11 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
             onShowGames={showGames}
             onAddGame={() => openAdd()}
             onRetry={reload}
+            igdbEnabled={igdbEnabled}
+            onImageChanged={(c) => {
+              applyConsole(c);
+              reload();
+            }}
           />
         )}
         {path === '/consoles' && consoleId == null && (() => {
@@ -917,7 +933,23 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
           </>
         )}
         {path === '/settings' && (
-          <SettingsPage theme={theme} onTheme={setTheme} motion={motion} onMotion={setMotion} onRawgChange={readHealth} />
+          <SettingsPage
+            theme={theme}
+            onTheme={setTheme}
+            motion={motion}
+            onMotion={setMotion}
+            onRawgChange={(metadata) => readHealth({ metadata })}
+            igdbEnabled={igdbEnabled}
+            onIgdbChange={(igdb) => readHealth({ igdb })}
+            library={{
+              ready: allLoaded && consolesLoaded,
+              games: allGames,
+              consoles,
+              onGame: applyUpdated,
+              onConsole: applyConsole,
+              onDone: reload,
+            }}
+          />
         )}
         {path === null && (
           <Placeholder title="Page not found" text="That address does not exist. Use the navigation to get back." />

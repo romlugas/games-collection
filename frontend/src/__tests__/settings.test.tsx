@@ -20,14 +20,16 @@ function api(replies: Partial<Record<'GET' | 'PUT' | 'DELETE', Reply>>) {
     const r = replies[(init?.method ?? 'GET') as 'GET' | 'PUT' | 'DELETE']!;
     return new Response(JSON.stringify(r.body), { status: r.status ?? 200 });
   });
-  vi.stubGlobal('fetch', fetch);
+  // The page also holds the IGDB card (ADR-19). Its read stays pending here, so `fetch` counts RAWG calls only.
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === '/api/settings/igdb' ? new Promise<Response>(() => {}) : fetch(url, init)));
   return fetch;
 }
 
 const page = (props: Partial<Parameters<typeof SettingsPage>[0]> = {}) =>
   render(
     <ToastProvider>
-      <SettingsPage theme="dark" onTheme={noop} motion="reduced" onMotion={noop} onRawgChange={noop} {...props} />
+      <SettingsPage theme="dark" onTheme={noop} motion="reduced" onMotion={noop} onRawgChange={noop}
+        igdbEnabled={false} onIgdbChange={noop} library={{ ready: true, games: [], consoles: [], onGame: noop, onConsole: noop, onDone: noop }} {...props} />
     </ToastProvider>,
   );
 const field = () => document.getElementById('rawg-key') as HTMLInputElement;

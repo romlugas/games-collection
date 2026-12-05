@@ -43,7 +43,7 @@ export interface Game {
   rating: number | null;
   notes: string | null;
   coverUrl: string | null;
-  coverSource: 'rawg' | 'upload' | null;
+  coverSource: 'rawg' | 'upload' | 'igdb' | null;
   rawgId: number | null;
   releaseDate: string | null;
   genres: string[];
@@ -94,6 +94,8 @@ export interface Session {
 export interface Health {
   ok: boolean;
   metadataEnabled: boolean;
+  /** ADR-19: IGDB credentials are in force. Every IGDB action is hidden without them. */
+  igdbEnabled: boolean;
 }
 
 /** GET / PUT / DELETE /api/settings/rawg (ADR-18). The key itself is never returned. */
@@ -102,6 +104,38 @@ export interface RawgKeyStatus {
   source: 'saved' | 'env' | 'none';
   /** Last 4 characters of the key in force; can be null while configured. */
   hint: string | null;
+}
+
+/** GET / PUT / DELETE /api/settings/igdb (ADR-19). The secret is never returned; `hint` is the end of the Client ID. */
+export interface IgdbStatus {
+  configured: boolean;
+  source: 'saved' | 'env' | 'none';
+  hint: string | null;
+}
+
+/** ADR-19: one cover candidate from IGDB. `previewUrl` points at images.igdb.com. */
+export interface IgdbGameResult {
+  igdbId: number;
+  title: string;
+  year: number | null;
+  /** IGDB abbreviations, for display only. */
+  platforms: string[];
+  imageId: string;
+  previewUrl: string;
+}
+
+/** ADR-19: one logo candidate; `version` is null for the platform's own logo. */
+export interface IgdbLogoResult {
+  igdbPlatformId: number;
+  name: string;
+  version: string | null;
+  imageId: string;
+  previewUrl: string;
+}
+
+export interface IgdbSuggestion<T> {
+  candidates: T[];
+  confident: boolean;
 }
 
 export interface VersionInfo {
@@ -173,6 +207,9 @@ export interface Console {
   serialNumber: string | null;
   notes: string | null;
   accessories: Accessory[];
+  /** ADR-19: the IGDB logo, served from /covers. Read only: set and removed through the logo routes. */
+  imageUrl: string | null;
+  imageSource: 'igdb' | null;
   /** Games in the Collection (owned, playing, completed) with exactly the same platform. */
   gameCount: number;
   createdAt: string;
@@ -184,4 +221,4 @@ export interface ConsoleList {
   total: number;
 }
 
-export type ConsoleInput = Partial<Omit<Console, 'id' | 'gameCount' | 'createdAt' | 'updatedAt'>>;
+export type ConsoleInput = Partial<Omit<Console, 'id' | 'gameCount' | 'imageUrl' | 'imageSource' | 'createdAt' | 'updatedAt'>>;
