@@ -33,7 +33,16 @@ cd "$WT"
 
 If the worktree already exists (a second run on the same ticket), just `cd "$WT"` and run `git status`. To pick up new commits from `develop`, run `git fetch origin && git merge origin/develop` (merge, not rebase, so you never need to force-push).
 
-The checks work the same way in a worktree: `scripts/check.sh` from the worktree root. Do not run two `scripts/check.sh` at the same time: the npm Docker volumes are shared for now.
+The checks work the same way in a worktree: `scripts/check.sh` from the worktree root. Each checkout has its own buildx builder and npm volumes (named `games-collection-check-*`, ending in a hash of the checkout path), so different worktrees can run it at the same time. Do not run it twice at once in the same worktree.
+
+**Builder and cleanup.** When `scripts/check.sh` ends, passed or failed, it runs `docker buildx stop` on its builder. The BuildKit container stops; the builder and its cache stay, so the next run in that worktree is faster. Removing a worktree does not remove its builder and volumes. Do that with:
+
+```bash
+scripts/check.sh --prune --dry-run   # list what would be removed
+scripts/check.sh --prune             # remove it
+```
+
+`--prune` removes the check builders (container and cache) and volumes that belong to no worktree in `git worktree list`, including those left by older versions of the script. It keeps those of every listed worktree and never touches other builders, volumes or images. A separate clone of the repository is not in that list: its builder and volumes are removed too (they are rebuilt on its next run), so do not prune while a check is running in such a clone. A worktree whose folder was deleted by hand stays listed until `git worktree prune`.
 
 Remove it after the PR is merged (the CTO does this when merging):
 
@@ -42,6 +51,8 @@ git -C "$REPO" worktree remove "$WT"
 git -C "$REPO" branch -D feature/ROM-NN-short-slug
 git -C "$REPO" worktree prune
 ```
+
+Then free the builder and volumes of removed worktrees with `scripts/check.sh --prune` (below), run from any checkout that has that option.
 
 `git branch -D` is needed because a squash merge does not keep the branch's commits. Do it only after the PR shows "Merged".
 
