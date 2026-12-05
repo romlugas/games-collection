@@ -123,7 +123,8 @@ export const query = (p) => decodeURIComponent(new URL(p.url()).search);
 export const isFocused = (loc) => loc.evaluate((e) => e === document.activeElement);
 export const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 export async function openAdd(p) {
-  await p.getByRole('button', { name: /add (a |your first )?game|^add$/i }).filter({ visible: true }).first().click();
+  await p.locator('.fab').click();
+  await p.getByRole('button', { name: /^add game/i }).click();
   const d = p.getByRole('dialog', { name: 'Add a game' });
   await d.waitFor();
   return d;
