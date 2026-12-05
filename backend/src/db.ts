@@ -51,17 +51,49 @@ const migrations: string[] = [
   CREATE INDEX idx_consoles_platform ON consoles (platform);
   CREATE INDEX idx_consoles_status ON consoles (status);
   `,
+  // 4: IGDB images (ADR-19). SQLite cannot alter a CHECK, so `games` is rebuilt with every row and id.
+  // The AUTOINCREMENT counter moves to the new table so ids of deleted games are never reused.
+  `
+  CREATE TABLE games_new (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    title        TEXT    NOT NULL,
+    platform     TEXT    NOT NULL,
+    status       TEXT    NOT NULL CHECK (status IN ('owned', 'wishlist', 'playing', 'completed')),
+    rating       INTEGER CHECK (rating IS NULL OR (rating BETWEEN 1 AND 10)),
+    notes        TEXT,
+    cover_url    TEXT,
+    rawg_id      INTEGER,
+    release_date TEXT,
+    genres       TEXT    NOT NULL DEFAULT '[]',
+    description  TEXT,
+    created_at   TEXT    NOT NULL,
+    updated_at   TEXT    NOT NULL,
+    cover_source TEXT    CHECK (cover_source IS NULL OR cover_source IN ('rawg', 'upload', 'igdb'))
+  );
+  INSERT INTO games_new (id, title, platform, status, rating, notes, cover_url, rawg_id, release_date, genres, description, created_at, updated_at, cover_source)
+    SELECT id, title, platform, status, rating, notes, cover_url, rawg_id, release_date, genres, description, created_at, updated_at, cover_source FROM games;
+  DELETE FROM sqlite_sequence WHERE name = 'games_new';
+  INSERT INTO sqlite_sequence (name, seq) SELECT 'games_new', seq FROM sqlite_sequence WHERE name = 'games';
+  DROP TABLE games;
+  ALTER TABLE games_new RENAME TO games;
+  CREATE INDEX idx_games_platform ON games (platform);
+  CREATE INDEX idx_games_status ON games (status);
+
+  ALTER TABLE consoles ADD COLUMN image_url TEXT;
+  ALTER TABLE consoles ADD COLUMN image_source TEXT CHECK (image_source IS NULL OR image_source = 'igdb');
+  `,
 ];
 
-export function migrate(db: DB): number {
+/** Applies the pending migrations. `target` stops earlier (tests build old databases with it). */
+export function migrate(db: DB, target = migrations.length): number {
   const current = db.pragma('user_version', { simple: true }) as number;
-  for (let v = current; v < migrations.length; v++) {
+  for (let v = current; v < target; v++) {
     db.transaction(() => {
       db.exec(migrations[v]);
       db.pragma(`user_version = ${v + 1}`);
     })();
   }
-  return migrations.length;
+  return target;
 }
 
 /** Opens (creating if needed) the database. Pass ':memory:' for tests. */

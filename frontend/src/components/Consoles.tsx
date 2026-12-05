@@ -4,7 +4,8 @@ import { Icon } from '../icons';
 import { formatEur } from '../money';
 import { useFlipList } from '../useMotion';
 import type { Console } from '../types';
-import { collectionHref, CondBadge, ConsoleTile, consoleHref, gamesLabel } from './ConsoleParts';
+import { collectionHref, CondBadge, consoleHref, gamesLabel } from './ConsoleParts';
+import { ConsoleMedia } from './ConsoleMedia';
 import { ActionMenu, onLinkClick } from './ShelfParts';
 
 export function DeltaText({ diff, pct }: { diff: number; pct?: number | null }) {
@@ -91,7 +92,7 @@ export function ConsoleGrid({
                 ]}
               />
             </div>
-            <ConsoleTile console={c} />
+            <ConsoleMedia console={c} />
             <div className="card-body">
               <h3 className="card-title">
                 {c.platform}

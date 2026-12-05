@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import { pickConsoleLogo, removeConsoleLogo } from '../api';
 import { consoleHue, gamesOnPlatform } from '../consoleModel';
 import { Icon } from '../icons';
 import { formatEur } from '../money';
 import { isPcPlatform, PLATFORM_GROUPS } from '../platformList';
 import { CONSOLE_STATUSES, type Console, type ConsoleInput, type Game } from '../types';
-import { collectionHref, CondBadge, ConsoleTile } from './ConsoleParts';
+import { collectionHref, CondBadge } from './ConsoleParts';
+import { ConsoleMedia } from './ConsoleMedia';
 import { DeltaText } from './Consoles';
 import { formatDate } from './GameDetail';
+import { IgdbLogoPicker } from './IgdbPickers';
 import { gameHref, onLinkClick, ShelfCover } from './ShelfParts';
 import { useToast } from './Toast';
 
@@ -55,6 +58,8 @@ export function ConsoleDetail({
   onShowGames,
   onAddGame,
   onRetry,
+  igdbEnabled = false,
+  onImageChanged,
 }: {
   console: Console | undefined;
   loaded: boolean;
@@ -69,12 +74,20 @@ export function ConsoleDetail({
   onShowGames: (platform: string) => void;
   onAddGame: () => void;
   onRetry: () => void;
+  /** ADR-19: IGDB credentials are in force. Removing a logo works without them. */
+  igdbEnabled?: boolean;
+  /** The logo was set or removed: the server's copy of the console. */
+  onImageChanged?: (c: Console) => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   const notesButton = useRef<HTMLButtonElement>(null);
   const [editingNotes, setEditingNotes] = useState(false);
   const [draft, setDraft] = useState('');
   const [announce, setAnnounce] = useState('');
+  const [picking, setPicking] = useState(false);
+  const [removingLogo, setRemovingLogo] = useState(false);
+  const chooseLogo = useRef<HTMLButtonElement>(null);
+  const showToast = useToast();
   const shown = c != null;
   useEffect(() => {
     if (shown) title.current?.focus({ preventScroll: true });
@@ -106,6 +119,20 @@ export function ConsoleDetail({
   const pc = isPcPlatform(c.platform);
   const group = PLATFORM_GROUPS.find((g) => g.platforms.includes(c.platform))?.label.replace(' consoles', ' console');
   const diff = c.purchasePrice != null && c.estimatedValue != null ? c.estimatedValue - c.purchasePrice : null;
+  const removeLogo = async () => {
+    if (removingLogo) return;
+    setRemovingLogo(true);
+    try {
+      onImageChanged?.(await removeConsoleLogo(c.id));
+      showToast('Logo removed');
+      // The button is gone: focus goes to "Choose logo", or to the title when IGDB is off.
+      (chooseLogo.current ?? title.current)?.focus();
+    } catch (e) {
+      showToast(`Couldn’t remove the logo: ${e instanceof Error ? e.message : 'request failed'}`, { tone: 'error' });
+    } finally {
+      setRemovingLogo(false);
+    }
+  };
   const closeNotes = () => {
     setEditingNotes(false);
     requestAnimationFrame(() => notesButton.current?.focus());
@@ -121,7 +148,7 @@ export function ConsoleDetail({
         <div className="cdetail-hero" aria-hidden="true" />
         <div className="cdetail-grid">
           <div className="cdetail-side">
-            <ConsoleTile console={c} size="lg" />
+            <ConsoleMedia console={c} size="lg" />
             <div className="cdetail-actions">
               <button type="button" className="btn" onClick={() => onEdit(c)}>
                 <Icon name="edit" className="icon-sm" />
@@ -131,6 +158,18 @@ export function ConsoleDetail({
                 <Icon name="trash" className="icon-sm" />
                 Delete
               </button>
+              {igdbEnabled && (
+                <button ref={chooseLogo} type="button" className="btn ig-wide-btn" onClick={() => setPicking(true)}>
+                  <Icon name="image" className="icon-sm" />
+                  Choose logo (IGDB)
+                </button>
+              )}
+              {c.imageUrl && (
+                <button type="button" className="btn btn-ghost ig-wide-btn" aria-disabled={removingLogo} onClick={() => void removeLogo()}>
+                  <Icon name="x" className="icon-sm" />
+                  Remove logo
+                </button>
+              )}
             </div>
           </div>
 
@@ -293,6 +332,7 @@ export function ConsoleDetail({
             </section>
 
             <dl className="cmeta">
+              {(igdbEnabled || c.imageUrl) && <div><dt>Image</dt><dd>{c.imageUrl ? 'Logo from IGDB' : 'Generated tile (no logo yet)'}</dd></div>}
               <div><dt>Added</dt><dd>{formatDate(c.createdAt)}</dd></div>
               <div><dt>Last updated</dt><dd>{formatDate(c.updatedAt)}</dd></div>
             </dl>
@@ -300,6 +340,17 @@ export function ConsoleDetail({
         </div>
       </article>
       <p className="sr-only" role="status" aria-live="polite">{announce}</p>
+      {picking && (
+        <IgdbLogoPicker
+          console={c}
+          onClose={() => setPicking(false)}
+          onApply={async (r) => {
+            onImageChanged?.(await pickConsoleLogo(c.id, r.imageId));
+            setPicking(false);
+            showToast('Logo saved from IGDB');
+          }}
+        />
+      )}
     </>
   );
 }

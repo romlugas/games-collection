@@ -11,6 +11,8 @@ import pages_photo  # noqa: E402
 import pages_motion  # noqa: E402
 import pages_consoles  # noqa: E402
 import pages_rawg  # noqa: E402
+import pages_settings  # noqa: E402
+import pages_igdb  # noqa: E402
 
 OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = {
@@ -35,6 +37,12 @@ PAGES = {
     "console-edit.html": pages_consoles.console_edit,
     "consoles-phone.html": pages_consoles.consoles_phone,
     "rawg-link.html": pages_rawg.rawg_link,
+    "add-menu.html": pages_settings.add_menu,
+    "settings.html": pages_settings.settings,
+    "igdb-settings.html": pages_igdb.igdb_settings,
+    "igdb-cover.html": pages_igdb.igdb_cover,
+    "igdb-logos.html": pages_igdb.igdb_logos,
+    "igdb-batch.html": pages_igdb.igdb_batch,
 }
 for name, fn in PAGES.items():
     with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\r\n") as f:

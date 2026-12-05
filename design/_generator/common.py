@@ -167,6 +167,12 @@ PAGES = [
     ("console-edit.html", "Console add/edit"),
     ("consoles-phone.html", "Consoles · phone"),
     ("rawg-link.html", "RAWG link"),
+    ("add-menu.html", "+ menu"),
+    ("settings.html", "Settings"),
+    ("igdb-settings.html", "IGDB settings"),
+    ("igdb-cover.html", "IGDB cover"),
+    ("igdb-logos.html", "IGDB logos"),
+    ("igdb-batch.html", "IGDB batch"),
 ]
 
 

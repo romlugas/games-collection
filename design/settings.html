@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings — Games Collection mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/mockup.js"></script>
+<style>
+.board { padding: 8px 28px 40px; display: grid; gap: 22px; }
+.board > header h2 { font-size: 22px; font-weight: 800; }
+.board > header p { color: var(--text-2); max-width: 900px; margin-top: 4px; }
+.state { display: grid; gap: 10px; }
+.state > h3 { font-size: 17px; font-weight: 800; }
+.state > p { color: var(--text-2); font-size: 15px; max-width: 980px; }
+.pair { display: grid; gap: 14px; }
+.dwrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--border-strong); box-shadow: 0 20px 40px -24px rgb(0 0 0 / .45); }
+.dwrap .cap { display: block; padding: 6px 12px; font-size: 13px; font-weight: 700; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.dframe { width: 1280px; height: 640px; overflow: hidden; display: grid; grid-template-columns: var(--sidebar-w) 1fr; }
+.dframe .sidebar { height: 640px; position: static; }
+.dframe .main { min-width: 0; }
+.dframe .topbar { position: static; }
+.dframe .content { padding-bottom: 0; }
+.dframe .grid { grid-template-columns: repeat(6, 1fr); }
+.phones { padding: 8px 0 0; justify-content: flex-start; }
+.dframe .fb-menu, .dframe .sort-pop .menu { animation: none; }
+.dwrap { width: fit-content; max-width: 100%; }
+@media (max-width: 1420px) { .dframe { zoom: .75; } }
+@media (max-width: 1100px) { .dframe { zoom: .55; } }
+</style><style>
+.phones { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; padding: 32px 20px 40px; }
+.phone-wrap { display: grid; gap: 12px; justify-items: center; align-content: start; }
+.phone-wrap > p { font-weight: 700; font-size: 15px; max-width: 390px; text-align: center; }
+.phone { position: relative; width: 390px; height: 844px; border-radius: 48px; border: 12px solid #0c0d10; background: var(--bg); overflow: hidden; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .45); }
+.phone .notch { position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 110px; height: 30px; border-radius: 20px; background: #0c0d10; z-index: 60; }
+.phone .scroll { position: absolute; inset: 0; overflow-y: auto; padding-top: 44px; padding-bottom: 96px; }
+.phone .topbar { position: sticky; top: 0; padding: 8px 14px; gap: 8px; }
+.phone .search .input { min-height: 44px; }
+.phone .search kbd { display: none; }
+.phone .content { padding: 14px 14px 24px; gap: 14px; }
+.phone .page-head h1 { font-size: 24px; }
+.phone .grid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; }
+.phone .card .quick { display: none; }
+.phone .bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); position: absolute; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 8px 22px; z-index: 40; }
+.phone .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 52px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.phone .bottom-nav a[aria-current="page"] { color: var(--accent-text); }
+.phone .fab { display: inline-grid; place-items: center; position: absolute; right: 16px; bottom: 98px; width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--on-accent); box-shadow: var(--pop-shadow); z-index: 41; }
+
+.more-wrap { position: relative; }
+.more-btn { width: 44px; height: 44px; }
+.more-btn[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
+.more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; width: 220px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow); display: grid; }
+.more-menu button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.more-menu button:hover { background: var(--surface-2); }
+.more-menu .val { margin-left: auto; font-weight: 500; color: var(--muted); font-size: 14px; }
+.more-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 6px; }
+
+/* ---- Version footer and update badge (ADR-14) ---- */
+.vfoot { display: grid; gap: 6px; }
+.app-version { padding: 2px 12px 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.app-version:focus-visible { outline-offset: 0; }
+.update-badge { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: start; padding: 6px 2px 6px 8px;
+  border-radius: var(--radius-sm); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.update-badge > .icon { margin-top: 3px; color: var(--accent-text); }
+.update-link { align-self: center; padding: 2px 0; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--accent-text);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.update-link:hover { text-decoration-thickness: 2px; }
+.update-link .icon { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+.update-link .nw { white-space: nowrap; }
+.update-x { width: 32px; height: 32px; margin-top: -1px; color: var(--text-2); }
+.update-x:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+/* Static "keyboard focus" states for the mockup only (same look as :focus-visible) */
+.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.update-x.is-focus { border-radius: 999px; }
+
+/* Phone "More" panel: a disclosure (not role=menu) so it can hold a link, a dismiss button and plain text */
+.more-btn.has-update { position: relative; }
+.more-btn .upd-dot { position: absolute; top: 7px; right: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
+.more-menu.more-panel { width: 272px; gap: 2px; }
+.more-panel .update-badge { margin: 2px 2px 4px; padding: 6px 2px 6px 12px; align-items: center; }
+.more-panel .update-badge > .icon { margin-top: 0; }
+.more-panel .update-link { font-size: 15px; padding: 10px 0; }
+.more-panel .update-x { width: 44px; height: 44px; }
+.more-panel .app-version { padding: 8px 12px 6px; }
+
+[hidden] { display: none !important; }
+/* ---- Motion tokens of 0.9.0 (theme.css). --dur-exit is the closing time of small things. ---- */
+:root { --dur-fast: 120ms; --dur-base: 200ms; --dur-exit: 150ms; --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1); --ease-move: cubic-bezier(.4, 0, .2, 1); --m-move: 1; }
+:root[data-motion="reduced"] { --m-move: 0; }
+:root[data-motion="off"] { --dur-fast: 0ms; --dur-base: 0ms; --dur-exit: 0ms; --m-move: 0; }
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { transition: none !important; animation: none !important; }
+@keyframes m-fade-in { from { opacity: 0; } }
+@keyframes m-fade-out { to { opacity: 0; } }
+
+/* ---- 0.9.0 shell: Settings at the bottom of the sidebar; the top bar has only search (+ More on the phone) ---- */
+.vfoot { gap: 4px; }
+.vfoot .nav { gap: 0; }
+.topbar .more-wrap { display: none; }
+.more-menu .more-link { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border-radius: 8px; color: var(--text); font-size: 15px; font-weight: 600; text-decoration: none; }
+.more-menu .more-link:hover { background: var(--surface-2); }
+.more-menu .more-link[aria-current="page"] { background: var(--accent-soft); color: var(--accent-text); }
+.more-menu .more-link.is-focus { border-radius: 8px; outline-offset: -2px; }
+.content { padding-bottom: 112px; }
+@media (max-width: 760px) { .topbar .more-wrap { display: block; } .content { padding-bottom: 168px; } }
+.phone .topbar .more-wrap { display: block; }
+.phone .topbar .search { flex: 1; min-width: 0; }
+.phone .topbar .spacer { display: none; }
+@media (max-width: 760px) { .topbar .search { flex: 1; min-width: 0; } .topbar .spacer { display: none; } }
+
+/* ---- + add menu (fab.css). Only transform and opacity animate; the open colour is a layer that fades in. ---- */
+.add-wrap { position: fixed; right: 24px; bottom: 24px; z-index: 33; }
+.add-scrim { position: fixed; inset: 0; z-index: 32; background: rgb(8 10 16 / .55); animation: m-fade-in var(--dur-base) var(--ease-out); }
+.add-scrim.is-closing { animation: m-fade-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
+.add-fab { position: relative; isolation: isolate; display: grid; place-items: center; width: 60px; height: 60px; padding: 0;
+  border: 0; border-radius: 18px; background: var(--accent); color: var(--on-accent); cursor: pointer;
+  box-shadow: 0 10px 28px -6px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 24px -4px color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: transform var(--dur-fast) var(--ease-out); }
+.add-fab:active { transform: scale(calc(1 - .03 * var(--m-move))); }
+.add-fab::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--muted); opacity: 0; transition: opacity var(--dur-exit) var(--ease-out); }
+.add-fab[aria-expanded="true"] { color: var(--surface); }
+.add-fab[aria-expanded="true"]::before { opacity: 1; transition-duration: var(--dur-base); }
+.add-fab .icon { width: 26px; height: 26px; transition: transform calc(var(--dur-exit) * var(--m-move)) var(--ease-move); }
+.add-fab[aria-expanded="true"] .icon { transform: rotate(45deg); transition-duration: calc(var(--dur-base) * var(--m-move)); }
+.add-fab:focus-visible, .add-fab.is-focus { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 18px; }
+.add-menu { position: absolute; right: 0; bottom: calc(100% + 14px); display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 10px; }
+.add-item { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 9px 20px 9px 10px; white-space: nowrap;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text);
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: var(--pop-shadow);
+  animation: add-in var(--dur-base) var(--ease-out) backwards; }
+.add-item:hover { background: var(--surface-2); }
+.add-item:focus-visible, .add-item.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 16px; }
+.add-item:nth-child(2) { animation-delay: 45ms; }
+.add-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; }
+.add-item-game .add-ico { background: var(--accent-soft); color: var(--accent-text); }
+.add-item-console .add-ico { background: color-mix(in srgb, var(--playing) 16%, transparent); color: var(--playing); }
+.add-menu.is-closing { animation: m-fade-out var(--dur-exit) var(--ease-in) forwards; pointer-events: none; }
+@keyframes add-in { from { opacity: 0; transform: translateY(calc(14px * var(--m-move))) scale(calc(1 - .06 * var(--m-move))); } }
+@media (max-width: 760px) { .add-wrap { right: 16px; bottom: 84px; } .bottom-nav { z-index: 30; } }
+@media (forced-colors: active) { .add-fab, .add-item { border: 1px solid ButtonText; } }
+
+/* Toasts (unchanged component). On the phone they sit above the + button. */
+.toasts { position: fixed; z-index: 100; left: 50%; bottom: 20px; translate: -50% 0; display: grid; gap: 8px; justify-items: center; width: max-content; max-width: calc(100vw - 24px); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 10px 18px; min-height: 48px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 15px; font-weight: 600; box-shadow: var(--pop-shadow); animation: m-fade-in var(--dur-base) var(--ease-out); }
+.toast .icon { width: 18px; height: 18px; }
+@media (max-width: 760px) { .toasts { bottom: 156px; } }
+
+/* Pictures (frames): everything is drawn inside the frame instead of the window. */
+.dframe { position: relative; }
+.dframe .add-wrap, .dframe .add-scrim, .dframe .toasts, .phone .add-scrim, .phone .toasts { position: absolute; }
+.dframe .add-scrim, .phone .add-scrim, .dframe .add-item, .phone .add-item, .dframe .toast, .phone .toast { animation: none; }
+.phone .add-wrap { position: absolute; right: 16px; bottom: 98px; z-index: 43; }
+.phone .add-scrim { z-index: 42; }
+.phone .toasts { bottom: 172px; z-index: 44; }
+.phone .scroll { padding-bottom: 170px; }
+.phone .more-menu { z-index: 45; }
+
+/* ---- Settings page (settings.css) ---- */
+.settings { display: grid; gap: 16px; max-width: 640px; min-width: 0; }
+.set-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.set-card h2 { font-size: 18px; font-weight: 700; }
+.set-card h2:focus-visible, .set-card h2.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.set-text, .set-status { font-size: 15px; color: var(--text-2); overflow-wrap: anywhere; }
+.set-text a { color: var(--accent-text); }
+.set-status { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.set-status b { color: var(--text); font-weight: 700; }
+.set-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.set-form .field { display: grid; gap: 6px; }
+.set-form .field > label { font-weight: 600; font-size: 14px; }
+.set-key { display: flex; gap: 6px; align-items: center; }
+.set-key .input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; }
+.set-key .input[aria-invalid="true"] { border-color: var(--danger, #c0392b); }
+.set-key .input[readonly] { background: var(--surface-2); color: var(--text-2); }
+.set-key .input.is-focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field-error { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; font-weight: 600; color: var(--danger-text, var(--danger, #b3261e)); }
+.field-error .icon { width: 16px; height: 16px; margin-top: 2px; flex: none; }
+.set-form .hint { font-size: 13px; color: var(--muted); }
+.set-pending { font-size: 14px; color: var(--text-2); }
+.set-pending:empty { display: none; }
+.set-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.set-actions .btn[aria-disabled="true"] { opacity: .7; cursor: progress; }
+.set-note { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.set-load-error { display: grid; gap: 8px; justify-items: start; }
+.spinner-sm { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 1s linear infinite; }
+:root[data-motion="off"] .spinner-sm { animation: none !important; border-right-color: currentColor; opacity: .6; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.banner { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 14px; border: 1px solid color-mix(in srgb, var(--playing) 55%, transparent); background: color-mix(in srgb, var(--playing) 12%, var(--surface)); }
+.banner .icon { color: var(--playing); }
+
+/* Theme and Animations radio groups */
+.disp-group { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 6px; }
+.disp-group legend { padding: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.disp-seg.segmented { display: grid; grid-template-columns: repeat(3, 1fr); }
+.disp-seg.segmented label { justify-content: center; min-height: 36px; padding: 6px 8px; font-size: 14px; font-weight: 600; }
+.disp-seg label.is-focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.disp-desc { font-size: 13px; color: var(--muted); }
+@media (max-width: 760px) { .set-card { padding: 16px; } .disp-seg.segmented label { min-height: 44px; } }
+.phone .set-card { padding: 16px; }
+.phone .disp-seg.segmented label { min-height: 44px; }
+
+/* "Remove the saved key?" confirmation (ConfirmDelete) */
+.cd-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgb(5 7 12 / .55); animation: m-fade-in var(--dur-base) var(--ease-out); }
+.dframe .cd-backdrop, .phone .cd-backdrop { position: absolute; animation: none; }
+.cd { width: min(440px, 100%); display: grid; gap: 12px; padding: 22px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--pop-shadow); }
+.cd h2 { font-size: 19px; font-weight: 800; }
+.cd p { color: var(--text-2); font-size: 15px; }
+.cd .form-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.cd .btn.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- Board: mockup chrome, not part of the product ---- */
+.mock-tools { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 8px 28px; background: #1d2230; color: #e8ebf2; font-size: 14px; }
+.mock-tools .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #aab3c5; }
+.mock-tools fieldset { display: flex; align-items: center; gap: 8px; border: 0; margin: 0; padding: 0; }
+.mock-tools legend { float: left; margin-right: 8px; font-weight: 600; }
+.mock-tools .segmented { background: #2a3142; border-color: #3a4256; }
+.mock-tools .segmented label { color: #d5dae5; min-height: 32px; padding: 4px 10px; }
+.mock-tools .segmented input:checked + label { background: #f2f4f8; color: #141821; }
+.mock-tools .icon-btn { color: #e8ebf2; }
+.mock-tools .note { color: #c3c9d6; }
+.dframe.tall { height: 900px; }
+.dframe.tall .sidebar { height: 900px; }
+.phone .grid { grid-template-columns: repeat(2, 1fr); }
+[data-page] { display: contents; }
+[data-page][hidden] { display: none; }
+.board .phones { gap: 28px; }
+</style><script>
+/* Mockup chrome: the Animations level of the live page (the app sets it in Settings). */
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('input[data-mock-motion]').forEach(function (r) {
+    r.addEventListener('change', function () { if (r.value === 'full') document.documentElement.removeAttribute('data-motion'); else document.documentElement.setAttribute('data-motion', r.value); });
+  });
+});
+</script><script>
+/* + menu demo: a disclosure. Open: focus on the first choice. Esc, a click on the scrim or tabbing out closes it
+   and (for Esc / scrim) focus goes back to +. A choice closes it, focus to +, then the dialog would open. */
+document.addEventListener('DOMContentLoaded', function () {
+  function exitMs() { var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-exit')); return isNaN(v) ? 150 : v; }
+  document.querySelectorAll('[data-add-live]').forEach(function (wrap) {
+    var host = wrap.parentElement, btn = wrap.querySelector('.add-fab'), menu = wrap.querySelector('.add-menu'), scrim = null, timer = null;
+    function isOpen() { return btn.getAttribute('aria-expanded') === 'true'; }
+    function open() {
+      clearTimeout(timer); menu.classList.remove('is-closing'); if (scrim) scrim.remove();
+      scrim = document.createElement('div'); scrim.className = 'add-scrim'; scrim.setAttribute('aria-hidden', 'true');
+      scrim.addEventListener('click', function () { btn.focus(); close(); });
+      host.insertBefore(scrim, wrap);
+      menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      menu.querySelector('.add-item').focus();
+    }
+    function close() {
+      if (!isOpen()) return;
+      btn.setAttribute('aria-expanded', 'false');
+      var s = scrim; scrim = null; menu.classList.add('is-closing'); if (s) s.classList.add('is-closing');
+      timer = setTimeout(function () { menu.hidden = true; menu.classList.remove('is-closing'); if (s) s.remove(); }, exitMs());
+    }
+    btn.addEventListener('click', function () { if (isOpen()) close(); else open(); });
+    wrap.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && isOpen()) { ev.stopPropagation(); btn.focus(); close(); } });
+    wrap.addEventListener('focusout', function (ev) { if (isOpen() && ev.relatedTarget && !wrap.contains(ev.relatedTarget)) close(); });
+    menu.addEventListener('click', function (ev) {
+      var it = ev.target.closest('.add-item'); if (!it) return;
+      btn.focus(); close();
+      var wl = btn.getAttribute('aria-label') === 'Add to wishlist';
+      var msg = it.dataset.kind === 'game'
+        ? (wl ? 'Mockup: “Add a game” would open on Search RAWG, status Wishlist' : 'Mockup: “Add a game” would open (From photo when photo import is on)')
+        : (wl ? 'Mockup: “Add a console” would open with the wishlist short form' : 'Mockup: “Add a console” would open');
+      toast(msg);
+    });
+  });
+  function toast(msg) {
+    var box = document.querySelector('.live-toasts'); if (!box) return;
+    box.innerHTML = '<div class="toast">' + msg + '</div>';
+    setTimeout(function () { box.innerHTML = ''; }, 3200);
+  }
+  window.gcToast = toast;
+  /* Page context switch (mockup chrome): Collection or Wishlist. */
+  document.querySelectorAll('input[data-mock-page]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      var wl = r.value === 'wishlist';
+      document.querySelectorAll('[data-page]').forEach(function (m) { m.hidden = m.getAttribute('data-page') !== r.value; });
+      document.querySelectorAll('.app .sidebar .nav[aria-label=Main] a, .bottom-nav a').forEach(function (a) {
+        var on = a.getAttribute('href') === (wl ? 'wishlist.html' : 'b-collection-grid.html');
+        if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('[data-add-live]').forEach(function (w) {
+        var name = wl ? 'Add to wishlist' : 'Add';
+        w.querySelector('.add-fab').setAttribute('aria-label', name); w.querySelector('.add-menu').setAttribute('aria-label', name);
+        w.querySelectorAll('.add-item').forEach(function (it) { it.querySelector('.add-label').textContent = (it.dataset.kind === 'game' ? 'Add game' : 'Add console') + (wl ? ' to wishlist' : ''); });
+      });
+    });
+  });
+});
+</script><script>
+/* Settings demo: Theme and Animations apply at once; the RAWG key form fakes the server answers.
+   Nothing is sent anywhere. Type 16 to 64 letters or digits to see a save; "sample-text" shows the format
+   error; a value that starts with 0000 shows "RAWG rejected this key". */
+document.addEventListener('DOMContentLoaded', function () {
+  var root = document.documentElement;
+  var TT = { system: 'Follows your device’s light or dark setting.', light: 'Always light.', dark: 'Always dark.' };
+  var MT = { full: 'Fades, slides and movement.', reduced: 'Fades only. Nothing slides, scales or moves.', off: 'No animations. Changes happen at once.' };
+  var cur = root.getAttribute('data-theme') || 'system';
+  document.querySelectorAll('input[data-set-theme]').forEach(function (r) {
+    r.checked = r.value === cur;
+    r.addEventListener('change', function () {
+      if (r.value === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', r.value);
+      try { localStorage.setItem('gc-mockup-theme', r.value); } catch (e) {}
+      document.querySelectorAll('[data-theme-desc]').forEach(function (d) { d.textContent = TT[r.value]; });
+    });
+  });
+  document.querySelectorAll('[data-theme-desc]').forEach(function (d) { d.textContent = TT[cur]; });
+  document.querySelectorAll('input[data-set-motion]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      if (r.value === 'full') root.removeAttribute('data-motion'); else root.setAttribute('data-motion', r.value);
+      document.querySelectorAll('[data-motion-text]').forEach(function (d) { d.textContent = MT[r.value]; });
+    });
+  });
+
+  var card = document.querySelector('[data-rawg-live]'); if (!card) return;
+  var form = card.querySelector('form'), input = card.querySelector('input.input'), status = card.querySelector('[data-status]');
+  var pending = card.querySelector('[data-pending]'), save = card.querySelector('button[type=submit]'), remove = card.querySelector('[data-remove]');
+  var note = card.querySelector('.set-note'), label = card.querySelector('[data-key-label]'), heading = card.querySelector('h2');
+  var hintId = input.id.replace('rawg-key', 'rawg-hint'), errId = input.id.replace('rawg-key', 'rawg-err'), busy = false;
+  var confirm = document.querySelector('[data-confirm]');
+  function setError(msg) {
+    var old = card.querySelector('#' + errId); if (old) old.remove();
+    if (!msg) { input.removeAttribute('aria-invalid'); input.setAttribute('aria-describedby', hintId); return; }
+    var p = document.createElement('p'); p.className = 'field-error'; p.id = errId; p.setAttribute('role', 'alert');
+    p.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span></span>'; p.querySelector('span').textContent = msg;
+    input.closest('.set-key').after(p); input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', errId + ' ' + hintId);
+  }
+  function setSaved(hint) {
+    status.innerHTML = hint ? 'Saved in the app, ends with <b>' + hint + '</b>.' : 'From RAWG_API_KEY, ends with <b>9c1e</b>.';
+    label.textContent = 'New key'; remove.hidden = !hint; note.hidden = !hint;
+  }
+  input.addEventListener('input', function () { setError(null); });
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault(); if (busy) return;
+    var v = input.value.trim();
+    if (!v) { setError('Paste a key first.'); input.focus(); return; }
+    busy = true; setError(null); input.readOnly = true;
+    save.setAttribute('aria-disabled', 'true'); save.innerHTML = '<span class="spinner-sm" aria-hidden="true"></span>Checking…';
+    remove.setAttribute('aria-disabled', 'true');
+    pending.textContent = 'Checking the key with RAWG. This can take a few seconds…';
+    setTimeout(function () {
+      busy = false; input.readOnly = false; save.removeAttribute('aria-disabled'); save.textContent = 'Save key'; remove.removeAttribute('aria-disabled'); pending.textContent = '';
+      if (!/^[A-Za-z0-9]{16,64}$/.test(v)) { setError('That does not look like a RAWG API key'); input.focus(); return; }
+      if (/^0000/.test(v)) { setError('RAWG rejected this key'); input.focus(); return; }
+      setSaved(v.slice(-4)); input.value = ''; input.type = 'password';
+      var t = card.querySelector('[data-pw-toggle]'); t.setAttribute('aria-pressed', 'false'); t.querySelector('use').setAttribute('href', '#i-eye');
+      if (window.gcToast) window.gcToast('RAWG key saved');
+    }, 1400);
+  });
+  remove.addEventListener('click', function () { if (busy) return; confirm.hidden = false; confirm.querySelector('[data-cancel]').focus(); });
+  function closeConfirm(back) { confirm.hidden = true; if (back) remove.focus(); }
+  confirm.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') { closeConfirm(true); return; }
+    if (ev.key === 'Tab') { var b = confirm.querySelectorAll('button'); if (ev.shiftKey && document.activeElement === b[0]) { ev.preventDefault(); b[1].focus(); } else if (!ev.shiftKey && document.activeElement === b[1]) { ev.preventDefault(); b[0].focus(); } }
+  });
+  confirm.addEventListener('mousedown', function (ev) { if (ev.target === confirm) closeConfirm(true); });
+  confirm.querySelector('[data-cancel]').addEventListener('click', function () { closeConfirm(true); });
+  confirm.querySelector('[data-confirm-remove]').addEventListener('click', function () {
+    closeConfirm(false); setSaved(null); heading.focus(); if (window.gcToast) window.gcToast('Saved RAWG key removed');
+  });
+});
+</script>
+</head>
+<body>
+<div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
+  <span class="tag">Mockup</span><strong>Settings</strong>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">From photo</a><a href="motion.html">Motion</a><a href="consoles.html">Consoles</a><a href="console-detail.html">Console sheet</a><a href="console-edit.html">Console add/edit</a><a href="consoles-phone.html">Consoles · phone</a><a href="rawg-link.html">RAWG link</a><a href="add-menu.html">+ menu</a><a href="settings.html" aria-current="page">Settings</a><a href="igdb-settings.html">IGDB settings</a><a href="igdb-cover.html">IGDB cover</a><a href="igdb-logos.html">IGDB logos</a><a href="igdb-batch.html">IGDB batch</a></nav>
+</div>
+<div class="mock-tools" role="region" aria-label="Mockup controls (not part of the product)">
+  <span class="tag">Mockup controls</span><span class="note">Theme and Animations below apply to this page at once. Key demo: type 16+ letters or digits to save; “sample-text” shows the format error; a value starting with 0000 is rejected. Nothing is sent anywhere.</span>
+  <fieldset><legend>Animations</legend><div class="segmented"><input type="radio" name="mock-motion" id="mm-full" value="full" data-mock-motion checked><label for="mm-full">Full</label><input type="radio" name="mock-motion" id="mm-reduced" value="reduced" data-mock-motion><label for="mm-reduced">Reduced</label><input type="radio" name="mock-motion" id="mm-off" value="off" data-mock-motion><label for="mm-off">Off</label></div></fieldset>
+  <button class="icon-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon " aria-hidden="true"><use href="#i-monitor"/></svg></button>
+</div><div class="app">
+<aside class="sidebar" aria-label="Navigation">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <div class="sidebar-foot vfoot"><div class="nav"><a href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a></div><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    <p class="app-version" tabindex="-1"><span class="sr-only">App version </span>v0.9.0</p></div>
+</aside>
+<div class="main">
+<header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-live">Search</label><input class="input" id="q-live" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-live"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header>
+<main class="content" id="main">
+<div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-lv">
+  <h2 id="set-display-lv">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-lv" id="th-lv-system" value="system" checked data-set-theme aria-describedby="th-lv-d"><label for="th-lv-system">System</label><input type="radio" name="th-lv" id="th-lv-light" value="light" data-set-theme aria-describedby="th-lv-d"><label for="th-lv-light">Light</label><input type="radio" name="th-lv" id="th-lv-dark" value="dark" data-set-theme aria-describedby="th-lv-d"><label for="th-lv-dark">Dark</label></div><p class="disp-desc" id="th-lv-d" data-theme-desc>Follows your device’s light or dark setting.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-lv" id="mo-lv-full" value="full" checked data-set-motion aria-describedby="mo-lv-d"><label for="mo-lv-full">Full</label><input type="radio" name="mo-lv" id="mo-lv-reduced" value="reduced" data-set-motion aria-describedby="mo-lv-d"><label for="mo-lv-reduced">Reduced</label><input type="radio" name="mo-lv" id="mo-lv-off" value="off" data-set-motion aria-describedby="mo-lv-d"><label for="mo-lv-off">Off</label></div><p class="disp-desc" id="mo-lv-d" data-motion-text>Fades, slides and movement.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-lv" data-rawg-live>
+  <h2 id="set-rawg-lv" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>From RAWG_API_KEY, ends with <b>9c1e</b>.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-lv" data-key-label>New key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-lv" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-lv">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-lv" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-lv">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button><button type="button" class="btn btn-danger-outline" aria-describedby="rawg-note-lv" data-remove hidden>Remove saved key</button></div>
+    <p class="set-note" id="rawg-note-lv" hidden>Removing it falls back to the RAWG_API_KEY environment variable, if the server has one.</p>
+  </form>
+</section></div>
+</main>
+</div>
+</div>
+<nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav>
+<div class="add-wrap" data-add-live><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-live"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-live" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div>
+<div class="toasts live-toasts" role="status" aria-live="polite"></div><div class="cd-backdrop" hidden data-confirm><div class="cd" role="alertdialog" aria-modal="true" aria-labelledby="cd-h-lv" aria-describedby="cd-d-lv">
+  <h2 id="cd-h-lv">Remove the saved key?</h2>
+  <p id="cd-d-lv">The server falls back to the RAWG_API_KEY environment variable. Without one, RAWG search is off until you save a new key.</p>
+  <div class="form-actions"><button type="button" class="btn" data-cancel>Cancel</button><button type="button" class="btn btn-danger" data-confirm-remove>Remove key</button></div>
+</div></div><div class="board">
+<header><h2>States board: desktop 1280 px, light and dark</h2>
+<p>Pictures of each state (not clickable). Settings is reached from the <b>Settings</b> link at the bottom of the sidebar, above Sign out and the version; it is highlighted while the page is open. The page is one column, 640 px wide at most: <b>Appearance</b> (Theme, Animations), then <b>RAWG API key</b>.</p></header>
+<section class="state"><h3>1 · Default: key from the server variable</h3><p>Theme and Animations are native radio groups that apply at once and are stored on this device only (<code>gc-theme</code>, <code>gc.motion</code>). The line under each group describes the current choice. The RAWG card shows where the key in force comes from and its last 4 characters at most, never the key. With a key in force the field is labelled “New key”.</p><div class="pair"><figure class="dwrap theme-light"><figcaption class="cap">RAWG_API_KEY set, nothing saved in the app · Light · 1280 px</figcaption><div class="dframe tall" inert><aside class="sidebar" aria-label="Navigation">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <div class="sidebar-foot vfoot"><div class="nav"><a href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a></div><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    <p class="app-version" tabindex="-1"><span class="sr-only">App version </span>v0.9.0</p></div>
+</aside><div class="main"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-s1">Search</label><input class="input" id="q-s1" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-s1"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-s1">
+  <h2 id="set-display-s1">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-s1" id="th-s1-system" value="system" checked aria-describedby="th-s1-d"><label for="th-s1-system">System</label><input type="radio" name="th-s1" id="th-s1-light" value="light" aria-describedby="th-s1-d"><label for="th-s1-light">Light</label><input type="radio" name="th-s1" id="th-s1-dark" value="dark" aria-describedby="th-s1-d"><label for="th-s1-dark">Dark</label></div><p class="disp-desc" id="th-s1-d">Follows your device’s light or dark setting.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-s1" id="mo-s1-full" value="full" checked aria-describedby="mo-s1-d"><label for="mo-s1-full">Full</label><input type="radio" name="mo-s1" id="mo-s1-reduced" value="reduced" aria-describedby="mo-s1-d"><label for="mo-s1-reduced">Reduced</label><input type="radio" name="mo-s1" id="mo-s1-off" value="off" aria-describedby="mo-s1-d"><label for="mo-s1-off">Off</label></div><p class="disp-desc" id="mo-s1-d">Fades, slides and movement.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-s1">
+  <h2 id="set-rawg-s1" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>From RAWG_API_KEY, ends with <b>9c1e</b>.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-s1" data-key-label>New key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-s1" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-s1">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-s1" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-s1">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button></div>
+    
+  </form>
+</section></div></div></div><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-s1"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-s1" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div></figure><figure class="dwrap theme-dark"><figcaption class="cap">Same, dark theme chosen, Animations Reduced · Dark · 1280 px</figcaption><div class="dframe tall" inert><aside class="sidebar" aria-label="Navigation">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <div class="sidebar-foot vfoot"><div class="nav"><a href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a></div><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    <p class="app-version" tabindex="-1"><span class="sr-only">App version </span>v0.9.0</p></div>
+</aside><div class="main"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-s2">Search</label><input class="input" id="q-s2" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-s2"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-s2">
+  <h2 id="set-display-s2">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-s2" id="th-s2-system" value="system" aria-describedby="th-s2-d"><label for="th-s2-system">System</label><input type="radio" name="th-s2" id="th-s2-light" value="light" aria-describedby="th-s2-d"><label for="th-s2-light">Light</label><input type="radio" name="th-s2" id="th-s2-dark" value="dark" checked aria-describedby="th-s2-d"><label for="th-s2-dark">Dark</label></div><p class="disp-desc" id="th-s2-d">Always dark.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-s2" id="mo-s2-full" value="full" aria-describedby="mo-s2-d"><label for="mo-s2-full">Full</label><input type="radio" name="mo-s2" id="mo-s2-reduced" value="reduced" checked aria-describedby="mo-s2-d"><label for="mo-s2-reduced">Reduced</label><input type="radio" name="mo-s2" id="mo-s2-off" value="off" aria-describedby="mo-s2-d"><label for="mo-s2-off">Off</label></div><p class="disp-desc" id="mo-s2-d">Fades only. Nothing slides, scales or moves.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-s2">
+  <h2 id="set-rawg-s2" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>From RAWG_API_KEY, ends with <b>9c1e</b>.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-s2" data-key-label>New key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-s2" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-s2">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-s2" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-s2">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button></div>
+    
+  </form>
+</section></div></div></div><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-s2"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-s2" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div></figure></div></section>
+<section class="state"><h3>2 · No key at all, and a key saved in the app</h3><p>No key: the status says RAWG search is off and games can still be added by hand; the field is labelled “Key”. Saved: the status says so, and “Remove saved key” appears with a note that the server then falls back to RAWG_API_KEY. A save ends with the toast “RAWG key saved”, an empty field and the new status.</p><div class="pair"><figure class="dwrap theme-light"><figcaption class="cap">No key configured · Light · 1280 px</figcaption><div class="dframe tall" inert><aside class="sidebar" aria-label="Navigation">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <div class="sidebar-foot vfoot"><div class="nav"><a href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a></div><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    <p class="app-version" tabindex="-1"><span class="sr-only">App version </span>v0.9.0</p></div>
+</aside><div class="main"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-s3">Search</label><input class="input" id="q-s3" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-s3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-s3">
+  <h2 id="set-display-s3">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-s3" id="th-s3-system" value="system" checked aria-describedby="th-s3-d"><label for="th-s3-system">System</label><input type="radio" name="th-s3" id="th-s3-light" value="light" aria-describedby="th-s3-d"><label for="th-s3-light">Light</label><input type="radio" name="th-s3" id="th-s3-dark" value="dark" aria-describedby="th-s3-d"><label for="th-s3-dark">Dark</label></div><p class="disp-desc" id="th-s3-d">Follows your device’s light or dark setting.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-s3" id="mo-s3-full" value="full" checked aria-describedby="mo-s3-d"><label for="mo-s3-full">Full</label><input type="radio" name="mo-s3" id="mo-s3-reduced" value="reduced" aria-describedby="mo-s3-d"><label for="mo-s3-reduced">Reduced</label><input type="radio" name="mo-s3" id="mo-s3-off" value="off" aria-describedby="mo-s3-d"><label for="mo-s3-off">Off</label></div><p class="disp-desc" id="mo-s3-d">Fades, slides and movement.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-s3">
+  <h2 id="set-rawg-s3" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>Not configured. RAWG search is off; you can still add games by hand.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-s3" data-key-label>Key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-s3" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-s3">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-s3" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-s3">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button></div>
+    
+  </form>
+</section></div></div></div><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-s3"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-s3" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div></figure><figure class="dwrap theme-dark"><figcaption class="cap">Key saved in the app, just after Save · Dark · 1280 px</figcaption><div class="dframe tall" inert><aside class="sidebar" aria-label="Navigation">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <div class="sidebar-foot vfoot"><div class="nav"><a href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a></div><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    <p class="app-version" tabindex="-1"><span class="sr-only">App version </span>v0.9.0</p></div>
+</aside><div class="main"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-s4">Search</label><input class="input" id="q-s4" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-s4"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-s4">
+  <h2 id="set-display-s4">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-s4" id="th-s4-system" value="system" checked aria-describedby="th-s4-d"><label for="th-s4-system">System</label><input type="radio" name="th-s4" id="th-s4-light" value="light" aria-describedby="th-s4-d"><label for="th-s4-light">Light</label><input type="radio" name="th-s4" id="th-s4-dark" value="dark" aria-describedby="th-s4-d"><label for="th-s4-dark">Dark</label></div><p class="disp-desc" id="th-s4-d">Follows your device’s light or dark setting.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-s4" id="mo-s4-full" value="full" checked aria-describedby="mo-s4-d"><label for="mo-s4-full">Full</label><input type="radio" name="mo-s4" id="mo-s4-reduced" value="reduced" aria-describedby="mo-s4-d"><label for="mo-s4-reduced">Reduced</label><input type="radio" name="mo-s4" id="mo-s4-off" value="off" aria-describedby="mo-s4-d"><label for="mo-s4-off">Off</label></div><p class="disp-desc" id="mo-s4-d">Fades, slides and movement.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-s4">
+  <h2 id="set-rawg-s4" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>Saved in the app, ends with <b>4f2a</b>.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-s4" data-key-label>New key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-s4" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-s4">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-s4" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-s4">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button><button type="button" class="btn btn-danger-outline" aria-describedby="rawg-note-s4" data-remove>Remove saved key</button></div>
+    <p class="set-note" id="rawg-note-s4">Removing it falls back to the RAWG_API_KEY environment variable, if the server has one.</p>
+  </form>
+</section></div></div></div><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-s4"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-s4" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div><div class="toasts" role="status" aria-live="polite"><div class="toast"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>RAWG key saved</div></div></div></figure></div></section>
+<section class="state"><h3>3 · Saving, and the key refused</h3><p>Save checks the key with RAWG first (a few seconds): the button reads “Checking…” with a spinner and stays focusable (<code>aria-disabled</code>), the field is read-only, and a status line says what is happening. Errors appear under the field, are announced, and focus goes back to the field; the typed text is never repeated in a message.</p><div class="pair"><figure class="dwrap theme-light"><figcaption class="cap">Checking the key with RAWG · Light · 1280 px</figcaption><div class="dframe tall" inert><aside class="sidebar" aria-label="Navigation">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <div class="sidebar-foot vfoot"><div class="nav"><a href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a></div><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    <p class="app-version" tabindex="-1"><span class="sr-only">App version </span>v0.9.0</p></div>
+</aside><div class="main"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-s5">Search</label><input class="input" id="q-s5" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-s5"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-s5">
+  <h2 id="set-display-s5">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-s5" id="th-s5-system" value="system" checked aria-describedby="th-s5-d"><label for="th-s5-system">System</label><input type="radio" name="th-s5" id="th-s5-light" value="light" aria-describedby="th-s5-d"><label for="th-s5-light">Light</label><input type="radio" name="th-s5" id="th-s5-dark" value="dark" aria-describedby="th-s5-d"><label for="th-s5-dark">Dark</label></div><p class="disp-desc" id="th-s5-d">Follows your device’s light or dark setting.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-s5" id="mo-s5-full" value="full" checked aria-describedby="mo-s5-d"><label for="mo-s5-full">Full</label><input type="radio" name="mo-s5" id="mo-s5-reduced" value="reduced" aria-describedby="mo-s5-d"><label for="mo-s5-reduced">Reduced</label><input type="radio" name="mo-s5" id="mo-s5-off" value="off" aria-describedby="mo-s5-d"><label for="mo-s5-off">Off</label></div><p class="disp-desc" id="mo-s5-d">Fades, slides and movement.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-s5">
+  <h2 id="set-rawg-s5" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>From RAWG_API_KEY, ends with <b>9c1e</b>.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-s5" data-key-label>New key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-s5" type="password" value="sampletextsampletext" readonly autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-s5">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-s5" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-s5">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending>Checking the key with RAWG. This can take a few seconds…</p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary" aria-disabled="true"><span class="spinner-sm" aria-hidden="true"></span>Checking…</button></div>
+    
+  </form>
+</section></div></div></div><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-s5"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-s5" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div></figure><figure class="dwrap theme-dark"><figcaption class="cap">Wrong format (“sample-text” shown with the eye button) · Dark · 1280 px</figcaption><div class="dframe tall" inert><aside class="sidebar" aria-label="Navigation">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <div class="sidebar-foot vfoot"><div class="nav"><a href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a></div><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    <p class="app-version" tabindex="-1"><span class="sr-only">App version </span>v0.9.0</p></div>
+</aside><div class="main"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-s6">Search</label><input class="input" id="q-s6" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-s6"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-s6">
+  <h2 id="set-display-s6">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-s6" id="th-s6-system" value="system" checked aria-describedby="th-s6-d"><label for="th-s6-system">System</label><input type="radio" name="th-s6" id="th-s6-light" value="light" aria-describedby="th-s6-d"><label for="th-s6-light">Light</label><input type="radio" name="th-s6" id="th-s6-dark" value="dark" aria-describedby="th-s6-d"><label for="th-s6-dark">Dark</label></div><p class="disp-desc" id="th-s6-d">Follows your device’s light or dark setting.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-s6" id="mo-s6-full" value="full" checked aria-describedby="mo-s6-d"><label for="mo-s6-full">Full</label><input type="radio" name="mo-s6" id="mo-s6-reduced" value="reduced" aria-describedby="mo-s6-d"><label for="mo-s6-reduced">Reduced</label><input type="radio" name="mo-s6" id="mo-s6-off" value="off" aria-describedby="mo-s6-d"><label for="mo-s6-off">Off</label></div><p class="disp-desc" id="mo-s6-d">Fades, slides and movement.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-s6">
+  <h2 id="set-rawg-s6" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>From RAWG_API_KEY, ends with <b>9c1e</b>.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-s6" data-key-label>New key</label>
+      <div class="set-key">
+        <input class="input is-focus" id="rawg-key-s6" type="text" value="sample-text" aria-invalid="true" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-err-s6 rawg-hint-s6">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="true" aria-controls="rawg-key-s6" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye-off"/></svg></button>
+      </div>
+      <p class="field-error" id="rawg-err-s6" role="alert"><svg class="icon " aria-hidden="true"><use href="#i-alert"/></svg><span>That does not look like a RAWG API key</span></p>
+      <p class="hint" id="rawg-hint-s6">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button></div>
+    
+  </form>
+</section></div></div></div><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-s6"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-s6" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div></figure></div></section>
+<section class="state"><h3>4 · Remove the saved key, and RAWG says no</h3><p>“Remove saved key” asks first (focus on Cancel). After removal focus goes to the card title and the toast says “Saved RAWG key removed”. “RAWG rejected this key” is the answer for a well-formed key that RAWG does not accept; nothing is saved.</p><div class="pair"><figure class="dwrap theme-light"><figcaption class="cap">Remove confirmation · Light · 1280 px</figcaption><div class="dframe tall" inert><aside class="sidebar" aria-label="Navigation">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <div class="sidebar-foot vfoot"><div class="nav"><a href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a></div><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    <p class="app-version" tabindex="-1"><span class="sr-only">App version </span>v0.9.0</p></div>
+</aside><div class="main"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-s7">Search</label><input class="input" id="q-s7" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-s7"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-s7">
+  <h2 id="set-display-s7">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-s7" id="th-s7-system" value="system" checked aria-describedby="th-s7-d"><label for="th-s7-system">System</label><input type="radio" name="th-s7" id="th-s7-light" value="light" aria-describedby="th-s7-d"><label for="th-s7-light">Light</label><input type="radio" name="th-s7" id="th-s7-dark" value="dark" aria-describedby="th-s7-d"><label for="th-s7-dark">Dark</label></div><p class="disp-desc" id="th-s7-d">Follows your device’s light or dark setting.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-s7" id="mo-s7-full" value="full" checked aria-describedby="mo-s7-d"><label for="mo-s7-full">Full</label><input type="radio" name="mo-s7" id="mo-s7-reduced" value="reduced" aria-describedby="mo-s7-d"><label for="mo-s7-reduced">Reduced</label><input type="radio" name="mo-s7" id="mo-s7-off" value="off" aria-describedby="mo-s7-d"><label for="mo-s7-off">Off</label></div><p class="disp-desc" id="mo-s7-d">Fades, slides and movement.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-s7">
+  <h2 id="set-rawg-s7" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>Saved in the app, ends with <b>4f2a</b>.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-s7" data-key-label>New key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-s7" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-s7">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-s7" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-s7">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button><button type="button" class="btn btn-danger-outline" aria-describedby="rawg-note-s7" data-remove>Remove saved key</button></div>
+    <p class="set-note" id="rawg-note-s7">Removing it falls back to the RAWG_API_KEY environment variable, if the server has one.</p>
+  </form>
+</section></div></div></div><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-s7"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-s7" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div><div class="cd-backdrop" data-confirm><div class="cd" role="alertdialog" aria-modal="true" aria-labelledby="cd-h-s7" aria-describedby="cd-d-s7">
+  <h2 id="cd-h-s7">Remove the saved key?</h2>
+  <p id="cd-d-s7">The server falls back to the RAWG_API_KEY environment variable. Without one, RAWG search is off until you save a new key.</p>
+  <div class="form-actions"><button type="button" class="btn is-focus" data-cancel>Cancel</button><button type="button" class="btn btn-danger" data-confirm-remove>Remove key</button></div>
+</div></div></div></figure><figure class="dwrap theme-dark"><figcaption class="cap">RAWG rejected the key · Dark · 1280 px</figcaption><div class="dframe tall" inert><aside class="sidebar" aria-label="Navigation">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <div class="sidebar-foot vfoot"><div class="nav"><a href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a></div><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    <p class="app-version" tabindex="-1"><span class="sr-only">App version </span>v0.9.0</p></div>
+</aside><div class="main"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-s8">Search</label><input class="input" id="q-s8" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-s8"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-s8">
+  <h2 id="set-display-s8">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-s8" id="th-s8-system" value="system" checked aria-describedby="th-s8-d"><label for="th-s8-system">System</label><input type="radio" name="th-s8" id="th-s8-light" value="light" aria-describedby="th-s8-d"><label for="th-s8-light">Light</label><input type="radio" name="th-s8" id="th-s8-dark" value="dark" aria-describedby="th-s8-d"><label for="th-s8-dark">Dark</label></div><p class="disp-desc" id="th-s8-d">Follows your device’s light or dark setting.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-s8" id="mo-s8-full" value="full" checked aria-describedby="mo-s8-d"><label for="mo-s8-full">Full</label><input type="radio" name="mo-s8" id="mo-s8-reduced" value="reduced" aria-describedby="mo-s8-d"><label for="mo-s8-reduced">Reduced</label><input type="radio" name="mo-s8" id="mo-s8-off" value="off" aria-describedby="mo-s8-d"><label for="mo-s8-off">Off</label></div><p class="disp-desc" id="mo-s8-d">Fades, slides and movement.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-s8">
+  <h2 id="set-rawg-s8" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>From RAWG_API_KEY, ends with <b>9c1e</b>.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-s8" data-key-label>New key</label>
+      <div class="set-key">
+        <input class="input is-focus" id="rawg-key-s8" type="password" value="sampletextsampletext" aria-invalid="true" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-err-s8 rawg-hint-s8">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-s8" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      <p class="field-error" id="rawg-err-s8" role="alert"><svg class="icon " aria-hidden="true"><use href="#i-alert"/></svg><span>RAWG rejected this key</span></p>
+      <p class="hint" id="rawg-hint-s8">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button></div>
+    
+  </form>
+</section></div></div></div><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-s8"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-s8" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div></figure></div></section>
+<section class="state"><h3>5 · The status cannot be read, and keyboard focus</h3><p>If <code>GET /api/settings/rawg</code> fails, the status reads “Key status unknown.” with the error and Try again; if the server cannot be reached at all, the usual “Can’t reach the server” banner with Retry. The form stays usable. Right: keyboard focus on the “Dark” option (arrow keys move between options).</p><div class="pair"><figure class="dwrap theme-light"><figcaption class="cap">Status could not be read · Light · 1280 px</figcaption><div class="dframe tall" inert><aside class="sidebar" aria-label="Navigation">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <div class="sidebar-foot vfoot"><div class="nav"><a href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a></div><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    <p class="app-version" tabindex="-1"><span class="sr-only">App version </span>v0.9.0</p></div>
+</aside><div class="main"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-s9">Search</label><input class="input" id="q-s9" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-s9"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-s9">
+  <h2 id="set-display-s9">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-s9" id="th-s9-system" value="system" checked aria-describedby="th-s9-d"><label for="th-s9-system">System</label><input type="radio" name="th-s9" id="th-s9-light" value="light" aria-describedby="th-s9-d"><label for="th-s9-light">Light</label><input type="radio" name="th-s9" id="th-s9-dark" value="dark" aria-describedby="th-s9-d"><label for="th-s9-dark">Dark</label></div><p class="disp-desc" id="th-s9-d">Follows your device’s light or dark setting.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-s9" id="mo-s9-full" value="full" checked aria-describedby="mo-s9-d"><label for="mo-s9-full">Full</label><input type="radio" name="mo-s9" id="mo-s9-reduced" value="reduced" aria-describedby="mo-s9-d"><label for="mo-s9-reduced">Reduced</label><input type="radio" name="mo-s9" id="mo-s9-off" value="off" aria-describedby="mo-s9-d"><label for="mo-s9-off">Off</label></div><p class="disp-desc" id="mo-s9-d">Fades, slides and movement.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-s9">
+  <h2 id="set-rawg-s9" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>Key status unknown.</p>
+  <div class="set-load-error" role="alert"><p class="field-error"><svg class="icon " aria-hidden="true"><use href="#i-alert"/></svg><span>Couldn’t read the key status: Request failed with status 500</span></p><button type="button" class="btn btn-sm">Try again</button></div>
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-s9" data-key-label>Key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-s9" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-s9">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-s9" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-s9">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button></div>
+    
+  </form>
+</section></div></div></div><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-s9"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-s9" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div></figure><figure class="dwrap theme-dark"><figcaption class="cap">Keyboard focus on Theme: Dark; server unreachable · Dark · 1280 px</figcaption><div class="dframe tall" inert><aside class="sidebar" aria-label="Navigation">
+  <a class="brand" href="b-collection-grid.html"><span class="logo"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span>Games Collection</a>
+  <nav class="nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection<span class=count>126</span></a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles<span class=count>6</span></a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist<span class=count>24</span></a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</a></nav>
+  <div class="sidebar-foot vfoot"><div class="nav"><a href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a></div><button class="nav-btn" type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    <p class="app-version" tabindex="-1"><span class="sr-only">App version </span>v0.9.0</p></div>
+</aside><div class="main"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-s10">Search</label><input class="input" id="q-s10" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-s10"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-s10">
+  <h2 id="set-display-s10">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-s10" id="th-s10-system" value="system" aria-describedby="th-s10-d"><label for="th-s10-system">System</label><input type="radio" name="th-s10" id="th-s10-light" value="light" aria-describedby="th-s10-d"><label for="th-s10-light">Light</label><input type="radio" name="th-s10" id="th-s10-dark" value="dark" checked aria-describedby="th-s10-d"><label for="th-s10-dark" class="is-focus">Dark</label></div><p class="disp-desc" id="th-s10-d">Always dark.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-s10" id="mo-s10-full" value="full" checked aria-describedby="mo-s10-d"><label for="mo-s10-full">Full</label><input type="radio" name="mo-s10" id="mo-s10-reduced" value="reduced" aria-describedby="mo-s10-d"><label for="mo-s10-reduced">Reduced</label><input type="radio" name="mo-s10" id="mo-s10-off" value="off" aria-describedby="mo-s10-d"><label for="mo-s10-off">Off</label></div><p class="disp-desc" id="mo-s10-d">Fades, slides and movement.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-s10">
+  <h2 id="set-rawg-s10" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>Key status unknown.</p>
+  <div class="banner" role="alert"><svg class="icon " aria-hidden="true"><use href="#i-alert"/></svg><span><b>Can’t reach the server.</b> Check that the container is running on the NAS.</span><button type="button" class="btn btn-sm">Retry</button></div>
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-s10" data-key-label>Key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-s10" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-s10">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-s10" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-s10">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button></div>
+    
+  </form>
+</section></div></div></div><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-s10"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-s10" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div></figure></div></section>
+</div><div class="board"><header><h2>Phone 390 px, light and dark</h2>
+<p>On the phone the sidebar is gone: Settings is the first item of the <b>More</b> (⋯) panel in the top bar, above Sign out and the version (highlighted while you are on Settings). The bottom tab bar keeps its four tabs and shows none as current on Settings. Radio options are 44 px high. The page scrolls; the + button stays.</p></header>
+<div class="phones">
+<div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="Light: More (⋯) → Settings"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-q1">Search</label><input class="input" id="q-q1" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="true" aria-controls="more-q1"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button><div class="more-menu more-panel" id="more-q1"><a class="more-link is-focus" href="settings.html"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a><button type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button><hr><p class="app-version" tabindex="-1"><span class="sr-only">App version </span>Games Collection v0.9.0</p></div></div>
+</header><div class="content"><div class="page-head"><div><h1>Collection</h1><p class="sub result-count" aria-live="polite" aria-atomic="true">126 games</p></div></div><div class="fbar"><button class="btn btn-sm" type="button" aria-haspopup="dialog"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-filter"/></svg>Filters</button><span class="fb-spacer"></span><div class="segmented" role="group" aria-label="View"><button type="button" aria-pressed="true" aria-label="Grid"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grid"/></svg></button><button type="button" aria-pressed="false" aria-label="List"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"/></svg></button></div></div><section class="grid"><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Baldur&#x27;s Gate 3, PC, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Baldur&#x27;s Gate 3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:25" aria-hidden="true"><span class="cover-title">Baldur&#x27;s Gate 3</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Baldur&#x27;s Gate 3</h3>
+    <div class="card-meta"><span>PC</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Elden Ring, PS5, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Elden Ring"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:42" aria-hidden="true"><span class="cover-title">Elden Ring</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Elden Ring</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2022</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="The Legend of Zelda: Tears of the Kingdom, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for The Legend of Zelda: Tears of the Kingdom"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:150" aria-hidden="true"><span class="cover-title">The Legend of Zelda: Tears of the Kingdom</span></div>
+  <div class="card-body">
+    <h3 class="card-title">The Legend of Zelda: Tears of the Kingdom</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2023</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 10 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hades, Switch, Completed"></a>
+  <span class="status completed">Completed</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hades"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:355" aria-hidden="true"><span class="cover-title">Hades</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hades</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2020</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 9 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon half" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Hollow Knight, Switch, Owned"></a>
+  <span class="status owned">Owned</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Hollow Knight"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:212" aria-hidden="true"><span class="cover-title">Hollow Knight</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Hollow Knight</h3>
+    <div class="card-meta"><span>Switch</span><span class="sep" aria-hidden="true">·</span><span>2017</span></div>
+    <div><span class="unrated">Not rated</span></div>
+  </div>
+</article><article class="card">
+  <a class="card-link" href="game-detail.html" aria-label="Final Fantasy VII Rebirth, PS5, Playing"></a>
+  <span class="status playing">Playing</span>
+  <div class="quick"><button class="icon-btn" aria-label="Quick actions for Final Fantasy VII Rebirth"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="cover " style="--h:192" aria-hidden="true"><span class="cover-title">Final Fantasy VII Rebirth</span></div>
+  <div class="card-body">
+    <h3 class="card-title">Final Fantasy VII Rebirth</h3>
+    <div class="card-meta"><span>PS5</span><span class="sep" aria-hidden="true">·</span><span>2024</span></div>
+    <div><span class="stars" role="img" aria-label="Rated 8 out of 10"><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon full" aria-hidden="true"><use href="#i-star"/></svg><svg class="icon empty" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+  </div>
+</article></section></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-q1"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-q1" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div><p>Light: More (⋯) → Settings</p></div>
+<div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="Light: Settings, Appearance"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-q2">Search</label><input class="input" id="q-q2" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-q2"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-q2">
+  <h2 id="set-display-q2">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-q2" id="th-q2-system" value="system" checked aria-describedby="th-q2-d"><label for="th-q2-system">System</label><input type="radio" name="th-q2" id="th-q2-light" value="light" aria-describedby="th-q2-d"><label for="th-q2-light">Light</label><input type="radio" name="th-q2" id="th-q2-dark" value="dark" aria-describedby="th-q2-d"><label for="th-q2-dark">Dark</label></div><p class="disp-desc" id="th-q2-d">Follows your device’s light or dark setting.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-q2" id="mo-q2-full" value="full" checked aria-describedby="mo-q2-d"><label for="mo-q2-full">Full</label><input type="radio" name="mo-q2" id="mo-q2-reduced" value="reduced" aria-describedby="mo-q2-d"><label for="mo-q2-reduced">Reduced</label><input type="radio" name="mo-q2" id="mo-q2-off" value="off" aria-describedby="mo-q2-d"><label for="mo-q2-off">Off</label></div><p class="disp-desc" id="mo-q2-d">Fades, slides and movement.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-q2">
+  <h2 id="set-rawg-q2" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>From RAWG_API_KEY, ends with <b>9c1e</b>.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-q2" data-key-label>New key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-q2" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-q2">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-q2" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-q2">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button></div>
+    
+  </form>
+</section></div></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-q2"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-q2" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div><p>Light: Settings, Appearance</p></div>
+<div class="phone-wrap"><div class="phone theme-light" role="img" aria-label="Light: RAWG key saved (scrolled)"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-q3">Search</label><input class="input" id="q-q3" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-q3"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="settings"><section class="set-card" aria-labelledby="set-rawg-q3">
+  <h2 id="set-rawg-q3" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>Saved in the app, ends with <b>4f2a</b>.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-q3" data-key-label>New key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-q3" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-q3">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-q3" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-q3">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button><button type="button" class="btn btn-danger-outline" aria-describedby="rawg-note-q3" data-remove>Remove saved key</button></div>
+    <p class="set-note" id="rawg-note-q3">Removing it falls back to the RAWG_API_KEY environment variable, if the server has one.</p>
+  </form>
+</section></div></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-q3"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-q3" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div><div class="toasts" role="status" aria-live="polite"><div class="toast"><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg>RAWG key saved</div></div></div><p>Light: RAWG key saved (scrolled)</p></div>
+<div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Dark: More (⋯) open on Settings"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-q4">Search</label><input class="input" id="q-q4" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="true" aria-controls="more-q4"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button><div class="more-menu more-panel" id="more-q4"><a class="more-link" href="settings.html" aria-current="page"><svg class="icon " aria-hidden="true"><use href="#i-settings"/></svg>Settings</a><button type="button"><svg class="icon " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button><hr><p class="app-version" tabindex="-1"><span class="sr-only">App version </span>Games Collection v0.9.0</p></div></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-q4">
+  <h2 id="set-display-q4">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-q4" id="th-q4-system" value="system" aria-describedby="th-q4-d"><label for="th-q4-system">System</label><input type="radio" name="th-q4" id="th-q4-light" value="light" aria-describedby="th-q4-d"><label for="th-q4-light">Light</label><input type="radio" name="th-q4" id="th-q4-dark" value="dark" checked aria-describedby="th-q4-d"><label for="th-q4-dark">Dark</label></div><p class="disp-desc" id="th-q4-d">Always dark.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-q4" id="mo-q4-full" value="full" checked aria-describedby="mo-q4-d"><label for="mo-q4-full">Full</label><input type="radio" name="mo-q4" id="mo-q4-reduced" value="reduced" aria-describedby="mo-q4-d"><label for="mo-q4-reduced">Reduced</label><input type="radio" name="mo-q4" id="mo-q4-off" value="off" aria-describedby="mo-q4-d"><label for="mo-q4-off">Off</label></div><p class="disp-desc" id="mo-q4-d">Fades, slides and movement.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-q4">
+  <h2 id="set-rawg-q4" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>From RAWG_API_KEY, ends with <b>9c1e</b>.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-q4" data-key-label>New key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-q4" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-q4">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-q4" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-q4">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button></div>
+    
+  </form>
+</section></div></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-q4"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-q4" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div><p>Dark: More (⋯) open on Settings</p></div>
+<div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Dark: Settings, Animations Off"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-q5">Search</label><input class="input" id="q-q5" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-q5"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="page-head"><div><h1>Settings</h1></div></div><div class="settings"><section class="set-card" aria-labelledby="set-display-q5">
+  <h2 id="set-display-q5">Appearance</h2>
+  <fieldset class="disp-group"><legend>Theme</legend><div class="segmented disp-seg"><input type="radio" name="th-q5" id="th-q5-system" value="system" aria-describedby="th-q5-d"><label for="th-q5-system">System</label><input type="radio" name="th-q5" id="th-q5-light" value="light" aria-describedby="th-q5-d"><label for="th-q5-light">Light</label><input type="radio" name="th-q5" id="th-q5-dark" value="dark" checked aria-describedby="th-q5-d"><label for="th-q5-dark">Dark</label></div><p class="disp-desc" id="th-q5-d">Always dark.</p></fieldset>
+  <fieldset class="disp-group"><legend>Animations</legend><div class="segmented disp-seg"><input type="radio" name="mo-q5" id="mo-q5-full" value="full" aria-describedby="mo-q5-d"><label for="mo-q5-full">Full</label><input type="radio" name="mo-q5" id="mo-q5-reduced" value="reduced" aria-describedby="mo-q5-d"><label for="mo-q5-reduced">Reduced</label><input type="radio" name="mo-q5" id="mo-q5-off" value="off" checked aria-describedby="mo-q5-d"><label for="mo-q5-off" class="is-focus">Off</label></div><p class="disp-desc" id="mo-q5-d">No animations. Changes happen at once.</p></fieldset>
+  <p class="set-note">Saved on this device only.</p>
+</section><section class="set-card" aria-labelledby="set-rawg-q5">
+  <h2 id="set-rawg-q5" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>Not configured. RAWG search is off; you can still add games by hand.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-q5" data-key-label>Key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-q5" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-hint-q5">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-q5" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      
+      <p class="hint" id="rawg-hint-q5">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button></div>
+    
+  </form>
+</section></div></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-q5"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-q5" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div><p>Dark: Settings, Animations Off</p></div>
+<div class="phone-wrap"><div class="phone theme-dark" role="img" aria-label="Dark: key refused (scrolled)"><span class="notch" aria-hidden="true"></span><div class="scroll"><header class="topbar">
+  <div class="search" role="search"><svg class="icon " aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q-q6">Search</label><input class="input" id="q-q6" type="search" placeholder="Search your games…"><kbd aria-hidden="true">/</kbd></div>
+  <span class="spacer"></span>
+  <div class="more-wrap"><button class="icon-btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="more-q6"><svg class="icon " aria-hidden="true"><use href="#i-more"/></svg></button></div>
+</header><div class="content"><div class="settings"><section class="set-card" aria-labelledby="set-rawg-q6">
+  <h2 id="set-rawg-q6" class="" tabindex="-1">RAWG API key</h2>
+  <p class="set-text">Used to fetch covers and game details. Get a free key on <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+  <p class="set-status" role="status" data-status>From RAWG_API_KEY, ends with <b>9c1e</b>.</p>
+  
+  <form class="set-form" novalidate>
+    <div class="field">
+      <label for="rawg-key-q6" data-key-label>New key</label>
+      <div class="set-key">
+        <input class="input" id="rawg-key-q6" type="password" value="sample-text" aria-invalid="true" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="256" aria-describedby="rawg-err-q6 rawg-hint-q6">
+        <button type="button" class="icon-btn" aria-label="Show key" aria-pressed="false" aria-controls="rawg-key-q6" data-pw-toggle><svg class="icon " aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      <p class="field-error" id="rawg-err-q6" role="alert"><svg class="icon " aria-hidden="true"><use href="#i-alert"/></svg><span>That does not look like a RAWG API key</span></p>
+      <p class="hint" id="rawg-hint-q6">The key is checked with RAWG, then stored on your server for all devices. It is never shown again.</p>
+    </div>
+    <p class="set-pending" role="status" data-pending></p>
+    <div class="set-actions"><button type="submit" class="btn btn-primary">Save key</button></div>
+    
+  </form>
+</section></div></div></div><nav class="bottom-nav" aria-label="Main"><a href="b-collection-grid.html"><svg class="icon " aria-hidden="true"><use href="#i-library"/></svg>Collection</a><a href="consoles.html"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg>Consoles</a><a href="wishlist.html"><svg class="icon " aria-hidden="true"><use href="#i-heart"/></svg>Wishlist</a><a href="statistics.html"><svg class="icon " aria-hidden="true"><use href="#i-chart"/></svg>Stats</a></nav><div class="add-wrap"><button type="button" class="add-fab" aria-label="Add" aria-expanded="false" aria-controls="add-menu-q6"><svg class="icon " aria-hidden="true"><use href="#i-plus"/></svg></button><div class="add-menu" id="add-menu-q6" role="group" aria-label="Add" hidden><button type="button" class="add-item add-item-game" data-kind="game"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="add-label">Add game</span></button><button type="button" class="add-item add-item-console" data-kind="console"><span class="add-ico" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-console"/></svg></span><span class="add-label">Add console</span></button></div></div></div><p>Dark: key refused (scrolled)</p></div>
+</div></div><section class="spec" aria-label="Design note"><h2>Settings screen (release 0.9.0, ROM-143; RAWG key API ADR-18, ROM-141)</h2><div class="cols"><div><h3>What is shown</h3><ul><li><b>Route</b> <code>/settings</code>, title “Settings”. Reached from <b>Settings</b> at the bottom of the sidebar (desktop) or <b>More (⋯) → Settings</b> (phone). It replaces the ROM-81 “Display” popover and the theme button of the top bar.</li><li><b>Appearance:</b> Theme (System / Light / Dark) and Animations (Full / Reduced / Off), radio groups that apply at once, with a one-line description of the current choice and “Saved on this device only.”</li><li><b>RAWG API key:</b> link to rawg.io/apidocs; status line (“From RAWG_API_KEY, ends with 9c1e.” / “Saved in the app, ends with 4f2a.” / “Not configured…”); a password field with a show/hide eye; Save key; Remove saved key (only for a key saved in the app) with a confirmation.</li><li>States: loading, status unknown (+ Try again), server unreachable (banner + Retry), checking, empty field (“Paste a key first.”), wrong format, rejected by RAWG, saved (toast), removed (toast, focus on the card title).</li></ul></div><div><h3>Backend data / API</h3><ul><li><b>Theme / Animations:</b> none, <code>localStorage</code> <code>gc-theme</code> and <code>gc.motion</code>, applied as <code>&lt;html data-theme / data-motion&gt;</code>.</li><li><b>RAWG key (ADR-18):</b> <code>GET /api/settings/rawg</code> → <code>{ configured, source: saved | env | none, hint }</code> (<code>hint</code> = last 4 characters or null); <code>PUT /api/settings/rawg</code> <code>{ key }</code> checks the key with RAWG and saves it to <code>data/rawg-key</code> (400 “That does not look like a RAWG API key” / “RAWG rejected this key”); <code>DELETE /api/settings/rawg</code> forgets it. All behind the login, <code>Cache-Control: no-store</code>, PUT limited to 10 a minute.</li><li>After a save or removal the app refreshes whatever reads <code>metadataEnabled</code>, so RAWG search turns on or off without a reload.</li></ul></div><div><h3>New backend work</h3><ul><li><b>Backend / frontend:</b> none, shipped in 0.9.0 (<code>Settings.tsx</code>, <code>settings.css</code>, <code>routes/settings.ts</code>). This page documents it.</li><li>The message for “RAWG cannot be reached while saving” belongs to ROM-153 and is not drawn here.</li><li><b>Note for backups:</b> a key saved in the app is in <code>data/</code>, so backups of <code>data/</code> contain it (CHANGELOG 0.9.0).</li></ul></div><div><h3>Accessibility and privacy</h3><ul><li>Native radio groups in a <code>fieldset</code> with a <code>legend</code>; the description is linked with <code>aria-describedby</code>. 36 px options on desktop, 44 px on touch screens. Selected = filled segment + bold accent text, not colour only.</li><li>The key field has no <code>name</code> (a native submit can never put it in the address), <code>autocomplete="new-password"</code> (no autofill of the app password), no spellcheck or autocapitalise, 256 characters max. The eye button is a toggle with <code>aria-pressed</code>.</li><li>Status lines are <code>role="status"</code>; errors <code>role="alert"</code> and linked to the field with <code>aria-invalid</code>. The busy Save button keeps focus (<code>aria-disabled</code>).</li><li>The key is never shown again, never logged and never in a message: the mockups only ever contain “sample-text”.</li></ul></div></div></section>
+</body>
+</html>

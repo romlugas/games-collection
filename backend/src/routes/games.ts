@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { HttpError } from '../errors.js';
 import type { CoverStore } from '../covers.js';
 import {
+  isPickedCover,
   SORT_FIELDS,
   STATUSES,
   type Game,
@@ -93,37 +94,46 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
     const details = await provider.getGame(id);
     if (!details) throw new HttpError(404, `RAWG game ${id} not found`);
 
-    let coverUrl = game.coverUrl;
-    let coverSource = game.coverSource;
-    // An uploaded cover is never replaced by RAWG (ADR-3).
-    if (game.coverSource !== 'upload') {
-      let downloaded = false;
-      if (details.imageUrl) {
-        try {
-          coverUrl = await covers.download(game.id, details.imageUrl);
-          coverSource = 'rawg';
-          downloaded = true;
-          if (game.coverUrl && game.coverUrl !== coverUrl) await covers.remove(game.coverUrl);
-        } catch (err) {
-          app.log.warn({ gameId: game.id, msg: (err as Error).message }, 'cover download failed');
-        }
-      }
-      // Relink to another RAWG game without a new cover: the old cover shows the wrong game.
-      if (!downloaded && game.rawgId !== null && game.rawgId !== details.rawgId && game.coverUrl) {
-        await covers.remove(game.coverUrl);
-        coverUrl = null;
-        coverSource = null;
+    let downloaded: string | undefined;
+    // A picked cover is never replaced by RAWG (ADR-3, ADR-19).
+    if (!isPickedCover(game.coverSource) && details.imageUrl) {
+      try {
+        downloaded = await covers.download(game.id, details.imageUrl);
+      } catch (err) {
+        app.log.warn({ gameId: game.id, msg: (err as Error).message }, 'cover download failed');
       }
     }
-    return repo.update(game.id, {
+    const discard = async (url: string | null | undefined): Promise<void> => {
+      await covers.remove(url).catch((err: Error) => {
+        app.log.warn({ gameId: game.id, msg: err.message }, 'cover removal failed');
+      });
+    };
+
+    // Read again: an upload, a pick or a deletion may have landed while RAWG was answering.
+    const current = repo.get(game.id);
+    if (!current) {
+      await discard(downloaded);
+      throw new HttpError(404, 'Game not found');
+    }
+    let cover: Pick<GameFields, 'coverUrl' | 'coverSource'> | undefined;
+    if (!isPickedCover(current.coverSource)) {
+      if (downloaded) cover = { coverUrl: downloaded, coverSource: 'rawg' };
+      // Relink to another RAWG game without a new cover: the old cover shows the wrong game.
+      else if (current.rawgId !== null && current.rawgId !== details.rawgId && current.coverUrl) {
+        cover = { coverUrl: null, coverSource: null };
+      }
+    }
+    const updated = repo.update(game.id, {
       rawgId: details.rawgId,
       ...(opts.setTitle && details.title.trim() ? { title: details.title.trim() } : {}),
       releaseDate: details.releaseDate,
       genres: details.genres,
       description: details.description,
-      coverUrl,
-      coverSource,
+      ...cover,
     })!;
+    if (cover && current.coverUrl !== cover.coverUrl) await discard(current.coverUrl);
+    if (downloaded && cover?.coverUrl !== downloaded) await discard(downloaded);
+    return updated;
   }
 
   app.get<{

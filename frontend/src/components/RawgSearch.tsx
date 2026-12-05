@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, getRawgGame, linkRawg, searchMetadata } from '../api';
 import { Icon } from '../icons';
-import { CHANGE_LABELS, describeProblem, diffGame, inCollection, platformLine, type Change, type SearchProblem } from '../rawgLinkModel';
+import { CHANGE_LABELS, COVER_SOURCE_LABELS, describeProblem, diffGame, inCollection, platformLine, type Change, type SearchProblem } from '../rawgLinkModel';
 import { formatDate, plainText } from '../textFormat';
 import type { Game, MetadataResult, RawgGamePreview } from '../types';
 import { Cover } from './Cover';
@@ -348,7 +348,7 @@ function RawgConfirm({
                 {game.coverUrl ? (
                   <div className="rs-cv">
                     <Cover src={game.coverUrl} title={game.title} className="rs-cover rs-cover-sm" />
-                    <span className="rs-badge">{game.coverSource === 'upload' ? 'Uploaded by you' : 'From RAWG'}</span>
+                    <span className="rs-badge">{COVER_SOURCE_LABELS[game.coverSource ?? 'rawg']}</span>
                   </div>
                 ) : (
                   none

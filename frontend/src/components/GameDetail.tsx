@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, deleteCover, deleteGame, getGame, refreshMetadata, updateGame, uploadCover } from '../api';
+import { ApiError, deleteCover, deleteGame, getGame, pickGameCover, refreshMetadata, updateGame, uploadCover } from '../api';
 import { Icon } from '../icons';
 import { formatDate, plainText } from '../textFormat';
 import { STATUS_LABELS, type Game, type GameInput, type Status } from '../types';
 import { hue } from './Cover';
 import { ConfirmDelete } from './ConfirmDelete';
 import { GameForm, type GameFormValues } from './GameForm';
+import { IgdbCoverPicker } from './IgdbPickers';
+import { keptCover } from '../rawgLinkModel';
 import { Modal } from './Modal';
 import { RawgSearch } from './RawgSearch';
 import { RatingEditor } from './RatingEditor';
@@ -13,7 +15,8 @@ import { ShelfCover } from './ShelfParts';
 import { useToast } from './Toast';
 import { consoleName, playsOn } from '../consoleModel';
 import { isPcPlatform } from '../platformList';
-import { ConsoleTile, consoleHref } from './ConsoleParts';
+import { consoleHref } from './ConsoleParts';
+import { ConsoleMedia } from './ConsoleMedia';
 import { onLinkClick } from './ShelfParts';
 import { CONDITION_LABELS, type Console } from '../types';
 
@@ -51,6 +54,7 @@ export function GameDetail({
   consolesLoaded = false,
   onOpenConsole,
   onAddConsole,
+  igdbEnabled = false,
 }: {
   id: number;
   initial?: Game;
@@ -65,6 +69,8 @@ export function GameDetail({
   consolesLoaded?: boolean;
   onOpenConsole?: (c: Console) => void;
   onAddConsole?: (platform: string) => void;
+  /** ADR-19: IGDB credentials are in force. */
+  igdbEnabled?: boolean;
 }) {
   const showToast = useToast();
   const [game, setGame] = useState<Game | null>(initial ?? null);
@@ -72,6 +78,8 @@ export function GameDetail({
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [linking, setLinking] = useState(false);
+  const [choosingCover, setChoosingCover] = useState(false);
+  const coverButton = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState<'refresh' | 'delete' | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [editingNotes, setEditingNotes] = useState(false);
@@ -212,7 +220,15 @@ export function GameDetail({
         />
         <div className="detail-grid">
           <div className="detail-cover">
-            <ShelfCover game={game} />
+            <div className="ig-coverbox">
+              <ShelfCover game={game} />
+              {igdbEnabled && !game.coverUrl && (
+                <button type="button" className="btn btn-sm ig-incover" onClick={() => setChoosingCover(true)}>
+                  <Icon name="image" className="icon-sm" />
+                  Choose cover (IGDB)
+                </button>
+              )}
+            </div>
             <div className="detail-actions">
               <button ref={editButton} type="button" className="btn" onClick={() => {
                 editBase.current = toFormValues(game);
@@ -231,6 +247,12 @@ export function GameDetail({
                 <button type="button" className="btn" onClick={() => setLinking(true)} disabled={busy !== null}>
                   <Icon name="link" className="icon-sm" />
                   {game.rawgId == null ? 'Link to RAWG' : 'Fix RAWG link'}
+                </button>
+              )}
+              {igdbEnabled && (
+                <button ref={coverButton} type="button" className="btn" onClick={() => setChoosingCover(true)} disabled={busy !== null}>
+                  <Icon name="image" className="icon-sm" />
+                  <span>Choose cover<span className="ig-suffix"> (IGDB)</span></span>
                 </button>
               )}
               <button
@@ -319,7 +341,7 @@ export function GameDetail({
                         {mine.map((c) => (
                           <li key={c.id}>
                             <a className="rc" href={consoleHref(c.id, '/consoles')} onClick={(e) => onLinkClick(e, () => onOpenConsole?.(c))}>
-                              <ConsoleTile console={c} size="sm" />
+                              <ConsoleMedia console={c} size="sm" />
                               <span>
                                 <b>{consoleName(c)}</b>
                                 {c.condition && <small>{CONDITION_LABELS[c.condition]}</small>}
@@ -419,6 +441,18 @@ export function GameDetail({
                 <dd>{formatDate(game.updatedAt)}</dd>
               </div>
               <div>
+                <dt>Cover</dt>
+                <dd>
+                  {!game.coverUrl
+                    ? 'None yet'
+                    : game.coverSource === 'upload'
+                      ? 'Uploaded by you'
+                      : game.coverSource === 'igdb'
+                        ? 'From IGDB · kept when you refresh metadata'
+                        : 'From RAWG'}
+                </dd>
+              </div>
+              <div>
                 <dt>Metadata</dt>
                 <dd>
                   {game.rawgId != null
@@ -441,14 +475,18 @@ export function GameDetail({
             requireChange
             initial={editBase.current}
             submitLabel="Save changes"
-            currentCover={game.rawgId == null && game.coverSource === 'upload' ? game.coverUrl : null}
+            currentCover={game.rawgId == null && keptCover(game) ? game.coverUrl : null}
             extra={
               game.rawgId != null && (
                 <div className="linked">
                   <Icon name="info" className="icon-sm" />
                   <span>
                     Linked to RAWG #{game.rawgId} · release date, genres and description come from RAWG
-                    {game.coverSource === 'upload' ? '. Your uploaded cover is kept.' : ', and so does the cover.'}
+                    {game.coverSource === 'upload'
+                      ? '. Your uploaded cover is kept.'
+                      : game.coverSource === 'igdb'
+                        ? '. Your IGDB cover is kept.'
+                        : ', and so does the cover.'}
                   </span>
                   {metadataEnabled && (
                     <button type="button" className="btn btn-sm" onClick={refresh} disabled={busy !== null}>
@@ -529,6 +567,29 @@ export function GameDetail({
           }}
           initialQuery={game.title}
           onClose={() => setLinking(false)}
+        />
+      )}
+
+      {choosingCover && (
+        <IgdbCoverPicker
+          title={game.title}
+          platform={game.platform}
+          uploadedCover={game.coverSource === 'upload' ? game.coverUrl : null}
+          onClose={() => setChoosingCover(false)}
+          onApply={async (r) => {
+            const g = await pickGameCover(game.id, r.imageId);
+            // Only the cover fields: a change still being saved stays on screen.
+            const merged = { ...(server.current ?? game), coverUrl: g.coverUrl, coverSource: g.coverSource, updatedAt: g.updatedAt };
+            server.current = merged;
+            setGame({ ...merged, ...queued.current });
+            onChanged(merged);
+            setChoosingCover(false);
+            showToast('Cover updated from IGDB');
+            // The button inside an empty cover is gone: leave focus on the one in the actions.
+            requestAnimationFrame(() => {
+              if (document.activeElement === document.body) coverButton.current?.focus();
+            });
+          }}
         />
       )}
 

@@ -9,6 +9,9 @@ export interface Config {
   dataDir: string;
   staticDir: string;
   rawgApiKey: string | undefined;
+  /** Twitch application for IGDB images (ADR-19); used only when both are set. Never log the secret. */
+  igdbClientId: string | undefined;
+  igdbClientSecret: string | undefined;
   logLevel: string;
   /** Fastify `trustProxy`: honour X-Forwarded-For so per-IP limits see the real client. */
   trustProxy: boolean;
@@ -31,6 +34,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     // src/ or dist/ -> backend/ -> repo root -> frontend/dist
     staticDir: path.resolve(env.STATIC_DIR || path.join(here, '..', '..', 'frontend', 'dist')),
     rawgApiKey: env.RAWG_API_KEY?.trim() || undefined,
+    igdbClientId: env.IGDB_CLIENT_ID?.trim() || undefined,
+    igdbClientSecret: env.IGDB_CLIENT_SECRET?.trim() || undefined,
     logLevel: env.LOG_LEVEL || 'info',
     appPassword: env.APP_PASSWORD || undefined,
     ocrUrl: env.OCR_URL?.trim() || undefined,

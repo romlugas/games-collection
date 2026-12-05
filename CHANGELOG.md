@@ -2,6 +2,26 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.10.0
+
+IGDB images for game covers and console logos (ADR-19, ROM-156). **Database migration 4** runs at startup and keeps all data. Two new optional variables, `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET`. Credentials saved from the app are stored in `data/igdb-credentials`, so **backups of `data/` contain them**.
+
+### Added
+
+- **IGDB API** (backend): save or remove Twitch credentials (`/api/settings/igdb`, write-only), search game covers and console logos, get a suggestion per item, pick an image and remove a console logo. Images are downloaded and served from `data/covers`. `/api/health` gains `igdbEnabled` (ROM-157).
+- Consoles gain `imageUrl` and `imageSource`; `Game.coverSource` can be `igdb`. RAWG never replaces or removes an IGDB cover (ROM-157).
+- The content security policy allows images from `images.igdb.com` (ROM-157).
+- **IGDB images card** in Settings, under the RAWG key: Twitch Client ID and Client Secret, checked before saving, the secret is never shown again; Remove; "Images from IGDB.com" (ROM-159).
+- **Choose cover (IGDB)** on the game sheet: search IGDB, pick a cover. Replacing a cover you uploaded asks first. The sheet shows where the cover comes from (ROM-159).
+- **Console logos:** **Choose logo (IGDB)** and **Remove logo** on the console sheet. The logo shows on console cards, the console sheet, the wishlist and the game sheet, on a light or dark plate chosen per logo so it stays readable in both themes. Consoles without a logo keep the generated tile (ROM-159).
+- **Find missing images…** in Settings: fills covers and logos only for items that have no image. Find, then review (sure matches ticked, uncertain ones left for you to choose), then save, then a summary. It never replaces an existing image, and one failure does not stop the rest (ROM-159).
+- Every IGDB action is hidden when no IGDB credentials are set; the app then works as in 0.9.0 (ROM-159).
+- README section **IGDB images** (how to create Twitch credentials), `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` in `.env.example` and both compose files (ROM-160).
+
+### Development
+
+- The QA regression suite gains an `igdb` suite against a fake Twitch / IGDB / image host (`qa/fake-upstreams.mjs`); no real credential is used (ROM-161).
+
 ## 0.9.0
 
 One + button to add games and consoles, and a Settings screen with the theme, the animations and the RAWG key (ADR-18, ROM-140). No database change, no new variable, no breaking change. A RAWG key saved in Settings is stored in `data/rawg-key`, so **backups of `data/` now contain it**.

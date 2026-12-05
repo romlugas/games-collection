@@ -76,7 +76,7 @@ describe('RAWG preview and link', () => {
     expect((await ctx.app.inject('/api/metadata/games/0')).statusCode).toBe(400);
     expect((await ctx.app.inject('/api/metadata/games/abc')).statusCode).toBe(400);
     meta.getGame = async () => {
-      throw new MetadataError('Metadata provider unreachable');
+      throw new MetadataError('RAWG is unreachable');
     };
     expect((await ctx.app.inject('/api/metadata/games/3498')).statusCode).toBe(502);
   });
@@ -141,7 +141,7 @@ describe('RAWG preview and link', () => {
     const before = (await ctx.app.inject(`/api/games/${g.id}`)).body;
     expect((await link(g.id, { rawgId: 999 })).statusCode).toBe(404);
     meta.getGame = async () => {
-      throw new MetadataError('Metadata provider unreachable', 504);
+      throw new MetadataError('RAWG is unreachable', 504);
     };
     expect((await link(g.id, { rawgId: 3498 })).statusCode).toBe(504);
     expect((await ctx.app.inject(`/api/games/${g.id}`)).body).toBe(before);

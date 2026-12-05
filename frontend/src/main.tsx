@@ -15,6 +15,7 @@ import './photoImport.css';
 import './rawgLink.css';
 import './fab.css';
 import './settings.css';
+import './igdb.css';
 import './motion.css';
 import './a11y.css';
 

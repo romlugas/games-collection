@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
+import { HttpError } from './errors.js';
 import { rawgResized } from './rawg.js';
 
 const EXT_BY_TYPE: Record<string, string> = {
@@ -12,6 +13,7 @@ const EXT_BY_TYPE: Record<string, string> = {
 };
 
 const MAX_BYTES = 15 * 1024 * 1024;
+const DOWNLOAD_TIMEOUT_MS = 20_000;
 
 export const COVERS_PREFIX = '/covers/';
 
@@ -33,7 +35,7 @@ export class CoverStore {
   }
 
   private async fetchImage(url: string): Promise<{ data: Buffer; ext: string } | undefined> {
-    const res = await this.fetchFn(url, { signal: AbortSignal.timeout(20_000) });
+    const res = await this.fetchFn(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
     if (!res.ok) return undefined;
     const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
     const ext = EXT_BY_TYPE[type] ?? (path.extname(new URL(url).pathname).toLowerCase() || '.jpg');
@@ -70,12 +72,41 @@ export class CoverStore {
   }
 
   /**
+   * Downloads an image from a server-built URL (IGDB, ADR-19) and returns its public URL. The content
+   * must really be of type `ext`. Throws a 502 / 504 HttpError and stores nothing when it fails.
+   */
+  async downloadImage(prefix: string, url: string, ext: '.jpg' | '.png'): Promise<string> {
+    let data: Buffer;
+    try {
+      const res = await this.fetchFn(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+      if (!res.ok) {
+        await res.body?.cancel();
+        throw new HttpError(502, `Image download failed (HTTP ${res.status})`);
+      }
+      data = Buffer.from(await res.arrayBuffer());
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      if ((err as Error).name === 'TimeoutError') throw new HttpError(504, 'Image download timed out');
+      throw new HttpError(502, 'Image download failed');
+    }
+    if (data.length > MAX_BYTES || detectImageExt(data) !== ext) {
+      throw new HttpError(502, 'Image download failed: not a usable image');
+    }
+    return this.store(prefix, data, ext);
+  }
+
+  /**
    * Stores an uploaded image under a new random file name (never derived from user input)
    * and returns its public URL. The extension comes from the detected image type.
    */
   async saveUpload(gameId: number, data: Buffer, ext: string): Promise<string> {
+    return this.store(String(gameId), data, ext);
+  }
+
+  /** Atomic write under a new file name; `prefix` and `ext` are server-chosen. */
+  private async store(prefix: string, data: Buffer, ext: string): Promise<string> {
     await this.init();
-    const file = `${gameId}-${Date.now()}-${randomBytes(6).toString('hex')}${ext}`;
+    const file = `${prefix}-${Date.now()}-${randomBytes(6).toString('hex')}${ext}`;
     const tmp = path.join(this.dir, `.${file}.tmp`);
     await fs.writeFile(tmp, data);
     await fs.rename(tmp, path.join(this.dir, file));

@@ -47,7 +47,7 @@ describe('with RAWG (mocked)', () => {
   afterEach(async () => ctx.close());
 
   it('reports metadata enabled', async () => {
-    expect((await ctx.app.inject('/api/health')).json()).toEqual({ ok: true, metadataEnabled: true });
+    expect((await ctx.app.inject('/api/health')).json()).toEqual({ ok: true, metadataEnabled: true, igdbEnabled: false });
   });
 
   it('searches metadata', async () => {

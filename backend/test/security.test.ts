@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { createGame, FakeMetadata, PNG_1PX, setup, type TestContext } from './helpers.js';
 
 const CSP =
-  "default-src 'self'; img-src 'self' data: blob: https://media.rawg.io; style-src 'self' 'unsafe-inline'; " +
+  "default-src 'self'; img-src 'self' data: blob: https://media.rawg.io https://images.igdb.com; style-src 'self' 'unsafe-inline'; " +
   "script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 
 describe('security headers', () => {

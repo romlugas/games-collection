@@ -87,6 +87,8 @@ export async function page({ base = APP, url = '/', w = 1280, h = 900, theme = '
   const context = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, hasTouch: w < 500, isMobile: w < 500, extraHTTPHeaders: { 'x-forwarded-for': nextIp() } });
   context.setDefaultTimeout(8000);
   await context.addInitScript(([t, m]) => { if (sessionStorage.getItem('qa')) return; sessionStorage.setItem('qa', '1'); localStorage.setItem('gc-theme', t); localStorage.setItem('gc.motion', m); }, [theme, motion]);
+  // Pick dialogs and the batch review show IGDB previews straight from images.igdb.com: answer them here.
+  await context.route('https://images.igdb.com/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
   const p = await context.newPage();
   open.add(context);
   context.on('close', () => open.delete(context));
@@ -122,8 +124,11 @@ export const options = async (p, name) => (await listbox(p, name).getByRole('opt
 export const query = (p) => decodeURIComponent(new URL(p.url()).search);
 export const isFocused = (loc) => loc.evaluate((e) => e === document.activeElement);
 export const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+export const fab = (p) => p.locator('.fab');
+export const fabItems = (p) => p.locator('.fab-item');
+export const focusName = (p) => p.evaluate(() => { const e = document.activeElement; return e.id || e.getAttribute('aria-label') || e.textContent.trim().slice(0, 40) || e.tagName; });
 export async function openAdd(p) {
-  await p.locator('.fab').click();
+  await fab(p).click();
   await p.getByRole('button', { name: /^add game/i }).click();
   const d = p.getByRole('dialog', { name: 'Add a game' });
   await d.waitFor();

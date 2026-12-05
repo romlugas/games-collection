@@ -46,13 +46,14 @@
   --dur-fast: 120ms;   /* hover, press, small fades, exits of small things */
   --dur-base: 200ms;   /* toasts, dialogs, badges, cover fade-in */
   --dur-slow: 280ms;   /* side panel, bottom sheet, grid reordering */
+  --dur-exit: 150ms;   /* closing of small things (+ menu, dialogs) */
   --ease-out: cubic-bezier(.2, .8, .2, 1);   /* things that enter */
   --ease-in: cubic-bezier(.4, 0, 1, 1);      /* things that leave */
   --ease-move: cubic-bezier(.4, 0, .2, 1);   /* things that move on screen */
   --m-move: 1;          /* multiplies every translate / scale distance */
 }
 :root[data-motion="reduced"] { --m-move: 0; }                 /* fades only: no slide, no scale */
-:root[data-motion="off"] { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; --m-move: 0; }
+:root[data-motion="off"] { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; --dur-exit: 0ms; --m-move: 0; }
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { transition: none !important; animation: none !important; }
 
 .ccard .ctile, .ccard .lift-shadow { transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
@@ -126,7 +127,7 @@
 <body>
 <div class="mock-bar" role="region" aria-label="Mockup navigation (not part of the product)">
   <span class="tag">Mockup</span><strong>Consoles — grid</strong>
-  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">From photo</a><a href="motion.html">Motion</a><a href="consoles.html" aria-current="page">Consoles</a><a href="console-detail.html">Console sheet</a><a href="console-edit.html">Console add/edit</a><a href="consoles-phone.html">Consoles · phone</a><a href="rawg-link.html">RAWG link</a></nav>
+  <nav aria-label="Mockup screens"><a href="index.html">Overview</a><a href="a-collection.html">A · Collection</a><a href="b-collection-grid.html">B · Grid</a><a href="b-collection-list.html">B · List</a><a href="game-detail.html">Detail</a><a href="add-game.html">Add</a><a href="edit-game.html">Edit</a><a href="filters-search.html">Filters</a><a href="wishlist.html">Wishlist</a><a href="statistics.html">Stats</a><a href="empty-states.html">Empty states</a><a href="mobile.html">Mobile</a><a href="login.html">Login</a><a href="version.html">Version</a><a href="photo-import.html">From photo</a><a href="motion.html">Motion</a><a href="consoles.html" aria-current="page">Consoles</a><a href="console-detail.html">Console sheet</a><a href="console-edit.html">Console add/edit</a><a href="consoles-phone.html">Consoles · phone</a><a href="rawg-link.html">RAWG link</a><a href="add-menu.html">+ menu</a><a href="settings.html">Settings</a><a href="igdb-settings.html">IGDB settings</a><a href="igdb-cover.html">IGDB cover</a><a href="igdb-logos.html">IGDB logos</a><a href="igdb-batch.html">IGDB batch</a></nav>
 </div>
 <div class="app">
 <aside class="sidebar" aria-label="Navigation">
