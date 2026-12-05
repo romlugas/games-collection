@@ -2,11 +2,24 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
-## Unreleased
+## 0.9.0
+
+One + button to add games and consoles, and a Settings screen with the theme, the animations and the RAWG key (ADR-18, ROM-140). No database change, no new variable, no breaking change. A RAWG key saved in Settings is stored in `data/rawg-key`, so **backups of `data/` now contain it**.
 
 ### Added
 
-- **RAWG key from the app:** new write-only API (`GET`, `PUT`, `DELETE /api/settings/rawg`) to save or remove the RAWG key without a restart. The key is checked with RAWG, stored in `data/rawg-key` and wins over `RAWG_API_KEY`. No database change, no new variable. Backups of `data/` now contain a saved key (ADR-18, ROM-141).
+- **+ add menu.** A single **+** button at the bottom right of every screen, on desktop and phone. It opens **Add game** and **Add console**; from the Wishlist they add to the wishlist. Esc or a tap outside closes it and focus returns to +. It follows the Animations setting (Full / Reduced / Off) (ROM-142).
+- **Settings screen** (`/settings`): **Theme** (System / Light / Dark), **Animations** (Full / Reduced / Off) and the **RAWG key**. Open it from the Settings button at the bottom of the sidebar, or from **More → Settings** on a phone (ROM-143).
+- **RAWG key from the app:** new write-only API (`GET`, `PUT`, `DELETE /api/settings/rawg`), behind the login, to save or remove the RAWG key without a restart. The key is checked with RAWG before it is saved, is never sent back to the browser (last 4 characters at most), is stored in `data/rawg-key` and wins over `RAWG_API_KEY`; removing it falls back to the variable (ADR-18, ROM-141).
+
+### Changed
+
+- The **Add game** button in the top bar, **Add console** on the Consoles page, the two add buttons on the Wishlist page and the phone's old + button are replaced by the + menu. The empty-state buttons stay (ROM-142).
+- The **Display settings** popover is replaced by the Settings screen (ROM-143).
+
+### Development
+
+- The QA regression suite opens the + menu, then picks **Add game** (ROM-144).
 
 ## 0.8.1
 
