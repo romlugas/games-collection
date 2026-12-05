@@ -80,7 +80,16 @@ export function Modal({
   // App's own `.legacy` container (the Edit dialog on the detail page) would otherwise be unstyled.
   return (
     <div className="legacy">
-      <div className={`modal-backdrop${closing ? ' is-closing' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div
+        className={`modal-backdrop${closing ? ' is-closing' : ''}`}
+        onMouseDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          // The press would move focus to <body> after close() has already handed it back to the opener
+          // (with Animations Off the dialog is gone before the browser's default action runs).
+          e.preventDefault();
+          close();
+        }}
+      >
         <div
           className={`modal ${wide ? 'modal-wide' : ''} ${className}`.trim()}
           role="dialog"
