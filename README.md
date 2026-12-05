@@ -251,7 +251,7 @@ The project ships two compose files. **You never need to edit either of them.**
 | `docker-compose.yml` | **built on the NAS** from the source (`build: .`) | `.env` next to it | the default install in [section 2](#2-install-on-synology-dsm-7) |
 | `docker-compose.portainer.yml` | **pulled** from a registry (`IMAGE`) | environment variables: Portainer's stack editor, or `.env` next to it | Portainer, or Container Manager without the source |
 
-Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:0.8.1` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
+Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:0.9.0` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
 
 In prebuilt mode you configure these variables (see the [configuration reference](#11-configuration-reference)):
 
@@ -304,8 +304,8 @@ Works with Portainer CE or BE on any Docker host, including a Synology NAS.
 2. Copy `.env.example` to `.env` on your computer and fill it in ([section 2, step 3](#step-3--create-env)). Optionally add an `IMAGE=` line to pin a version, and a `DATA_PATH=` line if your data folder is not `/volume1/docker/games-collection/data`:
 
    ```ini
-   IMAGE=ghcr.io/romlugas/games-collection:0.8.1
-   OCR_IMAGE=ghcr.io/romlugas/games-collection-ocr:0.8.1
+   IMAGE=ghcr.io/romlugas/games-collection:0.9.0
+   OCR_IMAGE=ghcr.io/romlugas/games-collection-ocr:0.9.0
    ```
 
 3. Upload `.env` into `docker/games-collection`. You do **not** need `Dockerfile`, `backend/`, `frontend/` or `docker-compose.yml`.
@@ -347,7 +347,7 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u <your-user> --password-stdin
 # build both architectures and push them as one multi-arch tag
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
-  -t ghcr.io/<your-user>/games-collection:0.8.1 \
+  -t ghcr.io/<your-user>/games-collection:0.9.0 \
   -t ghcr.io/<your-user>/games-collection:latest \
   --push .
 ```
@@ -543,7 +543,7 @@ sudo docker logs --tail 100 games-collection
 
 Take a photo of a shelf of games and the app suggests the titles it reads on the **spines**. You see one row per suggestion, tick or correct the ones you want, and only those are added. **Results are suggestions: always check them.** Only spines are supported (not front covers, not boxes lying flat), and reading is best with a sharp, well-lit photo taken straight on.
 
-- **Where.** Open **Add a game** (the **Add game** button, the + button on a phone, or **Add your first game**): it opens on the **From photo** tab, next to **Search RAWG** and **Manual entry**. From the Wishlist, and from "Add …" after a search with no results, it opens on **Search RAWG**; the photo tab is one tap away. Switching tabs keeps the analysis and its suggestions; closing the dialog cancels them. When photo import is off, there is no photo tab and the dialog opens on **Search RAWG**.
+- **Where.** Open **Add a game** (the **+** button at the bottom right, then **Add game**, or **Add your first game**): it opens on the **From photo** tab, next to **Search RAWG** and **Manual entry**. From the Wishlist, and from "Add …" after a search with no results, it opens on **Search RAWG**; the photo tab is one tap away. Switching tabs keeps the analysis and its suggestions; closing the dialog cancels them. When photo import is off, there is no photo tab and the dialog opens on **Search RAWG**.
 - **100 % local.** The photo is read by the `ocr` container of your own stack. Nothing is sent to the internet, and the container has no network access except to the app. The photo is processed in memory and **is not kept**: it is not saved to disk or the database and not logged. Only the titles you confirm are looked up on RAWG (if you set a key) and added.
 - **Needs login if you set `APP_PASSWORD`**, like the rest of the app.
 - **Resources.** The `ocr` service is limited to **1 GB of RAM and 1 CPU** in both compose files (`mem_limit: 1g`, `cpus: 1`), so it cannot starve the app or the NAS. A photo uses about 700 MB of RAM at peak and about 90 MB when idle. Measured on a 12 MP test photo with 1 CPU: about 2.5 s on a fast 16-core PC. A DS218+ is expected to be roughly 4x slower, so allow about 8-12 s per photo (not measured on the NAS itself). Only one photo is analysed at a time. The image is about 164 MB to pull.
