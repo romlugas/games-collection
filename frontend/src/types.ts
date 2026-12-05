@@ -96,6 +96,14 @@ export interface Health {
   metadataEnabled: boolean;
 }
 
+/** GET / PUT / DELETE /api/settings/rawg (ADR-18). The key itself is never returned. */
+export interface RawgKeyStatus {
+  configured: boolean;
+  source: 'saved' | 'env' | 'none';
+  /** Last 4 characters of the key in force; can be null while configured. */
+  hint: string | null;
+}
+
 export interface VersionInfo {
   version: string;
   updateCheck: boolean;

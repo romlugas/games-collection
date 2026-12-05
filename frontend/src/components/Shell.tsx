@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '../icons';
-import type { ThemeMode } from '../theme';
-import type { MotionLevel } from '../motion';
-import { DisplayGroups, DisplayPopover } from './DisplaySettings';
 import { AddMenu, type AddKind } from './AddMenu';
 import type { RoutePath } from '../url';
 import type { UpdateBadge as Badge } from '../updateModel';
@@ -102,11 +99,9 @@ function SearchBox({ value, onChange, noun }: { value: string; onChange: (q: str
 }
 
 /** Phone only. A disclosure (not role="menu") so it can hold the update link, its Dismiss button and the version text. */
-function MoreMenu({ theme, onTheme, motion, onMotion, onSignOut, version, badge, onDismissUpdate }: {
-  theme: ThemeMode;
-  onTheme: (m: ThemeMode) => void;
-  motion: MotionLevel;
-  onMotion: (m: MotionLevel) => void;
+function MoreMenu({ path, onNavigate, onSignOut, version, badge, onDismissUpdate }: {
+  path: RoutePath | null;
+  onNavigate: (path: RoutePath) => void;
   onSignOut?: () => void;
   version: string | null;
   badge: Badge | null;
@@ -118,7 +113,7 @@ function MoreMenu({ theme, onTheme, motion, onMotion, onSignOut, version, badge,
 
   useEffect(() => {
     if (!open) return;
-    wrap.current?.querySelector<HTMLElement>('.more-panel a, .more-panel button, .more-panel input:checked')?.focus();
+    wrap.current?.querySelector<HTMLElement>('.more-panel a, .more-panel button')?.focus();
     const onDown = (e: MouseEvent) => {
       if (!wrap.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -158,10 +153,18 @@ function MoreMenu({ theme, onTheme, motion, onMotion, onSignOut, version, badge,
       {open && (
         <div className="more-menu more-panel" id="more-panel">
           {badge && <UpdateBadge badge={badge} onDismiss={onDismissUpdate} />}
-          <div className="more-display">
-            <DisplayGroups theme={theme} onTheme={onTheme} motion={motion} onMotion={onMotion} prefix="mm" />
-            <p className="disp-note">Saved on this device only.</p>
-          </div>
+          <NavLink
+            path="/settings"
+            current={path}
+            className="more-link"
+            onNavigate={(to) => {
+              setOpen(false);
+              onNavigate(to);
+            }}
+          >
+            <Icon name="settings" />
+            Settings
+          </NavLink>
           {onSignOut && (
             <button
               type="button"
@@ -193,10 +196,6 @@ export function Shell({
   q,
   onSearch,
   onNavigate,
-  theme,
-  onTheme,
-  motion,
-  onMotion,
   onAdd,
   onSignOut,
   version,
@@ -210,10 +209,6 @@ export function Shell({
   q: string;
   onSearch: (q: string) => void;
   onNavigate: (path: RoutePath) => void;
-  theme: ThemeMode;
-  onTheme: (m: ThemeMode) => void;
-  motion: MotionLevel;
-  onMotion: (m: MotionLevel) => void;
   /** A choice of the + menu. On the Wishlist page both choices add to the wishlist. */
   onAdd: (kind: AddKind) => void;
   /** Set only when APP_PASSWORD is configured: shows "Sign out". */
@@ -257,6 +252,12 @@ export function Shell({
         </nav>
         <div className="sidebar-foot vfoot">
           {badge && <UpdateBadge badge={badge} onDismiss={dismiss} />}
+          <div className="nav">
+            <NavLink path="/settings" current={path} onNavigate={onNavigate}>
+              <Icon name="settings" />
+              Settings
+            </NavLink>
+          </div>
           {onSignOut && (
             <button type="button" className="nav-btn" onClick={onSignOut}>
               <Icon name="logout" />
@@ -274,12 +275,9 @@ export function Shell({
         <header className="topbar">
           <SearchBox value={q} onChange={onSearch} noun={searchNoun} />
           <span className="spacer" />
-          <DisplayPopover theme={theme} onTheme={onTheme} motion={motion} onMotion={onMotion} />
           <MoreMenu
-            theme={theme}
-            onTheme={onTheme}
-            motion={motion}
-            onMotion={onMotion}
+            path={path}
+            onNavigate={onNavigate}
             onSignOut={onSignOut}
             version={version ?? null}
             badge={badge ?? null}

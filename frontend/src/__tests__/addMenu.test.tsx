@@ -7,7 +7,7 @@ import type { RoutePath } from '../url';
 const noop = () => {};
 const shell = (path: RoutePath, onAdd: (kind: 'game' | 'console') => void = noop) =>
   render(
-    <Shell path={path} q="" onSearch={noop} onNavigate={noop} theme="system" onTheme={noop} motion="full" onMotion={noop} onAdd={onAdd}>
+    <Shell path={path} q="" onSearch={noop} onNavigate={noop} onAdd={onAdd}>
       <p>x</p>
     </Shell>,
   );

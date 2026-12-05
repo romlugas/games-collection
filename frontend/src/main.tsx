@@ -14,6 +14,7 @@ import './states.css';
 import './photoImport.css';
 import './rawgLink.css';
 import './fab.css';
+import './settings.css';
 import './motion.css';
 import './a11y.css';
 

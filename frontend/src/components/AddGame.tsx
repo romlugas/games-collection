@@ -208,8 +208,7 @@ export function AddGame({
             <Banner icon="cloud-off" warn role="status" className="rawg-off">
               <b>Game search is turned off.</b>
               <br />
-              The server has no RAWG API key, so covers and details can’t be fetched. You can still add games by hand. To enable search, set{' '}
-              <code>RAWG_API_KEY</code> in the server’s environment and restart the container (see README).
+              The server has no RAWG API key, so covers and details can’t be fetched. You can still add games by hand. To enable search, add a key in Settings.
             </Banner>
           )}
           {hasPhoto && (

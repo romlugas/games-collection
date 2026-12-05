@@ -77,25 +77,6 @@
 @keyframes m-pop-in { from { opacity: 0; transform: translateY(calc(-4px * var(--m-move))); } }
 .fb-menu.is-closing, .sort-pop .menu.is-closing { animation: m-fade-out var(--dur-fast) var(--ease-in) forwards; pointer-events: none; }
 
-/* Display settings popover and the More panel groups */
-.disp-wrap { position: relative; }
-.disp-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; width: 300px; padding: 14px; display: grid; gap: 14px;
-  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--pop-shadow);
-  animation: m-toast-in var(--dur-fast) var(--ease-out); }
-.disp-group { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 6px; }
-.disp-group legend { padding: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
-.disp-seg { display: flex; position: relative; }
-.disp-opt { flex: 1; display: flex; position: relative; }
-.disp-opt label { flex: 1; display: grid; place-items: center; min-height: 36px; padding: 0 8px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-2); cursor: pointer; }
-.disp-opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.disp-opt input:checked + label { background: var(--surface); color: var(--accent-text); box-shadow: 0 0 0 1px var(--border-strong); }
-.disp-opt input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 1px; }
-.disp-desc { font-size: 13px; color: var(--muted); }
-.disp-note { font-size: 13px; color: var(--muted); }
-.more-display { display: grid; gap: 12px; padding: 8px 12px 6px; }
-.more-display .disp-opt label { min-height: 40px; }
-@media (forced-colors: active) { .disp-opt input:checked + label { background: Highlight; color: HighlightText; forced-color-adjust: none; } }
-
 /* Loading states. Full: unchanged. Reduced: no shimmer, slower spinners, a pulsing bar. Off: static
    (theme.css removes every animation) with a striped bar. */
 :root[data-motion="reduced"] .skel-card i { animation: none; }
