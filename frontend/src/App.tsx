@@ -7,6 +7,7 @@ import { ConfirmDelete } from './components/ConfirmDelete';
 import { GameDetail } from './components/GameDetail';
 import { NowPlaying } from './components/NowPlaying';
 import { BootScreen, Login, type LoginNotice } from './components/Login';
+import { SettingsPage } from './components/Settings';
 import { Shell } from './components/Shell';
 import { Banner, EmptyState, ServerBanner, SkeletonGrid } from './components/States';
 import { Statistics } from './components/Statistics';
@@ -249,11 +250,12 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
     };
   }, []);
 
-  useEffect(() => {
+  const readHealth = useCallback((fallback: boolean) => {
     getHealth()
       .then((h) => setMetadataEnabled(h.metadataEnabled))
-      .catch(() => setMetadataEnabled(false));
+      .catch(() => setMetadataEnabled(fallback));
   }, []);
+  useEffect(() => readHealth(false), [readHealth]);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -489,12 +491,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
         q={filters.q}
         onSearch={(q) => updateFilters({ q })}
         onNavigate={navigate}
-        theme={theme}
-        onTheme={setTheme}
-        motion={motion}
-        onMotion={setMotion}
-        onAdd={() => (path === '/consoles' ? setConsoleDialog({}) : openAdd())}
-        addKind={path === '/consoles' ? 'console' : 'game'}
+        onAdd={(kind) => (kind === 'game' ? openAdd() : setConsoleDialog(path === '/wishlist' ? { status: 'wishlist' } : {}))}
         searchNoun={path === '/consoles' || (path === '/wishlist' && wlTab === 'consoles') ? 'consoles' : 'games'}
         counts={allLoaded && consolesLoaded ? navCounts(allGames, consoles) : null}
         onSignOut={onSignOut}
@@ -693,10 +690,6 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                 </div>
                 <div className="tools">
                   <SortConsoles sort={consoleSort} onChange={setConsoleSort} />
-                  <button type="button" className="btn btn-primary desktop-only" onClick={() => setConsoleDialog({})}>
-                    <Icon name="plus" className="icon-sm" />
-                    Add console
-                  </button>
                 </div>
               </div>
               {!consolesLoaded && !consolesError && <SkeletonGrid label="Loading your consoles" count={4} />}
@@ -767,9 +760,8 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                       }`}
                 </p>
               </div>
+              {wlTab === 'games' && (
               <div className="tools wl-tools">
-                {wlTab === 'games' && (
-                <>
                 <div className="segmented" role="group" aria-label="Show">
                   {(
                     [
@@ -791,19 +783,8 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                     ))}
                   </select>
                 </label>
-                <button type="button" className="btn btn-primary" onClick={() => openAdd()}>
-                  <Icon name="plus" className="icon-sm" />
-                  Add to wishlist
-                </button>
-                </>
-                )}
-                {wlTab === 'consoles' && (
-                  <button type="button" className="btn btn-primary" onClick={() => setConsoleDialog({ status: 'wishlist' })}>
-                    <Icon name="plus" className="icon-sm" />
-                    Add a console to the wishlist
-                  </button>
-                )}
               </div>
+              )}
             </div>
             <WishlistTabs tab={wlTab} games={wishlistGames.length} consoles={wishedConsoles.length} onChange={changeTab} />
             <div id="wl-panel" role="tabpanel" aria-labelledby={`wl-tab-${wlTab}`} className="wl-panel">
@@ -934,6 +915,9 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
               ))}
             {allLoaded && <Statistics games={allGames} consoles={consoles} onGoCollection={() => navigate('/')} onGoConsoles={() => navigate('/consoles')} />}
           </>
+        )}
+        {path === '/settings' && (
+          <SettingsPage theme={theme} onTheme={setTheme} motion={motion} onMotion={setMotion} onRawgChange={readHealth} />
         )}
         {path === null && (
           <Placeholder title="Page not found" text="That address does not exist. Use the navigation to get back." />

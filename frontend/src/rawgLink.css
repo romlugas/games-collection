@@ -39,6 +39,8 @@
 .rs-picked { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px; border-radius: 10px; background: var(--surface-2); }
 .rs-picked .rs-cover { width: 72px; aspect-ratio: 16 / 9; height: auto; border-radius: 6px; object-fit: cover; }
 .rs-picked small { display: block; font-size: 13px; color: var(--muted); }
+/* ROM-137: game titles and the searched text may have no spaces. */
+.rs-for, .rs-picked > div, .rs-empty h3, .rs .banner { overflow-wrap: anywhere; }
 .rs-table { width: 100%; border-collapse: collapse; font-size: 15px; }
 .rs-table th, .rs-table td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 .rs-table thead th { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-top: 0; }

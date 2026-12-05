@@ -4,7 +4,7 @@
 @media (pointer: coarse), (max-width: 760px) {
   .btn, .btn-sm, .icon-btn, .chip, .input, .select, .textarea,
   .segmented a, .segmented button, .detail-block .segmented button,
-  .quick-menu button, .sort-pop li, .fb-menu .opt, .more-menu button, .toast button, .link-btn,
+  .quick-menu button, .sort-pop li, .fb-menu .opt, .more-menu button, .more-menu .more-link, .nav a, .toast button, .link-btn,
   .legacy .btn, .legacy input:not([type="checkbox"]):not([type="radio"]), .legacy select, .legacy .tag button {
     min-height: 44px;
   }
@@ -26,7 +26,7 @@
     border: 1px solid ButtonText;
   }
   .chip[aria-pressed="true"], .segmented [aria-pressed="true"], .segmented [aria-current="page"],
-  .bottom-nav a[aria-current="page"], .nav a[aria-current="page"] {
+  .bottom-nav a[aria-current="page"], .nav a[aria-current="page"], .more-link[aria-current="page"] {
     background: Highlight; color: HighlightText; forced-color-adjust: none;
   }
   /* Primary buttons. legacy.css (dialogs), theme.css and states.css set accent colours with higher specificity,

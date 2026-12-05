@@ -8,6 +8,8 @@
 .legacy .meta-result[aria-disabled='true'] { opacity: 0.75; }
 .legacy .in-collection { margin-left: auto; font-size: 0.8rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
 .legacy .picked { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+/* ROM-137: a title with no spaces wraps beside the thumbnail instead of widening the dialog. */
+.legacy .picked > div { min-width: 0; overflow-wrap: anywhere; }
 .legacy .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .legacy .tag-input { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
 .legacy .tag-input input { flex: 1; min-width: 140px; border: 0; background: none; outline: none; padding: 4px; font: inherit; color: inherit; }

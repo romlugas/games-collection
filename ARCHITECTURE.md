@@ -102,7 +102,11 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
 - `Game.coverSource` is `'rawg' | 'upload' | null`. `refresh-metadata` never replaces a cover whose `coverSource` is `upload`; a RAWG cover sets it to `rawg` (B2)
 - `GET  /api/platforms` → `string[]` (distinct platforms in the collection, for the filter dropdown)
 - `GET  /api/metadata/search?q=` → `{ results: [{ rawgId, title, releaseDate, coverUrl, platforms: string[] }] }` (coverUrl here is the remote RAWG thumbnail, for preview only)
-- When `RAWG_API_KEY` is missing, `/api/metadata/*` returns `503 { error: "Metadata lookup disabled" }`; everything else still works (manual entry).
+- When no RAWG key is in force (neither saved from the app nor `RAWG_API_KEY`, ADR-18), `/api/metadata/*` returns `503 { error: "Metadata lookup disabled" }`; everything else still works (manual entry). `metadataEnabled` in `/api/health` follows the key in force, without a restart.
+- **RAWG key** (release 0.9.0, ADR-18, [ROM-141](/ROM/issues/ROM-141)). All behind the login (B4). The key is write-only: no response contains it. Every answer below carries `Cache-Control: no-store`.
+  - `GET /api/settings/rawg` → `{ configured: boolean, source: 'saved' | 'env' | 'none', hint: string | null }`. `hint` is the last 4 characters of the key in force; `null` without a key (and for a `RAWG_API_KEY` shorter than 12 characters).
+  - `PUT /api/settings/rawg` body `{ key: string }` (trimmed; 16-64 letters and digits) → `200`, same shape. `400 { error }` for a missing or malformed key, or one RAWG rejects (the message never repeats it); `502 { error }` when RAWG cannot be reached or answers with another error; `429` over 10 requests/min per client IP. On any error nothing changes.
+  - `DELETE /api/settings/rawg` → `200`, same shape. Removes the saved key (`RAWG_API_KEY` applies again if set). Idempotent; never changes the environment variable.
 - Every response (API, SPA, covers, errors) carries the ADR-6 CSP and the other `@fastify/helmet` headers; no HSTS (B3)
 - JSON bodies over 256 KiB → `413 { error }`; only the cover upload route accepts more (5 MiB file + 1 MiB multipart envelope) (B3)
 - `GET /api/metadata/search` is limited to 30 requests/minute per client IP → `429 { error }` with `Retry-After`. The limiter is in memory (resets on restart) and opt-in per route through `rateLimitConfig()` in `backend/src/security.ts`, which B4 reuses for `POST /api/login` (B3)
@@ -135,7 +139,7 @@ Not built yet. Each item moves to the "implemented" section when its ticket is m
 
 | Var | Default | Purpose |
 |---|---|---|
-| `RAWG_API_KEY` | — | RAWG key. Optional; enables metadata lookup |
+| `RAWG_API_KEY` | — | Secret. RAWG key. Optional; enables metadata lookup. A key saved from the app wins over it (ADR-18) |
 | `PORT` | `8080` | HTTP port inside the container |
 | `DATA_DIR` | `/data` | DB + covers location (mount the volume here) |
 | `TZ` | `UTC` | Timezone |
@@ -317,6 +321,17 @@ Board request [ROM-92](/ROM/issues/ROM-92), target release 0.6.0. Mockups: [ROM-
 - **No Undo** in 0.6.0 (it would need the old values stored). The confirmation step lists what will change and what never changes, and RAWG data can always be fetched again.
 - **Motion.** No new animation type; the ROM-75/ROM-81 tokens and the Full / Reduced / Off setting apply.
 - **Deployment.** Nothing changes for the NAS: same image, no migration, no new env variable.
+
+### ADR-18: RAWG key settable from the app
+Board request [ROM-140](/ROM/issues/ROM-140), target release 0.9.0. Backend and docs: [ROM-141](/ROM/issues/ROM-141).
+- **Storage.** `<DATA_DIR>/rawg-key`, a plain text file holding only the key, mode `0600`, owned by `PUID:PGID`. Written atomically (temporary file in the same folder, flushed, then renamed). A file rather than a table: no migration, the secret stays out of `games.db`, and deleting one file resets it. It is not encrypted: any encryption key would have to sit next to it. It is outside `covers/` and the SPA folder, so no HTTP path serves it. An unreadable file is logged (error code only) and ignored, so the app still starts.
+- **Precedence.** Saved key, then `RAWG_API_KEY`, then no key (metadata off). Saving or removing applies to the next request, without a restart. Requests already running may finish with the previous key.
+- **Write-only.** The API returns only whether a key is configured, where it comes from and its last 4 characters. The key is never returned, never logged (Fastify's request log has no bodies) and never put in an error message.
+- **Verified before storing.** `PUT` first makes one small RAWG request with the new key. RAWG answering 401/403 gives `400`; no answer or any other error gives `502`. Nothing is stored in either case. At startup the saved key is not checked again.
+- **Access.** Behind the login like the rest of the API. With `APP_PASSWORD` unset, anyone who can reach the app can replace or remove the key (but never read it), as they can already edit the collection.
+- **Backups.** A copy of `data/` now contains the key when one was saved from the app: backups must be protected like `.env`.
+- **UI (Frontend ticket).** The Settings screen replaces the ROM-81 "Display settings" popover, and the + add menu (game or console) replaces the per-page add buttons.
+- **Deployment.** Nothing changes for the NAS: same image, same volume, no migration, no new env variable. An older image ignores the file and uses `RAWG_API_KEY` only.
 
 ## Work plan (from [ROM-27](/ROM/issues/ROM-27))
 

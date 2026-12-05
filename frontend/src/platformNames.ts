@@ -28,6 +28,12 @@ export function shortPlatform(name: string): string {
   return SHORT[name] ?? name;
 }
 
+/** A stored free-text platform with a word too long to fit a narrow card: it has to be allowed to break. */
+export function hasLongWord(name: string): boolean {
+  // 11 letters ("PlayStation") still fit; the longest word in the fixed list has 9.
+  return name.split(/\s+/).some((word) => word.length > 11);
+}
+
 export function shortPlatforms(names: string[]): string[] {
   return [...new Set(names.map(shortPlatform))];
 }

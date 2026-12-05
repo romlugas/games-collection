@@ -12,6 +12,8 @@ import { registerConsoleRoutes } from './routes/consoles.js';
 import { registerGameRoutes } from './routes/games.js';
 import { registerImportRoutes } from './routes/import.js';
 import { registerMetadataRoutes } from './routes/metadata.js';
+import { registerSettingsRoutes } from './routes/settings.js';
+import { RawgSettings } from './rawgSettings.js';
 import { OcrClient, type OcrOptions } from './ocr.js';
 import { GameRepository } from './games.js';
 import { JSON_BODY_LIMIT, registerSecurity } from './security.js';
@@ -23,8 +25,10 @@ export interface AppOptions {
   dataDir: string;
   /** Built SPA directory. Skipped (API-only) when missing. */
   staticDir?: string;
-  /** Undefined when RAWG_API_KEY is not configured. */
+  /** Replaces the client built from `rawg.envKey` (tests). */
   metadata?: MetadataProvider;
+  /** RAWG_API_KEY and a fetch test hook. A key saved in Settings wins over both this and `metadata`. */
+  rawg?: { envKey?: string; fetchFn?: typeof fetch };
   covers?: CoverStore;
   /** ADR-15 photo import. Off unless `url` (OCR_URL) is set. Other fields are test hooks. */
   ocr?: Partial<OcrOptions> & { rawgBudgetMs?: number };
@@ -81,7 +85,15 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   await registerSecurity(app);
   await registerAuth(app, opts.appPassword);
 
-  app.get('/api/health', async () => ({ ok: true, metadataEnabled: !!opts.metadata }));
+  const rawg = new RawgSettings({
+    ...opts.rawg,
+    dataDir: opts.dataDir,
+    fallback: opts.metadata,
+    onReadError: (code) => app.log.warn({ code }, 'saved RAWG key cannot be read; ignoring it'),
+  });
+  const metadata = rawg.provider;
+
+  app.get('/api/health', async () => ({ ok: true, metadataEnabled: !!metadata() }));
 
   const updates = new UpdateChecker({ ...opts.updateCheck, version: opts.version ?? readAppVersion(), log: app.log });
   app.get('/api/version', async (_req, reply) => {
@@ -89,14 +101,15 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     return updates.info();
   });
 
-  registerGameRoutes(app, { repo, covers, metadata: opts.metadata });
+  registerGameRoutes(app, { repo, covers, metadata });
   registerCoverRoutes(app, { repo, covers });
   registerConsoleRoutes(app, { repo: new ConsoleRepository(opts.db) });
-  registerMetadataRoutes(app, { metadata: opts.metadata });
+  registerMetadataRoutes(app, { metadata });
+  registerSettingsRoutes(app, { rawg });
   const ocrUrl = opts.ocr?.url?.trim();
   registerImportRoutes(app, {
     ocr: ocrUrl ? new OcrClient({ ...opts.ocr, url: ocrUrl }) : undefined,
-    metadata: opts.metadata,
+    metadata,
     rawgBudgetMs: opts.ocr?.rawgBudgetMs,
   });
 

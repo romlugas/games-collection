@@ -5,6 +5,7 @@ Use throw-away data (temporary `DATA_DIR`, free port). Never use `data/` or its 
 
 ## 1. Automated (about 10 min)
 - [ ] `scripts/check.sh` ends with "All checks passed" (backend and frontend typecheck + tests, frontend build, multi-arch build).
+- [ ] `scripts/qa.sh` (browser regression suite, CONTRIBUTING.md) ends with "OK".
 - [ ] Any bug fixed since the last release has a test.
 
 ## 2. Smoke test of the real image
@@ -20,13 +21,16 @@ Second container with `-e APP_PASSWORD=fake-qa-password` on another port for the
 ## 3. Flows (browser, mobile 390 px and desktop; layout is checked in section 4)
 | Flow | What to check | Auto |
 |---|---|---|
-| Add game | Manual add works without RAWG; the new game appears in the list | A (API) |
+| + add menu | One **+** at the bottom right on every screen; Add game and Add console, from the Wishlist they add to the wishlist; Esc and outside click close it and focus returns to +; closing the dialog it opened returns focus too; follows Full / Reduced / Off; no other add buttons except in empty states (`rom-145-scripts/menu.mjs`, `create.mjs`) | A (component) + M |
+| Add game | From the + menu, manual add works without RAWG; the new game appears in the list | A (API) |
 | Add a game dialog | From photo, Search RAWG and Manual entry share one width and tab position; only the photo check list is wider; tabs stay put while scrolling; space under the last button, phone included (`rom-119-scripts/dialog.mjs`) | A (classes) + M |
 | Edit game | Title, notes, rating, platform saved; other fields untouched | A (API) |
 | Delete game | Confirmation shown; game gone; its uploaded cover file gone | A (API) |
 | Status | owned / playing / completed / wishlist changes show up in the right place | A (API) |
 | Rating | 1-10 in half stars, can be cleared, out-of-range refused | A |
 | Filters and search | Filter bar menus (Status multi, Platform single, Genre multi) with counts; platform, status, genre, search and sort are in the URL; reload and back/forward restore them; chips and "Clear all" remove filters; result count is announced; an old `?minRating=` link opens and the parameter is dropped; no rating filter in bar or phone sheet; menus follow Full / Reduced / Off | A (model, bar, old link) + M |
+| Settings | `/settings` from the sidebar button and from More → Settings on a phone; Theme (System / Light / Dark) and Animations apply at once and survive reload (`rom-145-scripts/settings.mjs`) | A (component) + M |
+| RAWG key | Save and remove apply without restart or reload; invalid or malformed key refused and nothing saved; a saved key wins over `RAWG_API_KEY`, removing it falls back; only the last 4 characters are shown; server down, 500 and 429 give a readable message | A (API, component) + M |
 | Wishlist | Separate page; "out now" vs "not released"; moving to owned removes it | A (model, API) |
 | Now playing | Only `playing` games, most recently updated first | A (model) |
 | Statistics | Counts, completion %, average rating, platforms, genres, monthly chart; wishlist counted apart; empty collection OK | A (model) + M |
@@ -36,10 +40,15 @@ Second container with `-e APP_PASSWORD=fake-qa-password` on another port for the
 | RAWG disabled | No key: search and refresh say "disabled" (503), manual add/edit still work | A |
 | Login | Wrong password 401; 5 attempts per minute then 429 with a visible countdown; right password sets an HttpOnly cookie; sign out; API and `/covers` refused without cookie; `/api/health` public | A |
 
+### RAWG key security (real image, when settings, login or file serving change)
+`WT=<worktree> docs/qa/rom-145-scripts/rawg-security.sh` (image name is set in the script). Use fake keys only.
+- [ ] With `APP_PASSWORD` set, `GET`, `PUT`, `DELETE /api/settings/rawg` are refused without a valid cookie.
+- [ ] No response returns the key; `data/rawg-key` is mode 0600 and no path serves it; the key is not in the container logs.
+
 ## 4. Visual check (real browser, mandatory)
 Run against the production image (section 2), never only `vite dev`. Playwright in Docker is fine: `mcr.microsoft.com/playwright` with `--network host`; `docs/qa/visual-check.mjs` is a starting script (it needs a collection with a manual game, a RAWG-linked game and a wishlist game; create them over the API with fake data).
-Screens: **Add game** (Search RAWG tab and Manual entry tab), **Edit** opened from the detail page (a RAWG-linked game and a manual game), **Detail page**, **Wishlist**, and the **Delete confirmation** (from the detail page and from the Edit dialog).
-Each screen at **390 px and 1280 px**, in **light and dark** theme (16 combinations; scroll the dialog to the bottom and take a second shot). Compare with `design/edit-game.html`, `add-game.html`, `game-detail.html`, `wishlist.html`.
+Screens: the **+ menu** (closed and open), **Settings**, **Add game** (opened from +; Search RAWG tab and Manual entry tab), **Edit** opened from the detail page (a RAWG-linked game and a manual game), **Detail page**, **Wishlist**, and the **Delete confirmation** (from the detail page and from the Edit dialog).
+Each screen at **390 px and 1280 px**, in **light and dark** theme (every combination; scroll the dialog to the bottom and take a second shot). Take the + menu and Settings at both widths and themes too (`design/` has no mockup of them yet). Compare with `design/edit-game.html`, `add-game.html`, `game-detail.html`, `wishlist.html`.
 "Correct" means:
 - [ ] The dialog looks like a dialog: opaque surface with a header, a visible scrim behind it, inputs/selects/textarea with borders and padding, labels above fields, even spacing between fields. Nothing looks like raw browser defaults.
 - [ ] Status is a segmented control (pill buttons, the selected one highlighted), with no bare `<fieldset>` border or legend.
@@ -48,7 +57,7 @@ Each screen at **390 px and 1280 px**, in **light and dark** theme (16 combinati
 - [ ] Delete game / Cancel / Save changes are all fully visible (scroll the dialog if needed), have a gap between them, do not overlap the page behind or the mobile bottom nav, and Save is disabled until something changes.
 - [ ] Delete confirmation is a centred dialog over a scrim (it is not inline in the page), Cancel and Delete are separate buttons with a gap, text is readable.
 - [ ] Detail page: two columns on desktop (cover + Edit/Delete on the left, content on the right), single column on mobile; status segmented control and rating row on one tidy line.
-- [ ] Wishlist: no horizontal scroll at 390 px; header controls, "Add to wishlist" and rows fit inside the screen.
+- [ ] Wishlist: no horizontal scroll at 390 px; header controls and rows fit inside the screen, and the + button covers no control.
 - [ ] No page has horizontal scroll at 390 px (`document.documentElement.scrollWidth <= innerWidth`).
 - [ ] Very long free text without spaces (platform, genre, RAWG title) does not widen a page or dialog (`rom-135-scripts/widen.mjs`, `picked.mjs`, `detail.mjs`).
 - [ ] Photo check list at 320 px with Verdana as the font: no sideways scroll (`rom-135-scripts/verdana.mjs`).

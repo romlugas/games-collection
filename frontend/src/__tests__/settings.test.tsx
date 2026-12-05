@@ -1,0 +1,189 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { SettingsPage } from '../components/Settings';
+import { Shell } from '../components/Shell';
+import { ToastProvider } from '../components/Toast';
+import { readUrl, type RoutePath } from '../url';
+import type { RawgKeyStatus } from '../types';
+
+const noop = () => {};
+const KEY = 'abcdef0123456789abcdef0123456789';
+
+const saved: RawgKeyStatus = { configured: true, source: 'saved', hint: 'ab12' };
+const env: RawgKeyStatus = { configured: true, source: 'env', hint: 'cd34' };
+const none: RawgKeyStatus = { configured: false, source: 'none', hint: null };
+
+type Reply = { status?: number; body: unknown };
+function api(replies: Partial<Record<'GET' | 'PUT' | 'DELETE', Reply>>) {
+  const fetch = vi.fn(async (_url: string, init?: RequestInit) => {
+    const r = replies[(init?.method ?? 'GET') as 'GET' | 'PUT' | 'DELETE']!;
+    return new Response(JSON.stringify(r.body), { status: r.status ?? 200 });
+  });
+  vi.stubGlobal('fetch', fetch);
+  return fetch;
+}
+
+const page = (props: Partial<Parameters<typeof SettingsPage>[0]> = {}) =>
+  render(
+    <ToastProvider>
+      <SettingsPage theme="dark" onTheme={noop} motion="reduced" onMotion={noop} onRawgChange={noop} {...props} />
+    </ToastProvider>,
+  );
+const field = () => document.getElementById('rawg-key') as HTMLInputElement;
+const removeButton = () => screen.queryByRole('button', { name: 'Remove saved key' });
+const type = (value: string) => fireEvent.change(field(), { target: { value } });
+const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save key' }));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  document.documentElement.removeAttribute('data-motion');
+  window.history.replaceState(null, '', '/');
+});
+
+describe('Settings: appearance (ROM-143)', () => {
+  it('shows Theme and Animations as labelled radio groups with the current values', () => {
+    api({ GET: { body: none } });
+    const onTheme = vi.fn();
+    const onMotion = vi.fn();
+    page({ onTheme, onMotion });
+    expect(screen.getByRole('group', { name: 'Theme' })).not.toBeNull();
+    expect(screen.getByRole('group', { name: 'Animations' })).not.toBeNull();
+    expect(screen.getAllByRole('radio')).toHaveLength(6);
+    expect((screen.getByRole('radio', { name: 'Dark' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('radio', { name: 'Reduced' }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Light' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Off' }));
+    expect(onTheme).toHaveBeenCalledWith('light');
+    expect(onMotion).toHaveBeenCalledWith('off');
+  });
+});
+
+describe('Settings: RAWG key (ROM-143)', () => {
+  it.each([
+    [saved, 'Saved in the app, ends with ab12.', true],
+    [env, 'From RAWG_API_KEY, ends with cd34.', false],
+    [{ ...env, hint: null }, 'From RAWG_API_KEY.', false],
+    [none, 'Not configured. RAWG search is off; you can still add games by hand.', false],
+  ])('renders the status of %o and offers removal only for a saved key', async (status, text, removable) => {
+    api({ GET: { body: status } });
+    page();
+    await screen.findByText(text);
+    expect(removeButton() !== null).toBe(removable);
+    expect(field().type).toBe('password');
+    expect(field().value).toBe('');
+  });
+
+  it('saves the key, clears the field, reports the change and keeps the key out of the URL and storage', async () => {
+    const fetch = api({ GET: { body: none }, PUT: { body: saved } });
+    const onRawgChange = vi.fn();
+    page({ onRawgChange });
+    await screen.findByText(/^Not configured/);
+    type(`  ${KEY} `);
+    save();
+    await screen.findByText('Saved in the app, ends with ab12.');
+    const put = fetch.mock.calls.find(([, i]) => i?.method === 'PUT')!;
+    expect(put[0]).toBe('/api/settings/rawg');
+    expect(JSON.parse(put[1]!.body as string)).toEqual({ key: KEY });
+    expect(field().value).toBe('');
+    expect(onRawgChange).toHaveBeenCalledWith(true);
+    expect(window.location.href).not.toContain(KEY);
+    expect(JSON.stringify(window.localStorage)).not.toContain(KEY);
+    expect(document.body.textContent).not.toContain(KEY);
+  });
+
+  it.each([
+    [400, 'RAWG rejected this key'],
+    [502, 'Cannot reach RAWG'],
+    [429, 'Too many requests'],
+  ])('shows the server message on a %i, without the key, and changes nothing', async (status, error) => {
+    api({ GET: { body: env }, PUT: { status, body: { error } } });
+    const onRawgChange = vi.fn();
+    page({ onRawgChange });
+    await screen.findByText(/^From RAWG_API_KEY/);
+    type(KEY);
+    save();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(error);
+    expect(alert.textContent).not.toContain(KEY);
+    expect(field().getAttribute('aria-invalid')).toBe('true');
+    expect(field().getAttribute('aria-describedby')).toContain('rawg-key-error');
+    expect(screen.getByText(/^From RAWG_API_KEY/)).not.toBeNull();
+    expect(onRawgChange).not.toHaveBeenCalled();
+  });
+
+  it('asks for a key before calling the server', async () => {
+    const fetch = api({ GET: { body: none } });
+    page();
+    await screen.findByText(/^Not configured/);
+    save();
+    expect(screen.getByRole('alert').textContent).toBe('Paste a key first.');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes a saved key after confirmation and shows the fallback', async () => {
+    const fetch = api({ GET: { body: saved }, DELETE: { body: env } });
+    const onRawgChange = vi.fn();
+    page({ onRawgChange });
+    await screen.findByText(/^Saved in the app/);
+    fireEvent.click(removeButton()!);
+    expect(screen.getByRole('alertdialog').textContent).toContain('falls back to the RAWG_API_KEY environment variable');
+    expect(fetch).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove key' }));
+    await screen.findByText('From RAWG_API_KEY, ends with cd34.');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(removeButton()).toBeNull();
+    expect(onRawgChange).toHaveBeenCalledWith(true);
+    expect(document.activeElement?.id).toBe('set-rawg');
+  });
+
+  it('offers a retry when the status cannot be read', async () => {
+    api({ GET: { status: 500, body: { error: 'Boom' } } });
+    page();
+    expect((await screen.findByRole('alert')).textContent).toContain('Boom');
+    api({ GET: { body: saved } });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText(/^Saved in the app/);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('Settings: navigation (ROM-143)', () => {
+  const shell = (path: RoutePath, onNavigate: (p: RoutePath) => void = noop) =>
+    render(
+      <Shell path={path} q="" onSearch={noop} onNavigate={onNavigate} onAdd={noop}>
+        <p>x</p>
+      </Shell>,
+    );
+  const links = () => Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href="/settings"]'));
+
+  it('/settings is a route', () => {
+    window.history.replaceState(null, '', '/settings');
+    expect(readUrl().path).toBe('/settings');
+  });
+
+  it('has a Settings link at the bottom of the sidebar, marked current on the page, and no popover', () => {
+    const onNavigate = vi.fn();
+    shell('/settings', onNavigate);
+    const [link] = links();
+    expect(link.closest('.sidebar-foot')).not.toBeNull();
+    expect(link.getAttribute('aria-current')).toBe('page');
+    expect(screen.queryByRole('button', { name: 'Display settings' })).toBeNull();
+    fireEvent.click(link);
+    expect(onNavigate).toHaveBeenCalledWith('/settings');
+  });
+
+  it('has a Settings entry in the phone More menu, which closes on use and holds no display options', () => {
+    const onNavigate = vi.fn();
+    shell('/', onNavigate);
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    const panel = document.getElementById('more-panel')!;
+    expect(panel.querySelectorAll('input')).toHaveLength(0);
+    const link = panel.querySelector<HTMLAnchorElement>('a[href="/settings"]')!;
+    expect(document.activeElement).toBe(link);
+    fireEvent.click(link);
+    expect(onNavigate).toHaveBeenCalledWith('/settings');
+    expect(document.getElementById('more-panel')).toBeNull();
+  });
+});

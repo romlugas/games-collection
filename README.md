@@ -6,7 +6,7 @@ A self-hosted manager for your video game collection, built to run on a **Synolo
 - Track your consoles too, owned or wished: model, condition, accessories, price paid and estimated value, with the serial number hidden until you choose to show it. Each console shows how many of your games share its platform.
 - Search, filter by status, platform or genre, and sort the collection (by rating too). Works on a phone too.
 - Optional **RAWG** lookup: type a title, pick the match, and the release date, genres, description and cover art are filled in. Covers are downloaded once and stored on your NAS.
-- **Link a game to RAWG** (or fix a wrong link) from its sheet, and **search something else** when the photo import guessed wrong. Both need `RAWG_API_KEY` ([section 13](#13-add-games-from-a-photo-of-spines), [section 14](#14-link-or-fix-the-rawg-link-of-a-game)).
+- **Link a game to RAWG** (or fix a wrong link) from its sheet, and **search something else** when the photo import guessed wrong. Both need a RAWG key ([section 13](#13-add-games-from-a-photo-of-spines), [section 14](#14-link-or-fix-the-rawg-link-of-a-game)).
 - Add games by hand with a release date, genres and **your own cover image** (JPG, PNG or WebP, up to 5 MiB), or replace a RAWG cover with your own.
 - Optional **password login** (`APP_PASSWORD`): one shared password, no accounts. Recommended whenever the app is reachable beyond your LAN.
 - Everything lives in one folder (`data/`): a single SQLite database plus the cached and uploaded covers. Back that folder up and you've backed up everything.
@@ -48,9 +48,9 @@ The app works without a key (you type game details by hand). With a key, it can 
 
 1. Create a free account at <https://rawg.io/signup>.
 2. Open <https://rawg.io/apidocs> and click **Get API Key**. Fill in the short form; any name and URL are fine for personal use.
-3. Copy the key. You'll paste it into `.env` as `RAWG_API_KEY=...`.
+3. Copy the key. Either paste it in the app's **Settings** screen once the app is running, or put it in `.env` as `RAWG_API_KEY=...`. Both are optional.
 
-The key is only ever used by the server; it is never sent to your browser.
+The key is only ever used by the server. A key you type in **Settings** is sent to your server once and never sent back to the browser: the app only shows its last 4 characters. The server checks it with RAWG before saving it, applies it without a restart and stores it in `data/rawg-key`. **A saved key wins over `RAWG_API_KEY`**; removing it in Settings falls back to `RAWG_API_KEY`, if set. Without a login password, anyone who can open the app can replace or remove the key ([section 6](#6-reverse-proxy--https-optional)).
 
 ---
 
@@ -96,7 +96,7 @@ If you got the project as a ZIP, extract it on your computer first and upload th
 2. Edit it:
 
    ```ini
-   RAWG_API_KEY=paste-your-key-here   # or leave empty
+   RAWG_API_KEY=paste-your-key-here   # or leave empty and set it later in Settings
    APP_PASSWORD=                      # your login password, or leave empty (see section 6)
    TRUST_PROXY=false
    HOST_PORT=8080
@@ -192,6 +192,7 @@ Everything is in `docker/games-collection/data/`:
 data/
   games.db        ← your collection
   covers/         ← cached RAWG covers and the covers you uploaded
+  rawg-key        ← your RAWG key, only if you saved one in Settings
 ```
 
 The simplest consistent backup is to **stop the project**, copy `data/`, then **start it** again. Stopping makes sure SQLite has flushed everything to `games.db`.
@@ -200,9 +201,11 @@ The simplest consistent backup is to **stop the project**, copy `data/`, then **
 - **Snapshot Replication** (Btrfs volumes): snapshot the `docker` shared folder. Snapshots are effectively instant.
 - **Manual:** copy `data/` somewhere else with File Station.
 
-To restore, stop the project, put the backed-up `games.db` (and `covers/`) back in `data/`, and start it again.
+To restore, stop the project, put the backed-up `games.db` (and `covers/`, and `rawg-key` if there is one) back in `data/`, and start it again.
 
 Backups are manual: nothing is backed up automatically. Uploaded covers exist only in `data/covers/`, so a backup without that folder loses them.
+
+**Backups contain your RAWG key** if you saved one in Settings: `data/rawg-key` is plain text. Keep copies of `data/` (File Station copies, Hyper Backup targets, snapshots) somewhere only you can read, and don't share them. If one leaks, get a new key from RAWG and save it in Settings.
 
 Keep `.env` in a safe place too. It's not needed to restore data, but it holds your RAWG key, login password and port/user settings.
 
@@ -248,7 +251,7 @@ The project ships two compose files. **You never need to edit either of them.**
 | `docker-compose.yml` | **built on the NAS** from the source (`build: .`) | `.env` next to it | the default install in [section 2](#2-install-on-synology-dsm-7) |
 | `docker-compose.portainer.yml` | **pulled** from a registry (`IMAGE`) | environment variables: Portainer's stack editor, or `.env` next to it | Portainer, or Container Manager without the source |
 
-Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:0.8.1` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
+Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:0.9.0` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
 
 In prebuilt mode you configure these variables (see the [configuration reference](#11-configuration-reference)):
 
@@ -258,7 +261,7 @@ In prebuilt mode you configure these variables (see the [configuration reference
 | `DATA_PATH` | `/volume1/docker/games-collection/data` | Absolute host folder for `games.db` and `covers/`. This is the default, so only set it if your path differs |
 | `OCR_IMAGE` | `ghcr.io/romlugas/games-collection-ocr:latest` | Image of the photo-import service. Pin `:X.Y.Z` to match `IMAGE` ([section 13](#13-add-games-from-a-photo-of-spines)) |
 | `OCR_URL` | `http://ocr:8000` | Empty = photo import off ([section 13](#13-add-games-from-a-photo-of-spines)) |
-| `RAWG_API_KEY` | | Optional, secret. Empty = metadata lookup disabled |
+| `RAWG_API_KEY` | | Optional, secret. Can also be set in the app's Settings, and a saved key wins. No key at all = metadata lookup disabled |
 | `APP_PASSWORD` | | Optional, secret. Empty = no login. Set it if exposed beyond your LAN |
 | `UPDATE_CHECK` | `true` | `false` disables the update check ([details](#update-check)) |
 | `UPDATE_CHECK_TOKEN` | | Optional, secret. GitHub token for the update check. Empty = the UI only shows the version ([details](#update-check)) |
@@ -301,8 +304,8 @@ Works with Portainer CE or BE on any Docker host, including a Synology NAS.
 2. Copy `.env.example` to `.env` on your computer and fill it in ([section 2, step 3](#step-3--create-env)). Optionally add an `IMAGE=` line to pin a version, and a `DATA_PATH=` line if your data folder is not `/volume1/docker/games-collection/data`:
 
    ```ini
-   IMAGE=ghcr.io/romlugas/games-collection:0.8.1
-   OCR_IMAGE=ghcr.io/romlugas/games-collection-ocr:0.8.1
+   IMAGE=ghcr.io/romlugas/games-collection:0.9.0
+   OCR_IMAGE=ghcr.io/romlugas/games-collection-ocr:0.9.0
    ```
 
 3. Upload `.env` into `docker/games-collection`. You do **not** need `Dockerfile`, `backend/`, `frontend/` or `docker-compose.yml`.
@@ -344,7 +347,7 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u <your-user> --password-stdin
 # build both architectures and push them as one multi-arch tag
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
-  -t ghcr.io/<your-user>/games-collection:0.8.1 \
+  -t ghcr.io/<your-user>/games-collection:0.9.0 \
   -t ghcr.io/<your-user>/games-collection:latest \
   --push .
 ```
@@ -429,7 +432,7 @@ Set in `.env`:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `RAWG_API_KEY` | *(empty)* | RAWG key. Empty = metadata lookup disabled, manual entry still works |
+| `RAWG_API_KEY` | *(empty)* | Optional, secret. RAWG key; it can also be set in the app's Settings, and a saved key wins ([section 1](#1-get-a-rawg-api-key-optional)). No key at all = metadata lookup disabled, manual entry still works |
 | `APP_PASSWORD` | *(empty)* | Login password. Empty = no login. Set it if the app is reachable outside your LAN ([section 6](#6-reverse-proxy--https-optional)) |
 | `UPDATE_CHECK` | `true` | `false` turns the update check off. See [Update check](#update-check) |
 | `UPDATE_CHECK_TOKEN` | *(empty)* | Optional, secret. Read-only GitHub token so the app can see new releases of the private repo. Empty = the UI only shows its version. See [Update check](#update-check) |
@@ -507,7 +510,7 @@ Only `HOST_PORT` needs to change. The container always listens on 8080 internall
 
 ### Game search says "Metadata lookup disabled"
 
-`RAWG_API_KEY` is empty or wasn't picked up. Set it in `.env`, then **recreate** the container: **Project → Action → Build**, or `docker compose up -d` over SSH. A plain restart doesn't reload `.env`. Check with `GET http://<nas-ip>:8080/api/health`, which should return `"metadataEnabled": true`.
+No RAWG key is in force. The quickest fix is to save one in the app's **Settings** (no restart needed). To use `RAWG_API_KEY` instead: it is empty or wasn't picked up. Set it in `.env`, then **recreate** the container: **Project → Action → Build**, or `docker compose up -d` over SSH. A plain restart doesn't reload `.env`. Check with `GET http://<nas-ip>:8080/api/health`, which should return `"metadataEnabled": true`.
 
 ### Build fails on the NAS
 
@@ -540,11 +543,11 @@ sudo docker logs --tail 100 games-collection
 
 Take a photo of a shelf of games and the app suggests the titles it reads on the **spines**. You see one row per suggestion, tick or correct the ones you want, and only those are added. **Results are suggestions: always check them.** Only spines are supported (not front covers, not boxes lying flat), and reading is best with a sharp, well-lit photo taken straight on.
 
-- **Where.** Open **Add a game** (the **Add game** button, the + button on a phone, or **Add your first game**): it opens on the **From photo** tab, next to **Search RAWG** and **Manual entry**. From the Wishlist, and from "Add …" after a search with no results, it opens on **Search RAWG**; the photo tab is one tap away. Switching tabs keeps the analysis and its suggestions; closing the dialog cancels them. When photo import is off, there is no photo tab and the dialog opens on **Search RAWG**.
+- **Where.** Open **Add a game** (the **+** button at the bottom right, then **Add game**, or **Add your first game**): it opens on the **From photo** tab, next to **Search RAWG** and **Manual entry**. From the Wishlist, and from "Add …" after a search with no results, it opens on **Search RAWG**; the photo tab is one tap away. Switching tabs keeps the analysis and its suggestions; closing the dialog cancels them. When photo import is off, there is no photo tab and the dialog opens on **Search RAWG**.
 - **100 % local.** The photo is read by the `ocr` container of your own stack. Nothing is sent to the internet, and the container has no network access except to the app. The photo is processed in memory and **is not kept**: it is not saved to disk or the database and not logged. Only the titles you confirm are looked up on RAWG (if you set a key) and added.
 - **Needs login if you set `APP_PASSWORD`**, like the rest of the app.
 - **Resources.** The `ocr` service is limited to **1 GB of RAM and 1 CPU** in both compose files (`mem_limit: 1g`, `cpus: 1`), so it cannot starve the app or the NAS. A photo uses about 700 MB of RAM at peak and about 90 MB when idle. Measured on a 12 MP test photo with 1 CPU: about 2.5 s on a fast 16-core PC. A DS218+ is expected to be roughly 4x slower, so allow about 8-12 s per photo (not measured on the NAS itself). Only one photo is analysed at a time. The image is about 164 MB to pull.
-- **Search something else.** In the check step, every row (including "No match" rows) has a **Search something else** button. It opens a RAWG search: type a title, press **Search**, and pick the right game. The pick applies at once to that row only (the row is still a suggestion): its title, cover, year and RAWG link change, the row is ticked and shows "Picked by you". Platform and status are kept. Nothing is added until you confirm the import, and the photo is never sent again or stored. It needs `RAWG_API_KEY`: without a key the button is hidden.
+- **Search something else.** In the check step, every row (including "No match" rows) has a **Search something else** button. It opens a RAWG search: type a title, press **Search**, and pick the right game. The pick applies at once to that row only (the row is still a suggestion): its title, cover, year and RAWG link change, the row is ticked and shows "Picked by you". Platform and status are kept. Nothing is added until you confirm the import, and the photo is never sent again or stored. It needs a RAWG key ([section 1](#1-get-a-rawg-api-key-optional)): without one the button is hidden.
 - **Turn it off.** Either remove the `ocr:` service block from the compose file, or set `OCR_URL=` (empty) in `.env` or in Portainer. The app then works as before and the **From photo** tab is not shown. Check with `GET /api/import/status`: `{"enabled": false}`. If you remove the service, keep the `networks:` section at the end of the file: `app` still uses `ocr-net`, and deleting that section alone makes the stack fail with `service "app" refers to undefined network ocr-net`. To remove the network too, also delete `- ocr-net` under `app`. After a restart the app may report `{"enabled": false}` for a few seconds while `ocr` starts (it checks again every 5 s while `ocr` is down).
 - **Portainer variables** (`docker-compose.portainer.yml`): `OCR_URL` (default `http://ocr:8000`, empty = off) and `OCR_IMAGE` (default `ghcr.io/romlugas/games-collection-ocr:latest`; pin `:X.Y.Z` to the same version as `IMAGE`). Do not set `OCR_URL=` unless you want the feature off.
 - **Registry login.** The `ocr` image is published to ghcr.io on the same `vX.Y.Z` tag as the app and is private too. The `docker login ghcr.io` (or Portainer registry) you did in [section 7](#7-using-a-prebuilt-image-portainer-container-manager) covers both images.
@@ -560,5 +563,5 @@ Open a game's sheet and use **Link to RAWG** (the game has no RAWG link, for exa
 - **Uploaded covers are kept.** Only a cover that came from RAWG is replaced. If the new cover can't be downloaded, the old RAWG cover (it belongs to the previous game) is removed and the link still succeeds; use **Refresh metadata** later to retry.
 - **If RAWG is unreachable** nothing is changed.
 - **No undo.** The confirmation lists what will change. You can always link back to the previous game.
-- **Needs `RAWG_API_KEY`.** Without it, **Link to RAWG** / **Fix RAWG link** are hidden, like **Refresh metadata**.
+- **Needs a RAWG key** ([section 1](#1-get-a-rawg-api-key-optional)). Without one, **Link to RAWG** / **Fix RAWG link** are hidden, like **Refresh metadata**.
 - **Nothing to change on the NAS.** Same image, no migration, no new variable, and both compose files are unchanged.

@@ -5,13 +5,18 @@ import { rateLimitConfig } from '../security.js';
 
 export function registerMetadataRoutes(
   app: FastifyInstance,
-  { metadata }: { metadata?: MetadataProvider },
+  { metadata }: { metadata: () => MetadataProvider | undefined },
 ): void {
+  /** The provider in force, read at the moment of use: the key can be removed while a request is in flight. */
+  const required = (): MetadataProvider => {
+    const provider = metadata();
+    if (!provider) throw new HttpError(503, 'Metadata lookup disabled');
+    return provider;
+  };
+
   // Everything under /api/metadata/ is disabled without a key, including unknown paths.
   app.addHook('onRequest', async (req) => {
-    if (!metadata && req.url.startsWith('/api/metadata')) {
-      throw new HttpError(503, 'Metadata lookup disabled');
-    }
+    if (req.url.startsWith('/api/metadata')) required();
   });
 
   app.get<{ Querystring: { q: string } }>(
@@ -29,7 +34,7 @@ export function registerMetadataRoutes(
     async (req) => {
       const q = req.query.q.trim();
       if (!q) throw new HttpError(400, 'querystring/q must not be empty');
-      return { results: await metadata!.search(q) };
+      return { results: await required().search(q) };
     },
   );
 
@@ -46,7 +51,7 @@ export function registerMetadataRoutes(
       },
     },
     async (req) => {
-      const d = await metadata!.getGame(req.params.rawgId);
+      const d = await required().getGame(req.params.rawgId);
       if (!d) throw new HttpError(404, `RAWG game ${req.params.rawgId} not found`);
       return {
         rawgId: d.rawgId,

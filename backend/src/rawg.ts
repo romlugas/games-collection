@@ -77,6 +77,14 @@ export class RawgClient implements MetadataProvider {
     }
   }
 
+  /** False when RAWG refuses the key. Throws MetadataError when it cannot be checked. */
+  async verifyKey(): Promise<boolean> {
+    const res = await this.request('/games', { page_size: '1' });
+    if (res.status === 401 || res.status === 403) return false;
+    if (!res.ok) throw new MetadataError(`Metadata provider error (HTTP ${res.status})`);
+    return true;
+  }
+
   async search(query: string): Promise<MetadataSearchResult[]> {
     const res = await this.request('/games', { search: query, page_size: '20' });
     if (!res.ok) throw new MetadataError(`Metadata provider error (HTTP ${res.status})`);

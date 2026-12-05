@@ -18,7 +18,7 @@ export function storeView(view: Filters['view']): void {
   }
 }
 
-export const ROUTES = ['/', '/consoles', '/wishlist', '/stats'] as const;
+export const ROUTES = ['/', '/consoles', '/wishlist', '/stats', '/settings'] as const;
 export type RoutePath = (typeof ROUTES)[number];
 
 export const DEFAULT_FILTERS: Filters = {
