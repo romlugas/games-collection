@@ -47,9 +47,10 @@ function contrast(a: string, b: string): number {
 }
 
 describe('stylesheets', () => {
-  it('reads the real stylesheets', () => {
+  it('reads the real content of the stylesheets', () => {
     expect(sheets.length).toBeGreaterThan(5);
-    for (const [name, css] of sheets) expect(css.length, name).toBeGreaterThan(0);
+    expect(sheets.map(([name]) => name)).toEqual(expect.arrayContaining(['../legacy.css', '../theme.css']));
+    for (const [name, css] of sheets) expect(css, `${name} was read as empty`).toContain('{');
   });
 
   // ROM-56: legacy.css had a stray `.picked` line that swallowed the next selector, and its rules
