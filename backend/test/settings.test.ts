@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp, type AppOptions } from '../src/app.js';
 import { openDatabase } from '../src/db.js';
 import { RAWG_KEY_FILE } from '../src/rawgSettings.js';
-import { createGame, FakeMetadata, setup, type TestContext } from './helpers.js';
+import { createGame, FakeMetadata, PNG_1PX, setup, type TestContext } from './helpers.js';
 
 const GOOD = 'a'.repeat(28) + 'wxyz';
 const ENV = 'e'.repeat(28) + '1234';
@@ -27,7 +27,7 @@ afterEach(async () => {
   ctx = undefined;
 });
 
-async function make(opts: { envKey?: string; fetchFn?: typeof fetch; appPassword?: string; staticDir?: string; logger?: AppOptions['logger'] } = {}) {
+async function make(opts: { envKey?: string; fetchFn?: typeof fetch; ocrUrl?: string; appPassword?: string; staticDir?: string; logger?: AppOptions['logger'] } = {}) {
   ctx = await setup();
   const dataDir = ctx.dataDir;
   const start = async () => {
@@ -39,6 +39,7 @@ async function make(opts: { envKey?: string; fetchFn?: typeof fetch; appPassword
       staticDir: opts.staticDir,
       logger: opts.logger,
       rawg: { envKey: opts.envKey, fetchFn: opts.fetchFn ?? rawgFetch },
+      ocr: { url: opts.ocrUrl },
     });
     extra.push(async () => {
       await app.close();
@@ -238,8 +239,108 @@ describe('RAWG key settings', () => {
     const down = await make({ fetchFn: async () => Promise.reject(new Error(`boom ${GOOD}`)) });
     const res = await put(down.app, GOOD);
     expect(res.statusCode).toBe(502);
-    expect(res.body).not.toContain(GOOD);
+    expect(res.json()).toEqual({ error: 'RAWG is unreachable' });
     expect(fs.existsSync(down.file)).toBe(false);
+  });
+
+  it.each([
+    [403, 400, 'RAWG rejected this key'],
+    [500, 502, 'Metadata provider error (HTTP 500)'],
+  ])('RAWG answering %i refuses the key and writes nothing', async (rawgStatus, status, error) => {
+    const { app, file } = await make({ fetchFn: async () => new Response('{}', { status: rawgStatus }) });
+    const res = await put(app, GOOD);
+    expect(res.statusCode).toBe(status);
+    expect(res.json()).toEqual({ error });
+    expect(fs.existsSync(file)).toBe(false);
+    expect(fs.existsSync(`${file}.tmp`)).toBe(false);
+    expect((await app.inject('/api/settings/rawg')).json()).toEqual({ configured: false, source: 'none', hint: null });
+  });
+
+  it.each([
+    ['succeeds', 200],
+    ['fails', 500],
+  ])('removing the key while a RAWG request is in flight: it %s, the next one uses RAWG_API_KEY', async (_name, status) => {
+    const used: (string | null)[] = [];
+    let hold = false;
+    let release = (): void => undefined;
+    let started = (): void => undefined;
+    const inFlight = new Promise<void>((resolve) => (started = resolve));
+    const { app, file } = await make({
+      envKey: ENV,
+      fetchFn: async (input) => {
+        used.push(new URL(String(input)).searchParams.get('key'));
+        if (hold) {
+          hold = false;
+          started();
+          await new Promise<void>((resolve) => (release = resolve));
+          return new Response(JSON.stringify({ results: [] }), { status });
+        }
+        return new Response(JSON.stringify({ results: [] }), { status: 200 });
+      },
+    });
+    await put(app, GOOD);
+
+    hold = true;
+    // `then` sends the request now; inject() alone is lazy.
+    const pending = app.inject('/api/metadata/search?q=x').then((res) => res);
+    await inFlight;
+    expect((await app.inject({ method: 'DELETE', url: '/api/settings/rawg' })).statusCode).toBe(200);
+    expect(fs.existsSync(file)).toBe(false);
+    release();
+
+    const res = await pending;
+    expect(res.statusCode).toBe(status === 200 ? 200 : 502);
+    expect(res.json()).toEqual(status === 200 ? { results: [] } : { error: 'Metadata provider error (HTTP 500)' });
+    expect(used.at(-1)).toBe(GOOD);
+    expect((await app.inject('/api/metadata/search?q=y')).statusCode).toBe(200);
+    expect(used.at(-1)).toBe(ENV);
+  });
+
+  it('photo import picks up a key saved in Settings without a restart', async () => {
+    const ocr = http.createServer((req, res) => {
+      req.resume();
+      req.on('end', () => {
+        res.setHeader('content-type', 'application/json');
+        res.end(JSON.stringify({ candidates: [{ text: 'God of War', confidence: 0.9, platformHint: null }] }));
+      });
+    });
+    await new Promise<void>((resolve) => ocr.listen(0, '127.0.0.1', resolve));
+    extra.push(
+      () =>
+        new Promise<void>((resolve) => {
+          ocr.closeAllConnections();
+          ocr.close(() => resolve());
+        }),
+    );
+    const searched: (string | null)[] = [];
+    const { app } = await make({
+      ocrUrl: `http://127.0.0.1:${(ocr.address() as { port: number }).port}`,
+      fetchFn: async (input) => {
+        const url = new URL(String(input));
+        if (url.searchParams.has('search')) searched.push(url.searchParams.get('key'));
+        return new Response(JSON.stringify({ results: [{ id: 1, name: 'God of War' }] }), { status: 200 });
+      },
+    });
+    const analyse = async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/import/photo',
+        headers: { 'content-type': 'multipart/form-data; boundary=----settingstest' },
+        payload: Buffer.concat([
+          Buffer.from('------settingstest\r\nContent-Disposition: form-data; name="file"; filename="a.png"\r\nContent-Type: image/png\r\n\r\n'),
+          PNG_1PX,
+          Buffer.from('\r\n------settingstest--\r\n'),
+        ]),
+      });
+      expect(res.statusCode).toBe(200);
+      return res.json().candidates[0];
+    };
+
+    expect(await analyse()).toMatchObject({ matches: [], preselected: false });
+    expect(searched).toEqual([]);
+    await put(app, GOOD);
+    expect(await analyse()).toMatchObject({ matches: [{ rawgId: 1, title: 'God of War' }], preselected: true });
+    expect(searched).toEqual([GOOD]);
   });
 
   it('is behind the login', async () => {
