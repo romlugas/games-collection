@@ -50,6 +50,8 @@ Each screen at **390 px and 1280 px**, in **light and dark** theme (16 combinati
 - [ ] Detail page: two columns on desktop (cover + Edit/Delete on the left, content on the right), single column on mobile; status segmented control and rating row on one tidy line.
 - [ ] Wishlist: no horizontal scroll at 390 px; header controls, "Add to wishlist" and rows fit inside the screen.
 - [ ] No page has horizontal scroll at 390 px (`document.documentElement.scrollWidth <= innerWidth`).
+- [ ] Very long free text without spaces (platform, genre, RAWG title) does not widen a page or dialog (`rom-135-scripts/widen.mjs`, `picked.mjs`, `detail.mjs`).
+- [ ] Photo check list at 320 px with Verdana as the font: no sideways scroll (`rom-135-scripts/verdana.mjs`).
 - [ ] Both themes: text contrast readable, no light-on-light or dark-on-dark.
 - [ ] Primary buttons are at least 4.5:1 at rest and on hover, in light, dark and system theme, including those below the fold of a dialog (scroll to them; `docs/qa/rom-124-scripts/extra.mjs`).
 Attach or list the screenshots in the report. Any deviation from the mockup is a finding; say which screen, width and theme.

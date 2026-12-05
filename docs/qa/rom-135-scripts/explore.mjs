@@ -1,0 +1,17 @@
+// ROM-135 exploratory on the production image: restart persistence is checked outside; empty collection, API down, slow API, back/forward.
+import { createRequire } from 'node:module';
+const { chromium } = createRequire('/pw/package.json')('playwright');
+const b = await chromium.launch(); const E = process.env.EMPTY; const A = 'http://127.0.0.1:18135';
+for (const w of [390, 1280]) for (const theme of ['light', 'dark']) {
+  const c = await b.newContext({ viewport: { width: w, height: 800 }, colorScheme: theme, isMobile: w < 500, hasTouch: w < 500 }); const p = await c.newPage(); const errors = []; p.on('pageerror', (e) => errors.push(e.message));
+  for (const path of ['/', '/wishlist', '/consoles', '/stats']) { await p.goto(E + path); await p.waitForTimeout(700); console.log('empty', w, theme, path, await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), (await p.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 90)); await p.screenshot({ path: `/out/empty-${w}-${theme}${path.replace('/', '-')}.png` }); }
+  await p.route('**/api/**', (r) => r.abort()); await p.goto(E + '/'); await p.waitForTimeout(1200); console.log('api down', w, theme, (await p.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 160), '| retry buttons', await p.getByRole('button', { name: /retry|try again/i }).count()); await p.screenshot({ path: `/out/down-${w}-${theme}.png` });
+  await p.unroute('**/api/**'); await p.getByRole('button', { name: /retry|try again/i }).first().click(); await p.waitForTimeout(900); console.log('recovered', (await p.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 60));
+  await p.route('**/api/games*', async (r) => { await new Promise((s) => setTimeout(s, 3000)); await r.continue(); }); await p.goto(E + '/'); await p.waitForTimeout(1000); console.log('slow', (await p.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 60), 'busy', await p.locator('[aria-busy=true], .skeleton, .spinner').count()); await p.screenshot({ path: `/out/slow-${w}-${theme}.png` }); await p.waitForTimeout(3500); console.log('errors', JSON.stringify(errors)); await c.close();
+}
+const c = await b.newContext({ viewport: { width: 1280, height: 800 } }); const p = await c.newPage(); await p.goto(A + '/'); await p.locator('input[type=password]').fill('fake-qa-password'); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
+await p.goto(A + '/?platform=Steam'); await p.waitForTimeout(800); await p.getByRole('link', { name: /^Wishlist/ }).first().click(); await p.waitForTimeout(500); await p.goBack(); await p.waitForTimeout(600); console.log('back after section change', new URL(p.url()).search, await p.locator('.active-filters .chip').count()); await p.goForward(); await p.waitForTimeout(500); console.log('forward', new URL(p.url()).pathname);
+const covers = (await (await c.request.get(A + '/api/games')).json()); console.log('games before restart', covers.total);
+const g = covers.items[0]; const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'); const up = await (await c.request.post(`${A}/api/games/${g.id}/cover`, { multipart: { file: { name: 'c.png', mimeType: 'image/png', buffer: png } } })).json(); console.log('cover', g.id, up.coverUrl);
+await p.getByRole('button', { name: /sign out/i }).click(); await p.waitForTimeout(800); console.log('after sign out', await p.locator('input[type=password]').count(), (await c.request.get(A + '/api/games')).status());
+await b.close();
