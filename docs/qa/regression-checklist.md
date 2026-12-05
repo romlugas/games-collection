@@ -21,11 +21,12 @@ Second container with `-e APP_PASSWORD=fake-qa-password` on another port for the
 | Flow | What to check | Auto |
 |---|---|---|
 | Add game | Manual add works without RAWG; the new game appears in the list | A (API) |
+| Add a game dialog | From photo, Search RAWG and Manual entry share one width and tab position; only the photo check list is wider; tabs stay put while scrolling; space under the last button, phone included (`rom-119-scripts/dialog.mjs`) | A (classes) + M |
 | Edit game | Title, notes, rating, platform saved; other fields untouched | A (API) |
 | Delete game | Confirmation shown; game gone; its uploaded cover file gone | A (API) |
 | Status | owned / playing / completed / wishlist changes show up in the right place | A (API) |
 | Rating | 1-10 in half stars, can be cleared, out-of-range refused | A |
-| Filters and search | Platform, status, genre, rating, search and sort are in the URL; reload and back/forward restore them; chips remove filters | A (model) + M |
+| Filters and search | Filter bar menus (Status multi, Platform single, Genre multi) with counts; platform, status, genre, search and sort are in the URL; reload and back/forward restore them; chips and "Clear all" remove filters; result count is announced; an old `?minRating=` link opens and the parameter is dropped; no rating filter in bar or phone sheet; menus follow Full / Reduced / Off | A (model, bar, old link) + M |
 | Wishlist | Separate page; "out now" vs "not released"; moving to owned removes it | A (model, API) |
 | Now playing | Only `playing` games, most recently updated first | A (model) |
 | Statistics | Counts, completion %, average rating, platforms, genres, monthly chart; wishlist counted apart; empty collection OK | A (model) + M |
@@ -49,12 +50,17 @@ Each screen at **390 px and 1280 px**, in **light and dark** theme (16 combinati
 - [ ] Detail page: two columns on desktop (cover + Edit/Delete on the left, content on the right), single column on mobile; status segmented control and rating row on one tidy line.
 - [ ] Wishlist: no horizontal scroll at 390 px; header controls, "Add to wishlist" and rows fit inside the screen.
 - [ ] No page has horizontal scroll at 390 px (`document.documentElement.scrollWidth <= innerWidth`).
+- [ ] Very long free text without spaces (platform, genre, RAWG title) does not widen a page or dialog (`rom-135-scripts/widen.mjs`, `picked.mjs`, `detail.mjs`).
+- [ ] Photo check list at 320 px with Verdana as the font: no sideways scroll (`rom-135-scripts/verdana.mjs`).
 - [ ] Both themes: text contrast readable, no light-on-light or dark-on-dark.
+- [ ] Primary buttons are at least 4.5:1 at rest and on hover, in light, dark and system theme, including those below the fold of a dialog (scroll to them; `docs/qa/rom-124-scripts/extra.mjs`).
 Attach or list the screenshots in the report. Any deviation from the mockup is a finding; say which screen, width and theme.
 
 ## 5. Exploratory
 - [ ] Mobile width 390 px: no horizontal scroll, filter sheet usable, tap targets large enough.
 - [ ] Keyboard only: every control reachable, visible focus, dialogs trap focus and close with Esc.
+- [ ] Add a game, Tab **and Shift+Tab** on every tab and on the photo check list: the focused control is never behind the tabs, the sticky notice or the footer (`rom-122-scripts/walk.mjs`, `notice.mjs`).
+- [ ] Photo upload: both buttons open the file picker, by pointer and keyboard (`rom-122-scripts/picker.mjs`).
 - [ ] Light and dark theme: both readable; contrast and cover placeholders fine; compare with `design/`.
 - [ ] Empty collection: friendly empty states on every page.
 - [ ] Server down / slow network: error state with retry, no blank page.

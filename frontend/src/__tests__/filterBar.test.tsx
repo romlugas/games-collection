@@ -177,6 +177,59 @@ describe('filter bar menus', () => {
   });
 });
 
+describe('leaving a menu', () => {
+  it('closes on Shift+Tab, leaving from the trigger', () => {
+    render(<Bar />);
+    fireEvent.click(trigger(/^Platform/));
+    key('Tab', { shiftKey: true });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(document.activeElement).toBe(trigger(/^Platform/));
+  });
+
+  it('closes when focus moves to a control outside it', () => {
+    render(<Bar />);
+    fireEvent.click(trigger(/^Status/));
+    act(() => screen.getByRole('button', { name: 'List' }).focus());
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'List' }));
+  });
+});
+
+describe('chips under the bar', () => {
+  it('Clear all removes every filter and resets the triggers', () => {
+    render(<Bar initial={{ status: ['owned'], platform: 'PS5', genre: ['RPG'] }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(changes).toHaveBeenCalledWith({ q: '', platform: '', status: [], genre: [] });
+    expect(screen.queryByRole('group', { name: 'Active filters' })).toBeNull();
+    for (const name of ['Status', 'Platform', 'Genre']) expect(trigger(new RegExp(`^${name}`)).textContent).toBe(name);
+  });
+});
+
+describe('phone Filters button', () => {
+  it('shows the number of selected values and opens the sheet', () => {
+    const open = vi.fn();
+    const filters: Filters = { ...DEFAULT_FILTERS, q: 'x', status: ['owned', 'playing'], platform: 'PS5', genre: ['RPG'] };
+    render(<FilterBar filters={filters} facets={facets} total={3} activeCount={activeFilterCount(filters)} onChange={changes} onOpenSheet={open} />);
+    fireEvent.click(trigger(/^Filters · 4$/));
+    expect(open).toHaveBeenCalledOnce();
+  });
+});
+
+describe('empty collection', () => {
+  it('has an empty Genre menu with a message and only "All platforms"', () => {
+    render(<FilterBar filters={DEFAULT_FILTERS} facets={computeFacets([])} total={0} activeCount={0} onChange={changes} onOpenSheet={() => {}} />);
+    fireEvent.click(trigger(/^Genre/));
+    expect(screen.getByText('No genres yet')).toBeTruthy();
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    key('ArrowDown');
+    key('Enter');
+    expect(changes).not.toHaveBeenCalled();
+    key('Escape');
+    fireEvent.click(trigger(/^Platform/));
+    expect(options('Platform')).toEqual(['All platforms0']);
+  });
+});
+
 describe('sort menu', () => {
   it('lets Tab reach the order buttons and closes on Esc from there', () => {
     render(<Bar />);

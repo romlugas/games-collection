@@ -248,7 +248,7 @@ The project ships two compose files. **You never need to edit either of them.**
 | `docker-compose.yml` | **built on the NAS** from the source (`build: .`) | `.env` next to it | the default install in [section 2](#2-install-on-synology-dsm-7) |
 | `docker-compose.portainer.yml` | **pulled** from a registry (`IMAGE`) | environment variables: Portainer's stack editor, or `.env` next to it | Portainer, or Container Manager without the source |
 
-Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:0.8.0` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
+Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:0.8.1` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
 
 In prebuilt mode you configure these variables (see the [configuration reference](#11-configuration-reference)):
 
@@ -301,8 +301,8 @@ Works with Portainer CE or BE on any Docker host, including a Synology NAS.
 2. Copy `.env.example` to `.env` on your computer and fill it in ([section 2, step 3](#step-3--create-env)). Optionally add an `IMAGE=` line to pin a version, and a `DATA_PATH=` line if your data folder is not `/volume1/docker/games-collection/data`:
 
    ```ini
-   IMAGE=ghcr.io/romlugas/games-collection:0.8.0
-   OCR_IMAGE=ghcr.io/romlugas/games-collection-ocr:0.8.0
+   IMAGE=ghcr.io/romlugas/games-collection:0.8.1
+   OCR_IMAGE=ghcr.io/romlugas/games-collection-ocr:0.8.1
    ```
 
 3. Upload `.env` into `docker/games-collection`. You do **not** need `Dockerfile`, `backend/`, `frontend/` or `docker-compose.yml`.
@@ -344,7 +344,7 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u <your-user> --password-stdin
 # build both architectures and push them as one multi-arch tag
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
-  -t ghcr.io/<your-user>/games-collection:0.8.0 \
+  -t ghcr.io/<your-user>/games-collection:0.8.1 \
   -t ghcr.io/<your-user>/games-collection:latest \
   --push .
 ```
@@ -402,7 +402,7 @@ scripts/check.sh
 
 It runs, in order: backend `npm ci`, typecheck and tests; frontend `npm ci`, typecheck, tests (skipped with a message until the frontend has an `npm test` script) and build; then the `ocr` tests (`docker build --target test ocr`), then `docker buildx build --platform linux/amd64,linux/arm64` of the app (`.`) and of `ocr`, without `--push` or `--load`, so nothing is published. It stops at the first failing step, prints a summary and exits non-zero.
 
-The only requirement is Docker with buildx. The npm steps run in a `node:22-bookworm` container, so the host needs no Node.js and no C toolchain (`better-sqlite3` has no prebuilt binaries and is compiled during `npm ci`). `node_modules` and the npm cache live in named Docker volumes (`games-collection-check-*`), not in your working tree. The volume names (and the builder, if created) end with a hash of the checkout path, so two worktrees can run `scripts/check.sh` at the same time. If your default builder can't do multi-platform builds, the script creates a `games-collection-check-<hash>` builder.
+The only requirement is Docker with buildx. The npm steps run in a `node:22-bookworm` container, so the host needs no Node.js and no C toolchain (`better-sqlite3` has no prebuilt binaries and is compiled during `npm ci`). `node_modules` and the npm cache live in named Docker volumes (`games-collection-check-*`), not in your working tree. The volume names (and the builder, if created) end with a hash of the checkout path, so two worktrees can run `scripts/check.sh` at the same time. If your default builder can't do multi-platform builds, the script creates a `games-collection-check-<hash>` builder, and stops it when it ends (its cache is kept). `scripts/check.sh --prune` removes the builders and volumes of checkouts that no longer exist (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 The same checks run on GitHub Actions (`.github/workflows/ci.yml`) on every push to `main` and `develop` and every pull request (see [CONTRIBUTING.md](CONTRIBUTING.md)). It uses Node 22 on the hosted runner and the same commands as `scripts/check.sh`, with the same multi-arch build (QEMU + buildx) and no `--push`/`--load`. It has read-only permissions, no secrets, no registry login and no deploy. Only the release workflow publishes, and only on `vX.Y.Z` tags; it reuses `ci.yml` as its first job. When you change a step in one of the two files, change it in the other.
 

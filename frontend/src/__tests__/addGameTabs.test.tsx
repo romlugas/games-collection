@@ -248,6 +248,32 @@ describe('Add a game tabs', () => {
     });
   });
 
+  it('uses the same dialog frame on the three tabs, and widens it only for the photo check list', async () => {
+    open();
+    const frame = () => [...screen.getByRole('dialog', { name: 'Add a game' }).classList].join(' ');
+    const go = (name: RegExp | string) => fireEvent.click(screen.getByRole('tab', { name }));
+    expect(frame()).toBe('modal add-narrow');
+    go('Search RAWG');
+    expect(frame()).toBe('modal add-narrow');
+    go('Manual entry');
+    expect(frame()).toBe('modal add-narrow');
+    go(/From photo/);
+    await analyse();
+    resolveAnalysis!(json(200, candidates));
+    await screen.findByText('Check the suggestions');
+    expect(frame()).toBe('modal add-wide');
+    go('Search RAWG');
+    expect(frame()).toBe('modal add-narrow');
+    go('Manual entry');
+    expect(frame()).toBe('modal add-narrow');
+    go(/From photo/);
+    expect(frame()).toBe('modal add-wide');
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    fireEvent.click(screen.getByRole('button', { name: /^Add \d/ }));
+    await screen.findByText('Adding games');
+    expect(frame()).toBe('modal add-wide');
+  });
+
   it('keeps a Manual title typed by hand across tab switches, and prefills only an empty one', () => {
     open({ importEnabled: false, initialTab: 'search', initialQuery: 'zel' });
     const title = () => screen.getByLabelText(/^Title/) as HTMLInputElement;

@@ -48,6 +48,9 @@
 
 .chip .chip-n { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chip[aria-pressed="true"] .chip-n { color: inherit; }
+/* Genres and legacy platforms are free text: a very long one wraps inside its chip instead of widening the page or the sheet. */
+.active-filters .chip, .sheet .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.active-filters .chip .icon, .sheet .chip .chip-n { flex: none; }
 
 .sort-pop { position: relative; flex: none; }
 .sort-pop .menu {

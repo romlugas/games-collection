@@ -177,15 +177,15 @@ export function AddGame({
   };
 
   const ready = tab !== 'photo' ? backgroundStatus(photo.step, photo.suggestions) : null;
-  const wide = tab === 'photo' ? photo.step === 'check' || photo.step === 'adding' : tab === 'search' && !picked;
+  // Every tab shares one frame (width, tab bar, spacing); only the photo check list widens it.
+  const wide = tab === 'photo' && (photo.step === 'check' || photo.step === 'adding');
 
   return (
     <>
       <Modal
         title="Add a game"
         onClose={requestClose}
-        wide={wide}
-        className={tab === 'photo' ? (wide ? 'pi-wide' : 'pi-narrow') : ''}
+        className={wide ? 'add-wide' : 'add-narrow'}
         exitOnClose={!photoBusy && !(hasPhoto && photo.step === 'check' && photo.ticked > 0)}
         hideClose={photoBusy}
       >

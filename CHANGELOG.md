@@ -2,6 +2,25 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.8.1
+
+Display and accessibility fixes, mostly in the "Add a game" dialog. Frontend only: no API change, no database change, no new setting, no breaking change.
+
+### Fixed
+
+- **Add a game:** Search RAWG and Manual entry now use the From photo frame: same dialog width (560 px on desktop), same tab bar position and spacing. Only the photo check list widens the dialog (ROM-117, ROM-118).
+- **Add a game, keyboard:** a control reached with Tab / Shift+Tab is no longer hidden under the sticky tab bar, the photo check list's suggestions notice or the sticky footer (ROM-121, ROM-128).
+- **Add a game, no sideways scroll:** the dialog and its tab bar no longer scroll sideways on phones or with the photo badge; on phones the tab labels no longer run into each other, and a label that does not fit wraps inside its own tab (ROM-121, ROM-127).
+- **Add from photo:** the check list no longer scrolls sideways at 320 px; long titles or platform names wrap, and "Search something else" may wrap (ROM-130).
+- **Filters on phone:** a very long genre or platform chip wraps instead of widening the page or the filter sheet (ROM-116).
+- **Primary buttons in dialogs** use the theme's on-accent text colour, so their text keeps its contrast in every theme (ROM-120).
+- **Forced colours (Windows high contrast):** primary buttons keep the system Highlight colours, also on hover and in dialogs, with a visible focus ring (ROM-132).
+- **Delete confirmation and error toast:** text on the red button and on error toasts now meets 4.5:1 contrast in the System theme on a dark OS (was 2.54:1) (ROM-123).
+
+### Development
+
+- `scripts/check.sh` stops its BuildKit container when it ends, and `scripts/check.sh --prune [--dry-run]` removes the check builders and volumes of worktrees that no longer exist (ROM-133).
+
 ## 0.8.0
 
 Filters move to a filter bar above the results, and the Minimum rating filter is removed from the UI (ROM-112). Frontend only: no API change, no database change, no new setting, no breaking change.

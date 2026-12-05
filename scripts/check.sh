@@ -6,12 +6,33 @@
 # The npm steps run in a node:22-bookworm container (ADR-10): better-sqlite3
 # has no prebuilt binaries, so `npm ci` compiles it and needs python3/make/g++,
 # which the container provides. The host needs only Docker with buildx.
+#
+# Usage:
+#   scripts/check.sh                    run the checks
+#   scripts/check.sh --prune            remove the check builders and volumes of
+#                                       checkouts that no longer exist
+#   scripts/check.sh --prune --dry-run  only list what --prune would remove
 set -uo pipefail
+
+usage() {
+  echo "Usage: scripts/check.sh [--prune [--dry-run]]" >&2
+  exit 2
+}
+
+MODE=check
+DRY_RUN=0
+case "$#:$*" in
+  "0:") ;;
+  "1:--prune") MODE=prune ;;
+  "2:--prune --dry-run") MODE=prune; DRY_RUN=1 ;;
+  *) usage ;;
+esac
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Names are unique per checkout (short hash of $ROOT), so two worktrees can run
 # the checks at the same time without sharing volumes or a buildx builder.
-ID="$(printf '%s' "$ROOT" | cksum | cut -d' ' -f1)"
+checkout_id() { printf '%s' "$1" | cksum | cut -d' ' -f1; }
+ID="$(checkout_id "$ROOT")"
 BUILDER="games-collection-check-$ID"
 PLATFORMS="linux/amd64,linux/arm64"
 NODE_IMAGE="node:22-bookworm"
@@ -19,6 +40,78 @@ NODE_IMAGE="node:22-bookworm"
 VOL_BACKEND="games-collection-check-backend-node_modules-$ID"
 VOL_FRONTEND="games-collection-check-frontend-node_modules-$ID"
 VOL_CACHE="games-collection-check-npm-cache-$ID"
+
+# --prune. A "checkout" is a worktree of this repository (git worktree list).
+# Builders are found through their container and state volume, not through
+# `docker buildx ls`: builder records live in $HOME/.docker, so they can be
+# missing for a builder that another user session created.
+prune() {
+  local worktrees containers volumes line name id keep=" $ID " failed=0 found=0
+  worktrees="$(git -C "$ROOT" worktree list --porcelain)" ||
+    { echo "prune: cannot list the git worktrees, nothing removed." >&2; return 1; }
+  containers="$(docker ps -a --format '{{.Names}}')" ||
+    { echo "prune: cannot list containers, nothing removed." >&2; return 1; }
+  volumes="$(docker volume ls --format '{{.Name}}')" ||
+    { echo "prune: cannot list volumes, nothing removed." >&2; return 1; }
+  while IFS= read -r line; do
+    case "$line" in "worktree "*) keep+="$(checkout_id "${line#worktree }") " ;; esac
+  done <<<"$worktrees"
+
+  # Anchored patterns: nothing else on the host can match. A name without a
+  # -<id> suffix comes from an older check.sh and belongs to no checkout.
+  local re_container='^buildx_buildkit_(games-collection-check(-([0-9]+))?)0$'
+  local re_state='^buildx_buildkit_games-collection-check(-([0-9]+))?0_state$'
+  local re_volume='^games-collection-check-(backend-node_modules|frontend-node_modules|npm-cache)(-([0-9]+))?$'
+
+  # remove <label> <command...>
+  remove() {
+    local label="$1"; shift
+    found=1
+    if [ "$DRY_RUN" = 1 ]; then
+      echo "would remove $label"
+    elif "$@" >/dev/null; then
+      echo "removed $label"
+    else
+      echo "FAILED to remove $label" >&2
+      failed=1
+    fi
+  }
+  remove_builder() { # <builder name> <container name>
+    # Drop the record too, if this $HOME has one.
+    if docker buildx inspect "$1" >/dev/null 2>&1; then
+      docker buildx rm --force --keep-state "$1" || return 1
+    fi
+    # `buildx rm` may already have removed the container.
+    ! docker container inspect "$2" >/dev/null 2>&1 || docker rm --force "$2"
+  }
+
+  # Containers first: a state volume cannot be removed while its container exists.
+  while IFS= read -r name; do
+    [[ $name =~ $re_container ]] || continue
+    id="${BASH_REMATCH[3]}"
+    [ -n "$id" ] && [[ $keep == *" $id "* ]] && continue
+    remove "builder   ${BASH_REMATCH[1]}" remove_builder "${BASH_REMATCH[1]}" "$name"
+  done <<<"$containers"
+  while IFS= read -r name; do
+    if [[ $name =~ $re_state ]]; then
+      id="${BASH_REMATCH[2]}"
+    elif [[ $name =~ $re_volume ]]; then
+      id="${BASH_REMATCH[3]}"
+    else
+      continue
+    fi
+    [ -n "$id" ] && [[ $keep == *" $id "* ]] && continue
+    remove "volume    $name" docker volume rm "$name"
+  done <<<"$volumes"
+
+  [ "$found" = 1 ] || echo "Nothing to prune."
+  return "$failed"
+}
+
+if [ "$MODE" = prune ]; then
+  prune
+  exit
+fi
 
 PASSED=()
 SKIPPED=()
@@ -38,6 +131,16 @@ fail() {
   echo "Check failed at: $CURRENT"
   exit 1
 }
+
+# Stop the BuildKit container when the script ends, however it ends. The builder
+# and its cache stay for the next run of this checkout.
+STOP_BUILDER=0
+stop_builder() {
+  [ "$STOP_BUILDER" = 1 ] || return 0
+  docker buildx stop "$BUILDER" >/dev/null 2>&1 ||
+    echo "Warning: could not stop the builder $BUILDER." >&2
+}
+trap stop_builder EXIT
 
 # Everything below needs the Docker daemon, so check it first.
 CURRENT="docker: preflight"
@@ -113,6 +216,7 @@ if [ "$DRIVER" = "docker" ] || [ -z "$DRIVER" ]; then
     docker buildx create --name "$BUILDER" --driver docker-container >/dev/null || fail
   fi
   BUILDER_ARGS=(--builder "$BUILDER")
+  STOP_BUILDER=1
 fi
 
 # No --push, no --load: build only, result stays in the build cache.
