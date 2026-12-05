@@ -11,7 +11,7 @@ export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 
 interface Deps {
   ocr?: OcrClient;
-  metadata?: MetadataProvider;
+  metadata: () => MetadataProvider | undefined;
   rawgBudgetMs?: number;
 }
 
@@ -76,7 +76,7 @@ export function registerImportRoutes(app: FastifyInstance, { ocr, metadata, rawg
           const found = await ocr.analyze(photo, cancel.signal);
           const size = photo.length;
           photo = undefined; // the bytes are no longer needed once OCR answered
-          const candidates = await matchCandidates(found, metadata, {
+          const candidates = await matchCandidates(found, metadata(), {
             budgetMs: rawgBudgetMs,
             signal: cancel.signal,
           });

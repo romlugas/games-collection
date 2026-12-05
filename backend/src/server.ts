@@ -3,7 +3,6 @@ import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { CoverStore } from './covers.js';
 import { openDatabase } from './db.js';
-import { RawgClient } from './rawg.js';
 
 const config = loadConfig();
 const db = openDatabase(path.join(config.dataDir, 'games.db'));
@@ -12,7 +11,7 @@ const app = await buildApp({
   db,
   dataDir: config.dataDir,
   staticDir: config.staticDir,
-  metadata: config.rawgApiKey ? new RawgClient(config.rawgApiKey) : undefined,
+  rawg: { envKey: config.rawgApiKey },
   covers: new CoverStore(config.dataDir),
   ocr: { url: config.ocrUrl },
   trustProxy: config.trustProxy,
@@ -22,7 +21,7 @@ const app = await buildApp({
 });
 
 app.log.info(
-  { dataDir: config.dataDir, staticDir: config.staticDir, metadataEnabled: !!config.rawgApiKey, authEnabled: !!config.appPassword, photoImport: !!config.ocrUrl, updateCheck: config.updateCheck && !!config.updateCheckToken },
+  { dataDir: config.dataDir, staticDir: config.staticDir, rawgEnvKey: !!config.rawgApiKey, authEnabled: !!config.appPassword, photoImport: !!config.ocrUrl, updateCheck: config.updateCheck && !!config.updateCheckToken },
   'starting games-collection backend',
 );
 

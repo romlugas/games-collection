@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## Unreleased
+
+### Added
+
+- **RAWG key from the app:** new write-only API (`GET`, `PUT`, `DELETE /api/settings/rawg`) to save or remove the RAWG key without a restart. The key is checked with RAWG, stored in `data/rawg-key` and wins over `RAWG_API_KEY`. No database change, no new variable. Backups of `data/` now contain a saved key (ADR-18, ROM-141).
+
 ## 0.8.1
 
 Display and accessibility fixes, mostly in the "Add a game" dialog. Frontend only: no API change, no database change, no new setting, no breaking change.
