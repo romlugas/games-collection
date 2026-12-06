@@ -2,6 +2,24 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.11.0
+
+Console models and editions (ADR-20, ROM-169). **Database migration 5** runs at startup: it adds one `model` column to the consoles table and changes no existing console, game or file. Back up the whole `data/` folder before you update (README section 16). No new variable and no compose change.
+
+### Added
+
+- **Console models** (backend): a model catalogue shipped with the app, `GET /api/console-models`, an optional `model` on consoles checked against the console's platform, suggestions for existing consoles (`/api/consoles/model-suggestions`), and `copyImageFrom` to give a new unit its own copy of another unit's logo (ROM-171).
+- **Model** picker in Add a console and Edit, with **Other / not listed**; the free-text edition field is now labelled **Edition / colour**. Units are named "platform model · edition", for example "PS3 Slim · 120 GB" (ROM-172).
+- The Consoles page groups units by platform under one header with the console and game counts ("PS3 · 3 consoles · 41 games"). Other sorts show a flat grid. Statistics count games per platform once, however many units you own (ROM-172).
+- **Add another PS3** on a console's sheet and card menu: a prefilled Add dialog that leaves serial number, purchase date, price and notes empty and copies the logo to a separate file (ROM-172).
+- **Choose logo (IGDB)** lists the logo that matches the unit's model first (ROM-172).
+- **Match models**: a one-time review after the upgrade suggests a model for existing consoles. Unclear rows are not ticked, **Keep my text as is** keeps the edition untouched, and nothing is written before Apply (ROM-172).
+- README section **Console models and editions** and the 0.11.0 upgrade note (ROM-173).
+
+### Development
+
+- The QA regression suite gains a `console-models` suite, and `scripts/qa-upgrade.sh` checks migration 5 on a 0.10.0 database and that a 0.10.0 image still starts on a migrated one (ROM-174).
+
 ## 0.10.0
 
 IGDB images for game covers and console logos (ADR-19, ROM-156). **Database migration 4** runs at startup and keeps all data. Two new optional variables, `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET`. Credentials saved from the app are stored in `data/igdb-credentials`, so **backups of `data/` contain them**.
