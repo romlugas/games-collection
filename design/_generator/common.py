@@ -173,6 +173,7 @@ PAGES = [
     ("igdb-cover.html", "IGDB cover"),
     ("igdb-logos.html", "IGDB logos"),
     ("igdb-batch.html", "IGDB batch"),
+    ("console-models.html", "Console models"),
 ]
 
 

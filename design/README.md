@@ -42,6 +42,7 @@ Resize the browser below 760 px wide to see the responsive phone layout of any p
 | **IGDB images: Choose cover** (ROM-158) | `igdb-cover.html` | Game sheet action “Choose cover (IGDB)”, also inside an empty cover; “Cover: From RAWG / From IGDB / Uploaded by you” line. Dialog prefilled with title + platform, portrait cover grid (radio group), select then “Use this cover”; loading, no result, IGDB down, 429; extra step when replacing an uploaded cover. Phone sheets |
 | **IGDB images: Console logos** (ROM-158) | `igdb-logos.html` | Logo study (5 placeholder logos × 4 backgrounds × light / dark) and the **plate decision**; console cards, sheet (Choose logo, Remove logo), “Choose logo (IGDB)” dialog with a Light / Dark preview switch; phones. Cards without a logo keep the generated tile |
 | **IGDB images: Find missing images** (ROM-158) | `igdb-batch.html` | Batch fill in one dialog: Choose (counts) → Find (progress, Cancel / Stop and review) → Review (sure ticked, to check with up to 3 candidates, no match, failed) → Save (progress, Stop) → Summary (Saved / Skipped / Failed / Not changed, Retry). Desktop light + dark and six phones |
+| **Console models** (ROM-169 proposal, mockups ROM-170) | `console-models.html` | Several models / editions of one platform (draft ADR-20): grid grouped by platform (“PS3 · 3 consoles · 41 games”) and a flat sort, console sheet with “Add another PS3” and the logo picker “Matches your model”, Add / Edit dialog with the model picker and edition suggestions, “Add another PS3” prefilled, the one-time “Match models” banner + review, game sheet “Plays on your console”, statistics “8 consoles · 4 platforms” and “Games per platform”. Desktop 1280 px and 390 px phone, light and dark. `?shot=<frame id>` shows one frame alone (PNG export) |
 | **Settings screen** (ROM-143, release 0.9.0; mockup ROM-155) | `settings.html` | `/settings`: **Appearance** (Theme System / Light / Dark, Animations Full / Reduced / Off) and the **RAWG API key** card (ADR-18). Sidebar → Settings, phone More (⋯) → Settings. Live page (theme and animations apply, fake key save / remove), states board at 1280 px light + dark: key from the variable, no key, saved, checking, wrong format, rejected, remove confirmation, status unknown, server unreachable, keyboard focus; six 390 px phones. Backend: the shipped `GET/PUT/DELETE /api/settings/rawg` |
 
 Shared files: `assets/app.css` (Direction B design tokens and components, light and dark themes) and `assets/mockup.js` (theme toggle and inline icon sprite). Direction A overrides the colour tokens inline in its own page.
@@ -332,3 +333,26 @@ Nothing beyond ADR-19. Two optional points, flagged in the screen notes:
 - `PUT /api/settings/igdb`: an `error` text that tells a format error from a Twitch refusal would make the message exact (the UI checks the format first, so it works without it).
 
 DevOps (ROM-160): the Settings link points to a README anchor `#igdb-images`.
+
+## Console models (ROM-169)
+
+Mockups for the **proposal** in `docs/proposals/ADR-20-console-models.md` (branch `feature/ROM-169-console-models-proposal`). Nothing is built until the board decides on ROM-169. This section describes the layout only; the decisions stay with the board and the CTO.
+
+Sample data: 3 PS3 (Original “Fat” 60 GB, Slim 120 GB, Super Slim 500 GB), 2 Game Boy Color (Atomic Purple, Pokémon edition), 2 Game Boy Advance SP (AGS-001 Platinum, AGS-101 NES Classic), a Switch OLED, and a wished GBA SP AGS-101. That is 8 owned consoles on 4 platforms. Some units have a placeholder logo; the others keep the generated tile, which shows the model under the platform.
+
+### Layout
+
+- **Names:** the card title is the platform and the subtitle is model · edition. The full name, used on the sheet, game sheet, statistics and for screen readers, looks like “PS3 Slim · 120 GB” or “Game Boy Advance SP (AGS-101) · NES Classic”. When a model label only repeats the platform (Game Boy Color), it is left out.
+- **Grid:** with the Platform sort (the default), the grid has one `h2` header per platform: a family colour mark, then the platform, “N consoles” and an “N games” link. A platform with one unit gets a header too. Inside a group, units follow catalogue order and then edition. The game count moves from the cards to the header. Other sorts stay a flat grid where every card keeps its count. The totals strip gets a “Platforms” figure.
+- **Sheet:** the details show a Model fact (label, codes, year) next to “Edition / colour”, plus a “Your other PS3 consoles” list. The actions are Edit, Delete, **Add another PS3**, Choose logo (IGDB) and Remove logo. In the logo picker, the IGDB version that matches the model comes first, with the badge “Matches your model”.
+- **Dialog:** Platform, then **Model** (a custom listbox using the sort-menu keyboard pattern: label, codes in small text, year, and “Other / not listed” last; a bottom sheet on the phone), then **Edition / colour** (free text with suggestion chips where the catalogue has some). A platform with one model gets that model preselected. In “Add another PS3”, a note says what was copied. Serial number, purchase date, price paid and notes are empty (dashed fields), and focus is on Edition / colour.
+- **Match models:** a dismissible banner on the Consoles page opens a review dialog (a bottom sheet on the phone) built like the photo-import / IGDB batch review. Filter chips (All / Sure / To check), then one row per console: Now → After, with the matched words highlighted and underlined. Sure rows are already ticked. A row to check offers the candidate models as radios. Each row has a “Keep my text as is” switch. Nothing is saved before “Apply to N consoles”.
+- **Game sheet:** “Plays on your console” lists every owned unit of the platform by full name. Wished units are not listed. There is no per-game unit picker.
+- **Statistics:** a tile reads “8 consoles · 4 platforms”. **Games per platform** has one bar per platform with the unit count under the label, so each game is counted once. **Value per console** stays per unit, labelled with the full name.
+
+### Points for the CTO (flagged in the screen note)
+
+- **Check rows:** “SP Platinum” matches the alias “sp” of two models. The ADR drops such rows; the mockup shows them as “Check: pick a model”. Showing them needs `candidates` in `model-suggestions`.
+- **Platforms with one model** (Game Boy Color): the mockup suggests that model with the edition unchanged. The ADR's alias rule would not.
+- **Overlapping aliases:** “Super Slim” also contains “slim”, so the matcher should prefer the longest alias. `editionAfter` should also trim leftover separators (“OLED · White” → “White”).
+- **Logo picker:** the frontend needs to know which result matches the model: a `matchesModel` flag, or a comparison with the catalogue's `igdbVersion`.
