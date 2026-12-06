@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { pickConsoleLogo, removeConsoleLogo } from '../api';
-import { consoleHue, gamesOnPlatform } from '../consoleModel';
+import { consoleHue, consoleName, consoleSubtitle, findModel, gamesOnPlatform, modelOrder, playsOn } from '../consoleModel';
 import { Icon } from '../icons';
 import { formatEur } from '../money';
 import { isPcPlatform, PLATFORM_GROUPS } from '../platformList';
-import { CONSOLE_STATUSES, type Console, type ConsoleInput, type Game } from '../types';
-import { collectionHref, CondBadge } from './ConsoleParts';
+import { CONDITION_LABELS, CONSOLE_STATUSES, type Console, type ConsoleInput, type Game, type ModelPlatform } from '../types';
+import { collectionHref, CondBadge, consoleHref } from './ConsoleParts';
 import { ConsoleMedia } from './ConsoleMedia';
 import { DeltaText } from './Consoles';
 import { formatDate } from './GameDetail';
@@ -49,6 +49,8 @@ export function ConsoleDetail({
   loaded,
   error,
   games,
+  consoles = [],
+  catalogue = null,
   backLabel,
   onClose,
   onEdit,
@@ -57,6 +59,8 @@ export function ConsoleDetail({
   onOpenGame,
   onShowGames,
   onAddGame,
+  onAddAnother,
+  onOpenConsole,
   onRetry,
   igdbEnabled = false,
   onImageChanged,
@@ -65,6 +69,9 @@ export function ConsoleDetail({
   loaded: boolean;
   error: string | null;
   games: Game[];
+  /** All consoles, for "Your other PS3 consoles". */
+  consoles?: Console[];
+  catalogue?: ModelPlatform[] | null;
   backLabel: string;
   onClose: () => void;
   onEdit: (c: Console) => void;
@@ -73,6 +80,9 @@ export function ConsoleDetail({
   onOpenGame: (g: Game) => void;
   onShowGames: (platform: string) => void;
   onAddGame: () => void;
+  /** ADR-20: opens the Add dialog prefilled from this unit. */
+  onAddAnother?: (c: Console) => void;
+  onOpenConsole?: (c: Console) => void;
   onRetry: () => void;
   /** ADR-19: IGDB credentials are in force. Removing a logo works without them. */
   igdbEnabled?: boolean;
@@ -118,6 +128,9 @@ export function ConsoleDetail({
   const own = gamesOnPlatform(games, c.platform);
   const pc = isPcPlatform(c.platform);
   const group = PLATFORM_GROUPS.find((g) => g.platforms.includes(c.platform))?.label.replace(' consoles', ' console');
+  const model = findModel(catalogue, c.model);
+  const others = playsOn(consoles, c.platform, modelOrder(catalogue)).filter((x) => x.id !== c.id);
+  const sub = consoleSubtitle(c);
   const diff = c.purchasePrice != null && c.estimatedValue != null ? c.estimatedValue - c.purchasePrice : null;
   const removeLogo = async () => {
     if (removingLogo) return;
@@ -158,6 +171,12 @@ export function ConsoleDetail({
                 <Icon name="trash" className="icon-sm" />
                 Delete
               </button>
+              {onAddAnother && (
+                <button type="button" className="btn ig-wide-btn" onClick={() => onAddAnother(c)}>
+                  <Icon name="plus" className="icon-sm" />
+                  Add another {c.platform}
+                </button>
+              )}
               {igdbEnabled && (
                 <button ref={chooseLogo} type="button" className="btn ig-wide-btn" onClick={() => setPicking(true)}>
                   <Icon name="image" className="icon-sm" />
@@ -183,7 +202,7 @@ export function ConsoleDetail({
             </div>
             <h1 id="cd-title" className="cdetail-title" tabIndex={-1} ref={title}>
               {c.platform}
-              {c.edition && <span>{c.edition}</span>}
+              {sub && <span>{sub}</span>}
             </h1>
 
             <section className="cblock" aria-labelledby="cs-h">
@@ -208,6 +227,16 @@ export function ConsoleDetail({
             <section className="cblock" aria-labelledby="cf-h">
               <h2 id="cf-h" className="block-h">Details</h2>
               <dl className="facts">
+                {(c.model || c.modelLabel) && (
+                  <div>
+                    <dt>Model</dt>
+                    <dd>
+                      {c.modelLabel ?? model?.label}
+                      {model && (model.codes || model.year) && <small>{[model.codes, model.year].filter(Boolean).join(' · ')}</small>}
+                    </dd>
+                  </div>
+                )}
+                {c.edition && <div><dt>Edition / colour</dt><dd>{c.edition}</dd></div>}
                 {isOwned && c.condition && (
                   <div><dt>Condition</dt><dd><CondBadge condition={c.condition} /></dd></div>
                 )}
@@ -297,6 +326,27 @@ export function ConsoleDetail({
                 <p className="muted">No notes yet.</p>
               )}
             </section>
+
+            {others.length > 0 && (
+              <section className="cblock" aria-labelledby="co-oh">
+                <h2 id="co-oh" className="block-h">Your other {c.platform} consoles</h2>
+                <div className="runs-on">
+                  <ul>
+                    {others.map((o) => (
+                      <li key={o.id}>
+                        <a className="rc" href={consoleHref(o.id, '/consoles')} onClick={(e) => onLinkClick(e, () => onOpenConsole?.(o))}>
+                          <ConsoleMedia console={o} size="sm" />
+                          <span>
+                            <b>{consoleName(o)}</b>
+                            {o.condition && <small>{CONDITION_LABELS[o.condition]}</small>}
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </section>
+            )}
 
             <section className="cblock" aria-labelledby="cg-h">
               <h2 id="cg-h" className="block-h">

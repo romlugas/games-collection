@@ -56,7 +56,7 @@ describe('without IGDB every IGDB action is hidden (ADR-19)', () => {
 
 describe('console logos', () => {
   const grid = (imageUrl: string | null) =>
-    renderToStaticMarkup(<ConsoleGrid items={[consoleFx({ imageUrl })]} onOpen={noop} onEdit={noop} onToWishlist={noop} onDelete={noop} onShowGames={noop} />);
+    renderToStaticMarkup(<ConsoleGrid items={[consoleFx({ imageUrl })]} onOpen={noop} onEdit={noop} onToWishlist={noop} onDelete={noop} onShowGames={noop} onAddAnother={noop} grouped={false} />);
   it('shows the logo on a plate, and the generated tile when there is none', () => {
     expect(grid('/covers/console-1.png')).toContain('class="cplate light"');
     expect(grid('/covers/console-1.png')).toContain('src="/covers/console-1.png"');

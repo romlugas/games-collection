@@ -1,9 +1,53 @@
-import { COLLECTION_STATUSES, type Console, type Game } from './types';
+import { COLLECTION_STATUSES, type Console, type ConsoleModel, type Game, type ModelPlatform } from './types';
 import { isPcPlatform } from './platformList';
 
-/** Title of a console: the platform, then the edition when there is one. */
-export function consoleName(c: Pick<Console, 'platform' | 'edition'>): string {
-  return c.edition ? `${c.platform} ${c.edition}` : c.platform;
+type Named = Pick<Console, 'platform' | 'edition'> & Partial<Pick<Console, 'modelLabel'>>;
+
+/**
+ * The model label without the platform it starts with: "Game Boy Advance SP (AGS-101)" on Game Boy Advance is
+ * "SP (AGS-101)", and a label that is only the platform ("Game Boy Color") is empty (ADR-20).
+ */
+export function modelShort(c: Named): string {
+  const label = c.modelLabel?.trim();
+  if (!label) return '';
+  const p = c.platform.toLowerCase();
+  const l = label.toLowerCase();
+  if (l === p) return '';
+  return l.startsWith(`${p} `) ? label.slice(c.platform.length + 1).trim() : label;
+}
+
+/** Card subtitle: model, then edition / colour ("Slim · 120 GB"). Empty when the unit has neither. */
+export function consoleSubtitle(c: Named): string {
+  return [modelShort(c), c.edition].filter(Boolean).join(' · ');
+}
+
+/** Full name of one unit, in one place: platform · model · edition ("PS3 Slim · 120 GB", "Game Boy Color · Atomic Purple"). */
+export function consoleName(c: Named): string {
+  const head = [c.platform, modelShort(c)].filter(Boolean).join(' ');
+  return c.edition ? `${head} · ${c.edition}` : head;
+}
+
+/** What the generated tile prints under the platform: the model, else the edition. */
+export function tileLine(c: Named): string {
+  return modelShort(c) || c.edition || '';
+}
+
+export const modelsOf = (catalogue: ModelPlatform[] | null, platform: string): ConsoleModel[] =>
+  catalogue?.find((g) => g.platform === platform)?.models ?? [];
+
+export const findModel = (catalogue: ModelPlatform[] | null, key: string | null): ConsoleModel | undefined =>
+  key ? catalogue?.flatMap((g) => g.models).find((m) => m.key === key) : undefined;
+
+/** Models offered for a new unit of the platform (a retired one stays offered while it is the current choice). */
+export const offeredModels = (catalogue: ModelPlatform[] | null, platform: string, current: string | null = null): ConsoleModel[] =>
+  modelsOf(catalogue, platform).filter((m) => !m.hidden || m.key === current);
+
+/** Model key to position in the catalogue (release order inside a platform). */
+export function modelOrder(catalogue: ModelPlatform[] | null): Map<string, number> {
+  const out = new Map<string, number>();
+  let i = 0;
+  for (const g of catalogue ?? []) for (const m of g.models) out.set(m.key, i++);
+  return out;
 }
 
 // Hue of the generated tile, one per family (ADR-16 / design README): PlayStation blue, Nintendo red,
@@ -27,6 +71,13 @@ export type ConsoleSort = (typeof CONSOLE_SORTS)[number]['value'];
 
 const byName = (a: Console, b: Console) => consoleName(a).localeCompare(consoleName(b)) || a.id - b.id;
 
+/** Platform A–Z, then catalogue order (units without a model last), then edition, then id (ADR-20). */
+function byPlatform(order: Map<string, number>) {
+  const at = (c: Console) => (c.model != null ? (order.get(c.model) ?? Number.MAX_SAFE_INTEGER - 1) : Number.MAX_SAFE_INTEGER);
+  return (a: Console, b: Console) =>
+    a.platform.localeCompare(b.platform) || at(a) - at(b) || (a.edition ?? '').localeCompare(b.edition ?? '') || a.id - b.id;
+}
+
 /** Descending on a nullable key; consoles without the value go last. */
 function desc(key: (c: Console) => string | number | null) {
   return (a: Console, b: Console) => {
@@ -39,7 +90,7 @@ function desc(key: (c: Console) => string | number | null) {
   };
 }
 
-export function sortConsoles(items: Console[], sort: ConsoleSort): Console[] {
+export function sortConsoles(items: Console[], sort: ConsoleSort, order: Map<string, number> = new Map()): Console[] {
   const out = [...items];
   switch (sort) {
     case 'createdAt':
@@ -51,8 +102,33 @@ export function sortConsoles(items: Console[], sort: ConsoleSort): Console[] {
     case 'bought':
       return out.sort(desc((c) => c.purchaseDate));
     default:
-      return out.sort(byName);
+      return out.sort(byPlatform(order));
   }
+}
+
+export interface PlatformGroup {
+  platform: string;
+  units: Console[];
+  /** Collection games of the platform, counted once however many units there are. */
+  games: number;
+}
+
+/** Consecutive units of one platform (the list must already be in Platform order). */
+export function groupByPlatform(sorted: Console[]): PlatformGroup[] {
+  const groups: PlatformGroup[] = [];
+  for (const c of sorted) {
+    const last = groups[groups.length - 1];
+    if (last && last.platform === c.platform) last.units.push(c);
+    else groups.push({ platform: c.platform, units: [c], games: c.gameCount });
+  }
+  return groups;
+}
+
+/** Games for a set of units: each platform counted once (three PS3 units share the same 41 games). */
+export function gamesOfPlatforms(units: Pick<Console, 'platform' | 'gameCount'>[]): number {
+  const per = new Map<string, number>();
+  for (const c of units) per.set(c.platform, c.gameCount);
+  return [...per.values()].reduce((s, n) => s + n, 0);
 }
 
 export const owned = (all: Console[]) => all.filter((c) => c.status === 'owned');
@@ -67,6 +143,8 @@ export interface ConsoleTotals {
   /** Estimated value minus price paid, over the consoles that have both (so the sign is honest). Null when none do. */
   diff: number | null;
   games: number;
+  /** Distinct platforms among the units. */
+  platforms: number;
 }
 
 export function consoleTotals(owned: Console[]): ConsoleTotals {
@@ -80,7 +158,8 @@ export function consoleTotals(owned: Console[]): ConsoleTotals {
     count: owned.length,
     paid, paidCount, value, valueCount,
     diff: pairs ? pairValue - pairPaid : null,
-    games: owned.reduce((s, c) => s + c.gameCount, 0),
+    games: gamesOfPlatforms(owned),
+    platforms: new Set(owned.map((c) => c.platform)).size,
   };
 }
 
@@ -90,9 +169,9 @@ export function diffPercent(diff: number | null, paid: number): number | null {
 }
 
 /** Game sheet block: owned consoles with exactly the same platform. Always empty for the PC group. */
-export function playsOn(all: Console[], platform: string): Console[] {
+export function playsOn(all: Console[], platform: string, order: Map<string, number> = new Map()): Console[] {
   if (isPcPlatform(platform)) return [];
-  return all.filter((c) => c.status === 'owned' && c.platform === platform);
+  return sortConsoles(all.filter((c) => c.status === 'owned' && c.platform === platform), 'platform', order);
 }
 
 /** Collection games (owned, playing, completed) on a platform, most recently updated first. */
