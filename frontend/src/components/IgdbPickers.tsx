@@ -120,7 +120,7 @@ function Skeletons({ n, logos = false }: { n: number; logos?: boolean }) {
   );
 }
 
-function Option({ name, checked, label, title, detail, onChange, children }: { name: string; checked: boolean; label: string; title: string; detail: string; onChange: () => void; children: ReactNode }) {
+function Option({ name, checked, label, title, detail, badge, onChange, children }: { name: string; checked: boolean; label: string; title: string; detail: string; badge?: string; onChange: () => void; children: ReactNode }) {
   return (
     <label className="ig-opt">
       <input type="radio" name={name} checked={checked} aria-label={label} onChange={onChange} />
@@ -130,6 +130,12 @@ function Option({ name, checked, label, title, detail, onChange, children }: { n
       </span>
       <b>{title}</b>
       <small>{detail}</small>
+      {badge && (
+        <span className="match">
+          <Icon name="check" className="icon-sm" />
+          {badge}
+        </span>
+      )}
     </label>
   );
 }
@@ -328,7 +334,7 @@ export function IgdbCoverPicker({
   );
 }
 
-export function IgdbLogoPicker({ console: c, onApply, onClose }: { console: Pick<Console, 'platform' | 'edition'>; onApply: (r: IgdbLogoResult) => void | Promise<void>; onClose: () => void }) {
+export function IgdbLogoPicker({ console: c, onApply, onClose }: { console: Pick<Console, 'platform' | 'edition'> & Partial<Pick<Console, 'model' | 'modelLabel'>>; onApply: (r: IgdbLogoResult) => void | Promise<void>; onClose: () => void }) {
   const id = useId();
   const [query, setQuery] = useState('');
   const [searched, setSearched] = useState('');
@@ -337,7 +343,7 @@ export function IgdbLogoPicker({ console: c, onApply, onClose }: { console: Pick
   const [preview, setPreview] = useState<PlateTone>('light');
   const grid = useRef<HTMLDivElement>(null);
   const focused = useRef(false);
-  const { results, loading, problem, run } = useSearch<IgdbLogoResult>((s) => searchIgdbLogos(c.platform, '', s));
+  const { results, loading, problem, run } = useSearch<IgdbLogoResult>((s) => searchIgdbLogos(c.platform, '', s, c.model));
   const saving = useApply(onApply);
 
   // Focus starts on the first logo, unless the user already moved somewhere else in the dialog.
@@ -353,7 +359,7 @@ export function IgdbLogoPicker({ console: c, onApply, onClose }: { console: Pick
     setSelected(null);
     saving.clear();
     setSearched(text);
-    run((s) => searchIgdbLogos(c.platform, text, s));
+    run((s) => searchIgdbLogos(c.platform, text, s, c.model));
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -392,9 +398,10 @@ export function IgdbLogoPicker({ console: c, onApply, onClose }: { console: Pick
                 key={r.imageId}
                 name={`${id}-l`}
                 checked={selected === r.imageId}
-                label={`${r.name}, ${logoDetail(r)}`}
+                label={`${r.name}, ${logoDetail(r)}${r.matchesModel ? ', matches your model' : ''}`}
                 title={r.name}
                 detail={logoDetail(r)}
+                badge={r.matchesModel ? 'Matches your model' : undefined}
                 onChange={() => {
                   setSelected(r.imageId);
                   saving.clear();

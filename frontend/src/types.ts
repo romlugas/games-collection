@@ -131,6 +131,8 @@ export interface IgdbLogoResult {
   version: string | null;
   imageId: string;
   previewUrl: string;
+  /** ADR-20: this is the IGDB version of the console's model (computed by the server). */
+  matchesModel: boolean;
 }
 
 export interface IgdbSuggestion<T> {
@@ -198,7 +200,12 @@ export interface Accessory {
 export interface Console {
   id: number;
   platform: string;
+  /** "Edition / colour": free text. */
   edition: string | null;
+  /** ADR-20: key of the model catalogue (GET /api/console-models), of the same platform, or null. */
+  model: string | null;
+  /** Catalogue label of `model`, resolved by the server; null without a model. */
+  modelLabel: string | null;
   status: ConsoleStatus;
   condition: Condition | null;
   purchaseDate: string | null;
@@ -221,4 +228,31 @@ export interface ConsoleList {
   total: number;
 }
 
-export type ConsoleInput = Partial<Omit<Console, 'id' | 'gameCount' | 'imageUrl' | 'imageSource' | 'createdAt' | 'updatedAt'>>;
+export type ConsoleInput = Partial<Omit<Console, 'id' | 'gameCount' | 'imageUrl' | 'imageSource' | 'modelLabel' | 'createdAt' | 'updatedAt'>>;
+
+/** ADR-20: one hardware model of the catalogue shipped with the app. Platforms and models are in catalogue order. */
+export interface ConsoleModel {
+  key: string;
+  label: string;
+  codes: string | null;
+  year: number | null;
+  /** Retired: not offered for a new unit, still shown on a stored one. */
+  hidden: boolean;
+  editions?: string[];
+  igdbVersion?: string;
+}
+
+export interface ModelPlatform {
+  platform: string;
+  models: ConsoleModel[];
+}
+
+/** GET /api/consoles/model-suggestions: one row per console without a model that the catalogue can say something about. */
+export interface ModelSuggestion {
+  consoleId: number;
+  current: { platform: string; edition: string | null };
+  model: string | null;
+  candidates: string[];
+  editionAfter: string | null;
+  reason: 'alias' | 'only-model' | 'ambiguous';
+}

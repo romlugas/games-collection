@@ -25,6 +25,8 @@ export function consoleFx(over: Partial<Console> = {}): Console {
     id: 1,
     platform: 'PS5',
     edition: null,
+    model: null,
+    modelLabel: null,
     status: 'owned',
     condition: null,
     purchaseDate: null,

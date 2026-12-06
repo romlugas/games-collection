@@ -67,7 +67,8 @@ Migration 3, release 0.5.0 (ADR-16). There is no foreign key to `games`: the lin
 |---|---|---|
 | id | integer PK | |
 | platform | text, required | 1–60 chars, same plain string as `games.platform` (ADR-4). Not checked against the ADR-12 list |
-| edition | text, nullable | free text, 1–60 chars (Slim, Pro, OLED, Collector…) |
+| edition | text, nullable | free text, 1–60 chars (Slim, Pro, OLED, Collector…). Shown as "Edition / colour" since ADR-20 |
+| model | text, nullable | migration 5 (0.11.0, ADR-20): a key of the model catalogue `backend/src/consoleModels.ts`, of the same platform as the console. No SQL check; the API validates it |
 | status | text, required | `owned` or `wishlist` |
 | condition | text, nullable | `new`, `like-new`, `good`, `worn`, `faulty` |
 | purchaseDate | text (ISO date), nullable | `YYYY-MM-DD`, real calendar date |
@@ -128,6 +129,11 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
   - `POST /api/consoles` body `{ platform, status, edition?, condition?, purchaseDate?, purchasePrice?, estimatedValue?, serialNumber?, notes?, accessories? }` → `201 Console`
   - `PATCH /api/consoles/:id` partial update (`null` clears a nullable field) → `Console`
   - `DELETE /api/consoles/:id` → `204`. Never touches `games`.
+  - **Console models** (release 0.11.0, ADR-20, [ROM-171](/ROM/issues/ROM-171)). `Console` gains `model: string | null` (catalogue key) and `modelLabel: string | null` (catalogue label, `null` without a model). `POST` and `PATCH` accept `model`: `null` or a key whose platform equals the console's platform, otherwise `400 { error }` (unknown key, other platform, or a `PATCH` that changes `platform` and leaves a stored model of the old one; send `model: null` or a new key with it). A stored key stays valid: keys are never removed or renamed (a retired entry gets `hidden: true`). Migration 5 only adds the column; existing rows and editions are untouched.
+  - `POST /api/consoles` also accepts `copyImageFrom: integer` (not on `PATCH`): the server copies that console's logo file to a new file name and sets it on the new console (`imageSource: 'igdb'`), so deleting one unit never removes the other's logo. `404` when that console does not exist (nothing is created). When it has no logo, or its file is gone, the console is created without an image.
+  - `GET /api/console-models` → `{ platforms: [{ platform, models: [{ key, label, codes: string | null, year: number | null, hidden: boolean, editions?: string[], igdbVersion?: string }] }] }`. Platforms in ADR-12 order, models in release order. Static, `Cache-Control: max-age=3600`. Aliases are not exposed. GBA SP (AGS-001 / AGS-101) and Game Boy Micro are models of `Game Boy Advance`.
+  - `GET /api/consoles/model-suggestions` → `[{ consoleId, current: { platform, edition }, model: string | null, candidates: string[], editionAfter: string | null, reason: 'alias' | 'only-model' | 'ambiguous' }]` (a plain array, `Cache-Control: no-store`), for consoles with `model = null`, in console list order. The longest alias found as whole words (case-insensitive) wins. One model → `alias`, `editionAfter` is the edition without the alias, trimmed of spaces and `· - , / ' "` (`"Slim 120GB"` → `"120GB"`, `"slim"` → `null`). Several models share the alias → `ambiguous`, `model: null`, `candidates` in catalogue order. A platform with one visible model and no alias → `only-model`, `editionAfter` = the edition unchanged. Nothing matched on a multi-model platform, an unknown platform, or only hidden models → no row. It writes nothing: the review applies rows with `PATCH /api/consoles/:id { model, edition }`.
+  - IGDB: `GET /api/igdb/platform-logos` takes an optional `model` (catalogue key; unknown key, or one of another `platform`, → `400`) and every logo of it and of both suggestion routes has `matchesModel: boolean` (the logo's version name equals the model's `igdbVersion`, ignoring case and punctuation; `false` without a model). With a model, the matching logo is listed first. `GET /api/consoles/:id/igdb-suggestion` uses the console's own model: with a model, `confident` is `true` only when the logo of its IGDB version exists (it is `candidates[0]`); a model without such a logo gets the platform logo, `confident: false`. Without a model nothing changes. No new IGDB call.
   - `Console` = the fields of the `consoles` table plus `gameCount`: the number of games with exactly the same `platform` and a status of `owned`, `playing` or `completed`. Computed in the same SQL query, no N+1.
 
 ## API contract — planned (approved by the board on Nov 29, 2026, [ROM-27](/ROM/issues/ROM-27))
@@ -381,6 +387,15 @@ Board request [ROM-156](/ROM/issues/ROM-156), target release 0.10.0. Board decis
 - **UI (Designer mockups first, then Frontend).** Settings: an IGDB section under the RAWG one (Client ID, Client Secret as a password field, Save / Remove, status with source and hint, a link to the README steps, "Images from IGDB.com", and the batch action). Game sheet: "Choose cover (IGDB)" opens a search dialog prefilled with the title and the game's platform, with candidate covers to pick from. Console sheet: "Choose logo (IGDB)" with the candidate logos. Console cards and sheet show the logo. The batch screen follows photo import's review pattern. Existing motion and Display rules apply; no new animation type.
 - **Backups.** A copy of `data/` now also contains `igdb-credentials` when they were saved from the app: protect backups like `.env`.
 - **Deployment.** Same single image, same volume, no new service. Two optional env variables, `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET`, in `.env.example` and both compose files. Migration 4 runs at startup.
+
+### ADR-20: Several models and editions of one console platform
+Board request and decision [ROM-169](/ROM/issues/ROM-169) (accepted Dec 6, 2026, all recommended defaults), target release 0.11.0 alone. Full spec: [`docs/proposals/ADR-20-console-models.md`](docs/proposals/ADR-20-console-models.md); mockups: `design/console-models.html` ([ROM-170](/ROM/issues/ROM-170)).
+- **One row per physical unit** (unchanged). New nullable `consoles.model`: a stable key into a model catalogue shipped in code (`backend/src/consoleModels.ts`, served by `GET /api/console-models`, maintained by PR, keys never removed or renamed). `edition` stays free text, shown as "Edition / colour". The GBA SP is a **model of Game Boy Advance**, not a platform.
+- **Games keep the ADR-16 platform link.** No per-game unit.
+- **Grid:** one card per unit, grouped under a platform header for the Platform sort, flat for other sorts. "Add another" prefills the Add dialog from a unit (not serial, purchase date, price, notes) and copies its logo to a new file.
+- **Images:** still one IGDB logo per unit (ADR-19); the model's IGDB platform version is offered first (`matchesModel`) and drives batch confidence.
+- **Migration 5:** `ALTER TABLE consoles ADD COLUMN model TEXT`, nothing else. Existing editions are never rewritten; a one-time "Match models" review suggests models (longest alias wins, single-model platforms, ambiguous rows unticked) and writes nothing before Apply.
+- **Deployment:** same image, volume and env variables. Back up `data/` before upgrading (migration).
 
 ## Work plan (from [ROM-27](/ROM/issues/ROM-27))
 

@@ -95,3 +95,10 @@
   .rs-row:focus-visible, .rs-keep input { outline: 2px solid Highlight; }
   .rs-tag { border-color: CanvasText; }
 }
+
+/* ROM-167: in the phone sheet the body gives its bottom padding to the footer, so nothing
+   scrolls through a strip under the buttons. Focused controls are scrolled clear of it. */
+@media (max-width: 700px) {
+  .legacy .modal.rs-dialog .modal-body:has(.rs > .pi-foot) { padding-bottom: 0; scroll-padding-bottom: 96px; }
+  .legacy .rs > .pi-foot { margin-bottom: 0; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+}

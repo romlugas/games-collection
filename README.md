@@ -41,6 +41,7 @@ Browser ──HTTP :8080──▶ games-collection container
 13. [Add games from a photo of spines](#13-add-games-from-a-photo-of-spines)
 14. [Link or fix the RAWG link of a game](#14-link-or-fix-the-rawg-link-of-a-game)
 15. [IGDB images](#igdb-images)
+16. [Console models and editions](#16-console-models-and-editions)
 
 ---
 
@@ -177,6 +178,8 @@ All your data is in `data/`, outside the container, so updating never touches it
 
 Database migrations run automatically when the new version starts.
 
+**Upgrading to 0.11.0 (console models):** this release runs **migration 5**, which adds one column to `games.db`. Before you update, **stop the project**, copy the whole `data/` folder, then pull the new image or rebuild. The folder holds `games.db`, covers, logos and any saved keys, so protect the copy like `.env`. To roll back, stop the project, restore that copy and start the old image. Details in [section 16](#16-console-models-and-editions).
+
 **Using a prebuilt image (Portainer or Container Manager):** see the *Updating* notes in [section 7](#7-using-a-prebuilt-image-portainer-container-manager).
 
 **Over SSH (build mode):**
@@ -258,7 +261,7 @@ The project ships two compose files. **You never need to edit either of them.**
 | `docker-compose.yml` | **built on the NAS** from the source (`build: .`) | `.env` next to it | the default install in [section 2](#2-install-on-synology-dsm-7) |
 | `docker-compose.portainer.yml` | **pulled** from a registry (`IMAGE`) | environment variables: Portainer's stack editor, or `.env` next to it | Portainer, or Container Manager without the source |
 
-Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:0.10.0` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
+Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:0.11.0` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
 
 In prebuilt mode you configure these variables (see the [configuration reference](#11-configuration-reference)):
 
@@ -313,8 +316,8 @@ Works with Portainer CE or BE on any Docker host, including a Synology NAS.
 2. Copy `.env.example` to `.env` on your computer and fill it in ([section 2, step 3](#step-3--create-env)). Optionally add an `IMAGE=` line to pin a version, and a `DATA_PATH=` line if your data folder is not `/volume1/docker/games-collection/data`:
 
    ```ini
-   IMAGE=ghcr.io/romlugas/games-collection:0.10.0
-   OCR_IMAGE=ghcr.io/romlugas/games-collection-ocr:0.10.0
+   IMAGE=ghcr.io/romlugas/games-collection:0.11.0
+   OCR_IMAGE=ghcr.io/romlugas/games-collection-ocr:0.11.0
    ```
 
 3. Upload `.env` into `docker/games-collection`. You do **not** need `Dockerfile`, `backend/`, `frontend/` or `docker-compose.yml`.
@@ -356,7 +359,7 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u <your-user> --password-stdin
 # build both architectures and push them as one multi-arch tag
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
-  -t ghcr.io/<your-user>/games-collection:0.10.0 \
+  -t ghcr.io/<your-user>/games-collection:0.11.0 \
   -t ghcr.io/<your-user>/games-collection:latest \
   --push .
 ```
@@ -609,3 +612,27 @@ IGDB belongs to Twitch, so you register a Twitch application. It is **free for n
 A pair saved in Settings wins over the variables; removing it in Settings falls back to them, if both are set. Never put the values in a compose file or commit them.
 
 **Backups of `data/` contain `data/igdb-credentials`** when you saved them in Settings: protect them like `.env` ([section 5](#5-backing-up)).
+
+---
+
+## 16. Console models and editions
+
+Since 0.11.0 a console can have a **model** (for example PS3 Slim, Game Boy Advance SP AGS-101, Switch OLED) besides its **Edition / colour** (for example Atomic Purple, 120 GB). Each physical unit is still its own card, so you can own three PS3s or several Game Boy Color colours with their own condition, price and serial number.
+
+- **Model.** In **Add a console** and **Edit**, choose the platform first, then a **Model** from the list shipped with the app (release order, with the hardware codes), or **Other / not listed**. A platform with a single model (Game Boy Color) has it preselected. Changing the platform clears the model.
+- **Edition / colour.** The former "Edition" field, still free text (1-60 characters). Use it for colours, special editions or storage size.
+- **Names.** A unit is shown as platform, model and edition, for example "PS3 Slim · 120 GB".
+- **Grouped grid.** Sorted by **Platform** (the default), the Consoles grid has one header per platform, such as "PS3 · 3 consoles · 41 games", and the units below it. The games are counted once per platform, not once per unit. Other sorts show a flat grid.
+- **Games.** Games still link to your consoles by platform only: a PS3 game shows on every PS3 you own. There is no per-game console.
+- **Statistics.** "Consoles owned" counts units and also shows the number of platforms. "Games per platform" has one bar per platform.
+- **Add another.** On a console's sheet or its card menu, **Add another PS3** opens the Add dialog filled in from that unit (platform, model, edition / colour, status, condition, accessories, estimated value). Serial number, purchase date, price and notes are left empty. If the unit has a logo, the new one gets its own copy, so deleting one never removes the other's logo. Nothing is created until you save.
+- **Logos.** In **Choose logo (IGDB)**, the logo that matches the unit's model is listed first as **Matches your model**. A logo you chose is never replaced automatically.
+- **Match models (one-time review).** After the upgrade, existing consoles keep exactly what you typed. The Consoles page shows a banner "N consoles could get a model" with a **Review** button. The review lists one row per console, before and after. Confident rows are ticked and unclear ones (several possible models) are not, until you pick a model. **Keep my text as is** sets the model and leaves the edition as you typed it. Nothing is written until you apply, and consoles you leave alone keep no model, which is fine.
+- **Missing model?** Pick **Other / not listed** and put the details in Edition / colour. The list is part of the app, so a new model arrives with a new release.
+
+### Upgrade note (0.11.0)
+
+- **Migration 5** adds the `model` column to the consoles table, nothing else: no console, edition or file is changed. It runs automatically at startup.
+- **Back up first.** Stop the project, copy the whole `data/` folder ([section 5](#5-backing-up)), then pull the new image (or rebuild). `data/` holds `games.db`, covers, logos and saved keys (`rawg-key`, `igdb-credentials`): protect the copy like `.env`.
+- **Rollback.** Stop the project, restore the copy of `data/`, and start the previous image. An older image started on a migrated database still runs but ignores the model.
+- **Nothing to change on the NAS.** Same image, no new service or variable, and both compose files and `.env` are unchanged. It works with or without RAWG and IGDB.

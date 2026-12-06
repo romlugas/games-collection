@@ -13,12 +13,12 @@ import { RawgSearch } from './RawgSearch';
 import { RatingEditor } from './RatingEditor';
 import { ShelfCover } from './ShelfParts';
 import { useToast } from './Toast';
-import { consoleName, playsOn } from '../consoleModel';
+import { consoleName, modelOrder, playsOn } from '../consoleModel';
 import { isPcPlatform } from '../platformList';
 import { consoleHref } from './ConsoleParts';
 import { ConsoleMedia } from './ConsoleMedia';
 import { onLinkClick } from './ShelfParts';
-import { CONDITION_LABELS, type Console } from '../types';
+import { CONDITION_LABELS, type Console, type ModelPlatform } from '../types';
 
 /** Status order of the mockup's segmented control. */
 const STATUS_ORDER: Status[] = ['owned', 'playing', 'completed', 'wishlist'];
@@ -52,6 +52,7 @@ export function GameDetail({
   onDeleted,
   consoles = [],
   consolesLoaded = false,
+  catalogue = null,
   onOpenConsole,
   onAddConsole,
   igdbEnabled = false,
@@ -67,6 +68,8 @@ export function GameDetail({
   /** ADR-16: the consoles list, for the "Plays on your console" block. */
   consoles?: Console[];
   consolesLoaded?: boolean;
+  /** ADR-20: orders several units of one platform in release order. */
+  catalogue?: ModelPlatform[] | null;
   onOpenConsole?: (c: Console) => void;
   onAddConsole?: (platform: string) => void;
   /** ADR-19: IGDB credentials are in force. */
@@ -329,7 +332,7 @@ export function GameDetail({
             </section>
 
             {consolesLoaded && !isPcPlatform(game.platform) && (() => {
-              const mine = playsOn(consoles, game.platform);
+              const mine = playsOn(consoles, game.platform, modelOrder(catalogue));
               // A wished game with no matching console has nothing useful to say here.
               if (mine.length === 0 && game.status === 'wishlist') return null;
               return (

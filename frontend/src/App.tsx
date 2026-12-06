@@ -1,6 +1,6 @@
 import { selectNowPlaying } from './nowPlaying';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiError, createConsole, deleteConsole, deleteGame, getHealth, getImportStatus, getSession, getVersion, listConsoles, listGames, logout, setUnauthorizedHandler, updateConsole, updateGame } from './api';
+import { ApiError, createConsole, deleteConsole, deleteGame, getHealth, getConsoleModels, getImportStatus, getSession, getVersion, listConsoles, listGames, logout, setUnauthorizedHandler, updateConsole, updateGame } from './api';
 import { AddGame } from './components/AddGame';
 import { Collection } from './components/Collection';
 import { ConfirmDelete } from './components/ConfirmDelete';
@@ -15,14 +15,15 @@ import { Wishlist, WishlistConsoles, WishlistTabs } from './components/Wishlist'
 import { ConsoleDetail } from './components/ConsoleDetail';
 import { ConsoleDialog, type ConsoleDialogProps } from './components/ConsoleDialog';
 import { ConsoleGrid, ConsoleSummary, SortConsoles } from './components/Consoles';
-import { consoleName, filterConsoles, navCounts, owned as ownedOf, sortConsoles, wished as wishedOf, type ConsoleSort } from './consoleModel';
+import { ModelMatchBanner, ModelMatchReview, useModelSuggestions } from './components/ModelMatch';
+import { consoleName, filterConsoles, modelOrder, navCounts, owned as ownedOf, sortConsoles, wished as wishedOf, type ConsoleSort } from './consoleModel';
 import { ToastProvider, useToast } from './components/Toast';
 import { ActiveFilters } from './components/ActiveFilters';
 import { FilterSheet } from './components/FilterSheet';
 import { FilterBar } from './components/FilterBar';
 import { Icon } from './icons';
 import { readDismissed, selectUpdateBadge, writeDismissed } from './updateModel';
-import type { Console, ConsoleInput, VersionInfo } from './types';
+import type { Console, ConsoleInput, ModelPlatform, VersionInfo } from './types';
 import { activeFilterCount, CLEAR_ALL, computeFacets, defaultOrder, isFiltered as hasFilters } from './filterModel';
 import { COLLECTION_STATUSES, STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
 import { useTheme } from './theme';
@@ -142,8 +143,11 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   const [consolesLoaded, setConsolesLoaded] = useState(false);
   const [consolesError, setConsolesError] = useState<string | null>(null);
   const [consoleSort, setConsoleSort] = useState<ConsoleSort>('platform');
+  // ADR-20: the model catalogue is static reference data, fetched once. Without it the dialog keeps the stored model.
+  const [catalogue, setCatalogue] = useState<ModelPlatform[] | null>(null);
+  const [matchOpen, setMatchOpen] = useState(false);
   const [wlTab, setWlTab] = useState<WishlistTab>(() => tabFromHash(window.location.hash));
-  const [consoleDialog, setConsoleDialog] = useState<Omit<ConsoleDialogProps, 'countGames' | 'onClose' | 'onSaved' | 'onDelete'> | null>(null);
+  const [consoleDialog, setConsoleDialog] = useState<Omit<ConsoleDialogProps, 'countGames' | 'catalogue' | 'onClose' | 'onSaved' | 'onDelete'> | null>(null);
   const [consoleRemoving, setConsoleRemoving] = useState<Console | null>(null);
   const [consoleRemoveBusy, setConsoleRemoveBusy] = useState(false);
   const [consoleRemoveError, setConsoleRemoveError] = useState<string | null>(null);
@@ -298,6 +302,14 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
     return () => ctl.abort();
   }, [reloadKey]);
 
+  useEffect(() => {
+    const ctl = new AbortController();
+    getConsoleModels(ctl.signal)
+      .then((r) => setCatalogue((prev) => prev ?? r.platforms))
+      .catch(() => undefined);
+    return () => ctl.abort();
+  }, [reloadKey]);
+
   const applyConsole = useCallback((c: Console) => setConsoles((prev) => prev.map((x) => (x.id === c.id ? c : x))), []);
 
   const patchConsole = useCallback(
@@ -380,6 +392,12 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
       },
     });
   };
+
+  // ADR-20: the one-time "Match models" suggestions, looked up while the Consoles page is open.
+  const matches = useModelSuggestions(path === '/consoles' && consolesLoaded, consoles);
+  const matchBanner = matches.visible && (
+    <ModelMatchBanner count={matches.suggestions.length} onReview={() => setMatchOpen(true)} onNotNow={matches.notNow} onHide={matches.hide} />
+  );
 
   const gamesByPlatform = useCallback(
     (platform: string) => allGames.filter((g) => g.platform === platform && g.status !== 'wishlist').length,
@@ -523,6 +541,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
             games={allGames}
             consoles={consoles}
             consolesLoaded={consolesLoaded}
+            catalogue={catalogue}
             onOpenConsole={showConsole}
             onAddConsole={(platform) => setConsoleDialog({ platform })}
             onClose={() => openGame(null)}
@@ -653,6 +672,10 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
           <ConsoleDetail
             key={consoleId}
             console={consoles.find((c) => c.id === consoleId)}
+            consoles={consoles}
+            catalogue={catalogue}
+            onAddAnother={(c) => setConsoleDialog({ another: c })}
+            onOpenConsole={(c) => openConsole(c.id)}
             loaded={consolesLoaded}
             error={consolesError}
             games={allGames}
@@ -677,7 +700,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
         )}
         {path === '/consoles' && consoleId == null && (() => {
           const mine = ownedOf(consoles);
-          const shown = filterConsoles(sortConsoles(mine, consoleSort), filters.q);
+          const shown = filterConsoles(sortConsoles(mine, consoleSort, modelOrder(catalogue)), filters.q);
           const wishCount = wishedOf(consoles).length;
           return (
             <>
@@ -719,6 +742,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                   </Banner>
                 ))}
               {consolesLoaded && offline && <ServerBanner onRetry={reload} />}
+              {consolesLoaded && matchBanner}
               {consolesLoaded && mine.length > 0 && <ConsoleSummary owned={mine} />}
               {consolesLoaded && mine.length === 0 && (
                 <EmptyState
@@ -748,6 +772,8 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                   <h2 className="sr-only">All consoles</h2>
                   <ConsoleGrid
                     items={shown}
+                    grouped={consoleSort === 'platform'}
+                    onAddAnother={(c) => setConsoleDialog({ another: c })}
                     onOpen={(c) => openConsole(c.id)}
                     onEdit={(c) => setConsoleDialog({ console: c })}
                     onToWishlist={(c) => void moveConsole(c, 'wishlist')}
@@ -981,6 +1007,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
       {consoleDialog && (
         <ConsoleDialog
           {...consoleDialog}
+          catalogue={catalogue}
           countGames={gamesByPlatform}
           onClose={() => setConsoleDialog(null)}
           onDelete={(c) => {
@@ -995,6 +1022,22 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
               created ? (c.status === 'wishlist' ? `${consoleName(c)} added to the wishlist` : `${consoleName(c)} added to Consoles`) : `Saved “${consoleName(c)}”`,
             );
             reload();
+          }}
+        />
+      )}
+
+      {matchOpen && (
+        <ModelMatchReview
+          suggestions={matches.suggestions}
+          consoles={consoles}
+          catalogue={catalogue}
+          onClose={() => setMatchOpen(false)}
+          onApplied={(c) => {
+            applyConsole(c);
+            matches.remove([c.id]);
+          }}
+          onDone={(n) => {
+            if (n > 0) showToast(`Model set on ${n} ${n === 1 ? 'console' : 'consoles'}`);
           }}
         />
       )}
