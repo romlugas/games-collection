@@ -10,6 +10,7 @@ Run it from the repository root with `scripts/qa.sh`. Usage and requirements: CO
 | `addmenu` | the + menu: its choices on every page, Add console and Add game from the collection, consoles and wishlist pages (saved status), Esc, outside click and keyboard, 320 and 390 px |
 | `settings` | `/settings`: ways in, theme and animations (applied and kept), 320 to 1280 px, RAWG key save and remove without reload, refused keys, loading, server errors, double submit, 429, login |
 | `igdb` | IGDB images (ADR-19): save, refused, unreachable and removed credentials, the secret never shown or returned; no IGDB action without them; cover picker (uploaded cover asks first, failures change nothing, metadata refresh and RAWG relink keep it); console logos on cards in light and dark; batch fill (only items without an image, uncertain matches not ticked, `onlyIfEmpty`, a failure does not stop the run, summary counts, retry) |
+| `console-models` | Console models (ADR-20): catalogue endpoint, a model of another platform is refused (400), "Match models" suggestions, review, Apply and "Keep my text as is" (ambiguous row stays unticked), "Add another" (serial, price and date empty, logo copied to a distinct file, deleting one unit keeps the other's logo), grouped grid headers and counts (41 games once), flat sorts, statistics per platform |
 | `keyboard` | filter menus, sort popover, phone sheet focus trap, Add a game tabs, discard question |
 | `motion` | Full / Reduced / Off on the filter menus and the dialog tabs |
 | `overflow` | no sideways scroll: long titles, platforms and genres; Add a game dialog; filter bar and menus from 320 to 1280 px |
@@ -35,3 +36,7 @@ Run it from the repository root with `scripts/qa.sh`. Usage and requirements: CO
 | `qa-app` | fake RAWG (fake `RAWG_API_KEY`), fake Twitch and IGDB (no IGDB credentials until a suite saves some) and fake ocr |
 | `qa-auth` | `APP_PASSWORD` set |
 | `qa-off` | no RAWG key, no ocr |
+
+## Upgrade checks
+
+`scripts/qa-upgrade.sh` (not part of `scripts/qa.sh`: it needs two images and the git tag of the previous release) seeds a database with the previous release (`OLD_REF`, default `v0.10.0`), starts the current image on it and checks that migration 5 left every console, game and stored file identical byte for byte (the new `model` column aside), then starts the previous image again on the migrated database and checks that it still runs and that its edits leave `model` alone. Throw-away Docker volume, no published port, no internet. Steps: `qa/upgrade/`. Run it before a release that has a migration.
