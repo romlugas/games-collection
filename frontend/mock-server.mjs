@@ -138,7 +138,7 @@ if (!process.argv.includes('--no-consoles')) {
   // ADR-20 sample: three PS3 units, two GBC, two GBA SP (one needs a pick), a Switch OLED and a wished GBA SP.
   addConsole({ platform: 'PS3', edition: 'Fat 60GB', status: 'owned', condition: 'worn', purchaseDate: '2019-05-11', purchasePrice: 8000, estimatedValue: 9000, accessories: [{ name: 'Controller', quantity: 1 }] });
   addConsole({ platform: 'PS3', edition: 'Slim 120GB', status: 'owned', condition: 'good', purchaseDate: '2021-02-20', purchasePrice: 11000, estimatedValue: 13000, serialNumber: 'CF123456789' });
-  addConsole({ platform: 'PS3', edition: 'Super Slim 500GB', model: 'ps3-super-slim', status: 'owned', condition: 'like-new', estimatedValue: 17000 });
+  addConsole({ platform: 'PS3', edition: '500GB', model: 'ps3-super-slim', status: 'owned', condition: 'like-new', estimatedValue: 17000 });
   addConsole({ platform: 'Game Boy Color', edition: 'Atomic Purple', status: 'owned', condition: 'good', estimatedValue: 8500 });
   addConsole({ platform: 'Game Boy Color', edition: 'Pokémon edition', model: 'gbc-original', status: 'owned', condition: 'worn', estimatedValue: 12000 });
   addConsole({ platform: 'Game Boy Advance', edition: 'SP Platinum', status: 'owned', condition: 'good', estimatedValue: 9000 });
