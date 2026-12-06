@@ -1,3 +1,4 @@
+import { getModel } from './consoleModels.js';
 import type { DB } from './db.js';
 
 export const CONSOLE_STATUSES = ['owned', 'wishlist'] as const;
@@ -15,6 +16,10 @@ export interface Console {
   id: number;
   platform: string;
   edition: string | null;
+  /** Key into the model catalogue (ADR-20), or null. */
+  model: string | null;
+  /** Catalogue label of `model`; null without a model. */
+  modelLabel: string | null;
   status: ConsoleStatus;
   condition: Condition | null;
   purchaseDate: string | null;
@@ -35,6 +40,7 @@ export interface Console {
 export interface ConsoleFields {
   platform: string;
   edition: string | null;
+  model: string | null;
   status: ConsoleStatus;
   condition: Condition | null;
   purchaseDate: string | null;
@@ -49,6 +55,7 @@ interface Row {
   id: number;
   platform: string;
   edition: string | null;
+  model: string | null;
   status: ConsoleStatus;
   condition: Condition | null;
   purchase_date: string | null;
@@ -67,6 +74,7 @@ interface Row {
 const COLUMNS: Record<keyof ConsoleFields, string> = {
   platform: 'platform',
   edition: 'edition',
+  model: 'model',
   status: 'status',
   condition: 'condition',
   purchaseDate: 'purchase_date',
@@ -96,6 +104,8 @@ function toConsole(row: Row): Console {
     id: row.id,
     platform: row.platform,
     edition: row.edition,
+    model: row.model,
+    modelLabel: getModel(row.model)?.label ?? null,
     status: row.status,
     condition: row.condition,
     purchaseDate: row.purchase_date,

@@ -1,4 +1,5 @@
 /** Candidate lookup and the confidence rules of ADR-19. Reads from IGDB only; writes nothing. */
+import { matchesIgdbVersion, type ConsoleModel } from './consoleModels.js';
 import type { IgdbClient, IgdbGame, IgdbLogo } from './igdb.js';
 import { igdbPlatformId } from './igdbPlatforms.js';
 import { titleSimilarity } from './importMatch.js';
@@ -54,12 +55,32 @@ export async function findLogos(
   return id === undefined ? [] : client.platformLogos(id);
 }
 
-export async function suggestLogo(client: IgdbClient, platform: string): Promise<Suggestion<IgdbLogo>> {
+/** Logos that match the model's IGDB version first; the order of the others is kept. */
+export function orderLogos<T extends { version: string | null }>(logos: T[], model: ConsoleModel | undefined): T[] {
+  if (!model?.igdbVersion) return logos;
+  return [...logos.filter((l) => matchesIgdbVersion(model, l.version)), ...logos.filter((l) => !matchesIgdbVersion(model, l.version))];
+}
+
+/**
+ * ADR-19 and ADR-20. Without a model, confident only with the platform's own logo. With a model, confident
+ * only when the logo of its IGDB version exists; otherwise the platform logo is offered, never confident.
+ */
+export async function suggestLogo(
+  client: IgdbClient,
+  platform: string,
+  model?: ConsoleModel,
+): Promise<Suggestion<IgdbLogo>> {
   const id = igdbPlatformId(platform);
   if (id !== undefined) {
     const logos = await client.platformLogos(id);
-    // Confident only with the platform's own logo; version logos are just candidates.
-    if (logos.length > 0) return { candidates: logos.slice(0, SUGGESTION_LIMIT), confident: logos[0].version === null };
+    if (logos.length > 0) {
+      if (model) {
+        const ordered = orderLogos(logos, model);
+        const matched = matchesIgdbVersion(model, ordered[0].version);
+        return { candidates: ordered.slice(0, SUGGESTION_LIMIT), confident: matched };
+      }
+      return { candidates: logos.slice(0, SUGGESTION_LIMIT), confident: logos[0].version === null };
+    }
   }
   const logos = await client.searchPlatformLogos(platform.slice(0, MAX_QUERY_LENGTH));
   return { candidates: logos.slice(0, SUGGESTION_LIMIT), confident: false };

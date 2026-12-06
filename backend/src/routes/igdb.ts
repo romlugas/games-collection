@@ -1,10 +1,11 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { getModel, matchesIgdbVersion, type ConsoleModel } from '../consoleModels.js';
 import type { ConsoleRepository } from '../consoles.js';
 import type { CoverStore } from '../covers.js';
 import { HttpError } from '../errors.js';
 import type { GameRepository } from '../games.js';
 import { IMAGE_ID_PATTERN, IMAGE_SIZES, imageUrl, type IgdbClient, type IgdbGame, type IgdbLogo } from '../igdb.js';
-import { findGames, findLogos, MAX_QUERY_LENGTH, suggestCover, suggestLogo } from '../igdbMatch.js';
+import { findGames, findLogos, orderLogos, MAX_QUERY_LENGTH, suggestCover, suggestLogo } from '../igdbMatch.js';
 import { rateLimitConfig } from '../security.js';
 
 const LOOKUPS_PER_MINUTE = 240;
@@ -50,12 +51,13 @@ const gameResult = (g: IgdbGame) => ({
   previewUrl: imageUrl('cover', 'preview', g.imageId),
 });
 
-const logoResult = (l: IgdbLogo) => ({
+const logoResult = (l: IgdbLogo, model?: ConsoleModel) => ({
   igdbPlatformId: l.igdbPlatformId,
   name: l.name,
   version: l.version,
   imageId: l.imageId,
   previewUrl: imageUrl('logo', 'preview', l.imageId),
+  matchesModel: matchesIgdbVersion(model, l.version),
 });
 
 export function registerIgdbRoutes(app: FastifyInstance, { games, consoles, covers, igdb }: Deps): void {
@@ -96,14 +98,18 @@ export function registerIgdbRoutes(app: FastifyInstance, { games, consoles, cove
     },
   );
 
-  app.get<{ Querystring: { platform?: string; q?: string } }>(
+  app.get<{ Querystring: { platform?: string; q?: string; model?: string } }>(
     '/api/igdb/platform-logos',
     {
       config: { rateLimit: rateLimitConfig(LOOKUPS_PER_MINUTE) },
       schema: {
         querystring: {
           type: 'object',
-          properties: { platform: label, q: { type: 'string', maxLength: MAX_QUERY_LENGTH } },
+          properties: {
+            platform: label,
+            q: { type: 'string', maxLength: MAX_QUERY_LENGTH },
+            model: { type: 'string', maxLength: 60 },
+          },
         },
       },
     },
@@ -112,7 +118,14 @@ export function registerIgdbRoutes(app: FastifyInstance, { games, consoles, cove
       const platform = req.query.platform?.trim() || undefined;
       const q = req.query.q?.trim() || undefined;
       if (!platform && !q) throw new HttpError(400, 'querystring/platform or querystring/q is required');
-      return { results: (await findLogos(client, platform, q)).map(logoResult) };
+      const modelKey = req.query.model?.trim() || undefined;
+      const model = getModel(modelKey);
+      if (modelKey && !model) throw new HttpError(400, 'querystring/model is not a known console model');
+      if (model && platform && model.platform !== platform) {
+        throw new HttpError(400, 'querystring/model does not belong to querystring/platform');
+      }
+      const logos = orderLogos(await findLogos(client, platform, q), model);
+      return { results: logos.map((l) => logoResult(l, model)) };
     },
   );
 
@@ -135,8 +148,9 @@ export function registerIgdbRoutes(app: FastifyInstance, { games, consoles, cove
       const client = required();
       const item = consoles.get(req.params.id);
       if (!item) throw new HttpError(404, 'Console not found');
-      const s = await suggestLogo(client, item.platform);
-      return { candidates: s.candidates.map(logoResult), confident: s.confident };
+      const model = getModel(item.model);
+      const s = await suggestLogo(client, item.platform, model);
+      return { candidates: s.candidates.map((l) => logoResult(l, model)), confident: s.confident };
     },
   );
 

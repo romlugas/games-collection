@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { getModel, modelsByPlatform, publicModel, suggestModel } from '../consoleModels.js';
 import {
   CONDITIONS,
   CONSOLE_STATUSES,
@@ -23,6 +24,7 @@ const cents = { type: ['integer', 'null'], minimum: 0, maximum: 100_000_000 } as
 const editableProps = {
   platform: text(60),
   edition: nullableText(60),
+  model: { type: ['string', 'null'], minLength: 1, maxLength: 60 },
   status: { type: 'string', enum: CONSOLE_STATUSES },
   condition: { type: ['string', 'null'], enum: [...CONDITIONS, null] },
   purchaseDate: { type: ['string', 'null'], pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
@@ -71,6 +73,14 @@ function assertDate(body: Body | undefined): void {
   }
 }
 
+/** ADR-20: `model` is null or a catalogue key of the console's platform. */
+function assertModel(platform: string, model: string | null | undefined): void {
+  if (model === null || model === undefined) return;
+  const found = getModel(model);
+  if (!found) throw new HttpError(400, 'body/model is not a known console model');
+  if (found.platform !== platform) throw new HttpError(400, `body/model does not belong to platform ${platform}`);
+}
+
 export function registerConsoleRoutes(app: FastifyInstance, { repo, covers }: Deps): void {
   app.get<{ Querystring: { status?: ConsoleStatus; platform?: string } }>(
     '/api/consoles',
@@ -88,13 +98,25 @@ export function registerConsoleRoutes(app: FastifyInstance, { repo, covers }: De
     async (req) => repo.list({ status: req.query.status, platform: req.query.platform || undefined }),
   );
 
+  // Static, so it is cached for an hour like other reference data.
+  app.get('/api/console-models', async (_req, reply) => {
+    reply.header('Cache-Control', 'max-age=3600');
+    return { platforms: modelsByPlatform().map((g) => ({ platform: g.platform, models: g.models.map(publicModel) })) };
+  });
+
+  // ADR-20 section 6: one suggestion per console without a model that the catalogue can say something about.
+  app.get('/api/consoles/model-suggestions', async (_req, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    return repo.list().items.flatMap((c) => (c.model === null ? (suggestModel(c) ?? []) : []));
+  });
+
   app.get<{ Params: { id: number } }>('/api/consoles/:id', { schema: { params: idParams } }, async (req) => {
     const c = repo.get(req.params.id);
     if (!c) throw new HttpError(404, 'Console not found');
     return c;
   });
 
-  app.post<{ Body: Body & Pick<ConsoleFields, 'platform' | 'status'> }>(
+  app.post<{ Body: Body & Pick<ConsoleFields, 'platform' | 'status'> & { copyImageFrom?: number } }>(
     '/api/consoles',
     {
       schema: {
@@ -102,14 +124,22 @@ export function registerConsoleRoutes(app: FastifyInstance, { repo, covers }: De
           type: 'object',
           required: ['platform', 'status'],
           additionalProperties: false,
-          properties: editableProps,
+          properties: { ...editableProps, copyImageFrom: { type: 'integer', minimum: 1 } },
         },
       },
     },
     async (req, reply) => {
       assertDate(req.body);
-      const body = clean(req.body) as Body & Pick<ConsoleFields, 'platform' | 'status'>;
-      return reply.status(201).send(repo.create(body));
+      const { copyImageFrom, ...rest } = req.body;
+      const body = clean(rest) as Body & Pick<ConsoleFields, 'platform' | 'status'>;
+      assertModel(body.platform, body.model);
+      const source = copyImageFrom === undefined ? undefined : repo.get(copyImageFrom);
+      if (copyImageFrom !== undefined && !source) throw new HttpError(404, 'Console to copy the image from not found');
+      let created = repo.create(body);
+      // Best effort: a missing source file must not lose the new console.
+      const copy = await covers.copy(source?.imageUrl, `console-${created.id}`).catch(() => undefined);
+      if (copy) created = repo.setImage(created.id, copy) ?? created;
+      return reply.status(201).send(created);
     },
   );
 
@@ -123,7 +153,14 @@ export function registerConsoleRoutes(app: FastifyInstance, { repo, covers }: De
     },
     async (req) => {
       assertDate(req.body);
-      const c = repo.update(req.params.id, clean(req.body ?? {}));
+      const body = clean(req.body ?? {});
+      const current = repo.get(req.params.id);
+      if (!current) throw new HttpError(404, 'Console not found');
+      // The stored model must stay valid when only the platform changes.
+      if (body.platform !== undefined || body.model !== undefined) {
+        assertModel(body.platform ?? current.platform, body.model === undefined ? current.model : body.model);
+      }
+      const c = repo.update(req.params.id, body);
       if (!c) throw new HttpError(404, 'Console not found');
       return c;
     },
