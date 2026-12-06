@@ -382,6 +382,15 @@ Board request [ROM-156](/ROM/issues/ROM-156), target release 0.10.0. Board decis
 - **Backups.** A copy of `data/` now also contains `igdb-credentials` when they were saved from the app: protect backups like `.env`.
 - **Deployment.** Same single image, same volume, no new service. Two optional env variables, `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET`, in `.env.example` and both compose files. Migration 4 runs at startup.
 
+### ADR-20: Several models and editions of one console platform
+Board request and decision [ROM-169](/ROM/issues/ROM-169) (accepted Dec 6, 2026, all recommended defaults), target release 0.11.0 alone. Full spec: [`docs/proposals/ADR-20-console-models.md`](docs/proposals/ADR-20-console-models.md); mockups: `design/console-models.html` ([ROM-170](/ROM/issues/ROM-170)).
+- **One row per physical unit** (unchanged). New nullable `consoles.model`: a stable key into a model catalogue shipped in code (`backend/src/consoleModels.ts`, served by `GET /api/console-models`, maintained by PR, keys never removed or renamed). `edition` stays free text, shown as "Edition / colour". The GBA SP is a **model of Game Boy Advance**, not a platform.
+- **Games keep the ADR-16 platform link.** No per-game unit.
+- **Grid:** one card per unit, grouped under a platform header for the Platform sort, flat for other sorts. "Add another" prefills the Add dialog from a unit (not serial, purchase date, price, notes) and copies its logo to a new file.
+- **Images:** still one IGDB logo per unit (ADR-19); the model's IGDB platform version is offered first (`matchesModel`) and drives batch confidence.
+- **Migration 5:** `ALTER TABLE consoles ADD COLUMN model TEXT`, nothing else. Existing editions are never rewritten; a one-time "Match models" review suggests models (longest alias wins, single-model platforms, ambiguous rows unticked) and writes nothing before Apply.
+- **Deployment:** same image, volume and env variables. Back up `data/` before upgrading (migration).
+
 ## Work plan (from [ROM-27](/ROM/issues/ROM-27))
 
 Folder ownership, so nobody edits the same files at the same time: Backend Engineer = `backend/` and `ocr/` (ADR-15); Frontend Engineer = `frontend/`; DevOps Engineer = `Dockerfile`, both compose files, `.env.example`, `.dockerignore`, `.gitignore`, `README.md`, `scripts/`, `.github/workflows/`; Designer = `design/` (except `design/README.md` decisions); QA Engineer = test files and `docs/qa/`; CTO = `ARCHITECTURE.md`, `CONTRIBUTING.md`, `.github/pull_request_template.md`. Each engineer's tickets run in order. Every ticket is reviewed by the CTO before it is closed: it builds, its tests pass, the Docker image builds and the README is still accurate.
