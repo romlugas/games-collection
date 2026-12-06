@@ -3,7 +3,7 @@
 - **Status:** Proposed, waiting for the board's decision on [ROM-169](/ROM/issues/ROM-169). Nothing is implemented. Once approved, this text moves into `ARCHITECTURE.md` as ADR-20 and the implementation tickets below are created.
 - **Board request (ROM-169):** "I own several models of the same console: several PS3 models, several Game Boy Color editions, several Game Boy Advance SP editions, etc. Propose a coherent way to integrate this in the app."
 - **Target release:** the one after 0.10.0 (0.11.0 proposed).
-- **Mockups:** Designer subtask of ROM-169, `design/console-models.html` and PNGs on the ticket.
+- **Mockups:** ROM-170 (Designer), `design/console-models.html` on `feature/ROM-170-console-models-mockups`, 37 PNGs (phone / desktop, light / dark) on ROM-169.
 
 ## What exists today (checked in the code, `develop` at `75a749c`)
 
@@ -107,7 +107,7 @@ If the board wants it later, the clean design is a nullable `games.console_id` w
 ## 5. Images
 
 - **Still one image per unit** (`consoles.image_url`, ADR-19). The board's own choice on a unit always wins and is never replaced by anything automatic.
-- **Logo picker ("Choose logo (IGDB)"):** when the unit has a model with an `igdbVersion`, that version's logo is listed first and marked "Matches your model"; the platform logo and the other versions follow, as today.
+- **Logo picker ("Choose logo (IGDB)"):** when the unit has a model with an `igdbVersion`, that version's logo is listed first and marked "Matches your model" (the logo endpoint returns a `matchesModel: boolean` per logo, computed server-side from the catalogue `igdbVersion`, so the frontend does no name matching); the platform logo and the other versions follow, as today.
 - **Batch fill (consoles without a logo):** **confident** when the model's `igdbVersion` has a logo, or (no model) when the platform has its own logo, as today. A model without a version logo falls back to the platform logo, marked uncertain. Nothing else changes in the ADR-19 batch (preview, tick, apply with `onlyIfEmpty`).
 - **No logo:** the generated tile stays, with the model label under the platform (today it shows the edition).
 - **Add another:** the new unit gets its **own copy** of the source unit's logo file (server-side copy, new file name), so deleting one unit never removes the other's logo (ADR-19 delete rule unchanged).
@@ -118,7 +118,12 @@ If the board wants it later, the clean design is a nullable `games.console_id` w
 - **Migration 5:** `ALTER TABLE consoles ADD COLUMN model TEXT;` Nothing else: no CHECK (the catalogue is checked by the API, so adding a model never needs a migration), no row change, no file change. Forward-only, in the migration transaction like 3 and 4.
 - **Existing editions are kept exactly as typed.** No automatic matching at startup.
 - **One-time review** (Consoles page banner "4 consoles could get a model · Review", dismissible, shown while there are unreviewed suggestions):
-  - `GET /api/consoles/model-suggestions` → `[{ consoleId, current: { platform, edition }, model: key, editionAfter: string | null, confident: boolean }]`. A suggestion exists when the console has no model and its edition contains exactly one alias of that platform's models (word match, case-insensitive). `editionAfter` is the edition with the matched alias removed and trimmed (`"Slim 120GB"` → model Slim, edition `"120GB"`; `"Slim"` → model Slim, edition empty).
+  - `GET /api/consoles/model-suggestions` → `[{ consoleId, current: { platform, edition }, model: key | null, candidates: key[], editionAfter: string | null, reason: 'alias' | 'only-model' | 'ambiguous' }]`, for consoles with no model. Matching rules (word match, case-insensitive):
+    - **Longest alias wins**: "Super Slim" is tried before "Slim", so "Super Slim 500GB" is never matched as Slim.
+    - **One model matched** → `reason: 'alias'`, `model` set, ticked by default. `editionAfter` is the edition with the matched alias removed, then trimmed of leftover separators (spaces, `·`, `-`, `,`, `/`, quotes): `"Slim 120GB"` → model Slim, edition `"120GB"`; `"Slim"` → model Slim, edition empty.
+    - **Platform with a single visible model** (e.g. Game Boy Color) → `reason: 'only-model'`, that model, `editionAfter` = edition unchanged, ticked by default.
+    - **Several models possible** (e.g. "SP Platinum" matches both GBA SP AGS-001 and AGS-101) → `reason: 'ambiguous'`, `model: null`, `candidates` listed, **not ticked**; the row shows "Check: pick a model" and becomes tickable once the board picks one.
+    - No alias at all on a multi-model platform → no row.
   - The review screen follows the photo-import / IGDB-batch pattern: one row per console, before → after, confident rows ticked, a per-row "Keep my text as is" switch (sets the model, leaves the edition untouched), nothing written before Apply.
   - Apply = ordinary `PATCH /api/consoles/:id { model, edition }` per ticked row. Untouched consoles stay with `model = null` and their free text, which is valid forever.
 - **Older image on a migrated database:** still runs (unknown migrations are skipped); it ignores `model` and its PATCH never touches that column. Units then show their edition only.
@@ -148,8 +153,8 @@ Order: Backend and Designer final assets in parallel → Frontend → DevOps REA
 
 | # | Owner | Ticket | Size |
 |---|---|---|---|
-| 1 | Backend | Migration 5 (`model`), catalogue `consoleModels.ts` with tests (keys unique, platforms in the ADR-12 list, aliases unambiguous per platform), `GET /api/console-models`, `model` / `modelLabel` on `Console`, validation, `copyImageFrom`, `model-suggestions`, model-aware IGDB logo ordering and batch confidence. Unit tests for migration on a 0.10.0 database, validation, suggestions (`"Slim 120GB"`, `"slim"`, `"Atomic Purple"` → none, two aliases → none) | M |
-| 2 | Frontend | Model picker and "Edition / colour" in the Add/Edit dialog, `consoleName()`, grouped grid with headers (Platform sort), card subtitle, sheet "Add another" with prefill, "Match models" banner and review screen, logo picker "Matches your model", statistics "platforms" and "Games per platform", game sheet unit names. Phone and desktop, light and dark, existing motion rules | L |
+| 1 | Backend | Migration 5 (`model`), catalogue `consoleModels.ts` with tests (keys unique, platforms in the ADR-12 list, aliases unambiguous per platform), `GET /api/console-models`, `model` / `modelLabel` on `Console`, validation, `copyImageFrom`, `model-suggestions`, model-aware IGDB logo ordering and batch confidence. Unit tests for migration on a 0.10.0 database, validation, suggestions (`"Slim 120GB"`, `"slim"`, `"Super Slim 500GB"` → Super Slim not Slim, GBC `"Atomic Purple"` → only-model, `"SP Platinum"` → ambiguous with 2 candidates, no alias on PS3 → none), `matchesModel` on logos | M |
+| 2 | Frontend | Model picker and "Edition / colour" in the Add/Edit dialog, `consoleName()`, grouped grid with headers (Platform sort), card subtitle, sheet "Add another" with prefill, "Match models" banner and review screen (ambiguous rows with a candidate picker, untick by default), logo picker "Matches your model", statistics "platforms" and "Games per platform", game sheet unit names. Phone and desktop, light and dark, existing motion rules | L |
 | 3 | DevOps | README: consoles section (models, "Add another", Match models), upgrade note with the `data/` backup before migration 5. No compose change | S |
 | 4 | QA | `qa/` checks (fake IGDB from ROM-161 reused): `qa/console-models.*` — migration 5 on a copy of a 0.10.0 database keeps every row and edition byte for byte; catalogue endpoint; create with a wrong-platform model → 400; suggestions + apply + "keep my text"; "Add another" leaves serial / price / date empty and copies the logo to a distinct file, delete one → the other keeps its logo; grouped grid headers and counts (3 PS3 units → "41 games" once, statistics games per platform not tripled); older image on migrated DB still starts. Then the release regression pass | M |
 
