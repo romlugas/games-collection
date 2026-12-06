@@ -82,6 +82,10 @@ const migrations: string[] = [
   ALTER TABLE consoles ADD COLUMN image_url TEXT;
   ALTER TABLE consoles ADD COLUMN image_source TEXT CHECK (image_source IS NULL OR image_source = 'igdb');
   `,
+  // 5: console models (ADR-20). A key into the catalogue in consoleModels.ts, checked by the API, never by SQL.
+  `
+  ALTER TABLE consoles ADD COLUMN model TEXT;
+  `,
 ];
 
 /** Applies the pending migrations. `target` stops earlier (tests build old databases with it). */

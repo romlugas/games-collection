@@ -22,7 +22,7 @@ describe('migration 3', () => {
     ).run();
     migrate(db);
     migrate(db); // idempotent
-    expect(db.pragma('user_version', { simple: true })).toBe(4);
+    expect(db.pragma('user_version', { simple: true })).toBe(5);
     expect((db.prepare('SELECT COUNT(*) AS n FROM games').get() as { n: number }).n).toBe(1);
     expect((db.prepare('SELECT COUNT(*) AS n FROM consoles').get() as { n: number }).n).toBe(0);
     db.close();

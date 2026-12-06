@@ -213,8 +213,8 @@ describe('console logos', () => {
     const res = await get('/api/igdb/platform-logos?platform=PS5');
     expect(res.json()).toEqual({
       results: [
-        { igdbPlatformId: 167, name: 'PlayStation 5', version: null, imageId: 'plown', previewUrl: `${IMAGES}/t_logo_med/plown.png` },
-        { igdbPlatformId: 167, name: 'PlayStation 5', version: 'Pro', imageId: 'plpro', previewUrl: `${IMAGES}/t_logo_med/plpro.png` },
+        { igdbPlatformId: 167, name: 'PlayStation 5', version: null, imageId: 'plown', previewUrl: `${IMAGES}/t_logo_med/plown.png`, matchesModel: false },
+        { igdbPlatformId: 167, name: 'PlayStation 5', version: 'Pro', imageId: 'plpro', previewUrl: `${IMAGES}/t_logo_med/plpro.png`, matchesModel: false },
       ],
     });
     expect(fake.calls[0].endpoint).toBe('platforms');
@@ -456,9 +456,9 @@ describe('migration 4', () => {
     migrate(db);
     migrate(db); // idempotent
 
-    expect(db.pragma('user_version', { simple: true })).toBe(4);
+    expect(db.pragma('user_version', { simple: true })).toBe(5);
     expect(db.prepare('SELECT * FROM games ORDER BY id').all()).toEqual(games);
-    expect(db.prepare('SELECT * FROM consoles').all()).toEqual(consoles.map((c) => ({ ...c, image_url: null, image_source: null })));
+    expect(db.prepare('SELECT * FROM consoles').all()).toEqual(consoles.map((c) => ({ ...c, image_url: null, image_source: null, model: null })));
     expect(indexes(db)).toEqual(indexesBefore);
     expect(indexesBefore).toHaveLength(4);
     expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 'games_new'").all()).toEqual([]);

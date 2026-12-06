@@ -103,6 +103,23 @@ export class CoverStore {
     return this.store(String(gameId), data, ext);
   }
 
+  /**
+   * Copies a stored image to a new file name (ADR-20) so two owners never share one file.
+   * Returns the new public URL, or undefined when the source is not a local file or is gone.
+   */
+  async copy(sourceUrl: string | null | undefined, prefix: string): Promise<string | undefined> {
+    if (!sourceUrl || !sourceUrl.startsWith(COVERS_PREFIX)) return undefined;
+    const file = path.basename(sourceUrl.slice(COVERS_PREFIX.length));
+    if (!file || file.startsWith('.')) return undefined;
+    let data: Buffer;
+    try {
+      data = await fs.readFile(path.join(this.dir, file));
+    } catch {
+      return undefined;
+    }
+    return this.store(prefix, data, path.extname(file).toLowerCase() || '.png');
+  }
+
   /** Atomic write under a new file name; `prefix` and `ext` are server-chosen. */
   private async store(prefix: string, data: Buffer, ext: string): Promise<string> {
     await this.init();
