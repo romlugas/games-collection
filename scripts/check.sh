@@ -132,13 +132,15 @@ fail() {
   exit 1
 }
 
-# Stop the BuildKit container when the script ends, however it ends. The builder
-# and its cache stay for the next run of this checkout.
+# Remove the builder (container, state volume, record) when the script ends,
+# however it ends. It is created fresh for each run and shared by both multi-arch
+# builds, so nothing is left behind and no run depends on a builder that an
+# earlier run, a prune or a stop left in a half-removed state.
 STOP_BUILDER=0
 stop_builder() {
   [ "$STOP_BUILDER" = 1 ] || return 0
-  docker buildx stop "$BUILDER" >/dev/null 2>&1 ||
-    echo "Warning: could not stop the builder $BUILDER." >&2
+  docker buildx rm --force "$BUILDER" >/dev/null 2>&1 ||
+    echo "Warning: could not remove the builder $BUILDER." >&2
 }
 trap stop_builder EXIT
 
@@ -212,11 +214,11 @@ CURRENT="docker: builder setup"
 DRIVER="$(docker buildx inspect 2>/dev/null | sed -n 's/^Driver:[[:space:]]*//p' | head -n1)"
 BUILDER_ARGS=()
 if [ "$DRIVER" = "docker" ] || [ -z "$DRIVER" ]; then
-  if ! docker buildx inspect "$BUILDER" >/dev/null 2>&1; then
-    docker buildx create --name "$BUILDER" --driver docker-container >/dev/null || fail
-  fi
-  BUILDER_ARGS=(--builder "$BUILDER")
+  # Clear leftovers of an earlier run of this checkout, then create a new one.
+  docker buildx rm --force "$BUILDER" >/dev/null 2>&1 || true
   STOP_BUILDER=1
+  docker buildx create --name "$BUILDER" --driver docker-container >/dev/null || fail
+  BUILDER_ARGS=(--builder "$BUILDER")
 fi
 
 # No --push, no --load: build only, result stays in the build cache.

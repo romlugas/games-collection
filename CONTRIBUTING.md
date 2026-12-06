@@ -35,7 +35,7 @@ If the worktree already exists (a second run on the same ticket), just `cd "$WT"
 
 The checks work the same way in a worktree: `scripts/check.sh` from the worktree root. Each checkout has its own buildx builder and npm volumes (named `games-collection-check-*`, ending in a hash of the checkout path), so different worktrees can run it at the same time. Do not run it twice at once in the same worktree.
 
-**Builder and cleanup.** When `scripts/check.sh` ends, passed or failed, it runs `docker buildx stop` on its builder. The BuildKit container stops; the builder and its cache stay, so the next run in that worktree is faster. Removing a worktree does not remove its builder and volumes. Do that with:
+**Builder and cleanup.** When `scripts/check.sh` ends, passed or failed, it removes its builder (`docker buildx rm`: container, cache and record). The builder is created fresh for each run and shared by both multi-arch builds. The npm volumes stay, so the next run in that worktree is faster. Removing a worktree does not remove its volumes. Do that with:
 
 ```bash
 scripts/check.sh --prune --dry-run   # list what would be removed
