@@ -1,8 +1,8 @@
-# ADR-20 (proposed): Several models and editions of one console platform
+# ADR-20 (accepted): Several models and editions of one console platform
 
-- **Status:** Proposed, waiting for the board's decision on [ROM-169](/ROM/issues/ROM-169). Nothing is implemented. Once approved, this text moves into `ARCHITECTURE.md` as ADR-20 and the implementation tickets below are created.
+- **Status:** **Accepted** by the board on Dec 6, 2026 ([ROM-169](/ROM/issues/ROM-169)), with every recommended default of the open questions below: 0.11.0 alone; grid grouped by platform for the Platform sort, flat otherwise; no per-game "Played on" unit (platform link kept); catalogue covers every ADR-12 console platform, models only; "Match models" review offered once, nothing changes before Apply. `ARCHITECTURE.md` (ADR-20) points to this note, which is the reference spec for the implementation tickets.
 - **Board request (ROM-169):** "I own several models of the same console: several PS3 models, several Game Boy Color editions, several Game Boy Advance SP editions, etc. Propose a coherent way to integrate this in the app."
-- **Target release:** the one after 0.10.0 (0.11.0 proposed).
+- **Target release:** 0.11.0, alone (board decision). Shipping still needs QA "OK to release" and a separate board yes.
 - **Mockups:** ROM-170 (Designer), `design/console-models.html` on `feature/ROM-170-console-models-mockups`, 37 PNGs (phone / desktop, light / dark) on ROM-169.
 
 ## What exists today (checked in the code, `develop` at `75a749c`)
@@ -14,7 +14,7 @@
 
 So the board can already enter three PS3s. What is missing is: a structured model, a way to tell model and colour apart, a readable display when one platform has several units, a quick "add another one", and logos that match the model.
 
-## Decision summary (recommended)
+## Decision summary
 
 1. **Keep one row per physical unit.** Add one nullable column `model`: a stable key into a **model catalogue shipped with the app** (a code file, not a table). Keep `edition` as free text, renamed in the UI "Edition / colour".
 2. **Catalogue in `backend/src/consoleModels.ts`**, served read-only by `GET /api/console-models`. Maintained by pull request like the ADR-12 platform list; keys are never removed or renamed.
@@ -147,7 +147,7 @@ If the board wants it later, the clean design is a nullable `games.console_id` w
 
 Same single image, same volume, no new service, no new env variable. Migration 5 runs at startup and only adds a column. Works with and without RAWG and IGDB.
 
-## Implementation tickets (to create after board approval)
+## Implementation tickets
 
 Order: Backend and Designer final assets in parallel → Frontend → DevOps README → QA checks → release → QA regression → board yes. One owner per folder (ARCHITECTURE.md work plan).
 
@@ -158,7 +158,7 @@ Order: Backend and Designer final assets in parallel → Frontend → DevOps REA
 | 3 | DevOps | README: consoles section (models, "Add another", Match models), upgrade note with the `data/` backup before migration 5. No compose change | S |
 | 4 | QA | `qa/` checks (fake IGDB from ROM-161 reused): `qa/console-models.*` — migration 5 on a copy of a 0.10.0 database keeps every row and edition byte for byte; catalogue endpoint; create with a wrong-platform model → 400; suggestions + apply + "keep my text"; "Add another" leaves serial / price / date empty and copies the logo to a distinct file, delete one → the other keeps its logo; grouped grid headers and counts (3 PS3 units → "41 games" once, statistics games per platform not tripled); older image on migrated DB still starts. Then the release regression pass | M |
 
-## Open questions for the board (with recommended defaults)
+## Open questions for the board (answered: all defaults accepted on Dec 6, 2026)
 
 1. **Release:** ship this as 0.11.0, alone? *Default: yes, 0.11.0, nothing else in it.*
 2. **Grouping:** group the grid by platform when sorted by Platform (default sort), flat for the other sorts? *Default: yes.* Alternative: always flat, model in the subtitle only.
