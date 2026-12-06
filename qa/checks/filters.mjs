@@ -82,7 +82,7 @@ export default async function filters() {
     await go(p, `${APP}/wishlist`);
     await expect('the wishlist lists both wanted games', async () => (await p.getByText('Wish One').count()) > 0 && (await p.getByText('Wish Two').count()) > 0);
     await go(p, `${APP}/consoles`);
-    await p.getByRole('link', { name: /show in Collection/ }).first().click();
-    await equals('a console "games" link filters the collection', () => sortedTitles(p), ['Alpha Racer', 'Beta Quest']);
+    await p.getByRole('link', { name: /games? on .* in your collection/ }).first().click(); // the group header (ADR-20)
+    await equals('a console group "games" link filters the collection', () => sortedTitles(p), ['Alpha Racer', 'Beta Quest']);
   });
 }
