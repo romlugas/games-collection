@@ -73,9 +73,9 @@
 @keyframes m-step-back { from { opacity: 0; transform: translateX(calc(-12px * var(--m-move))); } }
 
 /* Filter bar and sort menus (ROM-112): fade + 4 px under the trigger, fade out. Reduced: fade only. */
-.fb-menu, .sort-pop .menu { animation: m-pop-in var(--dur-fast) var(--ease-out); }
+.fb-menu, .sort-pop .menu, .mpick .mlist { animation: m-pop-in var(--dur-fast) var(--ease-out); }
 @keyframes m-pop-in { from { opacity: 0; transform: translateY(calc(-4px * var(--m-move))); } }
-.fb-menu.is-closing, .sort-pop .menu.is-closing { animation: m-fade-out var(--dur-fast) var(--ease-in) forwards; pointer-events: none; }
+.fb-menu.is-closing, .sort-pop .menu.is-closing, .mpick .mlist.is-closing { animation: m-fade-out var(--dur-fast) var(--ease-in) forwards; pointer-events: none; }
 
 /* Loading states. Full: unchanged. Reduced: no shimmer, slower spinners, a pulsing bar. Off: static
    (theme.css removes every animation) with a striped bar. */

@@ -10,6 +10,7 @@ import './detail.css';
 import './wishlist.css';
 import './stats.css';
 import './consoles.css';
+import './models.css';
 import './states.css';
 import './photoImport.css';
 import './rawgLink.css';

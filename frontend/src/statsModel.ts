@@ -110,7 +110,10 @@ export interface ConsoleStats {
   collection: number;
   /** Platforms of the games without a console, most games first. */
   without: Count[];
-  perConsole: Count[];
+  /** Distinct platforms among the owned units ("8 consoles · 4 platforms"). */
+  platforms: number;
+  /** One row per platform with its units: a platform's games are counted once, not once per unit (ADR-20). */
+  perPlatform: (Count & { units: number })[];
   valuePerConsole: { label: string; paid: number | null; value: number | null }[];
 }
 
@@ -138,8 +141,12 @@ export function computeConsoleStats(consoles: Console[], games: Game[]): Console
     gamesWithout: coll.length - withConsole.length,
     collection: coll.length,
     without: tally(coll.filter((g) => !platforms.has(g.platform)).map((g) => g.platform)),
-    perConsole: mine
-      .map((c) => ({ label: consoleName(c), count: c.gameCount }))
+    platforms: platforms.size,
+    perPlatform: [...platforms]
+      .map((label) => {
+        const units = mine.filter((c) => c.platform === label);
+        return { label, count: units[0].gameCount, units: units.length };
+      })
       .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
     valuePerConsole: mine
       .filter((c) => c.purchasePrice != null || c.estimatedValue != null)

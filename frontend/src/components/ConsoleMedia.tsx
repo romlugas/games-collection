@@ -11,11 +11,11 @@ type Size = 'lg' | 'sm';
  * themes), a thin band in the family colour, cropped to its visible pixels. Without: the generated tile.
  * Decorative: the platform is always written next to it.
  */
-export function ConsoleMedia({ console: c, size }: { console: Pick<Console, 'platform' | 'edition' | 'imageUrl'>; size?: Size }) {
+export function ConsoleMedia({ console: c, size }: { console: Pick<Console, 'platform' | 'edition' | 'imageUrl'> & Partial<Pick<Console, 'modelLabel'>>; size?: Size }) {
   return c.imageUrl ? <LogoPlate url={c.imageUrl} console={c} size={size} /> : <ConsoleTile console={c} size={size} />;
 }
 
-function LogoPlate({ url, console: c, size }: { url: string; console: Pick<Console, 'platform' | 'edition'>; size?: Size }) {
+function LogoPlate({ url, console: c, size }: { url: string; console: Pick<Console, 'platform' | 'edition'> & Partial<Pick<Console, 'modelLabel'>>; size?: Size }) {
   const info = useLogoInfo(url);
   if (info === 'failed') return <ConsoleTile console={c} size={size} />;
   const crop = info?.crop;

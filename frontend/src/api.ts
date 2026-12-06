@@ -1,4 +1,4 @@
-import type { Console, ConsoleInput, ConsoleList, Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, RawgGamePreview, RawgKeyStatus, Session, VersionInfo, IgdbGameResult, IgdbLogoResult, IgdbStatus, IgdbSuggestion } from './types';
+import type { Console, ConsoleInput, ConsoleList, Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, RawgGamePreview, RawgKeyStatus, Session, VersionInfo, IgdbGameResult, IgdbLogoResult, IgdbStatus, IgdbSuggestion, ModelPlatform, ModelSuggestion } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -114,10 +114,14 @@ export function analysePhoto(file: File, signal?: AbortSignal) {
 // ADR-16: consoles. Money travels as integer euro cents.
 export const listConsoles = (signal?: AbortSignal) => request<ConsoleList>('/api/consoles', { signal });
 export const getConsole = (id: number) => request<Console>(`/api/consoles/${id}`);
-export const createConsole = (input: ConsoleInput & Pick<Console, 'platform' | 'status'>) =>
+/** `copyImageFrom`: the server copies that console's logo file for the new one ("Add another", ADR-20). */
+export const createConsole = (input: ConsoleInput & Pick<Console, 'platform' | 'status'> & { copyImageFrom?: number }) =>
   request<Console>('/api/consoles', { method: 'POST', body: JSON.stringify(input) });
 export const updateConsole = (id: number, patch: ConsoleInput) =>
   request<Console>(`/api/consoles/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+/** ADR-20: static reference data (the server caches it for an hour). */
+export const getConsoleModels = (signal?: AbortSignal) => request<{ platforms: ModelPlatform[] }>('/api/console-models', { signal });
+export const getModelSuggestions = (signal?: AbortSignal) => request<ModelSuggestion[]>('/api/consoles/model-suggestions', { signal });
 export const deleteConsole = (id: number) => request<void>(`/api/consoles/${id}`, { method: 'DELETE' });
 
 // ADR-19: IGDB images. The credentials are write-only; the server builds every image URL from an `imageId`.
@@ -133,9 +137,10 @@ export function searchIgdbGames(q: string, platform: string, signal?: AbortSigna
 }
 
 /** The platform's own logo and its versions; a non-blank `q` searches IGDB platforms by name instead. */
-export function searchIgdbLogos(platform: string, q: string, signal?: AbortSignal) {
+export function searchIgdbLogos(platform: string, q: string, signal?: AbortSignal, model?: string | null) {
   const p = new URLSearchParams({ platform });
   if (q) p.set('q', q);
+  if (model) p.set('model', model);
   return request<{ results: IgdbLogoResult[] }>(`/api/igdb/platform-logos?${p}`, { signal });
 }
 

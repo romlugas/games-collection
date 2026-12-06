@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createConsole, updateConsole } from '../api';
+import { consoleName, findModel, offeredModels } from '../consoleModel';
 import { Icon } from '../icons';
 import { centsToInput, parseEuros } from '../money';
 import { CONSOLE_PLATFORM_GROUPS, CONSOLE_PLATFORMS } from '../platformList';
-import { CONDITION_LABELS, CONDITIONS, CONSOLE_STATUSES, type Accessory, type Condition, type Console, type ConsoleInput, type ConsoleStatus } from '../types';
+import { CONDITION_LABELS, CONDITIONS, CONSOLE_STATUSES, type Accessory, type Condition, type Console, type ConsoleInput, type ConsoleStatus, type ModelPlatform } from '../types';
 import { ConsoleMedia } from './ConsoleMedia';
 import { Modal } from './Modal';
+import { ModelPicker } from './ModelPicker';
+import { Banner } from './States';
 
 const MAX_ACCESSORIES = 30;
-const EDITION_SUGGESTIONS = ['Slim', 'Pro', 'Digital edition', 'OLED', 'Lite', 'Collector'];
+const EDITION_SUGGESTIONS = ['120 GB', '500 GB', '1 TB', 'Digital edition', 'Bundle', 'Collector', 'Limited edition'];
 const ACCESSORY_SUGGESTIONS = ['Controller', 'Original box', 'Manual', 'Power cable', 'HDMI cable', 'AV cable', 'Dock', 'Charger', 'Memory card', 'Stylus'];
 const QUICK_ADD = ['Controller', 'Original box', 'Manual', 'Power cable', 'HDMI cable', 'Charger', 'Dock', 'Memory card'];
 const STATUS_NAME = { owned: 'Owned', wishlist: 'Wishlist' } as const;
@@ -20,6 +23,10 @@ interface Row extends Accessory {
 export interface ConsoleDialogProps {
   /** Present when editing. */
   console?: Console;
+  /** "Add another": the unit to copy. Serial number, purchase date, price and notes are left empty; its logo is copied by the server (ADR-20). */
+  another?: Console;
+  /** ADR-20: the model catalogue; null while it is not loaded (the model is then left as it is). */
+  catalogue?: ModelPlatform[] | null;
   /** Status preselected when adding (Wishlist from the wishlist page). */
   status?: ConsoleStatus;
   /** Platform preselected when adding (from a game sheet). */
@@ -34,20 +41,23 @@ export interface ConsoleDialogProps {
 }
 
 /** Add / edit a console (ADR-16). Reuses Modal: same header, focus handling and phone full-screen layout as the game dialog. */
-export function ConsoleDialog({ console: c, status: initialStatus, platform: initialPlatform, focusPurchase, countGames, onClose, onSaved, onDelete }: ConsoleDialogProps) {
+export function ConsoleDialog({ console: c, another, catalogue = null, status: initialStatus, platform: initialPlatform, focusPurchase, countGames, onClose, onSaved, onDelete }: ConsoleDialogProps) {
   const editing = c != null;
   const nextKey = useRef(1);
   const key = () => nextKey.current++;
-  const [platform, setPlatform] = useState(c?.platform ?? initialPlatform ?? '');
-  const [edition, setEdition] = useState(c?.edition ?? '');
-  const [status, setStatus] = useState<ConsoleStatus>(c?.status ?? initialStatus ?? 'owned');
-  const [condition, setCondition] = useState<Condition | null>(c?.condition ?? null);
+  // Editing starts from the unit; "Add another" starts from it too, minus what is personal to one unit.
+  const from = c ?? another;
+  const [platform, setPlatform] = useState(from?.platform ?? initialPlatform ?? '');
+  const [model, setModel] = useState<string | null>(() => (from ? from.model : onlyModel(catalogue, initialPlatform ?? '')));
+  const [edition, setEdition] = useState(from?.edition ?? '');
+  const [status, setStatus] = useState<ConsoleStatus>(from?.status ?? initialStatus ?? 'owned');
+  const [condition, setCondition] = useState<Condition | null>(from?.condition ?? null);
   const [date, setDate] = useState(c?.purchaseDate ?? '');
   const [price, setPrice] = useState(centsToInput(c?.purchasePrice));
-  const [value, setValue] = useState(centsToInput(c?.estimatedValue));
+  const [value, setValue] = useState(centsToInput(from?.estimatedValue));
   const [serial, setSerial] = useState(c?.serialNumber ?? '');
   const [notes, setNotes] = useState(c?.notes ?? '');
-  const [rows, setRows] = useState<Row[]>(() => (c?.accessories ?? []).map((a) => ({ ...a, key: nextKey.current++ })));
+  const [rows, setRows] = useState<Row[]>(() => (from?.accessories ?? []).map((a) => ({ ...a, key: nextKey.current++ })));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -62,6 +72,11 @@ export function ConsoleDialog({ console: c, status: initialStatus, platform: ini
   }, [focusPurchase]);
 
   useEffect(() => {
+    if (!another) return;
+    form.current?.querySelector<HTMLElement>('#cf-edition')?.focus();
+  }, [another]);
+
+  useEffect(() => {
     if (focusRow.current == null) return;
     form.current?.querySelector<HTMLElement>(`[data-row="${focusRow.current}"]`)?.focus();
     focusRow.current = null;
@@ -70,6 +85,10 @@ export function ConsoleDialog({ console: c, status: initialStatus, platform: ini
   const owned = status === 'owned';
   const stored = c?.platform && !CONSOLE_PLATFORMS.includes(c.platform) ? c.platform : null;
   const games = platform ? countGames(platform) : 0;
+  const models = offeredModels(catalogue, platform, model);
+  const chosen = findModel(catalogue, model);
+  const editionIdeas = chosen?.editions ?? [];
+  const another1 = another ? consoleName(another) : '';
 
   const addRow = (name: string) => {
     if (rows.length >= MAX_ACCESSORIES) return;
@@ -102,6 +121,9 @@ export function ConsoleDialog({ console: c, status: initialStatus, platform: ini
       estimatedValue: worth as number | null,
       notes: notes.trim() || null,
     };
+    // Without the catalogue the model is left alone, except that a new platform cannot keep the old platform's model.
+    if (catalogue) input.model = model;
+    else if (c && platform.trim() !== c.platform) input.model = null;
     if (owned) {
       input.condition = condition;
       input.purchaseDate = date || null;
@@ -112,7 +134,7 @@ export function ConsoleDialog({ console: c, status: initialStatus, platform: ini
     setSaving(true);
     setError(null);
     try {
-      const saved = c ? await updateConsole(c.id, input) : await createConsole({ ...input, platform: input.platform!, status });
+      const saved = c ? await updateConsole(c.id, input) : await createConsole({ ...input, platform: input.platform!, status, ...(another ? { copyImageFrom: another.id } : {}) });
       onSaved(saved, !c);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed');
@@ -120,14 +142,22 @@ export function ConsoleDialog({ console: c, status: initialStatus, platform: ini
     }
   };
 
-  const title = editing ? 'Edit console' : status === 'wishlist' ? 'Add a console to the wishlist' : 'Add a console';
-  const submitLabel = editing ? 'Save' : status === 'wishlist' ? 'Add to wishlist' : 'Add console';
+  const title = editing ? 'Edit console' : another ? `Add another ${another.platform}` : status === 'wishlist' ? 'Add a console to the wishlist' : 'Add a console';
+  const submitLabel = editing ? 'Save' : status === 'wishlist' ? 'Add to wishlist' : another ? `Add this ${another.platform}` : 'Add console';
 
   return (
     <Modal title={title} onClose={onClose} wide>
       <form ref={form} className="game-form cform" onSubmit={(e) => void submit(e)} noValidate>
+        {another && (
+          <Banner icon="copy" className="copied-note" role="status">
+            <b>Copied from your {another1}</b>
+            <p>
+              Platform, model, edition, condition, estimated value, accessories{another.imageUrl ? ' and the logo' : ''}. <b>Serial number, purchase date, price paid and notes are empty.</b>
+            </p>
+          </Banner>
+        )}
         <div className="cf-preview">
-          <ConsoleMedia console={{ platform: platform || 'Platform', edition: edition.trim() || null, imageUrl: c?.imageUrl ?? null }} />
+          <ConsoleMedia console={{ platform: platform || 'Platform', edition: edition.trim() || null, modelLabel: chosen?.label ?? null, imageUrl: from?.imageUrl ?? null }} />
           <div className="cf-grid">
             <div className="field">
               <label htmlFor="cf-platform">Platform <span className="req" aria-hidden="true">*</span></label>
@@ -139,7 +169,9 @@ export function ConsoleDialog({ console: c, status: initialStatus, platform: ini
                 aria-invalid={errors.platform ? true : undefined}
                 aria-describedby={errors.platform ? 'cf-platform-e' : undefined}
                 onChange={(e) => {
+                  // A model belongs to one platform: the choice is cleared, or preselected when the platform has one model.
                   setPlatform(e.target.value);
+                  setModel(onlyModel(catalogue, e.target.value));
                   setErrors((x) => ({ ...x, platform: '' }));
                 }}
               >
@@ -156,9 +188,31 @@ export function ConsoleDialog({ console: c, status: initialStatus, platform: ini
               {errors.platform && <p id="cf-platform-e" className="field-error" role="alert">{errors.platform}</p>}
             </div>
             <div className="field">
-              <label htmlFor="cf-edition">Edition / model</label>
-              <input id="cf-edition" className="input" value={edition} maxLength={60} list="cf-editions" placeholder="Slim, OLED, Pro, Collector…" onChange={(e) => setEdition(e.target.value)} />
-              <datalist id="cf-editions">{EDITION_SUGGESTIONS.map((s) => <option key={s} value={s} />)}</datalist>
+              <span className="label" id="cf-model-l">Model</span>
+              {catalogue ? (
+                platform && models.length > 0 ? (
+                  <ModelPicker id="cf-model" labelledBy="cf-model-l" models={models} value={model} onChange={setModel} />
+                ) : (
+                  <p className="hint mpick-none" id="cf-model-none">{platform ? `No models listed for ${platform}. Use “Edition / colour”.` : 'Choose a platform first.'}</p>
+                )
+              ) : (
+                <p className="hint mpick-none" id="cf-model-none">The model list isn’t available right now. The current model is kept as it is.</p>
+              )}
+            </div>
+            <div className="field cf-full">
+              <label htmlFor="cf-edition">Edition / colour</label>
+              <input id="cf-edition" className="input" value={edition} maxLength={60} list="cf-editions" placeholder="Storage, colour, special edition…" onChange={(e) => setEdition(e.target.value)} />
+              <datalist id="cf-editions">{(editionIdeas.length ? editionIdeas : EDITION_SUGGESTIONS).map((s) => <option key={s} value={s} />)}</datalist>
+              {editionIdeas.length > 0 && (
+                <div className="quick-add ed-ideas">
+                  <span>Suggestions:</span>
+                  {editionIdeas.map((n) => (
+                    <button key={n} type="button" className="chip" aria-pressed={edition.trim().toLowerCase() === n.toLowerCase()} onClick={() => setEdition(n)}>
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <fieldset className="field cf-full">
               <legend>Status <span className="req" aria-hidden="true">*</span></legend>
@@ -313,4 +367,10 @@ export function ConsoleDialog({ console: c, status: initialStatus, platform: ini
       </form>
     </Modal>
   );
+}
+
+/** A platform with exactly one offered model gets it preselected; any other platform starts on "Other / not listed". */
+function onlyModel(catalogue: ModelPlatform[] | null, platform: string): string | null {
+  const offered = offeredModels(catalogue, platform);
+  return offered.length === 1 ? offered[0].key : null;
 }

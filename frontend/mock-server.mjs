@@ -83,18 +83,67 @@ for (const [title, platform, status, rating] of EMPTY ? [] : [
 
 // ---- ADR-16 consoles: same validation rules as backend/src/routes/consoles.ts (money in integer cents) ----
 const CONDITIONS = ['new', 'like-new', 'good', 'worn', 'faulty'];
+// ---- ADR-20 model catalogue: a subset of backend/src/consoleModels.ts (same keys, labels and alias rules) ----
+const GBC_EDITIONS = ['Berry', 'Grape', 'Kiwi', 'Dandelion', 'Teal', 'Atomic Purple', 'Pokémon edition'];
+const SP_EDITIONS = ['Platinum', 'Cobalt', 'Flame', 'NES Classic', 'Tribal', 'Onyx', 'Pearl Blue', 'Graphite'];
+const MODELS = [
+  ['ps3-original', 'PS3', 'Original (Fat)', 'CECHA – CECHQ', 2006, ['fat', 'original', 'phat'], { igdbVersion: 'PlayStation 3 Original' }],
+  ['ps3-slim', 'PS3', 'Slim', 'CECH-2000 / 2100 / 2500 / 3000', 2009, ['slim'], { igdbVersion: 'PlayStation 3 Slim' }],
+  ['ps3-super-slim', 'PS3', 'Super Slim', 'CECH-4000 – 4300', 2012, ['super slim', 'superslim'], { igdbVersion: 'PlayStation 3 Super Slim' }],
+  ['ps5-standard', 'PS5', 'Standard', 'CFI-1000 / 1100 / 1200', 2020, ['standard', 'disc'], {}],
+  ['ps5-digital', 'PS5', 'Digital', 'CFI-1000B', 2020, ['digital'], {}],
+  ['ps5-slim', 'PS5', 'Slim', 'CFI-2000', 2023, ['slim'], {}],
+  ['switch-original', 'Switch', 'Original', 'HAC-001', 2017, ['original', 'v1'], {}],
+  ['switch-lite', 'Switch', 'Lite', 'HDH-001', 2019, ['lite'], {}],
+  ['switch-oled', 'Switch', 'OLED', 'HEG-001', 2021, ['oled'], {}],
+  ['gbc-original', 'Game Boy Color', 'Game Boy Color', 'CGB-001', 1998, ['cgb-001', 'gbc'], { editions: GBC_EDITIONS }],
+  ['gba-original', 'Game Boy Advance', 'Game Boy Advance', 'AGB-001', 2001, ['original', 'agb-001'], {}],
+  ['gba-sp-ags-001', 'Game Boy Advance', 'Game Boy Advance SP (AGS-001)', 'AGS-001, front-lit', 2003, ['sp', 'gba sp', 'ags-001', 'front lit'], { editions: SP_EDITIONS }],
+  ['gba-sp-ags-101', 'Game Boy Advance', 'Game Boy Advance SP (AGS-101)', 'AGS-101, backlit', 2005, ['sp', 'gba sp', 'ags-101', 'backlit'], { editions: SP_EDITIONS }],
+  ['gba-micro', 'Game Boy Advance', 'Game Boy Micro', 'OXY-001', 2005, ['micro', 'oxy-001'], {}],
+].map(([key, platform, label, codes, year, aliases, extra]) => ({ key, platform, label, codes, year, aliases, ...extra }));
+const modelOf = (key) => MODELS.find((m) => m.key === key);
+const publicModel = ({ aliases, platform, ...m }) => ({ ...m, hidden: false });
+const SEP = /^[\s·\-,/'"‘’“”]+|[\s·\-,/'"‘’“”]+$/g;
+function suggestModel(c) {
+  const visible = MODELS.filter((m) => m.platform === c.platform);
+  if (!visible.length) return null;
+  const current = { platform: c.platform, edition: c.edition };
+  const aliases = [...new Set(visible.flatMap((m) => m.aliases))].sort((a, b) => b.length - a.length);
+  for (const alias of c.edition ? aliases : []) {
+    const hit = new RegExp(`(?<![\\p{L}\\p{N}])${alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').exec(c.edition);
+    if (!hit) continue;
+    const candidates = visible.filter((m) => m.aliases.includes(alias)).map((m) => m.key);
+    const rest = [c.edition.slice(0, hit.index), c.edition.slice(hit.index + hit[0].length)].map((x) => x.replace(SEP, '')).filter(Boolean).join(' ').replace(/\s+/g, ' ');
+    const editionAfter = rest || null;
+    return candidates.length === 1
+      ? { consoleId: c.id, current, model: candidates[0], candidates, editionAfter, reason: 'alias' }
+      : { consoleId: c.id, current, model: null, candidates, editionAfter, reason: 'ambiguous' };
+  }
+  return visible.length === 1 ? { consoleId: c.id, current, model: visible[0].key, candidates: [visible[0].key], editionAfter: c.edition, reason: 'only-model' } : null;
+}
 const consoles = new Map();
 let nextConsoleId = 1;
 const withCount = (c) => ({
   ...c,
+  modelLabel: modelOf(c.model)?.label ?? null,
   gameCount: [...games.values()].filter((g) => g.platform === c.platform && ['owned', 'playing', 'completed'].includes(g.status)).length,
 });
 function addConsole(c) {
   const id = nextConsoleId++;
   const t = now();
-  consoles.set(id, { id, imageUrl: null, imageSource: null, edition: null, condition: null, purchaseDate: null, purchasePrice: null, estimatedValue: null, serialNumber: null, notes: null, accessories: [], createdAt: t, updatedAt: t, ...c });
+  consoles.set(id, { id, imageUrl: null, imageSource: null, edition: null, model: null, condition: null, purchaseDate: null, purchasePrice: null, estimatedValue: null, serialNumber: null, notes: null, accessories: [], createdAt: t, updatedAt: t, ...c });
 }
 if (!process.argv.includes('--no-consoles')) {
+  // ADR-20 sample: three PS3 units, two GBC, two GBA SP (one needs a pick), a Switch OLED and a wished GBA SP.
+  addConsole({ platform: 'PS3', edition: 'Fat 60GB', status: 'owned', condition: 'worn', purchaseDate: '2019-05-11', purchasePrice: 8000, estimatedValue: 9000, accessories: [{ name: 'Controller', quantity: 1 }] });
+  addConsole({ platform: 'PS3', edition: 'Slim 120GB', status: 'owned', condition: 'good', purchaseDate: '2021-02-20', purchasePrice: 11000, estimatedValue: 13000, serialNumber: 'CF123456789' });
+  addConsole({ platform: 'PS3', edition: 'Super Slim 500GB', model: 'ps3-super-slim', status: 'owned', condition: 'like-new', estimatedValue: 17000 });
+  addConsole({ platform: 'Game Boy Color', edition: 'Atomic Purple', status: 'owned', condition: 'good', estimatedValue: 8500 });
+  addConsole({ platform: 'Game Boy Color', edition: 'Pokémon edition', model: 'gbc-original', status: 'owned', condition: 'worn', estimatedValue: 12000 });
+  addConsole({ platform: 'Game Boy Advance', edition: 'SP Platinum', status: 'owned', condition: 'good', estimatedValue: 9000 });
+  addConsole({ platform: 'Game Boy Advance', edition: 'AGS-101 NES Classic', status: 'owned', condition: 'like-new', estimatedValue: 14000 });
+  addConsole({ platform: 'Game Boy Advance', edition: 'AGS-101', model: 'gba-sp-ags-101', status: 'wishlist', estimatedValue: 15000 });
   addConsole({ platform: 'PS5', edition: 'Slim · Disc edition', status: 'owned', condition: 'good', purchaseDate: '2024-03-15', purchasePrice: 44900, estimatedValue: 38000, serialNumber: 'S01-F4321 9874B', notes: 'Vertical stand in the box.', accessories: [{ name: 'Controller (DualSense)', quantity: 2 }, { name: 'HDMI cable', quantity: 1 }, { name: 'Original box', quantity: 1 }] });
   addConsole({ platform: 'Switch', edition: 'OLED · White', status: 'owned', condition: 'like-new', purchaseDate: '2022-10-02', purchasePrice: 34900, estimatedValue: 26000, serialNumber: 'XTW7 0012 3456 7', accessories: [{ name: 'Joy-Con pair', quantity: 2 }, { name: 'Dock', quantity: 1 }] });
   addConsole({ platform: 'Game Boy Advance', edition: 'SP', status: 'owned', condition: 'worn', purchasePrice: null, estimatedValue: 9000 });
@@ -103,12 +152,17 @@ if (!process.argv.includes('--no-consoles')) {
 const isRealDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(v).toISOString().startsWith(v);
 function validateConsole(b, partial) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return 'Invalid JSON body';
-  const allowed = ['platform', 'edition', 'status', 'condition', 'purchaseDate', 'purchasePrice', 'estimatedValue', 'serialNumber', 'notes', 'accessories'];
+  const allowed = ['platform', 'edition', 'model', 'copyImageFrom', 'status', 'condition', 'purchaseDate', 'purchasePrice', 'estimatedValue', 'serialNumber', 'notes', 'accessories'];
   for (const k of Object.keys(b)) if (!allowed.includes(k)) return `body must NOT have additional properties (${k})`;
   if (!partial && (typeof b.platform !== 'string' || !b.platform.trim())) return 'body must have required property platform';
   if ('platform' in b && (typeof b.platform !== 'string' || !b.platform.trim() || b.platform.length > 60)) return 'body/platform is invalid';
   if (!partial && !['owned', 'wishlist'].includes(b.status)) return 'body must have required property status';
   if ('status' in b && !['owned', 'wishlist'].includes(b.status)) return 'body/status is invalid';
+  if (b.model != null) {
+    const m = modelOf(b.model);
+    if (!m) return 'body/model is not a known console model';
+    if (b.platform && m.platform !== b.platform) return `body/model does not belong to platform ${b.platform}`;
+  }
   if (b.condition != null && !CONDITIONS.includes(b.condition)) return 'body/condition is invalid';
   for (const k of ['purchasePrice', 'estimatedValue']) if (b[k] != null && (!Number.isInteger(b[k]) || b[k] < 0 || b[k] > 100000000)) return `body/${k} must be integer euro cents`;
   if (b.purchaseDate != null && (typeof b.purchaseDate !== 'string' || !isRealDay(b.purchaseDate))) return 'body/purchaseDate must be a real calendar date (YYYY-MM-DD)';
@@ -131,13 +185,24 @@ async function handleConsoles(req, res, url, path) {
     items.sort((a, b) => a.platform.localeCompare(b.platform) || (a.edition ?? '').localeCompare(b.edition ?? '') || a.id - b.id);
     return send(res, 200, { items: items.map(withCount), total: items.length });
   }
+  if (path === '/api/console-models' && req.method === 'GET') {
+    const platforms = [...new Set(MODELS.map((m) => m.platform))].map((platform) => ({ platform, models: MODELS.filter((m) => m.platform === platform).map(publicModel) }));
+    return send(res, 200, { platforms });
+  }
+  if (path === '/api/consoles/model-suggestions' && req.method === 'GET') {
+    return send(res, 200, [...consoles.values()].filter((c) => c.model == null).flatMap((c) => suggestModel(c) ?? []));
+  }
   if (path === '/api/consoles' && req.method === 'POST') {
     const b = await readJson(req);
     const bad = validateConsole(b, false);
     if (bad) return err(res, 400, bad);
     const nid = nextConsoleId++;
     const t = now();
-    const c = { id: nid, imageUrl: null, imageSource: null, edition: null, condition: null, purchaseDate: null, purchasePrice: null, estimatedValue: null, serialNumber: null, notes: null, accessories: [], ...b, platform: b.platform.trim(), createdAt: t, updatedAt: t };
+    const { copyImageFrom, ...fields } = b;
+    const source = copyImageFrom ? consoles.get(copyImageFrom) : null;
+    if (copyImageFrom && !source) return err(res, 404, 'Console to copy the image from not found');
+    const c = { id: nid, imageUrl: null, imageSource: null, edition: null, model: null, condition: null, purchaseDate: null, purchasePrice: null, estimatedValue: null, serialNumber: null, notes: null, accessories: [], ...fields, platform: b.platform.trim(), createdAt: t, updatedAt: t };
+    if (source?.imageUrl) Object.assign(c, { imageUrl: source.imageUrl, imageSource: source.imageSource });
     consoles.set(nid, c);
     return send(res, 201, withCount(c));
   }
@@ -152,6 +217,9 @@ async function handleConsoles(req, res, url, path) {
     const b = await readJson(req);
     const bad = validateConsole(b, true);
     if (bad) return err(res, 400, bad);
+    const platform = b.platform ?? c.platform;
+    const model = 'model' in b ? b.model : c.model;
+    if (model && modelOf(model)?.platform !== platform) return err(res, 400, `body/model does not belong to platform ${platform}`);
     Object.assign(c, b, { updatedAt: now() });
     return send(res, 200, withCount(c));
   }
@@ -252,11 +320,14 @@ const coverResults = (q) =>
     igdbId: 100 + i, title: `${q}${suffix}`, year: 2015 + i, platforms: ['PS4', 'PS5', 'Switch', 'PC'].slice(0, 1 + (i % 4)),
     imageId: `${i === 5 ? 'broken' : 'co'}${hueOf(q)}x${i}`, previewUrl: dataSvg(svgCover(`${q}${suffix}`.slice(0, 22), (hueOf(q) + i * 47) % 360)),
   }));
-const logoResults = (name) =>
-  [[null, 'dark'], ['Slim', 'white'], ['Pro', 'red']].map(([version, ink], i) => {
+const logoResults = (name, model = null) => {
+  const wanted = modelOf(model)?.igdbVersion ?? null;
+  const out = [[null, 'dark'], ['Slim', 'white'], ['Pro', 'red'], ...(wanted ? [[wanted, 'dark']] : [])].map(([version, ink], i) => {
     const imageId = `pl${ink}${hueOf(name)}x${i}`;
-    return { igdbPlatformId: 48, name, version, imageId, previewUrl: dataSvg(logoSvg(imageId)) };
+    return { igdbPlatformId: 48, name, version, imageId, previewUrl: dataSvg(logoSvg(imageId)), matchesModel: !!wanted && version === wanted };
   });
+  return out.sort((a, b) => Number(b.matchesModel) - Number(a.matchesModel));
+};
 const noIgdbPlatform = (p) => ['Emulation', 'Hack'].includes(p);
 
 async function handleIgdb(req, res, url, path) {
@@ -293,7 +364,7 @@ async function handleIgdb(req, res, url, path) {
     const q = url.searchParams.get('q') ?? '';
     const platform = url.searchParams.get('platform') ?? '';
     await delay(400);
-    return send(res, 200, { results: /^zzz/i.test(q) || (!q && platform === 'Switch 2') ? [] : logoResults(q || platform) });
+    return send(res, 200, { results: /^zzz/i.test(q) || (!q && platform === 'Switch 2') ? [] : logoResults(q || platform, url.searchParams.get('model')) });
   }
   const m = path.match(/^\/api\/(games|consoles)\/(\d+)\/(igdb-suggestion|igdb-cover|igdb-logo)$/);
   if (!m) return err(res, 404, 'Not found');
@@ -304,7 +375,7 @@ async function handleIgdb(req, res, url, path) {
     await delay(600);
     if (!isGame) {
       if (item.platform === 'Switch 2') return send(res, 200, { candidates: [], confident: false });
-      return send(res, 200, { candidates: logoResults(item.platform), confident: item.platform !== 'Game Boy Advance' });
+      return send(res, 200, { candidates: logoResults(item.platform, item.model), confident: item.platform !== 'Game Boy Advance' });
     }
     if (item.title.startsWith('A Very Long')) return err(res, 504, 'IGDB timed out');
     if (noIgdbPlatform(item.platform)) return send(res, 200, { candidates: [], confident: false });
@@ -450,7 +521,7 @@ const server = createServer(async (req, res) => {
   }
 
   // ADR-16 consoles (--no-consoles: start with none, to see the empty states).
-  if (path === '/api/consoles' || path.startsWith('/api/consoles/')) return handleConsoles(req, res, url, path);
+  if (path === '/api/consoles' || path === '/api/console-models' || path.startsWith('/api/consoles/')) return handleConsoles(req, res, url, path);
 
   if (path === '/api/games' && req.method === 'GET') {
     const p = url.searchParams;

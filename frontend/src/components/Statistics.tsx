@@ -35,14 +35,17 @@ function TableView({ head, rows }: { head: string; rows: Count[] }) {
 
 const plural = (n: number) => `${n} ${n === 1 ? 'game' : 'games'}`;
 
-function HBars({ rows, head }: { rows: Count[]; head: string }) {
+function HBars({ rows, head }: { rows: (Count & { sub?: string })[]; head: string }) {
   const max = Math.max(1, ...rows.map((r) => r.count));
   return (
     <>
       <div className="hbars" role="list">
         {rows.map((r) => (
           <div className="hb-row" role="listitem" key={r.label}>
-            <span className="hb-label" title={r.label}>{r.label}</span>
+            <span className="hb-label" title={r.label}>
+              {r.label}
+              {r.sub && <small className="hb-sub">{r.sub}</small>}
+            </span>
             <span className="hb-track">
               <span
                 className="hb-bar"
@@ -284,7 +287,7 @@ export function ConsoleStatsSection({ cs, onGoConsoles }: { cs: ConsoleStats; on
       </h2>
       <section className="panel tile span-3" aria-label="Consoles owned">
         <span className="lbl">Consoles owned</span>
-        <span className="val tnum">{cs.owned}</span>
+        <span className="val tnum">{cs.owned} <small>{cs.owned === 1 ? 'console' : 'consoles'} · {cs.platforms} {cs.platforms === 1 ? 'platform' : 'platforms'}</small></span>
         <span className="note">plus {cs.wished} on the wishlist</span>
       </section>
       <section className="panel tile span-3" aria-label="Total paid">
@@ -304,10 +307,10 @@ export function ConsoleStatsSection({ cs, onGoConsoles }: { cs: ConsoleStats; on
       </section>
       <section className="panel span-6" aria-labelledby="st-cg">
         <div className="chart-h">
-          <h2 id="st-cg">Games per console</h2>
-          <p className="panel-sub">Collection games with the same platform</p>
+          <h2 id="st-cg">Games per platform</h2>
+          <p className="panel-sub">Collection games with the same platform, counted once however many consoles you have</p>
         </div>
-        {cs.perConsole.length ? <HBars rows={cs.perConsole} head="Console" /> : <p className="muted">No consoles owned yet.</p>}
+        {cs.perPlatform.length ? <HBars rows={cs.perPlatform.map((r) => ({ ...r, sub: `${r.units} ${r.units === 1 ? 'console' : 'consoles'}` }))} head="Platform" /> : <p className="muted">No consoles owned yet.</p>}
       </section>
       <section className="panel span-6" aria-labelledby="st-cv">
         <div className="chart-h">
