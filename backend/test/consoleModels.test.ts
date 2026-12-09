@@ -16,7 +16,9 @@ import { setup, type TestContext } from './helpers.js';
 // The ADR-12 Home and Handheld groups (frontend/src/platformList.ts), copied: the backend never reads frontend/.
 const ADR12_CONSOLES = [
   'PS1', 'PS2', 'PS3', 'PS4', 'PS5', 'NES', 'SNES', 'Nintendo 64', 'GameCube', 'Wii', 'Wii U', 'Switch', 'Switch 2',
-  'PSP', 'PS Vita', 'Game Boy', 'Game Boy Color', 'Game Boy Advance', 'Nintendo DS', 'Nintendo 3DS',
+  'Xbox', 'Xbox 360', 'Xbox One', 'Xbox Series X|S',
+  'Master System', 'Mega Drive', 'Mega-CD', '32X', 'Saturn', 'Dreamcast',
+  'PSP', 'PS Vita', 'Game Boy', 'Game Boy Color', 'Game Boy Advance', 'Nintendo DS', 'Nintendo 3DS', 'Game Gear',
 ];
 
 describe('catalogue integrity', () => {
@@ -37,6 +39,23 @@ describe('catalogue integrity', () => {
     expect(gba).toEqual(['gba-original', 'gba-sp-ags-001', 'gba-sp-ags-101', 'gba-micro']);
     expect(CONSOLE_MODELS.filter((m) => m.platform === 'Game Boy Color')).toHaveLength(1);
     expect(CONSOLE_MODELS.some((m) => m.platform.endsWith(' SP'))).toBe(false);
+  });
+
+  it('keeps the stored keys of the ADR-21 Xbox and Sega models', () => {
+    const added = ADR12_CONSOLES.slice(13, 23).concat('Game Gear');
+    expect(added.flatMap((p) => CONSOLE_MODELS.filter((m) => m.platform === p).map((m) => m.key))).toEqual([
+      'xbox-original',
+      'xbox360-original', 'xbox360-s', 'xbox360-e',
+      'xboxone-original', 'xboxone-s', 'xboxone-x', 'xboxone-s-all-digital',
+      'xboxseries-x', 'xboxseries-s', 'xboxseries-x-digital',
+      'mastersystem-original', 'mastersystem-2',
+      'megadrive-model-1', 'megadrive-model-2', 'megadrive-model-3',
+      'megacd-model-1', 'megacd-model-2', 'megacd-cdx',
+      '32x-original',
+      'saturn-model-1', 'saturn-model-2',
+      'dreamcast-original',
+      'gamegear-original', 'gamegear-micro',
+    ]);
   });
 
   it('has clean aliases: lower case, no duplicates inside a model, each model identifiable on its own', () => {
@@ -106,8 +125,23 @@ describe('suggestModel', () => {
   it('gives no row when nothing matches on a multi-model platform, or for an unknown platform', () => {
     expect(s('PS3', 'Charcoal 250GB')).toBeUndefined();
     expect(s('PS3', null)).toBeUndefined();
-    expect(s('Dreamcast', 'Slim')).toBeUndefined();
+    expect(s('Atari 2600', 'Slim')).toBeUndefined();
     expect(s('Steam', null)).toBeUndefined();
+  });
+
+  it('matches Xbox and Sega editions', () => {
+    const model = (platform: string, edition: string) => s(platform, edition)?.model;
+    expect(s('Xbox 360', 'Slim 250GB')).toMatchObject({ model: 'xbox360-s', editionAfter: '250GB' });
+    expect(model('Xbox One', 'One S All-Digital')).toBe('xboxone-s-all-digital');
+    expect(model('Xbox One', 'One S')).toBe('xboxone-s');
+    expect(model('Xbox Series X|S', 'Series X Digital')).toBe('xboxseries-x-digital');
+    expect(model('Xbox Series X|S', 'Series S Digital')).toBe('xboxseries-s');
+    expect(model('Mega Drive', 'Genesis 3')).toBe('megadrive-model-3');
+    expect(model('Mega-CD', 'CDX')).toBe('megacd-cdx');
+    expect(model('Saturn', 'MK-80000A')).toBe('saturn-model-2');
+    expect(model('Game Gear', 'Micro')).toBe('gamegear-micro');
+    // A possessive "s" must not read as the S model.
+    expect(s('Xbox 360', "Assassin's Creed")).toBeUndefined();
   });
 
   it('never suggests a hidden model', () => {
@@ -213,7 +247,7 @@ describe('API', () => {
   });
 
   it('still accepts a stored free-text console with an unlisted platform and no model', async () => {
-    const c = await post({ platform: 'Dreamcast', status: 'owned', edition: 'Slim' });
+    const c = await post({ platform: 'Atari 2600', status: 'owned', edition: 'Slim' });
     expect(c.statusCode).toBe(201);
     expect((await patch(c.json().id, { edition: 'VMU' })).statusCode).toBe(200);
   });
@@ -270,7 +304,7 @@ describe('API', () => {
       const sp = await mk('Game Boy Advance', 'SP Platinum');
       await mk('PS3', 'Charcoal');
       await mk('PS3', 'Slim', 'ps3-slim');
-      await mk('Dreamcast', 'Slim');
+      await mk('Atari 2600', 'Slim');
       const res = await ctx.app.inject('/api/consoles/model-suggestions');
       expect(res.statusCode).toBe(200);
       expect(res.headers['cache-control']).toBe('no-store');

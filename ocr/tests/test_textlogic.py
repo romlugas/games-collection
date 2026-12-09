@@ -12,6 +12,7 @@ def texts(cands):
 
 @pytest.mark.parametrize("text", ["PEGI 18", "PEGI 7 Online", "www.nintendo.com", "5 030931 111234", "BLUS30591", "NTSC",
                                   "EA SPORTS", "PS4", "PlayStation 4", "Nintendo Switch", "XBOX 360", "Essentials",
+                                  "Xbox Series X|S", "Sega Mega Drive", "Sega Genesis 32X", "SEGA Dreamcast",
                                   "© 2014 Sony Interactive", "ab", "日本語のタイトル"])
 def test_noise_is_dropped(text):
     assert not t.usable(line(text, 0, 0))
@@ -20,6 +21,12 @@ def test_noise_is_dropped(text):
 @pytest.mark.parametrize("text", ["Kinect Sports", "Kinect Adventures", "Wii Sports", "Super Mario Odyssey", "Halo 3",
                                   "The Legend of Zelda: Breath of the Wild", "FIFA 18"])
 def test_real_titles_are_kept(text):
+    assert t.usable(line(text, 0, 0))
+
+
+@pytest.mark.parametrize("text", ["Genesis", "Saturn", "Phantasy Star Genesis", "Saturn Bomberman"])
+def test_bare_genesis_and_saturn_are_title_words(text):
+    assert t.platform_of(text) is None
     assert t.usable(line(text, 0, 0))
 
 
@@ -33,7 +40,14 @@ def test_low_confidence_is_dropped():
     ("Wii U", "Wii U"), ("Wii", "Wii"), ("GameCube", "GameCube"), ("Nintendo 64", "Nintendo 64"),
     ("Super Nintendo", "SNES"), ("NES", "NES"), ("Game Boy Advance", "Game Boy Advance"),
     ("Game Boy Color", "Game Boy Color"), ("Game Boy", "Game Boy"), ("Nintendo 3DS", "Nintendo 3DS"),
-    ("Nintendo DS", "Nintendo DS"), ("Xbox 360", None), ("PC", None), ("Super Mario Odyssey", None),
+    ("Nintendo DS", "Nintendo DS"), ("PC", None), ("Super Mario Odyssey", None),
+    ("XBOX", "Xbox"), ("Xbox 360", "Xbox 360"), ("XBOX360", "Xbox 360"), ("Xbox One", "Xbox One"),
+    ("XBOX SERIES X", "Xbox Series X|S"), ("Series X|S", "Xbox Series X|S"), ("Xbox Series S", "Xbox Series X|S"),
+    ("Master System", "Master System"), ("MEGA DRIVE", "Mega Drive"), ("Megadrive", "Mega Drive"),
+    ("Sega Genesis", "Mega Drive"), ("Mega-CD", "Mega-CD"), ("MegaCD", "Mega-CD"), ("Sega CD", "Mega-CD"),
+    ("32X", "32X"), ("Mega Drive 32X", "32X"), ("Sega Saturn", "Saturn"), ("Dreamcast", "Dreamcast"),
+    ("Game Gear", "Game Gear"), ("GameGear", "Game Gear"),
+    ("Genesis", None), ("Saturn", None), ("Metal Gear Solid", None),
 ])
 def test_platform_of(text, expected):
     assert t.platform_of(text) == expected
