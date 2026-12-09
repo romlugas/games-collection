@@ -7,7 +7,7 @@ const SHORT: Record<string, string> = {
   'PlayStation 2': 'PS2',
   PlayStation: 'PS1',
   'PS Vita': 'PS Vita',
-  'Xbox Series S/X': 'Xbox Series X',
+  'Xbox Series S/X': 'Xbox Series X|S',
   'Xbox One': 'Xbox One',
   'Xbox 360': 'Xbox 360',
   Xbox: 'Xbox',
@@ -21,6 +21,11 @@ const SHORT: Record<string, string> = {
   'Game Boy Color': 'Game Boy Color',
   'Game Boy': 'Game Boy',
   'Nintendo 64': 'Nintendo 64',
+  'SEGA Master System': 'Master System',
+  Genesis: 'Mega Drive',
+  'SEGA CD': 'Mega-CD',
+  'SEGA 32X': '32X',
+  'SEGA Saturn': 'Saturn',
   macOS: 'Mac',
 };
 

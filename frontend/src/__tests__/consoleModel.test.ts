@@ -26,10 +26,10 @@ describe('console names and tiles', () => {
 });
 
 describe('console platforms (ADR-16)', () => {
-  it('offers the Home and Handheld groups only: no PC group, no Xbox', () => {
+  it('offers the Home and Handheld groups only: no PC group', () => {
     expect(CONSOLE_PLATFORM_GROUPS.map((g) => g.label)).toEqual(['Home consoles', 'Handheld consoles']);
     for (const p of ['Steam', 'Emulation', 'Hack']) expect(CONSOLE_PLATFORMS).not.toContain(p);
-    expect(CONSOLE_PLATFORMS.some((p) => /xbox/i.test(p))).toBe(false);
+    for (const p of ['Xbox Series X|S', 'Mega-CD', '32X', 'Game Gear']) expect(CONSOLE_PLATFORMS).toContain(p);
     expect(CONSOLE_PLATFORMS).toContain('PS5');
   });
 });
