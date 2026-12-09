@@ -11,11 +11,13 @@ export const PLATFORM_GROUPS: PlatformGroup[] = [
     platforms: [
       'PS1', 'PS2', 'PS3', 'PS4', 'PS5',
       'NES', 'SNES', 'Nintendo 64', 'GameCube', 'Wii', 'Wii U', 'Switch', 'Switch 2',
+      'Xbox', 'Xbox 360', 'Xbox One', 'Xbox Series X|S',
+      'Master System', 'Mega Drive', 'Mega-CD', '32X', 'Saturn', 'Dreamcast',
     ],
   },
   {
     label: 'Handheld consoles',
-    platforms: ['PSP', 'PS Vita', 'Game Boy', 'Game Boy Color', 'Game Boy Advance', 'Nintendo DS', 'Nintendo 3DS'],
+    platforms: ['PSP', 'PS Vita', 'Game Boy', 'Game Boy Color', 'Game Boy Advance', 'Nintendo DS', 'Nintendo 3DS', 'Game Gear'],
   },
   { label: 'PC', platforms: ['Steam', 'Emulation', 'Hack'] },
 ];
@@ -32,7 +34,7 @@ export function pickListedPlatform(names: string[]): string {
   return hits.length === 1 ? hits[0] : '';
 }
 
-/** ADR-16: consoles use the Home and Handheld groups only (no PC, no Xbox for now). */
+/** ADR-16, ADR-21: consoles use the Home and Handheld groups only (no PC). */
 export const CONSOLE_PLATFORM_GROUPS: PlatformGroup[] = PLATFORM_GROUPS.filter((g) => g.label !== 'PC');
 
 export const CONSOLE_PLATFORMS: string[] = CONSOLE_PLATFORM_GROUPS.flatMap((g) => g.platforms);

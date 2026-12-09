@@ -29,7 +29,7 @@ Body: the raw image bytes (JPEG, PNG or WebP, not multipart). `Content-Length` i
 
 - `box` is `[x0, y0, x1, y1]` in pixels of the analysed image (`image` gives its size: EXIF orientation applied, long side at most 2048).
 - `lines` are every raw reading. `angle` is `0` (horizontal), `90` (vertical, reads top to bottom) or `-90` (vertical, reads bottom to top).
-- `candidates` are the likely titles, **at most 60**, highest confidence first. `platformHint` is a label from the fixed platform list of ADR-12 (`PS4`, `Switch`, `Wii U`, `Game Boy Advance`, ...) or `null`. Xbox and PC are recognised as "not a title" but give no hint, because they are not in that list.
+- `candidates` are the likely titles, **at most 60**, highest confidence first. `platformHint` is a label from the fixed platform list of ADR-12 (`PS4`, `Switch`, `Wii U`, `Game Boy Advance`, ...) or `null`. Xbox and Sega consoles give a hint too (ADR-21). For Sega only unambiguous words count (`Mega Drive`, `Sega Genesis`, `Master System`, `Mega-CD`/`Sega CD`, `32X`, `Sega Saturn`, `Dreamcast`, `Game Gear`); bare "Genesis" and "Saturn" are title words. PC is recognised as "not a title" but gives no hint, because it is not in that list.
 
 Errors are JSON `{ "error": "..." }`:
 

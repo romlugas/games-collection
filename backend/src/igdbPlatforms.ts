@@ -23,6 +23,17 @@ export const IGDB_PLATFORM_IDS: Readonly<Record<string, number>> = {
   'Game Boy Advance': 24,
   'Nintendo DS': 20,
   'Nintendo 3DS': 37,
+  Xbox: 11,
+  'Xbox 360': 12,
+  'Xbox One': 49,
+  'Xbox Series X|S': 169,
+  'Master System': 64,
+  'Mega Drive': 29,
+  'Mega-CD': 78,
+  '32X': 30,
+  Saturn: 32,
+  Dreamcast: 23,
+  'Game Gear': 35,
   Steam: 6,
 };
 
