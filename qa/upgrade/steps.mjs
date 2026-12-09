@@ -66,7 +66,9 @@ if (STEP === 'old-again') {
   check('0.10.0 image: starts on the migrated database', health.status === 200, health);
   const items = await list();
   check('0.10.0 image: lists the 6 consoles', items.length === 6, items.length);
-  check('0.10.0 image: ignores the model in answers', items.every((c) => !('model' in c)), Object.keys(items[0] ?? {}));
+  // A baseline without the model column (0.10.0) never shows it; a later one (>= 0.11.0) does.
+  const oldHasModel = process.env.OLD_HAS_MODEL === 'true';
+  check(oldHasModel ? 'old image: answers carry the model' : '0.10.0 image: ignores the model in answers', items.every((c) => ('model' in c) === oldHasModel), Object.keys(items[0] ?? {}));
   const first = items.find((c) => c.edition === 'Slim 120GB');
   const edit = await call(`/api/consoles/${first.id}`, 'PATCH', { edition: 'Slim 250GB' });
   check('0.10.0 image: its PATCH still works', edit.status === 200 && edit.data.edition === 'Slim 250GB', edit);
