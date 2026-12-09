@@ -248,7 +248,7 @@ describe('console logos', () => {
     fake.platforms = (body) => (body.includes('where id') ? [] : [ps5]);
     expect((await suggest(c.id)).confident).toBe(false);
     expect(fake.calls.at(-1)?.body).toContain('name ~ *"PS5"*');
-    const other = await aConsole('Dreamcast');
+    const other = await aConsole('Neo Geo');
     fake.platforms = () => [ps5];
     expect((await suggest(other.id)).confident).toBe(false);
     expect((await get('/api/consoles/999/igdb-suggestion')).statusCode).toBe(404);
