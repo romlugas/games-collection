@@ -645,5 +645,5 @@ Since 0.11.0 a console can have a **model** (for example PS3 Slim, Game Boy Adva
 
 - **Xbox and Sega added**, for games and consoles: Xbox, Xbox 360, Xbox One, Xbox Series X|S, Master System, Mega Drive, Mega-CD, 32X, Saturn, Dreamcast and Game Gear. Each has console models in the **Model** list.
 - **No migration, no new variable.** Existing games and consoles are never rewritten.
-- **Existing Xbox entries.** Entries typed `Xbox`, `Xbox 360` or `Xbox One` become listed values automatically and link to consoles with the same platform. Other spellings (`Xbox Series X`, `Genesis`, ...) stay as typed and show as "<value> (current)" until you pick the new label (for example `Xbox Series X|S` or `Mega Drive`) in **Edit**.
+- **Existing Xbox entries.** Entries typed `Xbox`, `Xbox 360` or `Xbox One` become listed values automatically and link to consoles with the same platform. Other spellings (`Xbox Series X`, `Genesis`, ...) stay as typed (kept as a separate first option in the Platform list, marked "(current)" for consoles) until you pick the new label (for example `Xbox Series X|S` or `Mega Drive`) in **Edit**.
 - **Nothing to change on the NAS.** Same image, both compose files and `.env` unchanged. Backing up `data/` first is still a good habit ([section 5](#5-backing-up)).
