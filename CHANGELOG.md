@@ -2,6 +2,26 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.12.0
+
+Xbox and Sega platforms, for games and consoles (ADR-21, ROM-179). No database migration, no new variable and no compose change. Existing games and consoles are never rewritten.
+
+### Added
+
+- **New platforms** in the Platform lists of games and consoles: Xbox, Xbox 360, Xbox One, Xbox Series X|S, Master System, Mega Drive, Mega-CD, 32X, Saturn and Dreamcast (Home), and Game Gear (Handheld). Filters, sort, grouping, counts, statistics and "games on this console" handle them (ROM-181).
+- **RAWG preselection** maps RAWG names to these labels, for example `Genesis` to Mega Drive, `SEGA CD` to Mega-CD and `Xbox Series S/X` to Xbox Series X|S (ROM-181).
+- **IGDB** platform ids for covers and console logos, and **console models** for each new console in the Model list (ROM-180).
+- **Photo import** platform hints for Xbox words and unambiguous Sega words. A bare "Genesis" or "Saturn" is not a hint, as they are common title words (ROM-180).
+- README: new platforms and the 0.12.0 upgrade note (ROM-182).
+
+### Changed
+
+- Entries already stored as `Xbox`, `Xbox 360` or `Xbox One` become listed values. Other spellings (`Xbox Series X`, `Genesis`, ...) stay as typed until you pick the new label in Edit (ROM-181).
+
+### Development
+
+- The QA regression suite checks the new platforms (ROM-183).
+
 ## 0.11.0
 
 Console models and editions (ADR-20, ROM-169). **Database migration 5** runs at startup: it adds one `model` column to the consoles table and changes no existing console, game or file. Back up the whole `data/` folder before you update (README section 16). No new variable and no compose change.
