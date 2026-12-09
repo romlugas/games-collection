@@ -4,6 +4,7 @@ A self-hosted manager for your video game collection, built to run on a **Synolo
 
 - Track every game you own or want: title, platform, status (`owned`, `wishlist`, `playing`, `completed`), a 1–10 rating and notes.
 - Track your consoles too, owned or wished: model, condition, accessories, price paid and estimated value, with the serial number hidden until you choose to show it. Each console shows how many of your games share its platform.
+- **Platforms** for games and consoles: Sony PlayStation, Nintendo, **Xbox** (Xbox, Xbox 360, Xbox One, Xbox Series X|S) and **Sega** (Master System, Mega Drive, Mega-CD, 32X, Saturn, Dreamcast, Game Gear), with console models for each ([section 16](#16-console-models-and-editions)).
 - Search, filter by status, platform or genre, and sort the collection (by rating too). Works on a phone too.
 - Optional **RAWG** lookup: type a title, pick the match, and the release date, genres, description and cover art are filled in. Covers are downloaded once and stored on your NAS.
 - **Link a game to RAWG** (or fix a wrong link) from its sheet, and **search something else** when the photo import guessed wrong. Both need a RAWG key ([section 13](#13-add-games-from-a-photo-of-spines), [section 14](#14-link-or-fix-the-rawg-link-of-a-game)).
@@ -177,6 +178,8 @@ All your data is in `data/`, outside the container, so updating never touches it
 3. **Container Manager → Project → games-collection → Action → Build**. Container Manager rebuilds the image and recreates the container with the new version. On older Container Manager versions, use **Stop**, then **Build**, then **Start**.
 
 Database migrations run automatically when the new version starts.
+
+**Upgrading to 0.12.0 (Xbox and Sega platforms):** no migration, no new variable and no change to the compose files or `.env`: pull the new image (or rebuild) and restart. Existing entries are never rewritten. See the [upgrade note in section 16](#upgrade-note-0120).
 
 **Upgrading to 0.11.0 (console models):** this release runs **migration 5**, which adds one column to `games.db`. Before you update, **stop the project**, copy the whole `data/` folder, then pull the new image or rebuild. The folder holds `games.db`, covers, logos and any saved keys, so protect the copy like `.env`. To roll back, stop the project, restore that copy and start the old image. Details in [section 16](#16-console-models-and-editions).
 
@@ -559,6 +562,7 @@ Take a photo of a shelf of games and the app suggests the titles it reads on the
 
 - **Where.** Open **Add a game** (the **+** button at the bottom right, then **Add game**, or **Add your first game**): it opens on the **From photo** tab, next to **Search RAWG** and **Manual entry**. From the Wishlist, and from "Add …" after a search with no results, it opens on **Search RAWG**; the photo tab is one tap away. Switching tabs keeps the analysis and its suggestions; closing the dialog cancels them. When photo import is off, there is no photo tab and the dialog opens on **Search RAWG**.
 - **100 % local.** The photo is read by the `ocr` container of your own stack. Nothing is sent to the internet, and the container has no network access except to the app. The photo is processed in memory and **is not kept**: it is not saved to disk or the database and not logged. Only the titles you confirm are looked up on RAWG (if you set a key) and added.
+- **Platform hints.** Platform words on a spine or box, such as PS5, Nintendo Switch, Xbox 360 or Mega Drive, pre-fill the platform of the suggestion. Xbox words and the unambiguous Sega ones (Mega Drive, Sega Genesis, Master System, Mega-CD / Sega CD, 32X, Sega Saturn, Dreamcast, Game Gear) give a hint since 0.12.0. A bare "Genesis" or "Saturn" does not, as they are common title words. Always check the platform before you confirm.
 - **Needs login if you set `APP_PASSWORD`**, like the rest of the app.
 - **Resources.** The `ocr` service is limited to **1 GB of RAM and 1 CPU** in both compose files (`mem_limit: 1g`, `cpus: 1`), so it cannot starve the app or the NAS. A photo uses about 700 MB of RAM at peak and about 90 MB when idle. Measured on a 12 MP test photo with 1 CPU: about 2.5 s on a fast 16-core PC. A DS218+ is expected to be roughly 4x slower, so allow about 8-12 s per photo (not measured on the NAS itself). Only one photo is analysed at a time. The image is about 164 MB to pull.
 - **Search something else.** In the check step, every row (including "No match" rows) has a **Search something else** button. It opens a RAWG search: type a title, press **Search**, and pick the right game. The pick applies at once to that row only (the row is still a suggestion): its title, cover, year and RAWG link change, the row is ticked and shows "Picked by you". Platform and status are kept. Nothing is added until you confirm the import, and the photo is never sent again or stored. It needs a RAWG key ([section 1](#1-get-a-rawg-api-key-optional)): without one the button is hidden.
@@ -636,3 +640,10 @@ Since 0.11.0 a console can have a **model** (for example PS3 Slim, Game Boy Adva
 - **Back up first.** Stop the project, copy the whole `data/` folder ([section 5](#5-backing-up)), then pull the new image (or rebuild). `data/` holds `games.db`, covers, logos and saved keys (`rawg-key`, `igdb-credentials`): protect the copy like `.env`.
 - **Rollback.** Stop the project, restore the copy of `data/`, and start the previous image. An older image started on a migrated database still runs but ignores the model.
 - **Nothing to change on the NAS.** Same image, no new service or variable, and both compose files and `.env` are unchanged. It works with or without RAWG and IGDB.
+
+### Upgrade note (0.12.0)
+
+- **Xbox and Sega added**, for games and consoles: Xbox, Xbox 360, Xbox One, Xbox Series X|S, Master System, Mega Drive, Mega-CD, 32X, Saturn, Dreamcast and Game Gear. Each has console models in the **Model** list.
+- **No migration, no new variable.** Existing games and consoles are never rewritten.
+- **Existing Xbox entries.** Entries typed `Xbox`, `Xbox 360` or `Xbox One` become listed values automatically and link to consoles with the same platform. Other spellings (`Xbox Series X`, `Genesis`, ...) stay as typed (kept as a separate first option in the Platform list, marked "(current)" for consoles) until you pick the new label (for example `Xbox Series X|S` or `Mega Drive`) in **Edit**.
+- **Nothing to change on the NAS.** Same image, both compose files and `.env` unchanged. Backing up `data/` first is still a good habit ([section 5](#5-backing-up)).
