@@ -8,6 +8,13 @@ const names = [
   'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW', 'Zelda II', 'Elden Ring', 'Portal 2', 'Hades', 'Celeste', 'Hollow Knight', 'Super Mario Odyssey'];
 const platforms = ['Nintendo Switch', 'PlayStation 5', 'PlayStation 4', 'Xbox Series S/X', 'PC', 'Wii U'].map((name) => ({ platform: { name } }));
 const games = names.map((name, i) => ({ id: 100 + i, name, released: '2017-03-03', background_image: null, platforms, genres: [{ name: 'Action' }] }));
+// Platform names as RAWG spells them (ADR-21), served only for a search that starts with `qaplat` (checks/platforms.mjs):
+// one listed hit per result, except the last, which has two.
+const rawgPlatforms = (...names) => names.map((name) => ({ platform: { name } }));
+const platformGames = [
+  ['QA Platform Genesis', ['Genesis']], ['QA Platform Saturn', ['SEGA Saturn']], ['QA Platform Series', ['Xbox Series S/X']],
+  ['QA Platform Two Xbox', ['Xbox 360', 'Xbox Series S/X']],
+].map(([name, list], i) => ({ id: 200 + i, name, released: '2001-01-01', background_image: null, platforms: rawgPlatforms(...list), genres: [{ name: 'Action' }] }));
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
 
@@ -79,6 +86,8 @@ globalThis.fetch = async (input, init) => {
     if (key.includes('unreachable')) throw new Error('QA: RAWG unreachable');
     if (key.includes('slowkey')) await new Promise((r) => setTimeout(r, 2500));
     const id = /\/games\/(\d+)/.exec(url.pathname)?.[1];
+    if (id && Number(id) >= 200 && Number(id) < 300) return json({ ...platformGames[Number(id) - 200], background_image: 'https://media.rawg.io/media/qa.png', description: 'fake' });
+    if (!id && url.searchParams.get('search')?.toLowerCase().startsWith('qaplat')) return json({ results: platformGames });
     // Details always carry a cover, so a metadata refresh has something it could overwrite with.
     if (id) return json({ ...(games.find((g) => g.id === Number(id)) ?? games[0]), background_image: 'https://media.rawg.io/media/qa.png', description: 'fake' });
     return json({ results: url.searchParams.get('search')?.startsWith('nomatch') ? [] : games });
