@@ -14,8 +14,21 @@ MAX_CANDIDATES = 60
 MIN_CONFIDENCE = 0.5
 
 # Platform words -> label of the fixed list in ADR-12 (frontend/src/platformList.ts). More specific patterns first.
-# Xbox and "PC" have no entry in that list: they are noise (not titles) but give no hint.
+# "PC" has no entry in that list: it is noise (not a title) but gives no hint.
+# Sega (ADR-21): only unambiguous words. Bare "Genesis" and "Saturn" are title words. An optional "sega" is part
+# of each match, so that a line such as "Sega Mega Drive" leaves no leftover title.
 PLATFORMS = [
+    (r"\bxbox ?series( ?[xs]\b)*|\bseries ?[xs]\b( ?[|/]? ?[xs]\b)?", "Xbox Series X|S"),
+    (r"\bxbox ?one\b", "Xbox One"),
+    (r"\bxbox ?360\b", "Xbox 360"),
+    (r"\bxbox\b", "Xbox"),
+    (r"\b(sega )?32x\b", "32X"),  # before Mega Drive and Mega-CD: "Mega Drive 32X" is a 32X game
+    (r"\b(sega )?mega[ -]?cd\b|\bsega[ -]?cd\b", "Mega-CD"),
+    (r"\b(sega )?mega[ -]?drive\b|\bsega genesis\b", "Mega Drive"),
+    (r"\b(sega )?master ?system\b", "Master System"),
+    (r"\bsega saturn\b", "Saturn"),
+    (r"\b(sega )?dreamcast\b", "Dreamcast"),
+    (r"\b(sega )?game[ -]?gear\b", "Game Gear"),
     (r"switch ?2", "Switch 2"),
     (r"nintendo switch|\bswitch\b", "Switch"),
     (r"play ?station ?5|\bps ?5\b", "PS5"),
@@ -39,7 +52,7 @@ PLATFORMS = [
 ]
 _PLATFORM_RX = [(re.compile(rx), name) for rx, name in PLATFORMS]
 # Platform words that give no hint (not in ADR-12) but are still not titles.
-_OTHER_PLATFORM_RX = re.compile(r"\bxbox( ?(360|one|series( ?[xs])?))?\b|\bseries ?[xs]\b|\bpc\b|\bwindows\b|\bplay ?station\b|\bnintendo\b")
+_OTHER_PLATFORM_RX = re.compile(r"\bpc\b|\bwindows\b|\bplay ?station\b|\bnintendo\b")
 
 # Hard noise: a short line containing one of these is dropped (age ratings, publishers, legal text, regions, serials).
 HARD_NOISE = re.compile(

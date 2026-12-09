@@ -27,7 +27,9 @@ export interface ConsoleModel {
 export const CONSOLE_PLATFORMS: readonly string[] = [
   'PS1', 'PS2', 'PS3', 'PS4', 'PS5',
   'NES', 'SNES', 'Nintendo 64', 'GameCube', 'Wii', 'Wii U', 'Switch', 'Switch 2',
-  'PSP', 'PS Vita', 'Game Boy', 'Game Boy Color', 'Game Boy Advance', 'Nintendo DS', 'Nintendo 3DS',
+  'Xbox', 'Xbox 360', 'Xbox One', 'Xbox Series X|S',
+  'Master System', 'Mega Drive', 'Mega-CD', '32X', 'Saturn', 'Dreamcast',
+  'PSP', 'PS Vita', 'Game Boy', 'Game Boy Color', 'Game Boy Advance', 'Nintendo DS', 'Nintendo 3DS', 'Game Gear',
 ];
 
 const GBC_EDITIONS = ['Berry', 'Grape', 'Kiwi', 'Dandelion', 'Teal', 'Atomic Purple', 'Pokémon edition'];
@@ -88,6 +90,49 @@ const MODELS: ConsoleModel[] = [
 
   m('switch2-original', 'Switch 2', 'Switch 2', 'BEE-001', 2025, ['original', 'bee-001']),
 
+  m('xbox-original', 'Xbox', 'Xbox', null, 2001, ['original']),
+
+  m('xbox360-original', 'Xbox 360', 'Original', null, 2005, ['original', 'fat', 'phat']),
+  m('xbox360-s', 'Xbox 360', 'Xbox 360 S', '1439', 2010, ['slim', '360 s', 'xbox 360 s', '1439']),
+  m('xbox360-e', 'Xbox 360', 'Xbox 360 E', '1538', 2013, ['360 e', 'xbox 360 e', '1538']),
+
+  m('xboxone-original', 'Xbox One', 'Original', '1540', 2013, ['original', 'fat', '1540']),
+  m('xboxone-s', 'Xbox One', 'One S', '1681', 2016, ['slim', 'one s', 'xbox one s', '1681']),
+  m('xboxone-x', 'Xbox One', 'One X', '1787', 2017, ['one x', 'xbox one x', 'scorpio', '1787']),
+  m('xboxone-s-all-digital', 'Xbox One', 'One S All-Digital Edition', '1681', 2019, [
+    'all-digital', 'all digital', 'digital', 'one s all-digital', 'one s all digital', 'xbox one s all-digital', 'xbox one s all digital',
+  ]),
+
+  m('xboxseries-x', 'Xbox Series X|S', 'Series X', '1882', 2020, ['series x', 'xbox series x', '1882']),
+  m('xboxseries-s', 'Xbox Series X|S', 'Series S', '1881 / 1883', 2020, ['series s', 'xbox series s', '1881', '1883']),
+  m('xboxseries-x-digital', 'Xbox Series X|S', 'Series X Digital Edition', null, 2024, [
+    'digital', 'all-digital', 'all digital', 'x digital', 'series x digital', 'xbox series x digital',
+  ]),
+
+  m('mastersystem-original', 'Master System', 'Master System', null, 1986, ['original', 'model 1']),
+  m('mastersystem-2', 'Master System', 'Master System II', 'MK-3006', 1990, ['ii', 'model 2', 'master system ii', 'master system 2', 'mk-3006']),
+
+  m('megadrive-model-1', 'Mega Drive', 'Model 1', 'MK-1601', 1988, ['original', 'model 1', 'mk1', 'mega drive 1', 'genesis 1', 'mk-1601']),
+  m('megadrive-model-2', 'Mega Drive', 'Model 2', 'MK-1631', 1993, ['model 2', 'mk2', 'mega drive 2', 'mega drive ii', 'genesis 2', 'genesis ii', 'mk-1631']),
+  m('megadrive-model-3', 'Mega Drive', 'Model 3 (Genesis 3)', 'MK-1461', 1998, ['model 3', 'genesis 3', 'majesco', 'mk-1461']),
+
+  m('megacd-model-1', 'Mega-CD', 'Model 1 (front-loading)', 'MK-1690', 1991, ['original', 'model 1', 'front loading', 'front-loading', 'front loader', 'mk-1690']),
+  m('megacd-model-2', 'Mega-CD', 'Model 2 (top-loading)', 'MK-4102', 1993, [
+    'model 2', 'top loading', 'top-loading', 'top loader', 'mega-cd 2', 'mega cd 2', 'sega cd 2', 'mk-4102',
+  ]),
+  m('megacd-cdx', 'Mega-CD', 'Multi-Mega / CDX', 'MK-4121', 1994, ['cdx', 'genesis cdx', 'multi-mega', 'multi mega', 'multimega', 'mk-4121']),
+
+  m('32x-original', '32X', '32X', 'MK-84000', 1994, ['original', 'mk-84000', 'mk-84000a']),
+
+  m('saturn-model-1', 'Saturn', 'Model 1 (oval buttons)', 'MK-80000 / HST-3200', 1994, [
+    'model 1', 'oval', 'oval buttons', 'mk-80000', 'hst-3200', 'hst-3210',
+  ]),
+  m('saturn-model-2', 'Saturn', 'Model 2 (round buttons)', 'MK-80000A / HST-3220', 1996, [
+    'model 2', 'round', 'round buttons', 'mk-80000a', 'hst-3220',
+  ]),
+
+  m('dreamcast-original', 'Dreamcast', 'Dreamcast', 'HKT-3000 / 3020', 1998, ['original', 'hkt-3000', 'hkt-3020']),
+
   m('psp-1000', 'PSP', '1000', 'PSP-1000', 2004, ['1000', 'psp-1000', 'fat', 'phat']),
   m('psp-2000', 'PSP', '2000', 'PSP-2000', 2007, ['2000', 'psp-2000', 'slim', 'slim & lite', 'slim and lite']),
   m('psp-3000', 'PSP', '3000', 'PSP-3000', 2008, ['3000', 'psp-3000', 'brite']),
@@ -119,6 +164,9 @@ const MODELS: ConsoleModel[] = [
   m('3ds-new', 'Nintendo 3DS', 'New 3DS', 'KTR-001', 2014, ['new 3ds', 'new nintendo 3ds', 'ktr-001']),
   m('3ds-new-xl', 'Nintendo 3DS', 'New 3DS XL', 'RED-001', 2014, ['new 3ds xl', 'new 3ds ll', 'red-001', 'xl']),
   m('3ds-new-2ds-xl', 'Nintendo 3DS', 'New 2DS XL', 'JAN-001', 2017, ['new 2ds xl', 'new 2ds ll', 'jan-001']),
+
+  m('gamegear-original', 'Game Gear', 'Game Gear', 'MK-2110', 1990, ['original', 'mk-2110']),
+  m('gamegear-micro', 'Game Gear', 'Game Gear Micro', null, 2020, ['micro', 'game gear micro']),
 ];
 
 export const CONSOLE_MODELS: readonly ConsoleModel[] = MODELS;

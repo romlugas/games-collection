@@ -54,8 +54,13 @@ const upload = (id: number) =>
 
 describe('platform map', () => {
   it('has the ids of ADR-19 and nothing for other labels', () => {
-    expect(Object.keys(IGDB_PLATFORM_IDS)).toHaveLength(21);
+    expect(Object.keys(IGDB_PLATFORM_IDS)).toHaveLength(32);
     expect(igdbPlatformId('Switch 2')).toBe(508);
+    const xboxAndSega = {
+      Xbox: 11, 'Xbox 360': 12, 'Xbox One': 49, 'Xbox Series X|S': 169, 'Master System': 64, 'Mega Drive': 29,
+      'Mega-CD': 78, '32X': 30, Saturn: 32, Dreamcast: 23, 'Game Gear': 35,
+    };
+    for (const [label, id] of Object.entries(xboxAndSega)) expect(igdbPlatformId(label), label).toBe(id);
     for (const label of ['Emulation', 'Hack', 'ps5', 'constructor', undefined]) expect(igdbPlatformId(label)).toBeUndefined();
   });
 });
@@ -243,7 +248,7 @@ describe('console logos', () => {
     fake.platforms = (body) => (body.includes('where id') ? [] : [ps5]);
     expect((await suggest(c.id)).confident).toBe(false);
     expect(fake.calls.at(-1)?.body).toContain('name ~ *"PS5"*');
-    const other = await aConsole('Dreamcast');
+    const other = await aConsole('Neo Geo');
     fake.platforms = () => [ps5];
     expect((await suggest(other.id)).confident).toBe(false);
     expect((await get('/api/consoles/999/igdb-suggestion')).statusCode).toBe(404);
