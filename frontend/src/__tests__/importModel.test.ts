@@ -47,6 +47,7 @@ describe('checkPhoto', () => {
 describe('platformFromHint', () => {
   it('keeps a listed platform', () => expect(platformFromHint('PS4')).toBe('PS4'));
   it('maps a RAWG name through platformNames', () => expect(platformFromHint('PlayStation 5')).toBe('PS5'));
+  it('maps a Sega name read on the spine', () => expect(platformFromHint('Genesis')).toBe('Mega Drive'));
   it('ignores case and spaces', () => expect(platformFromHint(' switch ')).toBe('Switch'));
   it('returns empty for null or an unlisted platform', () => {
     expect(platformFromHint(null)).toBe('');

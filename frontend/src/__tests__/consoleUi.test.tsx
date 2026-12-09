@@ -88,7 +88,7 @@ describe('console dialog', () => {
     expect(dialog({ platform: 'PS5' })).toMatch(/31 PS5 games<\/b> in your collection will show on this console/);
   });
   it('keeps a stored platform outside the list as "(current)"', () => {
-    expect(dialog({ console: c({ platform: 'Dreamcast' }) })).toContain('Dreamcast (current)');
+    expect(dialog({ console: c({ platform: 'Neo Geo' }) })).toContain('Neo Geo (current)');
   });
   it('shows only the short form for a wished console', () => {
     const html = dialog({ status: 'wishlist' });

@@ -6,8 +6,16 @@ describe('platform names', () => {
   it('shortens known RAWG names', () => {
     expect(shortPlatform('PlayStation 5')).toBe('PS5');
     expect(shortPlatform('Nintendo Switch')).toBe('Switch');
-    expect(shortPlatform('Xbox Series S/X')).toBe('Xbox Series X');
+    expect(shortPlatform('Xbox Series S/X')).toBe('Xbox Series X|S');
     expect(shortPlatform('PlayStation')).toBe('PS1');
+  });
+
+  it('maps every Xbox and Sega RAWG name to a listed label (ADR-21)', () => {
+    const rawg = ['Xbox', 'Xbox 360', 'Xbox One', 'Xbox Series S/X', 'SEGA Master System', 'Genesis', 'SEGA CD', 'SEGA 32X', 'SEGA Saturn', 'Dreamcast', 'Game Gear'];
+    expect(rawg.map(shortPlatform)).toEqual([
+      'Xbox', 'Xbox 360', 'Xbox One', 'Xbox Series X|S', 'Master System', 'Mega Drive', 'Mega-CD', '32X', 'Saturn', 'Dreamcast', 'Game Gear',
+    ]);
+    for (const p of rawg.map(shortPlatform)) expect(PLATFORMS).toContain(p);
   });
 
   it('keeps unknown names as they are', () => {

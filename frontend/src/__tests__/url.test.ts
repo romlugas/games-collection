@@ -89,3 +89,11 @@ describe('buildUrl', () => {
     expect(back.gameId).toBe(7);
   });
 });
+
+describe('platform labels with special characters (ADR-21)', () => {
+  it.each(['Xbox Series X|S', 'Mega-CD', '32X'])('keeps %s through the address bar', (platform) => {
+    const url = buildUrl('/', { ...DEFAULT_FILTERS, platform }, null);
+    at('/', url.slice(url.indexOf('?')));
+    expect(readUrl().filters.platform).toBe(platform);
+  });
+});
