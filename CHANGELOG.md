@@ -2,6 +2,15 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.14.0
+
+### Changed
+
+- Game covers move from the collection or wishlist into the detail view. Opening a game from Now Playing reveals the cover at the end of the transition (#143).
+- Console illustrations and logos move from the collection or wishlist into the detail header. Returning to the list brings you back to the selected card (#144).
+- Both transitions respect the existing reduced and disabled motion settings.
+- No database migration or changes to the API, data volume or required environment variables.
+
 ## 0.13.0
 
 ### Changed
