@@ -9,15 +9,16 @@ import { Icon } from '../icons';
 /** Cover art, centre-cropped (object-fit). Shows a plain "No cover" placeholder when there is no image or it fails. */
 export function ShelfCover({ game, wide = false }: { game: Pick<Game, 'coverUrl' | 'title'>; wide?: boolean }) {
   const [failed, setFailed] = useState(false);
-  // Fade the image in once it is ready (space is already reserved by the aspect ratio).
-  const [ready, setReady] = useState(false);
+  // The shared poster already has its own entrance during a game transition.
+  const [animateIn, setAnimateIn] = useState(false);
   useEffect(() => {
     setFailed(false);
-    setReady(false);
+    setAnimateIn(false);
   }, [game.coverUrl]);
   const cls = `shelf-cover${wide ? ' wide' : ''}`;
   if (game.coverUrl && !failed) {
-    return <img className={`${cls}${ready ? ' cover-in' : ''}`} src={game.coverUrl} alt="" loading="lazy" onLoad={() => setReady(true)} onError={() => setFailed(true)} />;
+    return <img className={`${cls}${animateIn ? ' cover-in' : ''}`} src={game.coverUrl} alt="" loading="lazy"
+      onLoad={e => setAnimateIn(!e.currentTarget.closest('main[data-unfold]'))} onError={() => setFailed(true)} />;
   }
   return (
     <div className={`${cls} missing`} aria-hidden="true">

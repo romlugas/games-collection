@@ -1,5 +1,5 @@
 import { selectNowPlaying } from './nowPlaying';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError, createConsole, deleteConsole, deleteGame, getHealth, getConsoleModels, getImportStatus, getSession, getVersion, listConsoles, listGames, logout, setUnauthorizedHandler, updateConsole, updateGame } from './api';
 import { AddGame } from './components/AddGame';
 import { Collection } from './components/Collection';
@@ -28,6 +28,7 @@ import { activeFilterCount, CLEAR_ALL, computeFacets, defaultOrder, isFiltered a
 import { COLLECTION_STATUSES, STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
 import { useTheme } from './theme';
 import { useMotionSetting } from './useMotion';
+import { useDetailTransition } from './useDetailTransition';
 import {
   filterWishlist,
   sortWishlist,
@@ -176,15 +177,21 @@ function AppContent({ onSignOut, leaving, appearance }: {
     if (url) window.history.replaceState(window.history.state, '', url);
   }, []);
 
-  // Back/forward navigation restores filters and the open game.
+  const { prepare: prepareGame, forget: forgetGame } = useDetailTransition('game', path, gameId);
+  const { prepare: prepareConsole, forget: forgetConsole } = useDetailTransition('console', path, consoleId);
+
+  // Back/forward navigation restores filters and the open detail.
   useEffect(() => {
-    const onPop = () => {
-      setRoute(readUrl());
+    const onPop = (event: PopStateEvent) => {
+      const next = readUrl();
+      if (next.path === path && next.gameId !== gameId) prepareGame(next.gameId, event.state?.fromNowPlaying === true);
+      if (next.path === path && next.consoleId !== consoleId) prepareConsole(next.consoleId);
+      setRoute(next);
       setWlTab(tabFromHash(window.location.hash));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  }, [path, gameId, consoleId, prepareGame, prepareConsole]);
 
   const updateFilters = useCallback((patch: Partial<Filters>) => {
     if (patch.view) storeView(patch.view);
@@ -196,54 +203,19 @@ function AppContent({ onSignOut, leaving, appearance }: {
     });
   }, []);
 
-  // A detail replaces the list in place. Restore the source card after both Back and browser history.
-  const sourceCard = useRef<{ id: number; path: typeof path; playing: boolean; y: number } | null>(null);
-  useLayoutEffect(() => {
-    if (gameId != null) {
-      if (window.scrollY) window.scrollTo(0, 0);
-      return;
-    }
-    const source = sourceCard.current;
-    sourceCard.current = null;
-    if (!source || path !== source.path) return;
-    const link = 'a[href="?game=' + source.id + '"]';
-    const target = document.querySelector<HTMLElement>((source.playing ? '.np-row:not([hidden]) ' : ':is(.shelf-grid,table.games) ') + link)
-      ?? document.querySelector<HTMLElement>(link)
-      ?? document.getElementById('main');
-    if (source.y) window.scrollTo(0, source.y);
-    target?.focus({ preventScroll: true });
-  }, [gameId, path]);
-
-  const openGame = (id: number | null) => {
-    if (id != null && gameId == null) {
-      sourceCard.current = { id, path, playing: !!document.activeElement?.closest('.np-row'), y: window.scrollY };
-    }
+  const openGame = (id: number | null, playing = false) => {
+    prepareGame(id, playing);
     setRoute((r) => {
       const next = { ...r, gameId: id };
       const url = buildUrl(window.location.pathname, next.filters, id, next.consoleId);
-      if (id != null && r.gameId == null) window.history.pushState(null, '', url);
+      if (id != null && r.gameId == null) window.history.pushState(playing ? { fromNowPlaying: true } : null, '', url);
       else window.history.replaceState(null, '', url);
       return next;
     });
   };
 
-  const consoleSource = useRef<{ id: number; path: typeof path; y: number } | null>(null);
-  useLayoutEffect(() => {
-    if (consoleId != null) {
-      if (window.scrollY) window.scrollTo(0, 0);
-      return;
-    }
-    const source = consoleSource.current;
-    consoleSource.current = null;
-    if (!source || path !== source.path) return;
-    if (source.y) window.scrollTo(0, source.y);
-    const href = '?console=' + source.id + (path === '/wishlist' ? '#consoles' : '');
-    const target = document.querySelector<HTMLElement>('a.card-link[href="' + href + '"]');
-    (target ?? document.getElementById('main'))?.focus({ preventScroll: true });
-  }, [consoleId, path]);
-
   const openConsole = (id: number | null) => {
-    if (id != null && consoleId == null) consoleSource.current = { id, path, y: window.scrollY };
+    prepareConsole(id);
     setRoute((r) => {
       const next = { ...r, consoleId: id };
       const url = buildUrl(window.location.pathname, next.filters, next.gameId, id) + window.location.hash;
@@ -430,7 +402,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
     setConsoleRemoveBusy(false);
     setConsoles((prev) => prev.filter((x) => x.id !== c.id));
     if (consoleId === c.id) {
-      consoleSource.current = null;
+      forgetConsole();
       openConsole(null);
     }
     reload();
@@ -614,7 +586,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
             onClose={() => openGame(null)}
             onChanged={reload}
             onDeleted={(game) => {
-              sourceCard.current = null;
+              forgetGame();
               openGame(null);
               showToast(`Deleted “${game.title}”`);
               reload();
@@ -641,7 +613,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
               </div>
             </div>
             {!isFiltered && list.kind === 'ready' && (
-              <NowPlaying games={nowPlaying} onOpen={(g) => openGame(g.id)} onDone={finishNowPlaying} />
+              <NowPlaying games={nowPlaying} onOpen={(g) => openGame(g.id, true)} onDone={finishNowPlaying} />
             )}
             <FilterBar
               filters={filters}
