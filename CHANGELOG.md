@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
-## Unreleased
+## 0.13.0
 
 ### Changed
 
