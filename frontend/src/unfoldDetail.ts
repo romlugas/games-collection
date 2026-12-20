@@ -1,4 +1,4 @@
-import type { CollectionView, DetailView } from './useGameTransition';
+import type { CollectionView, DetailView } from './useDetailTransition';
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -13,19 +13,21 @@ const transform = (x: number, y: number, sx = 1, sy = sx) =>
 // Keep the outgoing view as an inert backdrop only after React has detached it.
 // No copy of the collection, second render, or delay to history and focus changes.
 function pin({ node, rect }: CollectionView['list'], layer: HTMLElement) {
-  node.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+  // HardwareArt references its unique gradient IDs from SVG fills.
+  node.querySelectorAll('[id]').forEach(el => { if (!el.closest('svg')) el.removeAttribute('id'); });
   Object.assign(node.style, {
     position: 'absolute', top: rect.top + 'px', left: rect.left + 'px', width: rect.width + 'px', margin: '0',
   });
   layer.append(node);
 }
 
-export function unfoldGame(
-  { list, source, playing }: CollectionView, { panel, bar, poster }: DetailView, opening: boolean, onFinish: () => void,
+export function unfoldDetail(
+  { kind, list, source, art, playing }: CollectionView, { panel, bar, poster }: DetailView, opening: boolean, onFinish: () => void,
 ) {
   const outgoing = opening ? [list] : [panel, bar];
   if (outgoing.some(view => view.node.isConnected)) return;
-  const hero = panel.node.querySelector<HTMLElement>('.game-hero');
+  const hardware = kind === 'console';
+  const hero = panel.node.querySelector<HTMLElement>(hardware ? '.console-hero' : '.game-hero');
   if (!hero) return;
   const layer = document.createElement('div');
   layer.className = 'game-transition';
@@ -38,12 +40,12 @@ export function unfoldGame(
   main.dataset.unfold = opening ? 'open' : 'back';
   document.body.append(layer);
   const banner = hero.getBoundingClientRect();
-  const heading = hero.querySelector('.game-heading');
-  const content = panel.node.querySelector('.game-content');
+  const heading = hero.querySelector(hardware ? ':scope > div:last-child' : '.game-heading');
+  const content = panel.node.querySelector(hardware ? '.cdetail-grid' : '.game-content');
   const landscape = hero.querySelector<HTMLElement>('.game-landscape');
   const artWidth = landscape?.offsetWidth || banner.width;
   const duration = opening ? 450 : 333;
-  let artwork: HTMLElement | undefined;
+  let artwork: HTMLElement | SVGSVGElement | undefined;
   const animations: Animation[] = [];
   const scrollY = window.scrollY;
   let done = false;
@@ -69,7 +71,7 @@ export function unfoldGame(
     const w = ease(open, 2.25), h = ease(open, 1.7);
     const sx = mix(from.width / box.width, 1, w);
     const sy = mix(from.height / box.height, 1, h);
-    const settle = fade(p, .23, .74);
+    const settle = hardware ? fade(p, .22, .76) : fade(p, .23, .74);
     const height = mix(from.height, Math.min(innerHeight - box.top, box.height), h);
     const bannerScale = mix(height / banner.height, 1, settle);
     return { p, w, h, sx, sy, bannerScale, settle };
@@ -79,38 +81,71 @@ export function unfoldGame(
     const animation = node.animate(steps.map(frame), {
       duration, direction: opening ? 'normal' : 'reverse', fill: 'both',
     });
-    animation.id = 'gc-game';
+    animation.id = 'gc-' + kind;
     animations.push(animation);
   }
   function sharedPoster() {
-    artwork = poster.node.cloneNode(true) as HTMLElement;
+    artwork = poster.node.cloneNode(true) as typeof poster.node;
     artwork.classList.remove('cover-in');
-    artwork.classList.add('game-flying-cover');
+    artwork.classList.add(hardware ? 'console-flying-art' : 'game-flying-cover');
     artwork.setAttribute('aria-hidden', 'true');
     if (artwork instanceof HTMLImageElement) artwork.loading = 'eager';
+    if (hardware) {
+      artwork.style.setProperty('--h', getComputedStyle(poster.node).getPropertyValue('--h'));
+      artwork.classList.remove('hardware-art');
+      // Reuse the gradients in the still-mounted original.
+      artwork.querySelector('defs')?.remove();
+    }
     Object.assign(artwork.style, { width: to.width + 'px', height: to.height + 'px' });
     document.body.append(artwork);
+    const start = art?.rect ?? from;
+    const viewBox = art?.node.viewBox.baseVal;
+    const fit = (rect: DOMRect) => viewBox ? Math.min(rect.width / viewBox.width, rect.height / viewBox.height) : rect.width;
+    const scale = fit(start) / fit(to);
     animate(artwork, ({ p }) => {
       const u = ease(p, 1.85), v = ease(p, 1.05);
+      if (hardware) {
+        return { transform: transform(
+          mix(start.left + (start.width - to.width) / 2, to.left, u),
+          mix(start.top + (start.height - to.height) / 2, to.top, v),
+          mix(scale, 1, u) + .085 * Math.sin(Math.PI * u),
+        ) };
+      }
       return {
         transform: transform(mix(from.left, to.left, u), mix(from.top, to.top, v),
-          mix(from.width / to.width, 1, u) + .05 * Math.sin(Math.PI * u)),
+          mix(scale, 1, u) + .05 * Math.sin(Math.PI * u)),
       };
     });
     animate(poster.node, () => ({ opacity: 0 }));
-    animate(source.node, () => ({ opacity: 0 }));
-    animate(source.node.parentElement?.querySelector(':scope > .status') ?? null, ({ p }) => ({ opacity: 1 - fade(p, 0, .1) }));
+    animate(art?.node ?? source.node, () => ({ opacity: 0 }));
+    if (!hardware) animate(source.node.parentElement?.querySelector(':scope > .status') ?? null, ({ p }) => ({ opacity: 1 - fade(p, 0, .1) }));
   }
 
-  function unfoldPanel() {
+  function unfoldConsole() {
+    // Reveal the console background from the tile without stretching its diagonal lines.
+    animate(panel.node, ({ p, w, h }) => {
+      const inset = [(from.top - box.top) * (1 - h), (box.right - from.right) * (1 - w),
+        (box.bottom - from.bottom) * (1 - h), (from.left - box.left) * (1 - w)];
+      return { opacity: fade(p, 0, .12), clipPath: 'inset(' + inset.join('px ') + 'px round 18px)' };
+    });
+    animate(hero, ({ h, settle, bannerScale }) => ({
+      transformOrigin: '0 0', transform: transform(0, (from.top - box.top) * (1 - h) * (1 - settle), 1, bannerScale),
+    }));
+    animate(heading, ({ p, bannerScale }) => ({
+      transformOrigin: 'left center', opacity: fade(p, .44, .87),
+      transform: transform(0, (banner.height * (1 - bannerScale) / 2 + 18 * (1 - ease(clamp((p - .43) / .5)))) / bannerScale, 1, 1 / bannerScale),
+    }));
+    animate(content, ({ p, bannerScale }) => ({
+      opacity: fade(p, .52, 1),
+      transform: transform(0, banner.height * (bannerScale - 1) + 24 * (1 - ease(clamp((p - .52) / .48)))),
+    }));
+  }
+
+  function unfoldGame() {
     animate(panel.node, ({ p, w, h, sx, sy }) => ({
       transformOrigin: '0 0', opacity: fade(p, 0, .1),
       transform: transform((from.left - box.left) * (1 - w), (from.top - box.top) * (1 - h), sx, sy),
     }));
-    animate(list.node, ({ p }) => ({
-      transform: transform(0, 4 * ease(p), 1 - .029 * ease(p)), opacity: 1 - fade(p, 0, .64),
-    }));
-    animate(bar.node, ({ p }) => ({ opacity: fade(p, .42, .88) }));
     animate(hero, ({ sy, bannerScale }) => ({
       transformOrigin: '0 0', transform: transform(0, 0, 1, bannerScale / sy),
     }));
@@ -131,7 +166,13 @@ export function unfoldGame(
   }
 
   try {
-    unfoldPanel();
+    if (hardware) unfoldConsole();
+    else unfoldGame();
+    animate(list.node, ({ p }) => {
+      const u = ease(p, hardware ? 1.85 : 0);
+      return { transform: transform(0, 4 * u, 1 - .029 * u), opacity: 1 - fade(p, 0, .64) };
+    });
+    animate(bar.node, ({ p }) => ({ opacity: fade(p, .42, .88) }));
     if (playing) {
       // Now Playing has no separate poster to carry over. Reveal it in place in the last 90 ms.
       animate(poster.node, ({ p }) => ({ opacity: fade(p, .8, 1) }));
