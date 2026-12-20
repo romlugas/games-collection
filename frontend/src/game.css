@@ -1,4 +1,14 @@
 /* Games share the collection's poster proportions and warm metallic controls. */
+.game-transition { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.game-flying-cover {
+  position: fixed; top: 0; left: 0; z-index: 4; pointer-events: none; transform-origin: 0 0;
+  border-radius: var(--ss-radius-poster);
+  box-shadow: 0 12px 24px #08071180, 0 0 0 1px #ffffff38;
+}
+main[data-unfold] { position: relative; z-index: 2; }
+:is(main[data-unfold], .game-transition) .game-hero { z-index: 1; }
+.game-transition .cover-in { animation: none; }
+:is(main[data-unfold], .game-transition) .game-landscape { height: auto; aspect-ratio: 3 / 4; top: 43%; }
 .game-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .game-toolbar .detail-back { padding-inline: 4px; white-space: normal; }
 .game-toolbar .btn-primary { min-width: 104px; }

@@ -28,6 +28,7 @@ import { activeFilterCount, CLEAR_ALL, computeFacets, defaultOrder, isFiltered a
 import { COLLECTION_STATUSES, STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
 import { useTheme } from './theme';
 import { useMotionSetting } from './useMotion';
+import { useGameTransition } from './useGameTransition';
 import {
   filterWishlist,
   sortWishlist,
@@ -176,15 +177,19 @@ function AppContent({ onSignOut, leaving, appearance }: {
     if (url) window.history.replaceState(window.history.state, '', url);
   }, []);
 
+  const { prepareGame, forgetGame } = useGameTransition(path, gameId);
+
   // Back/forward navigation restores filters and the open game.
   useEffect(() => {
-    const onPop = () => {
-      setRoute(readUrl());
+    const onPop = (event: PopStateEvent) => {
+      const next = readUrl();
+      if (next.path === path && next.gameId !== gameId) prepareGame(next.gameId, event.state?.fromNowPlaying === true);
+      setRoute(next);
       setWlTab(tabFromHash(window.location.hash));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  }, [path, gameId, prepareGame]);
 
   const updateFilters = useCallback((patch: Partial<Filters>) => {
     if (patch.view) storeView(patch.view);
@@ -196,32 +201,12 @@ function AppContent({ onSignOut, leaving, appearance }: {
     });
   }, []);
 
-  // A detail replaces the list in place. Restore the source card after both Back and browser history.
-  const sourceCard = useRef<{ id: number; path: typeof path; playing: boolean; y: number } | null>(null);
-  useLayoutEffect(() => {
-    if (gameId != null) {
-      if (window.scrollY) window.scrollTo(0, 0);
-      return;
-    }
-    const source = sourceCard.current;
-    sourceCard.current = null;
-    if (!source || path !== source.path) return;
-    const link = 'a[href="?game=' + source.id + '"]';
-    const target = document.querySelector<HTMLElement>((source.playing ? '.np-row:not([hidden]) ' : ':is(.shelf-grid,table.games) ') + link)
-      ?? document.querySelector<HTMLElement>(link)
-      ?? document.getElementById('main');
-    if (source.y) window.scrollTo(0, source.y);
-    target?.focus({ preventScroll: true });
-  }, [gameId, path]);
-
-  const openGame = (id: number | null) => {
-    if (id != null && gameId == null) {
-      sourceCard.current = { id, path, playing: !!document.activeElement?.closest('.np-row'), y: window.scrollY };
-    }
+  const openGame = (id: number | null, playing = false) => {
+    prepareGame(id, playing);
     setRoute((r) => {
       const next = { ...r, gameId: id };
       const url = buildUrl(window.location.pathname, next.filters, id, next.consoleId);
-      if (id != null && r.gameId == null) window.history.pushState(null, '', url);
+      if (id != null && r.gameId == null) window.history.pushState(playing ? { fromNowPlaying: true } : null, '', url);
       else window.history.replaceState(null, '', url);
       return next;
     });
@@ -614,7 +599,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
             onClose={() => openGame(null)}
             onChanged={reload}
             onDeleted={(game) => {
-              sourceCard.current = null;
+              forgetGame();
               openGame(null);
               showToast(`Deleted “${game.title}”`);
               reload();
@@ -641,7 +626,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
               </div>
             </div>
             {!isFiltered && list.kind === 'ready' && (
-              <NowPlaying games={nowPlaying} onOpen={(g) => openGame(g.id)} onDone={finishNowPlaying} />
+              <NowPlaying games={nowPlaying} onOpen={(g) => openGame(g.id, true)} onDone={finishNowPlaying} />
             )}
             <FilterBar
               filters={filters}
