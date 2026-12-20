@@ -1,6 +1,5 @@
 /* Consoles (ADR-16, ROM-85). Adapted from design/consoles.html, console-detail.html, console-edit.html and
-   consoles-phone.html; colour values come from the tokens in theme.css. Motion reuses the ROM-81 rules
-   (hover lift through a pre-drawn shadow layer, FLIP on sort); nothing new animates. */
+   consoles-phone.html. The card halo is shared with the game collection in motion.css. */
 
 /* Generated tile instead of a photo. White text on the family bands is >= 5.8:1. */
 .ctile {
@@ -26,10 +25,6 @@
 .ccard .card-title { font-size: 16px; -webkit-line-clamp: 2; }
 .ced { font-weight: 500; color: var(--text-2); }
 .ccard .card-meta { flex-wrap: wrap; }
-.ccard .ctile, .ccard .lift-shadow { transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
-.ccard .lift-shadow { position: absolute; inset: 0 0 auto 0; aspect-ratio: 16 / 10; border-radius: var(--cover-radius); box-shadow: var(--pop-shadow); opacity: 0; pointer-events: none; }
-.ccard:hover .ctile, .ccard:focus-within .ctile, .ccard:hover .lift-shadow, .ccard:focus-within .lift-shadow { transform: translateY(calc(-3px * var(--m-move))); }
-.ccard:hover .lift-shadow, .ccard:focus-within .lift-shadow { opacity: 1; }
 .cgames {
   position: relative; z-index: 3; justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700;
   color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; padding: 2px 0; min-height: 28px;
