@@ -6,6 +6,7 @@ import type { RoutePath } from '../url';
 import type { UpdateBadge as Badge } from '../updateModel';
 import { ProductMark } from './ProductMark';
 import { UpdateBadge } from './UpdateBadge';
+import { useCardHalo } from '../useCardHalo';
 
 const NAV: { path: RoutePath; label: string; short: string; icon: IconName }[] = [
   { path: '/', label: 'Collection', short: 'Collection', icon: 'library' },
@@ -294,6 +295,7 @@ export function Shell({
   searchNoun?: 'games' | 'consoles';
   children: ReactNode;
 }) {
+  const main = useCardHalo();
   const [compact, setCompact] = useState(() => {
     try { return localStorage.getItem('gc.sidebar') === 'compact'; } catch { return false; }
   });
@@ -371,7 +373,7 @@ export function Shell({
             onDismissUpdate={dismiss}
           />
         </header>
-        <main className="content" id="main" tabIndex={-1}>
+        <main className="content" id="main" tabIndex={-1} ref={main}>
           {children}
         </main>
       </div>

@@ -48,7 +48,6 @@
   background: var(--surface);
 }
 .hardware .ccard .card-link { border-radius: inherit; }
-.hardware .ccard:is(:hover, :focus-within), .wishes .w-card:is(:hover, :focus-within) { border-color: var(--accent); box-shadow: var(--cover-shadow); }
 .hardware .ccard .quick { opacity: 1; display: block; right: 6px; top: 6px; }
 .hardware .ccard .quick .icon-btn { width: 44px; height: 44px; border-radius: 50%; min-width: 44px; background: var(--surface); }
 .hardware .ccard .card-body { padding: 14px; align-content: start; gap: 7px; }
