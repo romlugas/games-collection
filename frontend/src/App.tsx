@@ -1,5 +1,5 @@
 import { selectNowPlaying } from './nowPlaying';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError, createConsole, deleteConsole, deleteGame, getHealth, getConsoleModels, getImportStatus, getSession, getVersion, listConsoles, listGames, logout, setUnauthorizedHandler, updateConsole, updateGame } from './api';
 import { AddGame } from './components/AddGame';
 import { Collection } from './components/Collection';
@@ -28,7 +28,7 @@ import { activeFilterCount, CLEAR_ALL, computeFacets, defaultOrder, isFiltered a
 import { COLLECTION_STATUSES, STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
 import { useTheme } from './theme';
 import { useMotionSetting } from './useMotion';
-import { useGameTransition } from './useGameTransition';
+import { useDetailTransition } from './useDetailTransition';
 import {
   filterWishlist,
   sortWishlist,
@@ -177,19 +177,21 @@ function AppContent({ onSignOut, leaving, appearance }: {
     if (url) window.history.replaceState(window.history.state, '', url);
   }, []);
 
-  const { prepareGame, forgetGame } = useGameTransition(path, gameId);
+  const { prepare: prepareGame, forget: forgetGame } = useDetailTransition('game', path, gameId);
+  const { prepare: prepareConsole, forget: forgetConsole } = useDetailTransition('console', path, consoleId);
 
-  // Back/forward navigation restores filters and the open game.
+  // Back/forward navigation restores filters and the open detail.
   useEffect(() => {
     const onPop = (event: PopStateEvent) => {
       const next = readUrl();
       if (next.path === path && next.gameId !== gameId) prepareGame(next.gameId, event.state?.fromNowPlaying === true);
+      if (next.path === path && next.consoleId !== consoleId) prepareConsole(next.consoleId);
       setRoute(next);
       setWlTab(tabFromHash(window.location.hash));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [path, gameId, prepareGame]);
+  }, [path, gameId, consoleId, prepareGame, prepareConsole]);
 
   const updateFilters = useCallback((patch: Partial<Filters>) => {
     if (patch.view) storeView(patch.view);
@@ -212,23 +214,8 @@ function AppContent({ onSignOut, leaving, appearance }: {
     });
   };
 
-  const consoleSource = useRef<{ id: number; path: typeof path; y: number } | null>(null);
-  useLayoutEffect(() => {
-    if (consoleId != null) {
-      if (window.scrollY) window.scrollTo(0, 0);
-      return;
-    }
-    const source = consoleSource.current;
-    consoleSource.current = null;
-    if (!source || path !== source.path) return;
-    if (source.y) window.scrollTo(0, source.y);
-    const href = '?console=' + source.id + (path === '/wishlist' ? '#consoles' : '');
-    const target = document.querySelector<HTMLElement>('a.card-link[href="' + href + '"]');
-    (target ?? document.getElementById('main'))?.focus({ preventScroll: true });
-  }, [consoleId, path]);
-
   const openConsole = (id: number | null) => {
-    if (id != null && consoleId == null) consoleSource.current = { id, path, y: window.scrollY };
+    prepareConsole(id);
     setRoute((r) => {
       const next = { ...r, consoleId: id };
       const url = buildUrl(window.location.pathname, next.filters, next.gameId, id) + window.location.hash;
@@ -415,7 +402,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
     setConsoleRemoveBusy(false);
     setConsoles((prev) => prev.filter((x) => x.id !== c.id));
     if (consoleId === c.id) {
-      consoleSource.current = null;
+      forgetConsole();
       openConsole(null);
     }
     reload();
