@@ -2,6 +2,14 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.13.0
+
+### Changed
+
+- Games Collection now uses the Obsidian design system, the Saturne product mark and the 60-icon Prisme catalogue. The Docker build includes the compiled UI package.
+- Updated collection, game and console details, wishlist, statistics, settings and sign-in. The mobile add button stays above the navigation. Editors keep the title and actions visible while scrolling, with half-star controls and a masked console serial number.
+- No database migration or changes to the API, data volume or required environment variables.
+
 ## 0.12.0
 
 Xbox and Sega platforms, for games and consoles (ADR-21, ROM-179). No database migration, no new variable and no compose change. Existing games and consoles are never rewritten.

@@ -210,7 +210,7 @@ describe('phone Filters button', () => {
     const open = vi.fn();
     const filters: Filters = { ...DEFAULT_FILTERS, q: 'x', status: ['owned', 'playing'], platform: 'PS5', genre: ['RPG'] };
     render(<FilterBar filters={filters} facets={facets} total={3} activeCount={activeFilterCount(filters)} onChange={changes} onOpenSheet={open} />);
-    fireEvent.click(trigger(/^Filters · 4$/));
+    fireEvent.click(trigger(/^Filters & sort · 4$/));
     expect(open).toHaveBeenCalledOnce();
   });
 });

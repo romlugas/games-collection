@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ThemeMode } from '../theme';
 import { Icon, type IconName } from '../icons';
 import { AddMenu, type AddKind } from './AddMenu';
 import type { RoutePath } from '../url';
 import type { UpdateBadge as Badge } from '../updateModel';
+import { ProductMark } from './ProductMark';
 import { UpdateBadge } from './UpdateBadge';
 
 const NAV: { path: RoutePath; label: string; short: string; icon: IconName }[] = [
   { path: '/', label: 'Collection', short: 'Collection', icon: 'library' },
   { path: '/consoles', label: 'Consoles', short: 'Consoles', icon: 'console' },
-  { path: '/wishlist', label: 'Wishlist', short: 'Wishlist', icon: 'heart' },
+  { path: '/wishlist', label: 'Wishlist', short: 'Wishlist', icon: 'favorite' },
   { path: '/stats', label: 'Statistics', short: 'Stats', icon: 'chart' },
 ];
 
@@ -36,29 +38,75 @@ function NavLink({ path, current, onNavigate, className, children }: {
   );
 }
 
-function SearchBox({ value, onChange, noun }: { value: string; onChange: (q: string) => void; noun: 'games' | 'consoles' }) {
+type Counts = { consoles: number; wishlist: number };
+
+function Destinations({ path, onNavigate, counts, mobile = false }: {
+  path: RoutePath | null;
+  onNavigate: (path: RoutePath) => void;
+  counts?: Counts | null;
+  mobile?: boolean;
+}) {
+  const active = NAV.findIndex(item => item.path === path);
+  return (
+    <nav
+      className={mobile ? 'bottom-nav halo' : 'nav halo'}
+      aria-label="Main"
+      data-active={active}
+      onKeyDown={(e) => {
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.nativeEvent.isComposing) return;
+        const links = Array.from(e.currentTarget.querySelectorAll('a'));
+        const i = links.findIndex(a => a === e.target);
+        if (i < 0) return;
+        const next = mobile ? 'ArrowRight' : 'ArrowDown';
+        const prev = mobile ? 'ArrowLeft' : 'ArrowUp';
+        const index = e.key === 'Home' ? 0 : e.key === 'End' ? links.length - 1
+          : e.key === next ? (i + 1) % links.length : e.key === prev ? (i + links.length - 1) % links.length : -1;
+        if (index >= 0) {
+          e.preventDefault();
+          links[index].focus();
+        }
+      }}
+    >
+      {NAV.map(n => (
+        <NavLink key={n.path} path={n.path} current={path} onNavigate={onNavigate}>
+          <Icon name={n.icon} />
+          <span>{mobile ? n.short : n.label}</span>
+          {counts && n.path === '/consoles' && <span className="count">{counts.consoles}</span>}
+          {counts && n.path === '/wishlist' && <span className="count">{counts.wishlist}</span>}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+function SearchBox({ value, onChange, onSubmit, noun }: {
+  value: string;
+  onChange: (q: string) => void;
+  onSubmit?: (q: string) => void;
+  noun: 'games' | 'consoles';
+}) {
   const [text, setText] = useState(value);
   const input = useRef<HTMLInputElement>(null);
-  const first = useRef(true);
+  const timer = useRef<number>();
+  const cancel = () => window.clearTimeout(timer.current);
 
-  // Debounce typing into the URL.
+  // Only edits schedule a search. Back, reset and navigation cancel pending edits.
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    const t = setTimeout(() => onChange(text), 300);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text]);
+    setText(value);
+    return cancel;
+  }, [value]);
 
-  // Follow external changes (back/forward, reset).
-  useEffect(() => setText(value), [value]);
+  const clear = () => {
+    cancel();
+    setText('');
+    if (!onSubmit) onChange('');
+    input.current?.focus();
+  };
 
-  // "/" focuses the search box, like the mockup's key hint.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key !== '/' || e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector('[aria-modal="true"], .fab-menu, .more-panel, .quick-floating')) return;
       const el = document.activeElement;
       if (el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
       e.preventDefault();
@@ -69,40 +117,52 @@ function SearchBox({ value, onChange, noun }: { value: string; onChange: (q: str
   }, []);
 
   return (
-    <div className="search" role="search">
+    <form className="search" role="search" onSubmit={(e) => {
+      e.preventDefault();
+      cancel();
+      if (onSubmit) onSubmit(text.trim());
+      else onChange(text);
+    }}>
       <Icon name="search" />
-      <label className="sr-only" htmlFor="global-search">
-        Search {noun}
-      </label>
+      <label className="sr-only" htmlFor="global-search">Search {noun}</label>
       <input
         ref={input}
         id="global-search"
         className="input"
         type="search"
-        placeholder={`Search your ${noun}…`}
+        enterKeyHint="search"
+        aria-keyshortcuts="/"
+        placeholder={`Search ${noun}`}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          const next = e.target.value;
+          setText(next);
+          cancel();
+          if (!onSubmit) timer.current = window.setTimeout(() => onChange(next), 300);
+        }}
         onKeyDown={(e) => {
-          if (e.key !== 'Escape') return;
+          if (e.key !== 'Escape' || e.nativeEvent.isComposing) return;
           e.preventDefault();
-          if (text) {
-            setText('');
-            onChange('');
-          } else {
-            input.current?.blur();
-          }
+          if (text) clear();
+          else input.current?.blur();
         }}
       />
-      <kbd aria-hidden="true">/</kbd>
-    </div>
+      {text ? (
+        <button type={onSubmit ? 'submit' : 'button'} className="icon-btn search-action"
+          aria-label={onSubmit ? 'Search collection' : 'Clear search'} onClick={onSubmit ? undefined : clear}>
+          <Icon name={onSubmit ? 'arrow-right' : 'x'} className="icon-sm" />
+        </button>
+      ) : <kbd aria-hidden="true">/</kbd>}
+    </form>
   );
 }
 
 /** Phone only. A disclosure (not role="menu") so it can hold the update link, its Dismiss button and the version text. */
-function MoreMenu({ path, onNavigate, onSignOut, version, badge, onDismissUpdate }: {
+function MoreMenu({ path, onNavigate, onSignOut, leaving, version, badge, onDismissUpdate }: {
   path: RoutePath | null;
   onNavigate: (path: RoutePath) => void;
   onSignOut?: () => void;
+  leaving?: boolean;
   version: string | null;
   badge: Badge | null;
   onDismissUpdate: () => void;
@@ -168,20 +228,23 @@ function MoreMenu({ path, onNavigate, onSignOut, version, badge, onDismissUpdate
           {onSignOut && (
             <button
               type="button"
+              disabled={leaving}
               onClick={() => {
                 setOpen(false);
+                trigger.current?.focus();
                 onSignOut();
               }}
             >
               <Icon name="logout" />
-              Sign out
+              {leaving ? 'Signing out…' : 'Sign out'}
             </button>
           )}
           {version && (
             <>
               <hr />
               <p className="app-version" tabIndex={-1}>
-                <span className="sr-only">App version </span>Games Collection v{version}
+                <ProductMark size={28} />
+                <span><span className="sr-only">App version </span>Games Collection v{version}</span>
               </p>
             </>
           )}
@@ -195,9 +258,13 @@ export function Shell({
   path,
   q,
   onSearch,
+  onSubmitSearch,
+  theme,
+  onCycleTheme,
   onNavigate,
   onAdd,
   onSignOut,
+  leaving,
   version,
   badge,
   onDismissUpdate,
@@ -208,48 +275,53 @@ export function Shell({
   path: RoutePath | null;
   q: string;
   onSearch: (q: string) => void;
+  onSubmitSearch?: (q: string) => void;
+  theme?: ThemeMode;
+  onCycleTheme?: () => void;
   onNavigate: (path: RoutePath) => void;
   /** A choice of the + menu. On the Wishlist page both choices add to the wishlist. */
   onAdd: (kind: AddKind) => void;
   /** Set only when APP_PASSWORD is configured: shows "Sign out". */
   onSignOut?: () => void;
+  leaving?: boolean;
   /** Running app version from GET /api/version; null when unknown (request failed or not loaded yet). */
   version?: string | null;
   /** Update badge to show, or null (check off, up to date, dismissed). */
   badge?: Badge | null;
   onDismissUpdate?: () => void;
   /** Navigation counts: owned consoles, and wished games plus wished consoles (ADR-16). Hidden until loaded. */
-  counts?: { consoles: number; wishlist: number } | null;
+  counts?: Counts | null;
   searchNoun?: 'games' | 'consoles';
   children: ReactNode;
 }) {
+  const [compact, setCompact] = useState(() => {
+    try { return localStorage.getItem('gc.sidebar') === 'compact'; } catch { return false; }
+  });
+  const toggleSidebar = () => {
+    setCompact(!compact);
+    try { localStorage.setItem('gc.sidebar', compact ? 'expanded' : 'compact'); } catch { /* session only */ }
+  };
   const dismiss = onDismissUpdate ?? (() => {});
   return (
-    <div className="app">
+    <div className="app" data-compact={compact}>
       {/* Polite live region: gets the text when the badge first appears, empty after Dismiss. */}
       <div className="sr-only" role="status">
-        {badge ? `Update ${badge.latest} available.` : ''}
+        {leaving ? 'Signing out…' : badge ? `Update ${badge.latest} available.` : ''}
       </div>
-      <a className="skip-link" href="#main">
+      <a className="skip-link" href="#main" onClick={(event) => {
+        // The wishlist uses the hash for its active tab.
+        event.preventDefault();
+        document.getElementById('main')?.focus({ preventScroll: true });
+        window.scrollTo(0, 0);
+      }}>
         Skip to content
       </a>
-      <aside className="sidebar" aria-label="Navigation">
+      <aside id="sidebar" className="sidebar" aria-label="Navigation">
         <NavLink path="/" current={null} onNavigate={onNavigate} className="brand">
-          <span className="logo">
-            <Icon name="gamepad" />
-          </span>
-          Games Collection
+          <ProductMark size={38} />
+          <span className="brand-title">Games Collection</span>
         </NavLink>
-        <nav className="nav" aria-label="Main">
-          {NAV.map((n) => (
-            <NavLink key={n.path} path={n.path} current={path} onNavigate={onNavigate}>
-              <Icon name={n.icon} />
-              {n.label}
-              {counts && n.path === '/consoles' && <span className="count">{counts.consoles}</span>}
-              {counts && n.path === '/wishlist' && <span className="count">{counts.wishlist}</span>}
-            </NavLink>
-          ))}
-        </nav>
+        <Destinations path={path} onNavigate={onNavigate} counts={counts} />
         <div className="sidebar-foot vfoot">
           {badge && <UpdateBadge badge={badge} onDismiss={dismiss} />}
           <div className="nav">
@@ -259,9 +331,9 @@ export function Shell({
             </NavLink>
           </div>
           {onSignOut && (
-            <button type="button" className="nav-btn" onClick={onSignOut}>
+            <button type="button" className="nav-btn" disabled={leaving} onClick={onSignOut}>
               <Icon name="logout" />
-              Sign out
+              {leaving ? 'Signing out…' : 'Sign out'}
             </button>
           )}
           {version && (
@@ -273,12 +345,27 @@ export function Shell({
       </aside>
       <div className="main">
         <header className="topbar">
-          <SearchBox value={q} onChange={onSearch} noun={searchNoun} />
+          <button type="button" className="icon-btn rail-toggle" aria-controls="sidebar"
+            aria-label="Compact sidebar" title={compact ? 'Expand sidebar' : 'Compact sidebar'}
+            aria-pressed={compact} onClick={toggleSidebar}>
+            <Icon name="sidebar" />
+          </button>
+          <SearchBox key={String(path) + (onSubmitSearch ? '-global' : '')}
+            value={onSubmitSearch ? '' : q} onChange={onSearch} onSubmit={onSubmitSearch}
+            noun={onSubmitSearch ? 'games' : searchNoun} />
           <span className="spacer" />
+          {theme && onCycleTheme && (
+            <button type="button" className="icon-btn theme-cycle" onClick={onCycleTheme}
+              title={`Theme: ${theme}. Activate to change.`} aria-label={`Theme: ${theme}. Activate to change.`}>
+              <Icon name={theme === 'system' ? 'monitor' : theme === 'light' ? 'sun' : 'moon'} />
+            </button>
+          )}
           <MoreMenu
+            key={'more-' + path}
             path={path}
             onNavigate={onNavigate}
             onSignOut={onSignOut}
+            leaving={leaving}
             version={version ?? null}
             badge={badge ?? null}
             onDismissUpdate={dismiss}
@@ -288,14 +375,7 @@ export function Shell({
           {children}
         </main>
       </div>
-      <nav className="bottom-nav" aria-label="Main">
-        {NAV.map((n) => (
-          <NavLink key={n.path} path={n.path} current={path} onNavigate={onNavigate}>
-            <Icon name={n.icon} />
-            {n.short}
-          </NavLink>
-        ))}
-      </nav>
+      <Destinations path={path} onNavigate={onNavigate} mobile />
       {/* A new page starts with the menu closed. */}
       <AddMenu key={path ?? ''} wishlist={path === '/wishlist'} onAdd={onAdd} />
     </div>

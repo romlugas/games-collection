@@ -1,3 +1,4 @@
+import { Icon } from '../icons';
 import { exitDelay } from '../motion';
 import { useFlipList } from '../useMotion';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -94,7 +95,7 @@ function ToastView({ item, onDismiss }: { item: ToastItem; onDismiss: (id: numbe
         </button>
       ))}
       <button type="button" className="toast-close" aria-label="Dismiss notification" onClick={() => onDismiss(item.id)}>
-        ×
+        <Icon name="x" className="icon-sm" />
       </button>
     </div>
   );

@@ -9,6 +9,7 @@ const NONE = 'Not configured. IGDB images are off: covers come from RAWG or your
 const SAVED = `Saved in the app, Client ID ends with ${ID.slice(-4)}.`;
 
 const card = (p) => p.locator('section[aria-labelledby=set-igdb]');
+const batchCard = (p) => p.locator('section[aria-labelledby=set-fill]');
 const status = (p) => card(p).locator('.set-status').textContent();
 const idField = (p) => p.locator('#igdb-id');
 const secretField = (p) => p.locator('#igdb-secret');
@@ -44,7 +45,7 @@ async function settingsCard() {
     const bodies = [];
     p.on('response', (r) => { if (r.url().includes('/api/')) bodies.push(r.text().catch(() => '')); });
     await expect(`${w}: initial status`, () => status(p), (v) => v === NONE);
-    await equals(`${w}: no remove button, no batch block without credentials`, async () => [await removeButton(p).count(), await card(p).getByText('Fill missing images').count()], [0, 0]);
+    await equals(`${w}: no remove button, no batch block without credentials`, async () => [await removeButton(p).count(), await batchCard(p).getByText('Fill missing images').count()], [0, 0]);
     await equals(`${w}: the secret field hides what is typed`, () => secretField(p).getAttribute('type'), 'password');
     await save(p).click();
     await expect(`${w}: empty form asks for both and focuses the Client ID`, async () => (await p.locator('#igdb-id-error').textContent()).includes('Paste the Client ID') && (await p.locator('#igdb-secret-error').textContent()).includes('Paste the Client Secret') && (await isFocused(idField(p))));
@@ -66,7 +67,7 @@ async function settingsCard() {
     await equals(`${w}: fields emptied, secret hidden again`, async () => [await idField(p).inputValue(), await secretField(p).inputValue(), await secretField(p).getAttribute('type')], ['', '', 'password']);
     const leaks = () => p.evaluate((s) => [location.href, JSON.stringify(localStorage), JSON.stringify(sessionStorage), document.cookie, document.documentElement.outerHTML, ...[...document.querySelectorAll('input')].map((i) => i.value)].filter((t) => t.includes(s)).length, SECRET);
     await equals(`${w}: the secret is nowhere on the page, address, storage or cookies`, leaks, 0);
-    await expect(`${w}: batch block appears without a reload`, () => card(p).getByText('Fill missing images').isVisible());
+    await expect(`${w}: batch block appears without a reload`, () => batchCard(p).getByText('Fill missing images').isVisible());
     await equals(`${w}: health says IGDB is on`, () => enabled(base), true);
     await equals(`${w}: no sideways scroll once saved`, async () => (await overflow(p)) <= 0, true);
     await go(p, `${base}/settings`);
@@ -86,7 +87,7 @@ async function settingsCard() {
     await removeButton(p).click();
     await box.getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(`${w}: removed: not configured again`, () => status(p), (v) => v === NONE);
-    await expect(`${w}: removed: focus on the card heading, batch block gone`, async () => (await isFocused(p.locator('#set-igdb'))) && (await card(p).getByText('Fill missing images').count()) === 0);
+    await expect(`${w}: removed: focus on the card heading, batch block gone`, async () => (await isFocused(p.locator('#set-igdb'))) && (await batchCard(p).getByText('Fill missing images').count()) === 0);
     await equals(`${w}: removed: health says IGDB is off`, () => enabled(base), false);
     await equals(`${w}: no API answer the page received holds the secret`, async () => { const all = await Promise.all(bodies); return [all.length > 5, all.filter((b) => b.includes(SECRET)).length]; }, [true, 0]);
   });
@@ -117,7 +118,7 @@ async function hidden() {
     // Saving in the app switches the actions on without a reload (in-app navigation only).
     await fill(p, ID, SECRET);
     await save(p).click();
-    await expect('saved: batch action appears', () => card(p).getByRole('button', { name: 'Find missing images…' }).isVisible());
+    await expect('saved: batch action appears', () => batchCard(p).getByRole('button', { name: 'Find missing images…' }).isVisible());
     await p.locator('a[href="/"]').filter({ visible: true }).first().click();
     await p.locator('.shelf-grid a.card-link, table.games .title-cell a').first().click();
     await expect('saved: the game sheet offers Choose cover, without a reload', () => anyIgdbAction(p), (n) => n > 0);
@@ -148,7 +149,7 @@ async function coverPicker() {
     const saved = await game(g.id);
     await equals('only the cover changed', async () => [saved.title, saved.platform, saved.status, saved.rating, saved.notes], ['Sure Quest', 'Switch', 'owned', 8, 'fake note']);
     await equals('the cover is a local .jpg, served as JPEG', async () => { const f = await file(saved.coverUrl); return [/^\/covers\/.+\.jpg$/.test(saved.coverUrl), f.status, f.type]; }, [true, 200, 'image/jpeg']);
-    await expect('the sheet shows it and says it comes from IGDB', async () => (await p.locator('.detail-cover img').first().getAttribute('src')) === saved.coverUrl && (await p.getByText('From IGDB · kept when you refresh metadata').isVisible()));
+    await expect('the sheet shows it and says it comes from IGDB', async () => (await p.locator('.game-poster img.shelf-cover').first().getAttribute('src')) === saved.coverUrl && (await p.getByText('From IGDB · kept when you refresh metadata').isVisible()));
     await go(p, APP);
     await expect('the collection card shows it', () => p.locator('.shelf-grid img').first().getAttribute('src'), (v) => v === saved.coverUrl);
   });
@@ -202,7 +203,7 @@ async function coverPicker() {
     const done = p.waitForResponse((x) => x.url().endsWith('/refresh-metadata'));
     await p.locator('.detail-actions').getByRole('button', { name: 'Refresh metadata' }).click();
     await equals('Refresh metadata button answers 200', async () => (await done).status(), 200);
-    await expect('the sheet still shows the IGDB cover', () => p.locator('.detail-cover img').first().getAttribute('src'), (v) => v === picked.coverUrl);
+    await expect('the sheet still shows the IGDB cover', () => p.locator('.game-poster img.shelf-cover').first().getAttribute('src'), (v) => v === picked.coverUrl);
     const link = await api(APP, `/api/games/${g.id}/rawg-link`, { method: 'POST', body: { rawgId: 104 } });
     record('Fix RAWG link keeps the IGDB cover', link.status === 200 && link.data.coverUrl === picked.coverUrl && link.data.coverSource === 'igdb', link);
     await equals('the file is still served', async () => (await file(picked.coverUrl)).status, 200);
@@ -226,7 +227,7 @@ async function logos() {
     await expect('the pick is saved as an IGDB logo', async () => (await consoleItem(c.id)).imageSource, (v) => v === 'igdb');
     const url = (await consoleItem(c.id)).imageUrl;
     await equals('stored as a local .png, served as PNG', async () => { const f = await file(url); return [url.endsWith('.png'), f.status, f.type, f.bytes[25]]; }, [true, 200, 'image/png', 6]); // byte 25: PNG colour type, 6 = with alpha
-    await expect('the sheet shows the logo', () => p.locator(`.cdetail-side .cplate image[href="${url}"]`).count(), (n) => n === 1);
+    await expect('the sheet shows the logo', () => p.locator(`.console-hero .cplate image[href="${url}"]`).count(), (n) => n === 1);
     for (const theme of ['light', 'dark']) for (const w of [390, 1280]) {
       const q = await page({ url: '/consoles', theme, w, h: 844 });
       const plate = q.locator('.ccard .cplate');
@@ -251,12 +252,12 @@ async function logos() {
     const white = (await consoleItem(c.id)).imageUrl;
     await go(p, `${APP}/consoles?console=${c.id}`);
     await p.getByRole('button', { name: 'Remove logo' }).click();
-    await expect('Remove logo: back to the generated tile, focus on Choose logo', async () => (await consoleItem(c.id)).imageUrl === null && (await p.locator('.cdetail-side .cplate').count()) === 0 && (await isFocused(open)));
+    await expect('Remove logo: back to the generated tile, focus on Choose logo', async () => (await consoleItem(c.id)).imageUrl === null && (await p.locator('.console-hero .cplate').count()) === 0 && (await isFocused(open)));
     await equals('Remove logo deletes the file', async () => (await file(white)).status, 404);
     const again = (await api(APP, `/api/consoles/${c.id}/igdb-logo`, { method: 'POST', body: { imageId: 'logodark130' } })).data;
     await forget();
     await go(p, `${APP}/consoles?console=${c.id}`);
-    await expect('credentials removed: the logo stays, only Remove logo is offered', async () => (await p.locator('.cdetail-side .cplate').count()) === 1 && (await anyIgdbAction(p)) === 0 && (await p.getByRole('button', { name: 'Remove logo' }).isVisible()));
+    await expect('credentials removed: the logo stays, only Remove logo is offered', async () => (await p.locator('.console-hero .cplate').count()) === 1 && (await anyIgdbAction(p)) === 0 && (await p.getByRole('button', { name: 'Remove logo' }).isVisible()));
     await configure();
     await api(APP, `/api/consoles/${c.id}`, { method: 'DELETE' });
     await equals('deleting the console deletes its logo file', async () => (await file(again.imageUrl)).status, 404);
@@ -285,8 +286,8 @@ async function batch() {
     const p = await page({ url: '/settings' });
     const picks = [];
     p.on('request', (r) => { if (/\/igdb-(cover|logo)$/.test(r.url())) picks.push(r.postDataJSON()); });
-    await expect('counts: only items without an image', () => card(p).locator('.ig-counts li').allTextContents(), (v) => v.map((s) => s.trim()).join('|') === '8 games without a cover|2 consoles without a logo');
-    await card(p).getByRole('button', { name: 'Find missing images…' }).click();
+    await expect('counts: only items without an image', () => batchCard(p).locator('.ig-counts li').allTextContents(), (v) => v.map((s) => s.trim()).join('|') === '8 games without a cover|2 consoles without a logo');
+    await batchCard(p).getByRole('button', { name: 'Find missing images…' }).click();
     const d = p.getByRole('dialog', { name: 'Find missing images' });
     await d.getByRole('button', { name: 'Find images for 10 items' }).click();
     const row = (name) => d.locator('.bf-row').filter({ has: p.locator('.bf-t > b', { hasText: name }) });
@@ -319,14 +320,14 @@ async function batch() {
     await d.getByRole('button', { name: 'Retry 1 failed' }).click();
     await expect('Retry runs only the failed one and fails again', async () => picks.length === 7 && (await d.getByRole('button', { name: 'Retry 1 failed' }).isVisible()));
     await d.getByRole('button', { name: 'Done' }).click();
-    await expect('Done: counts updated without a reload', () => card(p).locator('.ig-counts li').allTextContents(), (v) => v.map((s) => s.trim()).join('|') === '4 games without a cover|1 console without a logo');
+    await expect('Done: counts updated without a reload', () => batchCard(p).locator('.ig-counts li').allTextContents(), (v) => v.map((s) => s.trim()).join('|') === '4 games without a cover|1 console without a logo');
   });
   await section('batch: pick by hand', async () => {
     await reset(APP);
     const g = await add(APP, { title: 'Twin Island', platform: 'Switch', status: 'owned' });
     const c = await addConsole('Emulation', APP, 'wishlist');
     const p = await page({ url: '/settings', w: 390, h: 844, theme: 'dark' });
-    await card(p).getByRole('button', { name: 'Find missing images…' }).click();
+    await batchCard(p).getByRole('button', { name: 'Find missing images…' }).click();
     const d = p.getByRole('dialog', { name: 'Find missing images' });
     await d.getByRole('button', { name: 'Find images for 2 items' }).click();
     await d.locator('.bf-row').nth(1).waitFor({ timeout: 15000 });
@@ -342,7 +343,7 @@ async function batch() {
     await reset(APP);
     const g = await add(APP, { title: 'Sure Leaver', platform: 'Switch', status: 'owned' });
     const p = await page({ url: '/settings' });
-    await card(p).getByRole('button', { name: 'Find missing images…' }).click();
+    await batchCard(p).getByRole('button', { name: 'Find missing images…' }).click();
     const d = p.getByRole('dialog', { name: 'Find missing images' });
     await d.getByRole('button', { name: 'Find images for 1 item' }).click();
     await d.locator('.bf-row').waitFor({ timeout: 15000 });

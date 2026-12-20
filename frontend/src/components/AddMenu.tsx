@@ -20,7 +20,7 @@ export function addChoices(wishlist: boolean): Choice[] {
 }
 
 /**
- * The + button, bottom right on every screen size. It opens the two add choices above itself and turns
+ * The + button, bottom right and above the phone dock. It opens the two add choices above itself and turns
  * into a close button. A disclosure, like the "More" menu: Esc, a click outside or tabbing away closes it.
  */
 export function AddMenu({ wishlist, onAdd }: { wishlist: boolean; onAdd: (kind: AddKind) => void }) {
@@ -72,7 +72,7 @@ export function AddMenu({ wishlist, onAdd }: { wishlist: boolean; onAdd: (kind: 
         </button>
         {/* After the button in the DOM so Tab goes from it into the choices; CSS draws them above. */}
         {open && (
-          <div className={`fab-menu${closing ? ' is-closing' : ''}`} id="add-menu" role="group" aria-label={wishlist ? 'Add to wishlist' : 'Add'}>
+          <div className={`fab-menu${closing ? ' is-closing' : ''}`} id="add-menu" role="region" aria-label={wishlist ? 'Add to wishlist' : 'Add'}>
             {addChoices(wishlist).map((c) => (
               <button
                 key={c.kind}

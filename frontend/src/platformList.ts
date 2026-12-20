@@ -41,5 +41,6 @@ export const CONSOLE_PLATFORMS: string[] = CONSOLE_PLATFORM_GROUPS.flatMap((g) =
 
 /** The PC group (Steam, Emulation, Hack): there is no console to play those games on. */
 export function isPcPlatform(platform: string): boolean {
-  return PLATFORM_GROUPS.find((g) => g.label === 'PC')?.platforms.includes(platform) ?? false;
+  // Old imports may store the generic PC label. It is still not a console.
+  return platform === 'PC' || (PLATFORM_GROUPS.find((g) => g.label === 'PC')?.platforms.includes(platform) ?? false);
 }

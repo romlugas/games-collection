@@ -11,7 +11,7 @@ function stubBrowser(stored: Record<string, string> = {}, osReduces = true) {
     setAttribute: (k: string, v: string) => void attrs.set(k, v),
     removeAttribute: (k: string) => void attrs.delete(k),
   };
-  vi.stubGlobal('document', { documentElement: root });
+  vi.stubGlobal('document', { documentElement: root, querySelector: () => null });
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => store.get(k) ?? null,
     setItem: (k: string, v: string) => void store.set(k, v),

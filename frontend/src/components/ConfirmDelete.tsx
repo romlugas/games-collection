@@ -1,3 +1,5 @@
+import { isolateDialog } from '../dialogFocus';
+import { useScrollLock } from '../useScrollLock';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useExit } from '../useMotion';
 
@@ -32,17 +34,22 @@ export function ConfirmDelete({
   const cancelRef = useRef(onCancel);
   cancelRef.current = onCancel;
 
+  useScrollLock();
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     cancel.current?.focus();
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const restore = isolateDialog(box.current);
     return () => {
-      document.body.style.overflow = prev;
+      restore();
       // The opener may be gone (e.g. after a delete); the caller then moves focus itself.
       if (opener?.isConnected) opener.focus();
     };
   }, []);
+
+  useEffect(() => {
+    if (busy) box.current?.focus({ preventScroll: true });
+    else if (document.activeElement === box.current) cancel.current?.focus();
+  }, [busy]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
@@ -51,8 +58,9 @@ export function ConfirmDelete({
       return;
     }
     if (e.key !== 'Tab') return;
+    e.stopPropagation();
     const items = Array.from(box.current?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? []);
-    if (items.length === 0) return;
+    if (items.length === 0) { e.preventDefault(); return; }
     const first = items[0];
     const last = items[items.length - 1];
     if (e.shiftKey && document.activeElement === first) {
@@ -70,6 +78,7 @@ export function ConfirmDelete({
     <div className={`modal-backdrop${closing ? ' is-closing' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && !busy && onCancel()}>
       <div
         ref={box}
+        tabIndex={-1}
         className="dialog confirm-dialog"
         role="alertdialog"
         aria-modal="true"
@@ -97,5 +106,22 @@ export function ConfirmDelete({
       </div>
     </div>
     </div>
+  );
+}
+
+/** Keep the least destructive option focused, also when layered over an editor. */
+export function DiscardChanges({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
+  return (
+    <ConfirmDelete
+      title=""
+      heading="Discard changes?"
+      body="Your unsaved changes will be lost."
+      cancelLabel="Keep editing"
+      confirmLabel="Discard changes"
+      busy={false}
+      error={null}
+      onCancel={onKeep}
+      onConfirm={onDiscard}
+    />
   );
 }

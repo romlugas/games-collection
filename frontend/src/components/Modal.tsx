@@ -1,3 +1,5 @@
+import { isolateDialog } from '../dialogFocus';
+import { useScrollLock } from '../useScrollLock';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from '../icons';
 import { useExit } from '../useMotion';
@@ -6,8 +8,21 @@ import { useExit } from '../useMotion';
 const stack: symbol[] = [];
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
+export function EditHeading({ label, name, children }: { label: string; name: string; children: ReactNode }) {
+  return (
+    <div className="edit-heading">
+      {children}
+      <div>
+        <span><Icon name="edit" className="icon-sm" />{label}</span>
+        <h2 title={name}>{name}</h2>
+      </div>
+    </div>
+  );
+}
+
 export function Modal({
   title,
+  heading,
   onClose,
   children,
   wide = false,
@@ -18,6 +33,8 @@ export function Modal({
   hideClose = false,
 }: {
   title: string;
+  /** Custom heading with its own h2. The plain title still names the dialog. */
+  heading?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
@@ -36,16 +53,21 @@ export function Modal({
   const closeRef = useRef(close);
   closeRef.current = close;
 
+  useScrollLock();
   useEffect(() => {
     const me = Symbol('modal');
     stack.push(me);
     const onKey = (e: KeyboardEvent) => {
-      if (stack[stack.length - 1] !== me) return;
+      if (stack[stack.length - 1] !== me || document.querySelector('[aria-modal=true][role=alertdialog]')) return;
       if (e.key === 'Escape') closeRef.current();
       else if (e.key === 'Tab' && ref.current) {
         // Keep Tab inside the top dialog.
-        const items = Array.from(ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.getAttribute('aria-disabled') !== 'true' && el.offsetParent !== null);
-        if (items.length === 0) return;
+        const items = Array.from(ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.tabIndex >= 0 && el.getClientRects().length > 0 && !el.closest('[inert]'));
+        if (items.length === 0) {
+          e.preventDefault();
+          ref.current.focus({ preventScroll: true });
+          return;
+        }
         const first = items[0];
         const last = items[items.length - 1];
         const active = document.activeElement;
@@ -63,14 +85,13 @@ export function Modal({
     };
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.addEventListener('keydown', onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    ref.current?.focus();
+    ref.current?.focus({ preventScroll: true });
+    const restore = isolateDialog(ref.current);
     return () => {
+      restore();
       document.removeEventListener('keydown', onKey);
       const at = stack.indexOf(me);
       if (at >= 0) stack.splice(at, 1);
-      document.body.style.overflow = prevOverflow;
       // Focus goes back to whatever opened the dialog (unless the caller already moved it elsewhere).
       if (opener?.isConnected && (document.activeElement === document.body || !document.activeElement?.isConnected)) opener.focus();
     };
@@ -98,19 +119,19 @@ export function Modal({
           tabIndex={-1}
           ref={ref}
         >
-          <header className="modal-header">
+          <div className="modal-header">
             {onBack && (
               <button type="button" className="icon-btn modal-back" onClick={onBack} aria-label={backLabel}>
                 <Icon name="chevron-left" />
               </button>
             )}
-            <h2>{title}</h2>
+            {heading ?? <h2>{title}</h2>}
             {!hideClose && (
               <button type="button" className="icon-btn" onClick={close} aria-label="Close">
-                ✕
+                <Icon name="x" className="icon-sm" />
               </button>
             )}
-          </header>
+          </div>
           <div className="modal-body">{children}</div>
         </div>
       </div>

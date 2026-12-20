@@ -1,0 +1,33 @@
+@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url('/fonts/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url('/fonts/inter-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 700; font-display: swap; src: url('/fonts/inter-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 700; font-display: swap; src: url('/fonts/space-grotesk-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'DM Mono'; font-weight: 400; font-display: swap; src: url('/fonts/dm-mono-latin-400-normal.woff2') format('woff2'); }
+
+h1, h2, h3, .brand { font-family: var(--ss-font); letter-spacing: -.025em; }
+.page-head h1 { font-size: clamp(28px, 2.4vw, 36px); font-weight: 700; }
+.app-version, code, .nav .count { font-family: var(--ss-mono); }
+.product-mark { display: block; flex: none; color: var(--ss-fg); }
+.set-card { border-radius: var(--ss-radius-panel); }
+@media (min-width: 760px) {
+  .modal { border-radius: var(--ss-radius-dialog); }
+}
+.btn-primary, .fab { background: var(--ss-primary-fill); }
+.btn-primary, .btn-danger, .fab, .toast-error { --ss-gold: currentColor; }
+.prisme { display: inline-flex; stroke: none; }
+.prisme svg { width: 100%; height: 100%; stroke: none; }
+.publisher { display: flex; align-items: center; gap: var(--ss-sm); font-size: 13px; color: var(--muted); }
+.publisher img { width: 128px; }
+[data-obsidian="light"] .publisher-dark, [data-obsidian="dark"] .publisher-light { display: none; }
+
+/* Prisme's secondary facet settles into place only on deliberate interaction. */
+@keyframes prisme-lift {
+  45% { transform: translateY(-1.5px); }
+}
+:root:not([data-motion]) :is(.nav a, .btn, .icon-btn):is(:hover, :focus-visible) .prisme path[fill] {
+  animation: prisme-lift var(--ss-duration-control) var(--ss-ease-land);
+}
+@media (forced-colors: active) {
+  .prisme path { fill: currentColor; }
+  .product-mark { forced-color-adjust: none; color: CanvasText; --ss-gold: CanvasText; }
+}

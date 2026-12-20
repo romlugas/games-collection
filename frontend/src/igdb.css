@@ -28,8 +28,6 @@
 .ig-incover { position: absolute; z-index: 1; left: 50%; bottom: 18%; translate: -50% 0; max-width: calc(100% - 16px); }
 
 /* Settings card */
-.ig-sub { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--border); }
-.ig-sub h3 { font-size: 16px; font-weight: 800; }
 .ig-counts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 15px; }
 .ig-counts li { display: inline-flex; gap: 8px; align-items: center; }
 .ig-counts b { font-variant-numeric: tabular-nums; }
@@ -126,21 +124,15 @@
 .legacy .bf-opt.off { opacity: .65; cursor: default; }
 .bf-opt-ic { display: grid; place-items: center; width: 64px; height: 48px; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
 .bf-prog { display: grid; gap: 8px; }
-.bf-prog-top { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.bf-prog-top span { font-weight: 500; color: var(--text-2); }
-.bf-bar { height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
-.bf-bar i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; transition: transform var(--dur-base) var(--ease-out); }
 .bf .bf-tally { display: flex; flex-wrap: wrap; gap: 8px; }
 .bf-tally li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .bf-tally .icon { width: 15px; height: 15px; }
 .k-ok .icon { color: var(--success); }
 .k-check .icon { color: #b06a00; }
-:root[data-theme="dark"] .k-check .icon { color: #f5b54a; }
+:root[data-obsidian="dark"] .k-check .icon { color: #f5b54a; }
 .k-none .icon { color: var(--muted); }
 .k-fail .icon { color: var(--danger); }
 .bf-now { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; color: var(--text-2); padding: 10px; border-radius: 10px; background: var(--surface-2); overflow-wrap: anywhere; }
-.bf-spin { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--surface-3); border-top-color: var(--accent); animation: spin .9s linear infinite; flex: none; }
-:root[data-motion="off"] .bf-spin { animation: none; }
 .bf-vbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 .bf-selected { font-weight: 700; font-variant-numeric: tabular-nums; }
 .bf-vbtns { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -246,7 +238,24 @@
   .legacy .ig-opt:has(input:checked), .legacy .bf-alt:has(input:checked) { border: 2px solid Highlight; }
   .legacy .ig-opt:has(input:focus-visible), .legacy .bf-alt:has(input:focus-visible), .legacy .bf-link:focus-visible { outline: 2px solid Highlight; }
   .ig-tick { background: Highlight; color: HighlightText; forced-color-adjust: none; }
-  .bf-bar { border: 1px solid CanvasText; }
-  .bf-bar i { background: Highlight; forced-color-adjust: none; }
   .bf-row.on { border-left-color: Highlight; }
+}
+
+/* Batch image review */
+.legacy .modal-backdrop:has(> .image-dialog) { overflow: clip; }
+.legacy .image-dialog .bf-steps { justify-content: space-between; padding: 8px 0 16px; border-bottom: 1px solid var(--border); }
+.legacy .image-dialog .bf-steps li::before { display: none; }
+.image-dialog .bf-steps .n { width: 28px; height: 28px; }
+.legacy .image-dialog .bf-opt { border-radius: var(--ss-radius-machine); }
+.legacy .image-dialog .bf-opt:has(:checked) { background: var(--ss-tint); border-color: var(--accent); }
+.legacy .image-dialog .bf-opt input, .legacy .image-dialog .bf-row > input { accent-color: var(--accent); }
+.legacy .image-dialog .bf-opt-ic { color: var(--accent-text); background: var(--surface); }
+.legacy .image-dialog .bf-filt { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
+.legacy .image-dialog .bf-filt .chip, .image-dialog .bf-link { min-height: 44px; }
+.legacy .image-dialog .bf-prog .set-note { text-align: right; }
+.legacy .image-dialog .bf { min-width: 0; }
+@media (max-width: 700px) {
+  .legacy .image-dialog .modal-header { padding-top: calc(8px + env(safe-area-inset-top,0px)); }
+  .legacy .image-dialog .modal-body { padding-inline: 14px; }
+  .legacy .image-dialog .bf-steps { gap: 4px; }
 }

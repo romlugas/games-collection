@@ -90,7 +90,7 @@ function Footer({ note, useLabel, enabled, busy, onCancel, onUse }: { note: stri
         Cancel
       </button>
       <button type="button" className="btn btn-primary" aria-disabled={!enabled || busy} onClick={() => enabled && !busy && onUse()}>
-        {busy ? <span className="spinner-sm" aria-hidden="true" /> : <Icon name="check" className="icon-sm" />}
+        {busy ? <Icon name="progress" className="spinner-sm" /> : <Icon name="check" className="icon-sm" />}
         {busy ? 'Saving…' : useLabel}
       </button>
     </div>
@@ -237,7 +237,7 @@ export function IgdbCoverPicker({
               Cancel
             </button>
             <button type="button" className="btn btn-danger" aria-disabled={saving.busy} onClick={() => void saving.apply(pick)}>
-              {saving.busy ? <span className="spinner-sm" aria-hidden="true" /> : <Icon name="image" className="icon-sm" />}
+              {saving.busy ? <Icon name="progress" className="spinner-sm" /> : <Icon name="image" className="icon-sm" />}
               {saving.busy ? 'Replacing…' : 'Replace cover'}
             </button>
           </div>

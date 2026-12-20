@@ -5,6 +5,8 @@
 #
 # Usage:  scripts/qa-upgrade.sh            (previous release: v0.10.0)
 #         OLD_REF=v0.10.0 scripts/qa-upgrade.sh
+#         OLD_REF=v0.11.0 scripts/qa-upgrade.sh   (baseline already has the model column: the migration 5 checks
+#                                                  become "nothing changed" checks, detected from the seeded database)
 # Exit code: 0 all checks passed, 1 a check failed, 2 the checks could not run.
 set -uo pipefail
 
@@ -66,7 +68,14 @@ IDS_LINE="$(grep '^IDS ' "$LOG" | tail -n 1)"
 docker stop "$RUN-app" >/dev/null
 dump "$OLD" >"$OUT/upgrade-before.txt" || die "cannot dump the old database"
 grep '^ROWS ' "$OUT/upgrade-before.txt" >"$OUT/upgrade-before.rows"
-grep -q '"userVersion":4' "$OUT/upgrade-before.txt" && grep -q '"models":null' "$OUT/upgrade-before.txt" && verdict "seed database is a 0.10.0 one (user_version 4, no model column)" ok || verdict "seed database is a 0.10.0 one" bad "$(grep '^META ' "$OUT/upgrade-before.txt")"
+# Does the baseline already have the model column (>= 0.11.0)? Read it from the database it just created.
+if grep -q '"models":null' "$OUT/upgrade-before.txt"; then
+  OLD_HAS_MODEL=false
+  grep -q '"userVersion":4' "$OUT/upgrade-before.txt" && verdict "seed database is a $OLD_REF one (user_version 4, no model column)" ok || verdict "seed database is a $OLD_REF one" bad "$(grep '^META ' "$OUT/upgrade-before.txt")"
+else
+  OLD_HAS_MODEL=true
+  grep -q '"userVersion":[5-9]' "$OUT/upgrade-before.txt" && grep -q '"model"' "$OUT/upgrade-before.txt" && verdict "seed database is a $OLD_REF one (user_version >= 5, model column, no model set)" ok || verdict "seed database is a $OLD_REF one" bad "$(grep '^META ' "$OUT/upgrade-before.txt")"
+fi
 
 echo "qa-upgrade: 2/5 start the current image on it"
 start "$NEW" || exit 1
@@ -75,7 +84,11 @@ docker stop "$RUN-app" >/dev/null
 dump "$NEW" >"$OUT/upgrade-after.txt" || die "cannot dump the migrated database"
 grep '^ROWS ' "$OUT/upgrade-after.txt" >"$OUT/upgrade-after.rows"
 cmp -s "$OUT/upgrade-before.rows" "$OUT/upgrade-after.rows" && verdict "migration 5: every console, game and stored file identical byte for byte (model column aside)" ok || verdict "migration 5: rows or files changed" bad "diff qa/out/upgrade-before.rows qa/out/upgrade-after.rows"
-grep -q '"userVersion":5' "$OUT/upgrade-after.txt" && grep -q '"model"' "$OUT/upgrade-after.txt" && verdict "migration 5: user_version 5 and a model column" ok || verdict "migration 5: schema" bad "$(grep '^META ' "$OUT/upgrade-after.txt")"
+if [ "$OLD_HAS_MODEL" = true ]; then
+  grep -q '"model"' "$OUT/upgrade-after.txt" && verdict "schema: the model column is still there" ok || verdict "schema: model column lost" bad "$(grep '^META ' "$OUT/upgrade-after.txt")"
+else
+  grep -q '"userVersion":5' "$OUT/upgrade-after.txt" && grep -q '"model"' "$OUT/upgrade-after.txt" && verdict "migration 5: user_version 5 and a model column" ok || verdict "migration 5: schema" bad "$(grep '^META ' "$OUT/upgrade-after.txt")"
+fi
 
 echo "qa-upgrade: 3/5 set a model with the current image"
 start "$NEW" || exit 1
@@ -85,7 +98,7 @@ docker stop "$RUN-app" >/dev/null
 
 echo "qa-upgrade: 4/5 start the $OLD_REF image on the migrated database"
 start "$OLD" || exit 1
-step old-again
+step old-again "OLD_HAS_MODEL=$OLD_HAS_MODEL"
 docker stop "$RUN-app" >/dev/null
 
 echo "qa-upgrade: 5/5 the model set by the new image survives the old one"

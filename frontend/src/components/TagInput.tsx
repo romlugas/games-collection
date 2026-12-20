@@ -1,3 +1,4 @@
+import { Icon } from '../icons';
 import { useState, type KeyboardEvent } from 'react';
 
 /** Free-text tag input: Enter or comma adds a tag, Backspace on an empty field removes the last one. */
@@ -20,6 +21,7 @@ export function TagInput({
   };
 
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
       add(draft);
@@ -34,7 +36,7 @@ export function TagInput({
         <span key={t} className="tag">
           {t}
           <button type="button" aria-label={`Remove ${t}`} onClick={() => onChange(value.filter((v) => v !== t))}>
-            ✕
+            <Icon name="x" className="icon-sm" />
           </button>
         </span>
       ))}

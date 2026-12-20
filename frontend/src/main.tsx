@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import '@shradsoft/ui/styles.css';
 import './theme.css';
 import './legacy.css';
 import './add.css';
@@ -18,6 +19,12 @@ import './fab.css';
 import './settings.css';
 import './igdb.css';
 import './motion.css';
+import './obsidian.css';
+import './navigation.css';
+import './access.css';
+import './library.css';
+import './game.css';
+import './hardware.css';
 import './a11y.css';
 
 createRoot(document.getElementById('root')!).render(

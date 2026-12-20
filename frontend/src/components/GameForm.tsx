@@ -1,6 +1,8 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { STATUSES, STATUS_LABELS, type GameInput, type Status } from '../types';
 import { PLATFORM_GROUPS, isListedPlatform } from '../platformList';
+import { GAME_STATUS_ORDER, StatusChoice } from './ShelfParts';
+import { Icon } from '../icons';
 import { CoverPicker } from './CoverPicker';
 import { RatingEditor } from './RatingEditor';
 import { TagInput } from './TagInput';
@@ -19,11 +21,14 @@ export function GameForm({
   initial,
   submitLabel,
   manual = false,
-  requireChange = false,
+  editing = false,
+  blocked = false,
   currentCover = null,
   extra,
   footerStart,
-  onTitleChange,
+  onDirtyChange,
+  onSavingChange,
+  prefill,
   onSubmit,
   onCancel,
 }: {
@@ -32,36 +37,58 @@ export function GameForm({
   /** Manual entry: adds release date, genres and a cover picker. */
   manual?: boolean;
   /** Edit mode: Save stays disabled until a value differs from `initial`. */
-  requireChange?: boolean;
+  editing?: boolean;
+  blocked?: boolean;
   /** Manual edit: the uploaded cover already stored, which can be removed. */
   currentCover?: string | null;
   /** Rendered above the buttons (e.g. the RAWG link box). */
   extra?: ReactNode;
   /** Rendered at the left of the buttons (e.g. Delete game). */
   footerStart?: ReactNode;
-  /** Called with every edit of the title (the caller may keep it across a remount). */
-  onTitleChange?: (title: string) => void;
+  onDirtyChange?: (dirty: boolean) => void;
+  onSavingChange?: (saving: boolean) => void;
+  /** Only refill an empty title on returning to the manual tab. */
+  prefill?: string;
   onSubmit: (values: GameInput, cover: File | null, removeCover: boolean) => Promise<void>;
   onCancel?: () => void;
 }) {
+  const platformId = useId();
+  const platformErrorId = platformId + '-error';
+  const base = useRef(initial);
   const [v, setV] = useState(initial);
+  useEffect(() => {
+    if (prefill) setV(prev => prev.title.trim() ? prev : { ...prev, title: prefill });
+  }, [prefill]);
   const [cover, setCover] = useState<File | null>(null);
   const [removeCover, setRemoveCover] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorMessage = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (editing && error) errorMessage.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [editing, error]);
   const [platformError, setPlatformError] = useState<string | null>(null);
 
   const norm = (x: GameFormValues) =>
     JSON.stringify([x.title.trim(), x.platform.trim(), x.status, x.rating, x.notes.trim(), x.releaseDate || '', x.genres ?? []]);
-  const dirty = norm(v) !== norm(initial) || cover != null || removeCover;
+  const dirty = norm(v) !== norm(base.current) || cover != null || removeCover;
+
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => { onSavingChange?.(saving); }, [saving, onSavingChange]);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
 
   const set = <K extends keyof GameFormValues>(k: K, val: GameFormValues[K]) => {
     setV((prev) => ({ ...prev, [k]: val }));
-    if (k === 'title') onTitleChange?.(val as string);
   };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (saving || blocked) return;
     const title = v.title.trim();
     const platform = v.platform.trim();
     if (!title) {
@@ -70,6 +97,7 @@ export function GameForm({
     }
     if (!platform) {
       setPlatformError('Choose a platform');
+      document.getElementById(platformId)?.focus();
       return;
     }
     setSaving(true);
@@ -89,9 +117,9 @@ export function GameForm({
 
   // A stored value outside the list stays selectable so saving never changes it silently.
   const legacy = initial.platform.trim() && !isListedPlatform(initial.platform) ? initial.platform : null;
-  return (
-    <form className="game-form" onSubmit={submit}>
-      <label className="field">
+  const fields = (
+    <>
+      <label className="field form-title">
         <span>Title</span>
         <input
           value={v.title}
@@ -100,10 +128,10 @@ export function GameForm({
           maxLength={300}
         />
       </label>
-      <div className="field">
-        <label htmlFor="game-platform">Platform</label>
+      <div className="field form-platform">
+        <label htmlFor={platformId}>Platform</label>
         <select
-          id="game-platform"
+          id={platformId}
           className="select"
           value={v.platform}
           onChange={(e) => {
@@ -111,7 +139,7 @@ export function GameForm({
             setPlatformError(null);
           }}
           aria-invalid={platformError ? true : undefined}
-          aria-describedby={platformError ? 'game-platform-error' : undefined}
+          aria-describedby={platformError ? platformErrorId : undefined}
         >
           <option value="">Choose a platform</option>
           {legacy && <option value={legacy}>{legacy}</option>}
@@ -125,8 +153,9 @@ export function GameForm({
             </optgroup>
           ))}
         </select>
+        {editing && <Icon name="chevron-down" className="icon-sm" />}
         {platformError && (
-          <p id="game-platform-error" className="field-error" role="alert">
+          <p id={platformErrorId} className="field-error" role="alert">
             {platformError}
           </p>
         )}
@@ -134,7 +163,7 @@ export function GameForm({
       <fieldset className="field">
         <legend>Status</legend>
         <div className="segmented">
-          {STATUSES.map((s) => (
+          {(editing ? GAME_STATUS_ORDER : STATUSES).map((s) => (
             <label key={s} className={`segment ${v.status === s ? 'active' : ''}`}>
               <input
                 type="radio"
@@ -143,7 +172,7 @@ export function GameForm({
                 checked={v.status === s}
                 onChange={() => set('status', s)}
               />
-              {STATUS_LABELS[s]}
+              {editing ? <StatusChoice status={s} /> : STATUS_LABELS[s]}
             </label>
           ))}
         </div>
@@ -154,11 +183,11 @@ export function GameForm({
       </div>
       {manual && (
         <>
-          <label className="field">
+          <label className="field form-date">
             <span>Release date</span>
             <input type="date" value={v.releaseDate ?? ''} onChange={(e) => set('releaseDate', e.target.value)} />
           </label>
-          <div className="field">
+          <div className="field form-genres">
             <span>Genres</span>
             <TagInput label="Genres" value={v.genres ?? []} onChange={(g) => set('genres', g)} />
           </div>
@@ -187,18 +216,25 @@ export function GameForm({
       )}
       <label className="field">
         <span>Notes</span>
-        <textarea value={v.notes} onChange={(e) => set('notes', e.target.value)} rows={3} />
+        <textarea value={v.notes} onChange={(e) => set('notes', e.target.value)} rows={editing ? 2 : 3} />
       </label>
-      {error && <p className="form-error">{error}</p>}
       {extra}
+      {error && <p ref={errorMessage} className="form-error" role="alert">{error}</p>}
+    </>
+  );
+
+  return (
+    <form className="game-form" aria-busy={saving} onSubmit={submit}>
+      {editing ? <div className="edit-fields">{fields}</div> : fields}
       <div className="form-actions">
         {footerStart && <div className="form-actions-start">{footerStart}</div>}
         {onCancel && (
-          <button type="button" className="btn" onClick={onCancel} disabled={saving}>
+          <button type="button" className="btn" onClick={onCancel} disabled={saving || blocked}>
             Cancel
           </button>
         )}
-        <button type="submit" className="btn btn-primary" disabled={saving || (requireChange && !dirty)}>
+        <button type="submit" className="btn btn-primary" disabled={saving || blocked || (editing && !dirty)}>
+          {editing && <Icon name={saving ? "refresh" : "check"} className="icon-sm" />}
           {saving ? 'Saving…' : submitLabel}
         </button>
       </div>

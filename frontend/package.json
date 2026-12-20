@@ -1,7 +1,7 @@
 {
   "name": "games-collection-frontend",
   "private": true,
-  "version": "0.12.0",
+  "version": "0.13.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,6 +12,7 @@
     "mock": "node mock-server.mjs"
   },
   "dependencies": {
+    "@shradsoft/ui": "file:vendor/shradsoft-ui-0.11.0.tgz",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

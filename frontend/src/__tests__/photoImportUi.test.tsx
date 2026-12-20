@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Shell } from '../components/Shell';
@@ -32,6 +34,9 @@ describe('PhotoImport upload step', () => {
   it('has the two phone inputs and a disabled Analyse until a photo is chosen', () => {
     expect(html).toContain('accept="image/jpeg,image/png,image/webp,image/*"');
     expect(html).toContain('capture="environment"');
-    expect(html).toMatch(/aria-disabled="true"[^>]*>(<svg.*?<\/svg>)?Analyse photo/);
+    const { getByRole, unmount } = render(<PhotoImport games={[]} onClose={noop} onFinished={noop} onViewCollection={noop} />);
+    const analyse = getByRole('button', { name: 'Analyse photo' });
+    expect(analyse.getAttribute('aria-disabled')).toBe('true');
+    unmount();
   });
 });

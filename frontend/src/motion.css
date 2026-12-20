@@ -80,12 +80,10 @@
 /* Loading states. Full: unchanged. Reduced: no shimmer, slower spinners, a pulsing bar. Off: static
    (theme.css removes every animation) with a striped bar. */
 :root[data-motion="reduced"] .skel-card i { animation: none; }
-:root[data-motion="reduced"] .spinner, :root[data-motion="reduced"] .spinner-sm { animation-duration: 2.4s !important; }
-:root[data-motion="reduced"] .pi-spin { animation-duration: 3s; }
+:root[data-motion="reduced"] .spinner-sm { animation-duration: 2.4s !important; }
 :root[data-motion="reduced"] .pi-bar::after { left: 0; width: 100%; animation: m-pulse 1.6s ease-in-out infinite alternate; }
 @keyframes m-pulse { from { opacity: .35; } to { opacity: .8; } }
 :root[data-motion="off"] .pi-bar::after { left: 0; width: 100%; background: repeating-linear-gradient(45deg, var(--accent) 0 8px, transparent 8px 16px); }
-:root[data-motion="off"] .spinner, :root[data-motion="off"] .spinner-sm, :root[data-motion="off"] .pi-spin { border-right-color: currentColor; }
 
 /* "Add a game": a tab switch uses the same step-change token as the photo steps (Reduced: fade, Off: instant) */
 .tab-host > .tp { animation: m-step-fwd var(--dur-base) var(--ease-out); }

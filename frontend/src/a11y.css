@@ -37,8 +37,8 @@
   }
   /* The button opts out of forced colours, so legacy.css's accent focus ring would show through. */
   .legacy .btn-primary:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
-  .rstars-fg, .stars-fg, .star-input-star.full, .star-input-star.half { color: Highlight; forced-color-adjust: none; }
-  .rstars-bg, .stars-bg { color: GrayText; }
+  .rstars-fg, .stars-fg, .star-input-star.full, .star-half { color: Highlight; forced-color-adjust: none; }
+  .rstars-bg, .stars-bg, .star-input-star:not(.full) { color: GrayText; }
   .hb-bar, .col-bar, .stack .seg { background: Highlight; forced-color-adjust: none; border: 1px solid CanvasText; }
   .skel-card i { background: GrayText; }
 }

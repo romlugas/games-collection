@@ -1,3 +1,4 @@
+import { isolateDialog } from '../dialogFocus';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { analysePhoto, ApiError, createGame } from '../api';
 import {
@@ -894,7 +895,7 @@ function AddingStep({
               <span className="pi-ico">
                 {it.state === 'added' && <Icon name="check" />}
                 {(it.state === 'failed' || it.state === 'stopped') && <Icon name="alert" />}
-                {it.state === 'adding' && <span className="pi-spin" aria-hidden="true" />}
+                {it.state === 'adding' && <Icon name="progress" className="spinner-sm" />}
                 {it.state === 'waiting' && <span className="pi-dot" aria-hidden="true" />}
                 <span className="sr-only">{STATE_LABEL[it.state]}</span>
               </span>
@@ -949,7 +950,9 @@ export function DiscardConfirm({ count, onCancel, onDiscard }: { count: number; 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     keep.current?.focus();
+    const restore = isolateDialog(box.current);
     return () => {
+      restore();
       if (opener?.isConnected) opener.focus();
     };
   }, []);
