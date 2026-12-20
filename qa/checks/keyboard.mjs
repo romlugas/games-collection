@@ -64,7 +64,14 @@ export default async function keyboard() {
     await tab('Search RAWG').click(); await equals('search text is kept across tabs', () => d.getByLabel('Search game database').inputValue(), 'mario');
     await tab('Manual entry').click(); await equals('the manual title is kept across tabs', () => d.getByLabel(/^title/i).first().inputValue(), 'Typed by hand');
     await p.keyboard.press('Escape');
-    await equals('Esc closes the dialog from the manual form', () => p.getByRole('dialog').count(), 0);
+    const discard = p.getByRole('alertdialog', { name: 'Discard changes?' });
+    await expect('Esc on the edited manual form asks before discarding', () => discard.isVisible());
+    await expect('the safe choice has focus', () => isFocused(discard.getByRole('button', { name: 'Keep editing' })));
+    await p.keyboard.press('Escape');
+    await equals('Esc keeps the manual draft', () => d.getByLabel(/^title/i).first().inputValue(), 'Typed by hand');
+    await p.keyboard.press('Escape');
+    await discard.getByRole('button', { name: 'Discard changes' }).press('Enter');
+    await expect('confirming discard closes the manual form', async () => (await p.getByRole('dialog').count()) === 0 && (await discard.count()) === 0);
     await openAdd(p);
     await tab(/From photo/).click();
     await d.locator('input[type=file]').first().setInputFiles({ name: 'shelf.png', mimeType: 'image/png', buffer: PNG });

@@ -93,8 +93,6 @@
 .pi-t small { display: block; font-size: 13px; color: var(--muted); }
 .pi-add li.failed .pi-t small { color: var(--text-2); }
 .pi-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--border-strong); }
-.pi-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--surface-3); border-top-color: var(--accent); animation: pi-rot .9s linear infinite; }
-@keyframes pi-rot { to { transform: rotate(360deg); } }
 .pi-summary { display: flex; gap: 12px; align-items: flex-start; }
 .pi-summary h3 { font-size: 18px; }
 .pi-summary > .icon { color: var(--success); width: 28px; height: 28px; }

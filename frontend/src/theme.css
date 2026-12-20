@@ -1,108 +1,56 @@
-/* Design tokens, base and app-shell styles.
-   Copied from design/assets/app.css (decision U8); colour values must not be changed (AA contrast verified in the design). */
-
+/* Obsidian 18.1. The pre-paint script resolves the palette, including System. */
 :root {
-  /* Motion (ROM-75). Only transform and opacity animate. The level comes from <html data-motion> (the
-     "Animations" setting), never from the OS preference. */
   --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 280ms; --dur-exit: 150ms;
-  --ease-out: cubic-bezier(.2, .8, .2, 1);   /* things that enter */
-  --ease-in: cubic-bezier(.4, 0, 1, 1);      /* things that leave */
-  --ease-move: cubic-bezier(.4, 0, .2, 1);   /* things that move */
-  --m-move: 1;                               /* multiplies every translate / scale distance */
-  color-scheme: light;
-  --bg: #f5f6f8;
-  --surface: #ffffff;
-  --surface-2: #eef0f4;
-  --surface-3: #e3e6ec;
-  --border: #dde1e8;
-  --border-strong: #868e9e;      /* input / control outlines, >= 3:1 on surface */
-  --text: #151821;
-  --text-2: #424958;
-  --muted: #5a6172;              /* >= 4.5:1 on --surface and --bg */
-  --accent: #3451d1;
-  --accent-hover: #2a43b0;
-  --on-accent: #ffffff;
-  --accent-soft: #e8ecfc;
-  --accent-text: #2a43b0;
-  --danger: #c4302b;
+  --ease-out: var(--ss-ease-land);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --ease-move: var(--ss-ease-travel);
+  --m-move: 1;
+  --bg: var(--ss-base);
+  --surface: var(--ss-card);
+  --surface-2: var(--ss-hover);
+  --surface-3: var(--ss-line);
+  --border: var(--ss-line);
+  --text: var(--ss-fg);
+  --text-2: color-mix(in srgb, var(--ss-fg) 66%, var(--ss-muted));
+  --muted: var(--ss-muted);
+  --accent: var(--ss-gold);
+  --on-accent: var(--ss-on);
+  --accent-text: var(--ss-gold);
+  --accent-soft: color-mix(in srgb, var(--ss-gold) 12%, var(--ss-card));
+  --success: var(--ss-mint);
+  --star: var(--ss-gold);
+  --radius: var(--ss-radius-machine);
+  --radius-sm: var(--ss-radius-button);
+  --cover-radius: var(--ss-radius-poster);
+  --sidebar-w: 256px;
+  --font: var(--ss-body);
+  --border-strong: #8a8074;
+  --accent-hover: #70430c;
+  --danger: #a52e26;
   --on-danger: #ffffff;
   --danger-soft: #fdecea;
-  --success: #12734f;
-  --star: #b87700;               /* graphic contrast >= 3:1 on surface */
-  --star-empty: #c9ced8;
+  --star-empty: #d7d0c6;
   --owned: #2a78d6;
   --playing: #eb6834;
   --completed: #1baf7a;
   --wishlist: #4a3aa7;
-  --cover-shadow: 0 1px 2px rgb(16 20 30 / .10), 0 6px 16px -6px rgb(16 20 30 / .28);
-  --pop-shadow: 0 12px 32px -8px rgb(16 20 30 / .30), 0 2px 6px rgb(16 20 30 / .08);
-  --radius: 12px;
-  --radius-sm: 8px;
-  --cover-radius: 10px;
-  --sidebar-w: 256px;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --cover-shadow: 0 1px 2px rgb(44 32 15 / .10), 0 6px 16px -6px rgb(44 32 15 / .25);
+  --pop-shadow: 0 12px 32px -8px rgb(44 32 15 / .20), 0 2px 6px rgb(44 32 15 / .06);
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0e1014;
-  --surface: #161920;
-  --surface-2: #1e222b;
-  --surface-3: #272c37;
-  --border: #2b303b;
-  --border-strong: #6a7284;
-  --text: #eceef3;
-  --text-2: #c6cad4;
-  --muted: #a0a7b6;
-  --accent: #8b9dff;
-  --accent-hover: #a5b3ff;
-  --on-accent: #0b1030;
-  --accent-soft: #1f2647;
-  --accent-text: #aab7ff;
-  --danger: #ff7a72;
+:root[data-obsidian="dark"] {
+  --border-strong: #827a71;
+  --accent-hover: #ffda98;
+  --danger: #ff9a90;
   --on-danger: #2a0b09;
   --danger-soft: #3a1c1c;
-  --success: #4fd1a0;
-  --star: #ffc94d;
-  --star-empty: #4a5060;
+  --star-empty: #544e49;
   --owned: #3987e5;
   --playing: #d95926;
   --completed: #199e70;
   --wishlist: #9085e9;
   --cover-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 20px -8px rgb(0 0 0 / .7);
   --pop-shadow: 0 16px 40px -8px rgb(0 0 0 / .7), 0 2px 6px rgb(0 0 0 / .4);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) {
-    color-scheme: dark;
-    --bg: #0e1014;
-    --surface: #161920;
-    --surface-2: #1e222b;
-    --surface-3: #272c37;
-    --border: #2b303b;
-    --border-strong: #6a7284;
-    --text: #eceef3;
-    --text-2: #c6cad4;
-    --muted: #a0a7b6;
-    --accent: #8b9dff;
-    --accent-hover: #a5b3ff;
-    --on-accent: #0b1030;
-    --accent-soft: #1f2647;
-    --accent-text: #aab7ff;
-    --danger: #ff7a72;
-    --on-danger: #2a0b09;
-    --danger-soft: #3a1c1c;
-    --success: #4fd1a0;
-    --star: #ffc94d;
-    --star-empty: #4a5060;
-    --owned: #3987e5;
-    --playing: #d95926;
-    --completed: #199e70;
-    --wishlist: #9085e9;
-    --cover-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 20px -8px rgb(0 0 0 / .7);
-    --pop-shadow: 0 16px 40px -8px rgb(0 0 0 / .7), 0 2px 6px rgb(0 0 0 / .4);
-  }
 }
 
 /* ---------- Base ---------- */
@@ -201,11 +149,10 @@ kbd { font: 12px/1 var(--font); padding: 4px 6px; border: 1px solid var(--border
 .app { display: grid; grid-template-columns: var(--sidebar-w) 1fr; min-height: calc(100vh - 44px); }
 .sidebar {
   position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
-  padding: 20px 16px 32px; border-right: 1px solid var(--border); background: var(--surface);
+  padding: 20px 16px 32px; border-right: 1px solid var(--border); background: var(--ss-rail);
   display: flex; flex-direction: column; gap: 24px;
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-weight: 800; font-size: 18px; letter-spacing: -.01em; text-decoration: none; color: var(--text); }
-.brand .logo { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
 .nav { display: grid; gap: 2px; }
 .nav a {
   display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 8px 12px; border-radius: var(--radius-sm);
@@ -276,7 +223,6 @@ kbd { font: 12px/1 var(--font); padding: 4px 6px; border: 1px solid var(--border
 }
 @media (min-width: 480px) and (max-width: 760px) { .grid { grid-template-columns: repeat(3, 1fr); } }
 
-@media (forced-colors: active) { .status::before { forced-color-adjust: none; } }
 
 /* ---------- Shell additions (not in the mockup stylesheet) ---------- */
 .skip-link { position: absolute; left: 12px; top: -48px; z-index: 100; padding: 10px 16px; border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none; }

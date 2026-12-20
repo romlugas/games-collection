@@ -1,7 +1,9 @@
+import { StarRow } from './Stars';
+import { createPortal } from 'react-dom';
 import { ratingFillPercent } from '../ratingModel';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePlayOnChange } from '../useMotion';
-import { STATUSES, STATUS_LABELS, type Game, type Status } from '../types';
+import { COLLECTION_STATUSES, STATUSES, STATUS_LABELS, type Game, type Status } from '../types';
 import { Icon } from '../icons';
 
 /** Cover art, centre-cropped (object-fit). Shows a plain "No cover" placeholder when there is no image or it fails. */
@@ -19,8 +21,26 @@ export function ShelfCover({ game, wide = false }: { game: Pick<Game, 'coverUrl'
   }
   return (
     <div className={`${cls} missing`} aria-hidden="true">
+      <Icon name="gamepad" className="missing-symbol" />
       <span className="cover-none">No cover</span>
     </div>
+  );
+}
+
+export const GAME_STATUS_ORDER = [...COLLECTION_STATUSES, 'wishlist'] as const;
+
+export function StatusChoice({ status }: { status: Status }) {
+  return <span className={`status ${status}`}><StatusLabel status={status} /></span>;
+}
+
+const statusIcons = { owned: null, completed: 'check', playing: 'play', wishlist: 'heart' } as const;
+
+export function StatusLabel({ status }: { status: Status }) {
+  return (
+    <>
+      {statusIcons[status] && <Icon name={statusIcons[status]} />}
+      {STATUS_LABELS[status] ?? status}
+    </>
   );
 }
 
@@ -28,7 +48,7 @@ export function ShelfCover({ game, wide = false }: { game: Pick<Game, 'coverUrl'
 export function StatusChip({ status }: { status: Status }) {
   const el = useRef<HTMLSpanElement>(null);
   usePlayOnChange(el, status, [{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], 180);
-  return <span ref={el} className={`status ${status}`}>{STATUS_LABELS[status] ?? status}</span>;
+  return <span ref={el} className={`status ${status}`}><StatusLabel status={status} /></span>;
 }
 
 /** Rating stored 1-10 shown as 5 stars with halves. */
@@ -39,8 +59,8 @@ export function Rating({ rating, showNumber = false }: { rating: number | null; 
   return (
     <>
       <span className="rstars" role="img" aria-label={`Rated ${rating} out of 10`}>
-        <span className="rstars-bg" aria-hidden="true">★★★★★</span>
-        <span ref={fg} className="rstars-fg" aria-hidden="true" style={{ width: `${ratingFillPercent(rating)}%` }}>★★★★★</span>
+        <span className="rstars-bg" aria-hidden="true"><StarRow /></span>
+        <span ref={fg} className="rstars-fg" aria-hidden="true" style={{ width: `${ratingFillPercent(rating)}%` }}><StarRow /></span>
       </span>
       {showNumber && <span className="rating-num">{rating}/10</span>}
     </>
@@ -57,15 +77,40 @@ export function ActionMenu({ label, menuLabel, items }: { label: string; menuLab
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    wrap.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    const onDown = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+  // A table scroll container or a moving card would clip a local menu.
+  useLayoutEffect(() => {
+    const panel = menu.current;
+    const button = trigger.current;
+    if (!open || !panel || !button) return;
+    const position = () => {
+      const anchor = button.getBoundingClientRect();
+      if (anchor.top >= innerHeight || anchor.bottom < 0) {
+        setOpen(false);
+        return;
+      }
+      const dock = document.querySelector('.bottom-nav')?.getBoundingClientRect();
+      const bottom = (dock?.height ? dock.top : innerHeight) - 8;
+      const below = anchor.bottom + 6;
+      const above = anchor.top - panel.offsetHeight - 6;
+      const top = below + panel.offsetHeight <= bottom ? below : above;
+      panel.style.top = Math.max(8, Math.min(top, bottom - panel.offsetHeight)) + 'px';
+      panel.style.left = Math.max(8, Math.min(innerWidth - 8, anchor.right) - panel.offsetWidth) + 'px';
     };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    position();
+    panel.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+    const onDown = (e: MouseEvent) => {
+      if (!wrap.current?.contains(e.target as Node) && !panel.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position, true);
+    };
   }, [open]);
 
   const close = (refocus: boolean) => {
@@ -80,12 +125,12 @@ export function ActionMenu({ label, menuLabel, items }: { label: string; menuLab
       return;
     }
     if (e.key === 'Tab') {
-      setOpen(false);
+      close(true);
       return;
     }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
     e.preventDefault();
-    const els = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const els = Array.from(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
     const at = els.indexOf(document.activeElement as HTMLElement);
     const to =
       e.key === 'Home' ? 0 : e.key === 'End' ? els.length - 1 : (at + (e.key === 'ArrowDown' ? 1 : -1) + els.length) % els.length;
@@ -105,22 +150,22 @@ export function ActionMenu({ label, menuLabel, items }: { label: string; menuLab
       >
         <Icon name="more" />
       </button>
-      {open && (
-        <div className="quick-menu" role="menu" aria-label={menuLabel}>
+      {open && createPortal(
+        <div ref={menu} className="quick-menu quick-floating" role="menu" aria-label={menuLabel}>
           {items.map((it) => (
             <button
               key={it.label}
               type="button"
               role="menuitem"
               onClick={() => {
-                close(false);
+                close(true);
                 it.onClick();
               }}
             >
               {it.label}
             </button>
           ))}
-        </div>
+        </div>, document.body
       )}
     </div>
   );

@@ -1,3 +1,6 @@
+import { Button } from '@shradsoft/ui';
+import { ProductMark } from './ProductMark';
+import { Publisher } from './Publisher';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, login } from '../api';
 import { Icon } from '../icons';
@@ -21,7 +24,7 @@ const DEFAULT_WAIT = 60;
 
 type Problem = 'wrong' | 'limited' | 'offline' | 'failed' | null;
 
-/** Sign-in screen (ADR-5): one password, no user name. Mirrors design/login.html. */
+/** Sign-in screen (ADR-5): one password, no user name. */
 export function Login({
   notice,
   theme,
@@ -41,11 +44,17 @@ export function Login({
   const [detail, setDetail] = useState('');
   const [wait, setWait] = useState(0);
 
-  // Counts the 429 lock-out down; the button comes back by itself.
+  // A backgrounded tab may miss timer ticks. Measure the remaining server delay by elapsed time.
+  const deadline = useRef(0);
   useEffect(() => {
     if (wait <= 0) return;
-    const t = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(t);
+    const update = () => setWait(Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000)));
+    const t = window.setInterval(update, 1000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener('visibilitychange', update);
+    };
   }, [wait]);
   useEffect(() => {
     if (wait === 0 && problem === 'limited') setProblem(null);
@@ -62,6 +71,7 @@ export function Login({
       input.current?.focus();
       return;
     }
+    setShow(false);
     setBusy(true);
     setProblem(null);
     try {
@@ -75,12 +85,14 @@ export function Login({
         setDetail('Wrong password. Try again.');
       } else if (status === 429) {
         setProblem('limited');
-        setWait(err instanceof ApiError && err.retryAfter ? err.retryAfter : DEFAULT_WAIT);
+        const seconds = err instanceof ApiError && err.retryAfter ? err.retryAfter : DEFAULT_WAIT;
+        deadline.current = Date.now() + seconds * 1000;
+        setWait(seconds);
       } else if (status === 0) {
         setProblem('offline');
       } else {
         setProblem('failed');
-        setDetail(err instanceof Error ? err.message : 'Sign-in failed.');
+        setDetail('Sign-in failed. Please try again.');
       }
     }
     setBusy(false);
@@ -91,11 +103,11 @@ export function Login({
     });
   };
 
-  const fieldError = problem === 'wrong' || problem === 'failed' ? detail : '';
+  const fieldError = problem === 'wrong' ? detail : '';
   const bannerText =
     problem === 'limited' ? 'Too many attempts. Try again shortly.' : problem === 'offline' ? 'Can’t reach the server. Check that the container is running on the NAS, then try again.' : '';
-  const note = notice && !problem ? NOTICES[notice] : null;
-  const announce = busy ? 'Signing in…' : fieldError || bannerText || note?.text || '';
+  const note = notice && !problem && !busy ? NOTICES[notice] : null;
+  const announce = busy ? 'Signing in…' : problem === 'failed' ? detail : fieldError || bannerText || note?.text || '';
 
   return (
     <div className="login">
@@ -109,24 +121,18 @@ export function Login({
         <Icon name={THEME_ICON[theme]} />
       </button>
       <main className="login-main">
-        <div className="login-art" aria-hidden="true">
-          <span style={{ '--h': 25 } as React.CSSProperties} />
-          <span style={{ '--h': 222 } as React.CSSProperties} />
-          <span style={{ '--h': 150 } as React.CSSProperties} />
+        <div className="login-cover">
+          <ProductMark size={60} />
+          <span>Games Collection</span>
         </div>
         <section className="login-card" aria-labelledby="login-h">
-          <div className="brand">
-            <span className="logo">
-              <Icon name="gamepad" />
-            </span>
-            Games Collection
-          </div>
           <div>
             <h1 className="login-h" id="login-h">
               Sign in
             </h1>
             <p className="login-sub">Enter the password for this collection.</p>
           </div>
+          {problem === 'failed' && <Banner icon="alert" warn className="login-banner">{detail}</Banner>}
           {problem === 'limited' && (
             <Banner icon="clock" warn className="login-banner">
               <b>Too many attempts.</b> Try again in <span className="tnum">{wait > 0 ? `${wait} s` : 'a moment'}</span>.
@@ -150,6 +156,7 @@ export function Login({
             <div className="field">
               <label htmlFor="login-pw">Password</label>
               <div className="pw">
+                <Icon name="lock" />
                 <input
                   ref={input}
                   className="input"
@@ -163,13 +170,17 @@ export function Login({
                   autoFocus
                   value={password}
                   readOnly={busy}
-                  onChange={(e) => setPassword(e.target.value)}
-                  aria-invalid={problem === 'wrong' || problem === 'failed' ? true : undefined}
-                  aria-describedby={`${fieldError ? 'login-err ' : ''}login-hint`}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (problem === 'wrong' || problem === 'failed') setProblem(null);
+                  }}
+                  aria-invalid={fieldError ? true : undefined}
+                  aria-describedby={fieldError ? 'login-err' : undefined}
                 />
                 <button
                   type="button"
                   className="icon-btn pw-toggle"
+                  disabled={busy}
                   aria-controls="login-pw"
                   aria-label={show ? 'Hide password' : 'Show password'}
                   onClick={() => setShow((s) => !s)}
@@ -186,71 +197,46 @@ export function Login({
                 )}
               </p>
             </div>
-            <button type="submit" className="btn btn-primary btn-block" aria-disabled={busy || locked || undefined}>
-              {busy ? (
-                <>
-                  <span className="spinner-sm" aria-hidden="true" />
-                  Signing in…
-                </>
-              ) : locked ? (
-                <>
-                  Try again in <span className="tnum">{mmss(wait)}</span>
-                </>
-              ) : problem === 'offline' ? (
-                <>
-                  <Icon name="refresh" className="icon-sm" />
-                  Try again
-                </>
-              ) : (
-                'Sign in'
+            <Button type="submit" loading={busy} aria-disabled={locked} className="login-submit"
+              icon={problem === 'offline' || problem === 'failed' ? 'refresh' : undefined}>
+              {busy ? 'Signing in…' : locked ? (
+                <span>Try again in <span className="tnum">{mmss(wait)}</span></span>
+              ) : problem === 'offline' || problem === 'failed' ? 'Try again' : (
+                <>Sign in <Icon name="arrow-right" /></>
               )}
-            </button>
+            </Button>
           </form>
-          <p className="login-hint" id="login-hint">
-            <Icon name="info" className="icon-sm" />
-            <span>
-              Forgot it? The password is set by the NAS owner in the container settings (<code>APP_PASSWORD</code>). It can’t be reset
-              from here.
-            </span>
-          </p>
+          <details className="login-hint">
+            <summary><Icon name="info" className="icon-sm" />Forgot the password?<Icon name="chevron-down" className="icon-sm" /></summary>
+            <p>Ask the NAS owner to check <code>APP_PASSWORD</code> in the container settings. You can’t reset it here.</p>
+          </details>
         </section>
       </main>
+      <Publisher />
     </div>
   );
 }
 
-/** Full-page state while the first /api/session call is in flight or failed. */
+/** Session check only. Never delay a ready collection for branding. */
 export function BootScreen({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
   return (
-    <div className="login">
-      <main className="login-main">
-        <section className="login-card" aria-labelledby="boot-h">
-          <div className="brand">
-            <span className="logo">
-              <Icon name="gamepad" />
-            </span>
-            Games Collection
-          </div>
-          {failed ? (
-            <>
-              <h1 className="login-h" id="boot-h">
-                Can’t reach the server
-              </h1>
-              <Banner icon="cloud-off" warn role="alert" className="login-banner">
-                Check that the container is running on the NAS, then try again.
-              </Banner>
-              <button type="button" className="btn btn-primary btn-block" onClick={onRetry}>
-                <Icon name="refresh" className="icon-sm" />
-                Try again
-              </button>
-            </>
-          ) : (
-            <p className="login-sub" id="boot-h" role="status">
-              Loading…
-            </p>
-          )}
-        </section>
+    <div className="login boot">
+      <main className="boot-main">
+        <div className="boot-emblem"><ProductMark size={84} /></div>
+        <h1>Games Collection</h1>
+        {failed ? (
+          <section className="boot-error">
+            <div role="alert">
+              <h2>Can’t reach the server</h2>
+              <p>Check your connection and make sure the container is running on the NAS.</p>
+            </div>
+            <Button icon="refresh" onClick={onRetry} autoFocus>Try again</Button>
+          </section>
+        ) : (
+          <p role="status" className="boot-status">Checking your session…</p>
+        )}
       </main>
+      <Publisher />
     </div>
   );
 }

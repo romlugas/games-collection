@@ -80,7 +80,10 @@ textarea { resize: vertical; }
 .star-input-stars { display: flex; }
 .star-input-star { position: relative; font-size: 1.9rem; line-height: 1; color: var(--border); width: 1.1em; text-align: center; }
 .star-input-star.full { color: var(--star); }
-.star-input-star.half { background: linear-gradient(90deg, var(--star) 50%, var(--border) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.star-input-star { display: grid; place-items: center; --ss-gold: currentColor; }
+.star-input-star svg { width: 1em; height: 1em; }
+.star-half { position: absolute; inset: 0 50% 0 .05em; overflow: hidden; color: var(--star); }
+.star-half svg { display: block; }
 .star-input-star .half { position: absolute; top: 0; bottom: 0; width: 50%; border: 0; background: transparent; cursor: pointer; padding: 0; }
 .star-input-star .half.left { left: 0; }
 .star-input-star .half.right { right: 0; }
@@ -127,7 +130,6 @@ textarea { resize: vertical; }
 .state { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 64px 16px; text-align: center; }
 .state p { margin: 0; }
 .state-title { font-size: 1.2rem; font-weight: 600; }
-.spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
 .form-error { color: var(--danger); margin: 8px 0; }
 .notice { background: var(--surface-2); border-left: 3px solid var(--playing); padding: 8px 12px; border-radius: 6px; margin: 0 0 12px; font-size: 0.9rem; }
 

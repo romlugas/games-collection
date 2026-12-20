@@ -135,21 +135,6 @@
 .link-note .icon { color: var(--accent-text); flex: none; }
 .cform fieldset.field > legend { padding: 0; margin-bottom: 6px; }
 
-/* Statistics: Consoles section */
-.span-12 { grid-column: 1 / -1; }
-.cons-h { display: flex; gap: 8px; align-items: center; font-size: 20px; font-weight: 800; margin-top: 8px; }
-.cons-h .btn { margin-left: auto; }
-.legend .sw.paid { background: var(--border-strong); }
-.legend .sw.est { background: var(--accent); }
-.vbars { display: grid; gap: 12px; margin-top: 8px; }
-.vbars .hb-row { grid-template-columns: 150px 1fr; align-items: start; }
-.vb-pair { position: relative; display: grid; gap: 4px; border-radius: 4px; }
-.vb-line { display: flex; align-items: center; gap: 8px; }
-.vb-bar { height: 14px; border-radius: 0 4px 4px 0; min-width: 3px; }
-.vb-bar.paid { background: var(--border-strong); }
-.vb-bar.est { background: var(--accent); }
-.stats .hb-label { white-space: nowrap; }
-
 @media (max-width: 900px) {
   .cdetail-grid { grid-template-columns: 1fr; padding: 0 16px 24px; gap: 18px; margin-top: -90px; }
   .cdetail-info { padding-top: 0; }
@@ -175,11 +160,8 @@
   .cform .cf-preview, .cform .cf-grid { grid-template-columns: 1fr; }
   .cform .cf-preview .ctile { max-width: 220px; }
   .bottom-nav a { font-size: 11.5px; }
-  .vbars .hb-row { grid-template-columns: 1fr; gap: 4px; }
 }
 @media (forced-colors: active) {
   .ctile { border: 1px solid CanvasText; forced-color-adjust: none; }
   .cond::before { forced-color-adjust: none; }
-  .vb-bar.paid { background: GrayText; forced-color-adjust: none; }
-  .vb-bar.est { background: Highlight; forced-color-adjust: none; }
 }

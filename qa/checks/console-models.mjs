@@ -66,7 +66,7 @@ async function review() {
 
   const p = await page({ url: '/consoles', w: 1280, h: 900 });
   const banner = p.locator('section.mm-banner');
-  await expect('banner counts the suggestions', () => text(banner.locator('b')), (v) => v === `${list.length} consoles could get a model`);
+  await expect('banner counts the suggestions', () => text(banner.locator('b')), (v) => v === `${list.length} model suggestions`);
   await banner.getByRole('button', { name: 'Review' }).click();
   const dialog = p.getByRole('dialog', { name: 'Match models' });
   await dialog.waitFor();
@@ -146,6 +146,12 @@ async function grouped() {
   const stats = await page({ url: '/stats', w: 1280, h: 900 });
   const tile = stats.locator('section[aria-label="Consoles owned"]');
   await expect('statistics: 4 consoles · 2 platforms', () => text(tile.locator('.val')), (v) => /^4 consoles · 2 platforms$/.test(v));
-  const bars = stats.locator('section[aria-labelledby="st-cg"] .hb-bar');
-  await equals('statistics: one bar per platform, PS3 counted once (41, not 123)', async () => await bars.evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')).sort()), ['Game Boy Color: 0 games', 'PS3: 41 games']);
+  const chart = stats.locator('section[aria-labelledby="st-cg"]');
+  await equals('statistics: one bar per platform, PS3 counted once (41, not 123)', () =>
+    chart.locator('.hb-row:has(.hb-bar)').evaluateAll(rows => rows.map(row =>
+      [row.querySelector('.hb-label').title, row.querySelector('.hb-val').textContent]).sort()), [['Game Boy Color', '0'], ['PS3', '41']]);
+  await chart.locator('summary').click();
+  await equals('statistics: accessible table matches the platform totals', () =>
+    chart.getByRole('table', { name: 'Games by console platform' }).locator('tbody tr').evaluateAll(rows =>
+      rows.map(row => [row.cells[0].textContent, row.cells[2].textContent]).sort()), [['Game Boy Color', '0'], ['PS3', '41']]);
 }

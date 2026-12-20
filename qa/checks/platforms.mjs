@@ -71,7 +71,9 @@ async function samePlatform() {
   await go(p, `${APP}/?game=${game.id}`);
   await expect('the game sheet shows the console block', () => p.getByText(/Xbox Series X\|S/).count(), (n) => n > 0);
   const stats = await page({ url: '/stats' });
-  await equals('statistics count the console once, with its games', async () => await stats.locator('section[aria-labelledby="st-cg"] .hb-bar').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label'))), [`${XBOX}: 1 game`]);
+  await equals('statistics count the console once, with its games', () =>
+    stats.locator('section[aria-labelledby="st-cg"] .hb-row:has(.hb-bar)').evaluateAll(rows =>
+      rows.map(row => [row.querySelector('.hb-label').title, row.querySelector('.hb-val').textContent])), [[XBOX, '1']]);
 }
 
 async function filterAndSort() {
@@ -114,7 +116,7 @@ async function legacy() {
   await equals('console Edit: "Genesis (current)" is selected', async () => [await sel.inputValue(), await sel.locator('option:checked').textContent()], ['Genesis', 'Genesis (current)']);
   await equals('console Edit: no model list for a free value', () => dialog.locator('#cf-model-none').count(), 1);
   await dialog.locator('#cf-edition').fill('Fake edition');
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
   await equals('console save: the edition changed, the platform is still "Genesis"', async () => { const c = await consoleItem(owned.id); return [c.edition, c.platform]; }, ['Fake edition', 'Genesis']);
   await equals('the legacy game is not linked to a "Mega Drive" console', async () => (await api(APP, '/api/games')).data.items.map((g) => g.platform), ['Genesis']);
 }
@@ -133,7 +135,7 @@ async function models() {
   const shown = await dialog.getByRole('listbox', { name: 'Model' }).getByRole('option').locator('b').allTextContents();
   await equals('the picker for Xbox Series X|S offers the catalogue models', async () => labels(XBOX).every((l) => shown.map((s) => s.trim()).includes(l)), true);
   await dialog.getByRole('listbox', { name: 'Model' }).getByRole('option').filter({ hasText: 'Series S' }).first().click();
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
   await equals('saved: platform and model changed together', async () => { const c = await consoleItem(created.id); return [c.platform, c.model]; }, [XBOX, 'xboxseries-s']);
 }
 

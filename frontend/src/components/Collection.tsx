@@ -35,11 +35,8 @@ function GameGrid({ games, onOpen, onStatus }: Props) {
       {games.map((g) => (
         <article className="card" key={g.id} data-flip={g.id}>
           <a className="card-link" href={gameHref(g.id)} aria-label={label(g)} onClick={(e) => onLinkClick(e, () => onOpen(g))} />
-          <StatusChip status={g.status} />
-          <div className="quick">
-            <QuickMenu game={g} onStatus={onStatus} onOpen={onOpen} />
-          </div>
           <ShelfCover game={g} />
+          <StatusChip status={g.status} />
           <div className="card-body">
             <h3 className="card-title" title={g.title}>{g.title}</h3>
             <div className="card-meta">
@@ -51,7 +48,10 @@ function GameGrid({ games, onOpen, onStatus }: Props) {
                 </>
               )}
             </div>
-            <div><Rating rating={g.rating} /></div>
+            <div className="card-tools">
+              <div><Rating rating={g.rating} /></div>
+              <QuickMenu game={g} onStatus={onStatus} onOpen={onOpen} />
+            </div>
           </div>
         </article>
       ))}
@@ -114,12 +114,15 @@ function GameTable({ games, sort, order, onSort, onOpen, onStatus }: Props) {
               <td>
                 <div className="title-cell">
                   <div className="thumb"><ShelfCover game={g} /></div>
-                  <a href={gameHref(g.id)} onClick={(e) => onLinkClick(e, () => onOpen(g))}>{g.title}</a>
+                  <div className="title-info">
+                    <a href={gameHref(g.id)} onClick={(e) => onLinkClick(e, () => onOpen(g))}>{g.title}</a>
+                    <span className="row-platform">{g.platform}<span className="row-status"> · {STATUS_LABELS[g.status]}</span></span>
+                  </div>
                 </div>
               </td>
               <td className="col-platform">{g.platform}</td>
-              <td><StatusChip status={g.status} /></td>
-              <td className="num"><Rating rating={g.rating} showNumber /></td>
+              <td className="col-status"><StatusChip status={g.status} /></td>
+              <td className="num col-rating"><Rating rating={g.rating} showNumber /></td>
               <td className="genres col-genres">{g.genres.join(', ')}</td>
               <td className="num col-released">{year(g.releaseDate)}</td>
               <td className="num col-added">{addedFmt(g.createdAt)}</td>

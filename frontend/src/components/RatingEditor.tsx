@@ -1,3 +1,5 @@
+import { StarRow } from './Stars';
+import { Icon } from '../icons';
 import { useRef } from 'react';
 import { usePlayOnChange } from '../useMotion';
 import { clampRating, ratingFillPercent, ratingFromFraction } from '../ratingModel';
@@ -56,8 +58,8 @@ export function RatingEditor({
         onKeyDown={onKeyDown}
         onClick={onClick}
       >
-        <span className="rstars-bg" aria-hidden="true">★★★★★</span>
-        <span ref={fg} className="rstars-fg" aria-hidden="true" style={{ width: `${ratingFillPercent(value)}%` }}>★★★★★</span>
+        <span className="rstars-bg" aria-hidden="true"><StarRow /></span>
+        <span ref={fg} className="rstars-fg" aria-hidden="true" style={{ width: `${ratingFillPercent(value)}%` }}><StarRow /></span>
       </span>
       <span className="rating-num rating-value">{value == null ? 'Not rated' : `${value}/10`}</span>
       <span className="stepper" role="group" aria-label="Adjust rating">
@@ -68,7 +70,7 @@ export function RatingEditor({
           disabled={disabled || value == null || value <= 1}
           onClick={() => set((value ?? 1) - 1)}
         >
-          −
+          <Icon name="minus" className="icon-sm" />
         </button>
         <button
           type="button"
@@ -77,7 +79,7 @@ export function RatingEditor({
           disabled={disabled || (value ?? 0) >= 10}
           onClick={() => set((value ?? 0) + 1)}
         >
-          +
+          <Icon name="plus" className="icon-sm" />
         </button>
       </span>
       {value != null && (

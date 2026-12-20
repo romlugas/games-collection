@@ -1,15 +1,15 @@
 import type { CSSProperties } from 'react';
 import { consoleHue, tileLine } from '../consoleModel';
-import { Icon } from '../icons';
+import { HardwareArt } from './HardwareArt';
 import { CONDITION_LABELS, type Condition, type Console } from '../types';
 
-/** Generated tile instead of a photo (ADR-16): platform label on a family colour band, model (else edition) under it. Decorative. */
+/** Generated tile instead of a photo (ADR-16): a family illustration or compact platform label. Decorative. */
 export function ConsoleTile({ console: c, size }: { console: Pick<Console, 'platform' | 'edition'> & Partial<Pick<Console, 'modelLabel'>>; size?: 'lg' | 'sm' }) {
   return (
     <div className={`ctile${size ? ` ${size}` : ''}`} style={{ '--h': consoleHue(c.platform) } as CSSProperties} aria-hidden="true">
-      <Icon name="console" className="ctile-ico" />
-      <span className="ctile-name">{c.platform}</span>
-      <span className="ctile-ed">{tileLine(c)}</span>
+      {size === 'sm' ? <span className="ctile-name">{c.platform}</span> : (
+        <HardwareArt platform={c.platform} variant={[tileLine(c), c.edition].join(' ')} />
+      )}
     </div>
   );
 }

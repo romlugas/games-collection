@@ -1,3 +1,5 @@
+import { useScrollLock } from '../useScrollLock';
+import { isolateDialog } from '../dialogFocus';
 import { useEffect, useRef } from 'react';
 import { Icon } from '../icons';
 import { SORT_MENU, defaultOrder } from '../filterModel';
@@ -30,11 +32,11 @@ export function FilterSheet({
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
+  useScrollLock();
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     ref.current?.focus();
+    const restore = isolateDialog(ref.current);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeRef.current();
       // Keep Tab inside the sheet.
@@ -52,10 +54,14 @@ export function FilterSheet({
         }
       }
     };
+    const viewport = window.matchMedia?.('(min-width: 761px)');
+    const onResize = () => { if (viewport?.matches) closeRef.current(); };
+    viewport?.addEventListener?.('change', onResize);
     document.addEventListener('keydown', onKey);
     return () => {
+      restore();
+      viewport?.removeEventListener?.('change', onResize);
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
       opener?.focus();
     };
   }, []);

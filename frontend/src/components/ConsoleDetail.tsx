@@ -10,7 +10,7 @@ import { ConsoleMedia } from './ConsoleMedia';
 import { DeltaText } from './Consoles';
 import { formatDate } from './GameDetail';
 import { IgdbLogoPicker } from './IgdbPickers';
-import { gameHref, onLinkClick, ShelfCover } from './ShelfParts';
+import { gameHref, onLinkClick, ShelfCover, StatusLabel } from './ShelfParts';
 import { useToast } from './Toast';
 
 const STATUS_NAME = { owned: 'Owned', wishlist: 'Wishlist' } as const;
@@ -19,6 +19,11 @@ const STATUS_NAME = { owned: 'Owned', wishlist: 'Wishlist' } as const;
 export function SerialNumber({ serial, onAnnounce }: { serial: string; onAnnounce?: (msg: string) => void }) {
   const [shown, setShown] = useState(false);
   const showToast = useToast();
+  useEffect(() => {
+    const hide = () => { if (document.hidden) setShown(false); };
+    document.addEventListener('visibilitychange', hide);
+    return () => document.removeEventListener('visibilitychange', hide);
+  }, []);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(serial);
@@ -29,7 +34,12 @@ export function SerialNumber({ serial, onAnnounce }: { serial: string; onAnnounc
   };
   return (
     <span className="serial">
-      {shown ? <span className="serial-val">{serial}</span> : <span className="serial-hidden" aria-label="Serial number hidden">••••••••</span>}
+      {shown ? <span className="serial-val">{serial}</span> : (
+        <>
+          <span className="serial-hidden" aria-hidden="true">••••••••</span>
+          <span className="sr-only">Serial number hidden</span>
+        </>
+      )}
       <button type="button" className="btn btn-sm" aria-pressed={shown} onClick={() => setShown((s) => !s)}>
         <Icon name={shown ? 'eye-off' : 'eye'} className="icon-sm" />
         {shown ? 'Hide' : 'Show'}
@@ -76,7 +86,7 @@ export function ConsoleDetail({
   onClose: () => void;
   onEdit: (c: Console) => void;
   onDelete: (c: Console) => void;
-  onPatch: (c: Console, patch: ConsoleInput) => Promise<void>;
+  onPatch: (c: Console, patch: ConsoleInput) => Promise<boolean | void>;
   onOpenGame: (g: Game) => void;
   onShowGames: (platform: string) => void;
   onAddGame: () => void;
@@ -91,6 +101,7 @@ export function ConsoleDetail({
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   const notesButton = useRef<HTMLButtonElement>(null);
+  const [saving, setSaving] = useState(false);
   const [editingNotes, setEditingNotes] = useState(false);
   const [draft, setDraft] = useState('');
   const [announce, setAnnounce] = useState('');
@@ -153,58 +164,35 @@ export function ConsoleDetail({
 
   return (
     <>
-      <button type="button" className="btn btn-ghost btn-sm detail-back" onClick={onClose}>
-        <Icon name="chevron-left" className="icon-sm" />
-        {backLabel}
-      </button>
+      <div className="game-toolbar">
+        <button type="button" className="btn btn-ghost btn-sm detail-back" onClick={onClose}>
+          <Icon name="chevron-left" className="icon-sm" />
+          {backLabel}
+        </button>
+        <button type="button" className="btn btn-primary" onClick={() => onEdit(c)} disabled={saving}>
+          <Icon name="edit" className="icon-sm" />
+          Edit
+        </button>
+      </div>
       <article className="cdetail" aria-labelledby="cd-title" style={{ '--h': consoleHue(c.platform) } as React.CSSProperties}>
-        <div className="cdetail-hero" aria-hidden="true" />
-        <div className="cdetail-grid">
-          <div className="cdetail-side">
-            <ConsoleMedia console={c} size="lg" />
-            <div className="cdetail-actions">
-              <button type="button" className="btn" onClick={() => onEdit(c)}>
-                <Icon name="edit" className="icon-sm" />
-                Edit
-              </button>
-              <button type="button" className="btn btn-danger-outline" onClick={() => onDelete(c)}>
-                <Icon name="trash" className="icon-sm" />
-                Delete
-              </button>
-              {onAddAnother && (
-                <button type="button" className="btn ig-wide-btn" onClick={() => onAddAnother(c)}>
-                  <Icon name="plus" className="icon-sm" />
-                  Add another {c.platform}
-                </button>
-              )}
-              {igdbEnabled && (
-                <button ref={chooseLogo} type="button" className="btn ig-wide-btn" onClick={() => setPicking(true)}>
-                  <Icon name="image" className="icon-sm" />
-                  Choose logo (IGDB)
-                </button>
-              )}
-              {c.imageUrl && (
-                <button type="button" className="btn btn-ghost ig-wide-btn" aria-disabled={removingLogo} onClick={() => void removeLogo()}>
-                  <Icon name="x" className="icon-sm" />
-                  Remove logo
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="cdetail-info">
+        <header className="console-hero">
+          <ConsoleMedia console={c} size="lg" />
+          <div>
             <div className="chips">
               <span className="chip chip-static">
                 <Icon name="console" className="icon-sm" />
-                {c.platform}
+                {group ?? 'Console'}
               </span>
-              {group && <span className="chip chip-static">{group}</span>}
+              {isOwned && <CondBadge condition={c.condition} />}
             </div>
             <h1 id="cd-title" className="cdetail-title" tabIndex={-1} ref={title}>
               {c.platform}
               {sub && <span>{sub}</span>}
             </h1>
-
+          </div>
+        </header>
+        <div className="cdetail-grid">
+          <div className="cdetail-info">
             <section className="cblock" aria-labelledby="cs-h">
               <h2 id="cs-h" className="block-h">Status</h2>
               <div className="segmented" role="group" aria-labelledby="cs-h">
@@ -213,12 +201,18 @@ export function ConsoleDetail({
                     key={s}
                     type="button"
                     aria-pressed={c.status === s}
-                    onClick={() => {
+                    disabled={saving}
+                    onClick={async () => {
                       if (c.status === s) return;
-                      void onPatch(c, { status: s }).then(() => setAnnounce(`Status: ${STATUS_NAME[s]}`));
+                      setSaving(true);
+                      try {
+                        if (await onPatch(c, { status: s }) !== false) setAnnounce('Status: ' + STATUS_NAME[s]);
+                      } finally {
+                        setSaving(false);
+                      }
                     }}
                   >
-                    <span className={`status ${s}`} style={{ border: 0, background: 'none', padding: 0 }}>{STATUS_NAME[s]}</span>
+                    <span className={`status ${s}`} style={{ border: 0, background: 'none', padding: 0 }}><StatusLabel status={s} /></span>
                   </button>
                 ))}
               </div>
@@ -249,10 +243,10 @@ export function ConsoleDetail({
                     {isOwned && diff != null && <small><DeltaText diff={diff} /></small>}
                   </dd>
                 </div>
-                {c.serialNumber && (
-                  <div>
+                {isOwned && c.serialNumber && (
+                  <div className="serial-fact">
                     <dt>Serial number</dt>
-                    <dd><SerialNumber key={c.id} serial={c.serialNumber} onAnnounce={setAnnounce} /></dd>
+                    <dd><SerialNumber key={c.serialNumber} serial={c.serialNumber} onAnnounce={setAnnounce} /></dd>
                   </div>
                 )}
               </dl>
@@ -300,24 +294,29 @@ export function ConsoleDetail({
               {editingNotes ? (
                 <form
                   className="notes-form"
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
+                    if (saving) return;
                     const next = draft.trim() === '' ? null : draft;
-                    if (next !== c.notes) void onPatch(c, { notes: next });
-                    closeNotes();
+                    setSaving(true);
+                    try {
+                      if (next === c.notes || await onPatch(c, { notes: next }) !== false) closeNotes();
+                    } finally {
+                      setSaving(false);
+                    }
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') {
                       e.stopPropagation();
-                      closeNotes();
+                      if (!saving) closeNotes();
                     }
                   }}
                 >
                   <label className="sr-only" htmlFor="cn-ta">Notes</label>
-                  <textarea id="cn-ta" className="textarea" value={draft} autoFocus maxLength={2000} onChange={(e) => setDraft(e.target.value)} />
+                  <textarea id="cn-ta" readOnly={saving} className="textarea" value={draft} autoFocus maxLength={2000} onChange={(e) => setDraft(e.target.value)} />
                   <div className="form-actions">
-                    <button type="button" className="btn" onClick={closeNotes}>Cancel</button>
-                    <button type="submit" className="btn btn-primary">Save notes</button>
+                    <button type="button" className="btn" disabled={saving} onClick={closeNotes}>Cancel</button>
+                    <button type="submit" className="btn btn-primary" disabled={saving}>Save notes</button>
                   </div>
                 </form>
               ) : c.notes ? (
@@ -357,7 +356,7 @@ export function ConsoleDetail({
                 <div className="cgames-row">
                   {own.slice(0, 5).map((g) => (
                     <article className="card" key={g.id}>
-                      <a className="card-link" href={gameHref(g.id)} aria-label={`${g.title}, ${g.platform}`} onClick={(e) => onLinkClick(e, () => onOpenGame(g))} />
+                      <a className="card-link" href={'/' + gameHref(g.id)} aria-label={`${g.title}, ${g.platform}`} onClick={(e) => onLinkClick(e, () => onOpenGame(g))} />
                       <ShelfCover game={g} />
                       <div className="card-body"><h3 className="card-title" title={g.title}>{g.title}</h3></div>
                     </article>
@@ -386,6 +385,31 @@ export function ConsoleDetail({
               <div><dt>Added</dt><dd>{formatDate(c.createdAt)}</dd></div>
               <div><dt>Last updated</dt><dd>{formatDate(c.updatedAt)}</dd></div>
             </dl>
+          </div>
+          <div className="cdetail-actions" role="group" aria-label="Manage console">
+            <h2>Manage console</h2>
+            {onAddAnother && (
+              <button type="button" className="btn ig-wide-btn" onClick={() => onAddAnother(c)}>
+                <Icon name="plus" className="icon-sm" />
+                Add another {c.platform}
+              </button>
+            )}
+            {igdbEnabled && (
+              <button ref={chooseLogo} type="button" className="btn ig-wide-btn" onClick={() => setPicking(true)}>
+                <Icon name="image" className="icon-sm" />
+                Choose logo (IGDB)
+              </button>
+            )}
+            {c.imageUrl && (
+              <button type="button" className="btn btn-ghost ig-wide-btn" aria-disabled={removingLogo} onClick={() => void removeLogo()}>
+                <Icon name="x" className="icon-sm" />
+                Remove logo
+              </button>
+            )}
+            <button type="button" className="btn btn-danger-outline" onClick={() => onDelete(c)} disabled={saving}>
+              <Icon name="trash" className="icon-sm" />
+              Delete
+            </button>
           </div>
         </div>
       </article>

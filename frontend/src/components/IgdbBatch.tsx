@@ -1,5 +1,6 @@
 // ADR-19 "Batch fill" (design/igdb-batch.html): Choose → Find → Review → Save → Summary in one dialog.
 // Nothing is written before Save, and Save never replaces an image (onlyIfEmpty). Closing or leaving stops the run.
+import { ProgressBar } from '@shradsoft/ui';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { pickConsoleLogo, pickGameCover, suggestConsoleLogo, suggestGameCover } from '../api';
 import { Icon, type IconName } from '../icons';
@@ -217,7 +218,7 @@ export function IgdbBatch({
 
   return (
     <>
-      <Modal title="Find missing images" className="bf-dialog" wide exitOnClose={phase !== 'save'} onClose={requestClose}>
+      <Modal title="Find missing images" className="bf-dialog image-dialog" wide exitOnClose={phase !== 'save'} onClose={requestClose}>
         <ol className="bf-steps" aria-label="Steps">
           {STEPS.map((name, i) => (
             <li key={name} aria-current={i === STEP_OF[phase] ? 'step' : undefined} className={i < STEP_OF[phase] ? 'done' : undefined}>
@@ -256,7 +257,7 @@ export function IgdbBatch({
                   none="Every console already has a logo."
                 />
               </fieldset>
-              <p className="set-note">It takes about a second for every 4 items. Keep this screen open: leaving it stops the search.</p>
+              <p className="set-note">Keep this screen open during the search. You can stop early to review partial results.</p>
               <div className="pi-foot">
                 <button type="button" className="btn" onClick={finish}>Cancel</button>
                 <button type="button" className="btn btn-primary" aria-disabled={count === 0} onClick={() => void find()}>
@@ -283,10 +284,10 @@ export function IgdbBatch({
                     Looking for <b>{item.name}</b>
                     {item.kind === 'game' && ` · ${item.game.platform}`}
                   </span>
-                  <span className="bf-spin" aria-hidden="true" />
+                  <Icon name="progress" className="spinner-sm" />
                 </div>
               ))}
-              <p className="set-note">Two items at a time. A failure does not stop the others: you can try it again from the review.</p>
+              <p className="set-note">Two items at a time. You can retry failed searches during review.</p>
               <div className="pi-foot">
                 <button type="button" className="btn bf-left" onClick={finish}>Cancel</button>
                 <button type="button" className="btn" aria-disabled={done === 0} onClick={() => done > 0 && stopAndReview()}>
@@ -331,7 +332,7 @@ export function IgdbBatch({
                   <SaveRow key={e.row.item.key} entry={e} image={images[e.row.item.key]} preview={preview} />
                 ))}
               </ul>
-              <p className="set-note">Each image is either saved completely or not at all. Stop keeps the ones already saved; the rest stay as they are.</p>
+              <p className="set-note">Stopping keeps the images already saved and leaves the rest unchanged.</p>
               <div className="pi-foot">
                 <button type="button" className="btn bf-left" aria-disabled={stopping} onClick={() => !stopping && setStopAsked(true)}>
                   <Icon name="x" className="icon-sm" />
@@ -424,13 +425,9 @@ function Progress({ label, done, total }: { label: string; done: number; total: 
   const spoken = done === total ? done : done - (done % 5);
   return (
     <div className="bf-prog">
-      <p className="bf-prog-top" aria-hidden="true">
-        {label}… <span>{done} of {total}</span>
-      </p>
+      <ProgressBar label={label} value={done} max={total} />
+      <p className="set-note tnum" aria-hidden="true">{done} of {total}</p>
       <p className="sr-only" role="status" aria-live="polite">{label}… {spoken} of {total}</p>
-      <div className="bf-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
-        <i style={{ transform: `scaleX(${total ? done / total : 0})` }} />
-      </div>
     </div>
   );
 }
@@ -612,7 +609,7 @@ function SaveRow({ entry, image, preview }: { entry: SaveEntry; image?: { game?:
         {entry.error && <small>{entry.error}</small>}
       </span>
       <span className="bf-st">
-        {state === 'saving' && <span className="bf-spin" aria-hidden="true" />}
+        {state === 'saving' && <Icon name="progress" className="spinner-sm" />}
         {text[state]}
       </span>
     </li>
