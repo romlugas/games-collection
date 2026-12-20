@@ -2,16 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, deleteCover, deleteGame, getGame, pickGameCover, refreshMetadata, updateGame, uploadCover } from '../api';
 import { Icon } from '../icons';
 import { formatDate, plainText } from '../textFormat';
-import { STATUS_LABELS, type Game, type GameInput, type Status } from '../types';
-import { hue } from './Cover';
-import { ConfirmDelete } from './ConfirmDelete';
+import { STATUS_LABELS, type Game, type GameInput } from '../types';
+import { ConfirmDelete, DiscardChanges } from './ConfirmDelete';
 import { GameForm, type GameFormValues } from './GameForm';
 import { IgdbCoverPicker } from './IgdbPickers';
 import { keptCover } from '../rawgLinkModel';
-import { Modal } from './Modal';
+import { EditHeading, Modal } from './Modal';
 import { RawgSearch } from './RawgSearch';
 import { RatingEditor } from './RatingEditor';
-import { ShelfCover } from './ShelfParts';
+import { GAME_STATUS_ORDER, ShelfCover, StatusChoice } from './ShelfParts';
 import { useToast } from './Toast';
 import { consoleName, modelOrder, playsOn } from '../consoleModel';
 import { isPcPlatform } from '../platformList';
@@ -19,9 +18,6 @@ import { consoleHref } from './ConsoleParts';
 import { ConsoleMedia } from './ConsoleMedia';
 import { onLinkClick } from './ShelfParts';
 import { CONDITION_LABELS, type Console, type ModelPlatform } from '../types';
-
-/** Status order of the mockup's segmented control. */
-const STATUS_ORDER: Status[] = ['owned', 'playing', 'completed', 'wishlist'];
 
 export { formatDate, plainText };
 
@@ -45,6 +41,7 @@ type Patch = Partial<Pick<GameInput, 'status' | 'rating' | 'notes'>>;
 export function GameDetail({
   id,
   initial,
+  backLabel = 'Back to collection',
   metadataEnabled,
   games = [],
   onClose,
@@ -59,6 +56,7 @@ export function GameDetail({
 }: {
   id: number;
   initial?: Game;
+  backLabel?: string;
   metadataEnabled: boolean;
   /** The whole collection, for the "already in your collection" note of the RAWG link dialog. */
   games?: Game[];
@@ -78,6 +76,9 @@ export function GameDetail({
   const showToast = useToast();
   const [game, setGame] = useState<Game | null>(initial ?? null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [discard, setDiscard] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [linking, setLinking] = useState(false);
@@ -95,11 +96,19 @@ export function GameDetail({
   const deleteButton = useRef<HTMLButtonElement>(null);
   const notesButton = useRef<HTMLButtonElement>(null);
 
+  // A slow initial read must not undo changes made while it was in flight.
+  const revision = useRef(0);
   const load = useCallback(() => {
+    const started = revision.current;
     setLoadError(null);
     let live = true;
     getGame(id)
-      .then((g) => live && setGame(g))
+      .then((g) => {
+        if (live && started === revision.current) {
+          server.current = g;
+          setGame(g);
+        }
+      })
       .catch((e: unknown) => live && setLoadError(e instanceof Error ? e.message : 'Failed to load'));
     return () => {
       live = false;
@@ -131,6 +140,11 @@ export function GameDetail({
         setGame({ ...g, ...queued.current });
         onChanged(g);
       } catch (e) {
+        const unsaved = { ...patch, ...queued.current };
+        if ('notes' in unsaved) {
+          setNotesDraft(unsaved.notes ?? '');
+          setEditingNotes(true);
+        }
         queued.current = {};
         if (server.current) setGame(server.current);
         showToast(`Couldn’t save: ${e instanceof Error ? e.message : 'request failed'}`, { tone: 'error' });
@@ -141,6 +155,7 @@ export function GameDetail({
 
   const save = useCallback(
     (patch: Patch) => {
+      revision.current++;
       server.current = server.current ?? game;
       queued.current = { ...queued.current, ...patch };
       setGame((g) => (g ? { ...g, ...patch } : g));
@@ -156,7 +171,7 @@ export function GameDetail({
       <div className="detail-state" role={loadError ? 'alert' : 'status'}>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
           <Icon name="chevron-left" className="icon-sm" />
-          Back to collection
+          {backLabel}
         </button>
         {loadError ? (
           <>
@@ -173,11 +188,21 @@ export function GameDetail({
   }
 
   const closeEdit = () => {
+    setDirty(false);
+    setSubmitting(false);
+    setDiscard(false);
     setEditing(false);
     requestAnimationFrame(() => editButton.current?.focus());
   };
 
+  const requestCloseEdit = () => {
+    if (submitting || confirming || discard || busy) return;
+    if (dirty) setDiscard(true);
+    else closeEdit();
+  };
+
   const refresh = async () => {
+    revision.current++;
     setBusy('refresh');
     try {
       const g = await refreshMetadata(game.id);
@@ -205,73 +230,39 @@ export function GameDetail({
     }
   };
 
-  const h = hue(game.title);
   const released = formatDate(game.releaseDate);
   const canRefresh = metadataEnabled && game.rawgId != null;
 
   return (
     <>
-      <button type="button" className="btn btn-ghost btn-sm detail-back" onClick={onClose}>
-        <Icon name="chevron-left" className="icon-sm" />
-        Back to collection
-      </button>
-      <article className="detail-page" aria-labelledby="gd-title">
-        <div
-          className="detail-hero"
-          aria-hidden="true"
-          style={{ background: `radial-gradient(80% 140% at 20% 0%, hsl(${h} 80% 55% / .55), transparent 60%), linear-gradient(120deg, hsl(${h} 55% 32%), hsl(${(h + 40) % 360} 50% 18%))` }}
-        />
-        <div className="detail-grid">
-          <div className="detail-cover">
-            <div className="ig-coverbox">
-              <ShelfCover game={game} />
-              {igdbEnabled && !game.coverUrl && (
-                <button type="button" className="btn btn-sm ig-incover" onClick={() => setChoosingCover(true)}>
-                  <Icon name="image" className="icon-sm" />
-                  Choose cover (IGDB)
-                </button>
-              )}
-            </div>
-            <div className="detail-actions">
-              <button ref={editButton} type="button" className="btn" onClick={() => {
-                editBase.current = toFormValues(game);
-                setEditing(true);
-              }}>
-                <Icon name="edit" className="icon-sm" />
-                Edit
+      <div className="game-toolbar">
+        <button type="button" className="btn btn-ghost btn-sm detail-back" onClick={onClose}>
+          <Icon name="chevron-left" className="icon-sm" />
+          {backLabel}
+        </button>
+        <button ref={editButton} type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => {
+          editBase.current = toFormValues(game);
+          setEditing(true);
+        }}>
+          <Icon name="edit" className="icon-sm" />
+          Edit
+        </button>
+      </div>
+      <article className="detail-page game-page" aria-labelledby="gd-title">
+        <header className="game-hero">
+          {game.coverUrl && (
+            <img key={game.coverUrl} className="game-landscape" src={game.coverUrl} alt="" onError={e => { e.currentTarget.hidden = true; }} />
+          )}
+          <div className="game-poster">
+            <ShelfCover game={game} />
+            {igdbEnabled && !game.coverUrl && (
+              <button type="button" className="btn ig-incover" onClick={() => setChoosingCover(true)}>
+                <Icon name="image" className="icon-sm" />
+                <span>Choose cover</span>
               </button>
-              {canRefresh && (
-                <button type="button" className="btn" onClick={refresh} disabled={busy !== null}>
-                  <Icon name="refresh" className="icon-sm" />
-                  {busy === 'refresh' ? 'Refreshing…' : 'Refresh metadata'}
-                </button>
-              )}
-              {metadataEnabled && (
-                <button type="button" className="btn" onClick={() => setLinking(true)} disabled={busy !== null}>
-                  <Icon name="link" className="icon-sm" />
-                  {game.rawgId == null ? 'Link to RAWG' : 'Fix RAWG link'}
-                </button>
-              )}
-              {igdbEnabled && (
-                <button ref={coverButton} type="button" className="btn" onClick={() => setChoosingCover(true)} disabled={busy !== null}>
-                  <Icon name="image" className="icon-sm" />
-                  <span>Choose cover<span className="ig-suffix"> (IGDB)</span></span>
-                </button>
-              )}
-              <button
-                ref={deleteButton}
-                type="button"
-                className="btn btn-danger-outline"
-                onClick={() => setConfirming(true)}
-                disabled={busy !== null}
-              >
-                <Icon name="trash" className="icon-sm" />
-                Delete
-              </button>
-            </div>
+            )}
           </div>
-
-          <div className="detail-main">
+          <div className="game-heading">
             <div className="chips">
               <span className="chip chip-static">
                 <Icon name="gamepad" className="icon-sm" />
@@ -297,11 +288,14 @@ export function GameDetail({
                 ))}
               </ul>
             )}
-
+          </div>
+        </header>
+        <div className="game-content">
+          <div className="detail-main">
             <section className="detail-block" aria-labelledby="st-h">
               <h2 id="st-h" className="block-h">Status</h2>
               <div className="segmented" role="group" aria-labelledby="st-h">
-                {STATUS_ORDER.map((s) => (
+                {GAME_STATUS_ORDER.map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -312,9 +306,7 @@ export function GameDetail({
                       setAnnounce(`Status: ${STATUS_LABELS[s]}`);
                     }}
                   >
-                    <span className={`status ${s}`} style={{ border: 0, background: 'none', padding: 0 }}>
-                      {STATUS_LABELS[s]}
-                    </span>
+                    <StatusChoice status={s} />
                   </button>
                 ))}
               </div>
@@ -467,34 +459,85 @@ export function GameDetail({
               </div>
             </dl>
           </div>
+          <div className="detail-actions" role="group" aria-label="Manage game">
+            <h2>Manage game</h2>
+            {canRefresh && (
+              <button type="button" className="btn" onClick={refresh} disabled={busy !== null}>
+                <Icon name="refresh" className="icon-sm" />
+                {busy === 'refresh' ? 'Refreshing…' : 'Refresh metadata'}
+              </button>
+            )}
+            {metadataEnabled && (
+              <button type="button" className="btn" onClick={() => setLinking(true)} disabled={busy !== null}>
+                <Icon name="link" className="icon-sm" />
+                {game.rawgId == null ? 'Link to RAWG' : 'Fix RAWG link'}
+              </button>
+            )}
+            {igdbEnabled && (
+              <button ref={coverButton} type="button" className="btn" onClick={() => setChoosingCover(true)} disabled={busy !== null}>
+                <Icon name="image" className="icon-sm" />
+                <span>Choose cover<span className="ig-suffix"> (IGDB)</span></span>
+              </button>
+            )}
+            <button
+              ref={deleteButton}
+              type="button"
+              className="btn btn-danger-outline"
+              onClick={() => setConfirming(true)}
+              disabled={busy !== null}
+            >
+              <Icon name="trash" className="icon-sm" />
+              Delete
+            </button>
+          </div>
         </div>
       </article>
       <p className="sr-only" role="status" aria-live="polite">{announce}</p>
 
       {editing && (
-        <Modal title={`Edit — ${game.title}`} onClose={closeEdit}>
+        <Modal
+          title={`Edit — ${game.title}`}
+          heading={
+            <EditHeading label="Edit game" name={game.title}>
+              <ShelfCover game={game} />
+            </EditHeading>
+          }
+          className="edit-game edit-dialog"
+          onClose={requestCloseEdit}
+          exitOnClose={!dirty && !submitting && !busy}
+          hideClose={submitting}
+        >
           <GameForm
             manual={game.rawgId == null}
-            requireChange
+            editing
+            blocked={busy !== null}
+            onDirtyChange={setDirty}
+            onSavingChange={setSubmitting}
             initial={editBase.current}
             submitLabel="Save changes"
             currentCover={game.rawgId == null && keptCover(game) ? game.coverUrl : null}
             extra={
               game.rawgId != null && (
                 <div className="linked">
-                  <Icon name="info" className="icon-sm" />
-                  <span>
-                    Linked to RAWG #{game.rawgId} · release date, genres and description come from RAWG
-                    {game.coverSource === 'upload'
-                      ? '. Your uploaded cover is kept.'
-                      : game.coverSource === 'igdb'
-                        ? '. Your IGDB cover is kept.'
-                        : ', and so does the cover.'}
-                  </span>
+                  <div>
+                    <strong><Icon name="link" className="icon-sm" />Linked to RAWG #{game.rawgId}</strong>
+                    <p>
+                      {game.coverSource === 'upload' || game.coverSource === 'igdb'
+                        ? `Release date, genres and description. Your ${game.coverSource === 'igdb' ? 'IGDB' : 'uploaded'} cover is kept.`
+                        : 'Release date, genres, description and cover.'}
+                    </p>
+                  </div>
                   {metadataEnabled && (
-                    <button type="button" className="btn btn-sm" onClick={refresh} disabled={busy !== null}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={refresh}
+                      disabled={busy !== null || submitting}
+                      aria-label={busy === 'refresh' ? 'Refreshing…' : 'Refresh metadata'}
+                      title="Refresh metadata"
+                    >
                       <Icon name="refresh" className="icon-sm" />
-                      {busy === 'refresh' ? 'Refreshing…' : 'Refresh metadata'}
+                      <span>{busy === 'refresh' ? 'Refreshing…' : 'Refresh metadata'}</span>
                     </button>
                   )}
                 </div>
@@ -503,16 +546,19 @@ export function GameDetail({
             footerStart={
               <button
                 ref={editDeleteButton}
+                aria-label="Delete game"
+                disabled={submitting || busy !== null}
                 type="button"
                 className="btn btn-danger-outline"
                 onClick={() => setConfirming(true)}
               >
                 <Icon name="trash" className="icon-sm" />
-                Delete game
+                <span>Delete game</span>
               </button>
             }
-            onCancel={closeEdit}
+            onCancel={requestCloseEdit}
             onSubmit={async (v, cover, removeCover) => {
+              revision.current++;
               const base = editBase.current;
               const patch: Partial<GameInput> = {};
               if (v.title !== base.title) patch.title = v.title;
@@ -560,6 +606,7 @@ export function GameDetail({
             game,
             games,
             onLinked: (g) => {
+              revision.current++;
               server.current = g;
               setGame(g);
               onChanged(g);
@@ -580,6 +627,7 @@ export function GameDetail({
           uploadedCover={game.coverSource === 'upload' ? game.coverUrl : null}
           onClose={() => setChoosingCover(false)}
           onApply={async (r) => {
+            revision.current++;
             const g = await pickGameCover(game.id, r.imageId);
             // Only the cover fields: a change still being saved stays on screen.
             const merged = { ...(server.current ?? game), coverUrl: g.coverUrl, coverSource: g.coverSource, updatedAt: g.updatedAt };
@@ -596,6 +644,7 @@ export function GameDetail({
         />
       )}
 
+      {discard && <DiscardChanges onKeep={() => setDiscard(false)} onDiscard={closeEdit} />}
       {confirming && (
         <ConfirmDelete
           title={game.title}

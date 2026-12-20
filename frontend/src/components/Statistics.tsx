@@ -1,5 +1,7 @@
+import { Metric } from '@shradsoft/ui';
+import { ShelfCover } from './ShelfParts';
 import { useMemo } from 'react';
-import { computeConsoleStats, computeStats, pct, type ConsoleStats, type Count } from '../statsModel';
+import { computeConsoleStats, computeStats, type ConsoleStats, type Count } from '../statsModel';
 import { STATUS_LABELS, type Console, type Game } from '../types';
 import { formatEur } from '../money';
 import { Icon } from '../icons';
@@ -8,15 +10,19 @@ import { EmptyState } from './States';
 
 /** Charts need a few games to say anything. */
 const MIN_GAMES = 3;
+const share = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
 
-function TableView({ head, rows }: { head: string; rows: Count[] }) {
+function TableView({ head, rows }: { head: string; rows: (Count & { sub?: string })[] }) {
+  const hasUnits = rows.some(r => r.sub);
+  const subject = hasUnits ? 'console platform' : head;
   return (
     <details className="tbl">
-      <summary>Show as table</summary>
-      <table>
+      <summary><Icon name="list" className="icon-sm" />Show as table<span className="sr-only"> by {subject}</span><Icon name="chevron-down" className="icon-sm" /></summary>
+      <table aria-label={`Games by ${subject}`}>
         <thead>
           <tr>
             <th scope="col">{head}</th>
+            {hasUnits && <th scope="col">Consoles</th>}
             <th scope="col">Games</th>
           </tr>
         </thead>
@@ -24,6 +30,7 @@ function TableView({ head, rows }: { head: string; rows: Count[] }) {
           {rows.map((r) => (
             <tr key={r.label}>
               <th scope="row">{r.label}</th>
+              {hasUnits && <td>{r.sub}</td>}
               <td>{r.count}</td>
             </tr>
           ))}
@@ -47,14 +54,10 @@ function HBars({ rows, head }: { rows: (Count & { sub?: string })[]; head: strin
               {r.sub && <small className="hb-sub">{r.sub}</small>}
             </span>
             <span className="hb-track">
-              <span
-                className="hb-bar"
-                style={{ width: `${(r.count / max) * 100}%` }}
-                tabIndex={0}
-                data-tip={`${r.label}: ${plural(r.count)}`}
-                aria-label={`${r.label}: ${plural(r.count)}`}
-              />
-              <span className="hb-val" aria-hidden="true">{r.count}</span>
+              <span className="hb-rail" aria-hidden="true">
+                <span className="hb-bar" style={{ width: `${(r.count / max) * 100}%` }} />
+              </span>
+              <span className="hb-val">{r.count}</span>
             </span>
           </div>
         ))}
@@ -66,21 +69,16 @@ function HBars({ rows, head }: { rows: (Count & { sub?: string })[]; head: strin
 
 function Columns({ rows, head, tip }: { rows: Count[]; head: string; tip: (r: Count) => string }) {
   const max = Math.max(1, ...rows.map((r) => r.count));
-  const peak = rows.reduce((b, r) => (r.count > b.count ? r : b), rows[0]);
   return (
     <>
       <div className="cols-chart" role="list">
         {rows.map((r) => (
           <div className="col" role="listitem" key={r.label}>
-            <div className="col-plot">
-              {r === peak && r.count > 0 && <span className="col-val" aria-hidden="true">{r.count}</span>}
-              <span
-                className="col-bar"
-                style={{ height: `${(r.count / max) * 100}%` }}
-                tabIndex={0}
-                data-tip={tip(r)}
-                aria-label={tip(r)}
-              />
+            <span className="sr-only">{tip(r)}</span>
+            <div className="col-plot" aria-hidden="true">
+              <span className="col-bar" style={{ height: `${(r.count / max) * 100}%` }}>
+                <span className="col-val">{r.count}</span>
+              </span>
             </div>
             <span className="col-x" aria-hidden="true">{r.label.split(' ')[0]}</span>
           </div>
@@ -114,6 +112,7 @@ export function Statistics({ games, consoles = [], onGoCollection, onGoConsoles 
     );
   }
 
+  const covers = games.filter(g => g.status !== 'wishlist' && g.coverUrl).slice(0, 3);
   const months = s.perMonth;
   const range = `${months[0].label} – ${months[months.length - 1].label}`;
   const playingNames =
@@ -127,9 +126,14 @@ export function Statistics({ games, consoles = [], onGoCollection, onGoConsoles 
   return (
     <div className="stats">
       <section className="panel hero-tile span-4" aria-label="Games in collection">
-        <span className="muted" style={{ fontWeight: 600 }}>Games in your collection</span>
-        <span className="hero-num tnum">{s.collection}</span>
-        <span className="muted" style={{ fontSize: 14 }}>plus {s.wishlist} on the wishlist</span>
+        <div className="stat-total">
+          <span>Games in your collection</span>
+          <strong className="hero-num tnum">{s.collection}</strong>
+          <span>{s.wishlist} on the wishlist</span>
+        </div>
+        <div className="stat-covers" aria-hidden="true">
+          {covers.length ? covers.map(g => <ShelfCover key={g.id} game={g} />) : <Icon name="library" />}
+        </div>
       </section>
 
       <section className="panel span-8" aria-labelledby="st-status">
@@ -137,34 +141,32 @@ export function Statistics({ games, consoles = [], onGoCollection, onGoConsoles 
           <h2 id="st-status">By status</h2>
           <p className="panel-sub">All {s.all} games, including the wishlist</p>
         </div>
-        <div className="stack" role="list" aria-label="Status split">
-          {s.byStatus
-            .filter((r) => r.count > 0)
-            .map((r) => {
-              const tip = `${STATUS_LABELS[r.status]}: ${plural(r.count)} (${pct(r.count, s.all)}%)`;
-              return (
-                <span
-                  key={r.status}
-                  className="seg"
-                  role="listitem"
-                  style={{ flex: r.count, background: `var(--${r.status})` }}
-                  tabIndex={0}
-                  data-tip={tip}
-                  aria-label={tip}
-                />
-              );
-            })}
+        <div className="status-breakdown">
+          <div className="status-ring" aria-hidden="true">
+            <svg viewBox="0 0 120 120" fill="none" strokeWidth="13">
+              {s.byStatus.map(({status, count}, i) => {
+                if (!count) return null;
+                const start = s.byStatus.slice(0, i).reduce((n, r) => n + r.count, 0);
+                const length = count / s.all * 100;
+                const gap = count === s.all ? 0 : Math.min(.65, length / 4);
+                return <circle key={status} cx="60" cy="60" r="52" pathLength="100"
+                  stroke={`var(--${status})`} strokeDasharray={`${length - gap} 100`}
+                  strokeDashoffset={-start / s.all * 100} transform="rotate(-90 60 60)" />;
+              })}
+            </svg>
+            <strong>{s.all}</strong>
+          </div>
+          <ul className="legend">
+            {s.byStatus.map(r => (
+              <li key={r.status}>
+                <span className="sw" style={{ background: `var(--${r.status})` }} aria-hidden="true" />
+                {STATUS_LABELS[r.status]}
+                <b className="tnum">{r.count}</b>
+                <span className="muted tnum">{share.format(r.count / s.all)}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="legend">
-          {s.byStatus.map((r) => (
-            <li key={r.status}>
-              <span className="sw" style={{ background: `var(--${r.status})` }} aria-hidden="true" />
-              {STATUS_LABELS[r.status]}
-              <b className="tnum">{r.count}</b>
-              <span className="muted tnum">{pct(r.count, s.all)}%</span>
-            </li>
-          ))}
-        </ul>
         <TableView head="Status" rows={statusRows} />
       </section>
 
@@ -176,13 +178,11 @@ export function Statistics({ games, consoles = [], onGoCollection, onGoConsoles 
         </div>
       </section>
       <section className="panel tile span-3" aria-label="Playing now">
-        <span className="lbl">Playing now</span>
-        <span className="val tnum">{s.playing.length}</span>
+        <Metric label="Playing now" value={s.playing.length} />
         <span className="note">{playingNames}</span>
       </section>
       <section className="panel tile span-3" aria-label="Not started">
-        <span className="lbl">Not started (owned)</span>
-        <span className="val tnum">{s.backlog}</span>
+        <Metric label="Not started (owned)" value={s.backlog} />
         <span className="note">Your backlog</span>
       </section>
       <section className="panel tile span-3" aria-label="Average rating">
@@ -242,26 +242,32 @@ function ValueBars({ rows }: { rows: ConsoleStats['valuePerConsole'] }) {
         <li><span className="sw est" />Estimated value</li>
       </ul>
       <div className="vbars" role="list">
-        {rows.map((r) => {
+        {rows.map((r, i) => {
           const tip = `${r.label}: paid ${money(r.paid)}, estimated ${money(r.value)}`;
           return (
-            <div className="hb-row" role="listitem" key={r.label}>
+            <div className="hb-row" role="listitem" key={i} aria-label={tip}>
               <span className="hb-label" title={r.label}>{r.label}</span>
-              <span className="vb-pair" tabIndex={0} data-tip={tip} aria-label={tip}>
-                <span className="vb-line"><span className="vb-bar paid" style={{ width: `${((r.paid ?? 0) / max) * 100}%` }} /><span className="hb-val" aria-hidden="true">{r.paid != null ? formatEur(r.paid) : '–'}</span></span>
-                <span className="vb-line"><span className="vb-bar est" style={{ width: `${((r.value ?? 0) / max) * 100}%` }} /><span className="hb-val" aria-hidden="true">{r.value != null ? formatEur(r.value) : '–'}</span></span>
+              <span className="vb-pair" aria-hidden="true">
+                {(['paid', 'value'] as const).map(field => (
+                  <span className="vb-line" key={field}>
+                    <span className="hb-rail">
+                      <span className={`vb-bar ${field === 'paid' ? 'paid' : 'est'}`} style={{ width: `${((r[field] ?? 0) / max) * 100}%` }} />
+                    </span>
+                    <span className="hb-val">{r[field] == null ? '–' : formatEur(r[field])}</span>
+                  </span>
+                ))}
               </span>
             </div>
           );
         })}
       </div>
       <details className="tbl">
-        <summary>Show as table</summary>
-        <table>
+        <summary><Icon name="list" className="icon-sm" />Show as table<span className="sr-only"> by console</span><Icon name="chevron-down" className="icon-sm" /></summary>
+        <table aria-label="Console values in euros">
           <thead><tr><th scope="col">Console</th><th scope="col">Paid</th><th scope="col">Estimated</th></tr></thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.label}><th scope="row">{r.label}</th><td>{r.paid != null ? formatEur(r.paid) : '–'}</td><td>{r.value != null ? formatEur(r.value) : '–'}</td></tr>
+            {rows.map((r, i) => (
+              <tr key={i}><th scope="row">{r.label}</th><td>{r.paid != null ? formatEur(r.paid) : '–'}</td><td>{r.value != null ? formatEur(r.value) : '–'}</td></tr>
             ))}
           </tbody>
         </table>
@@ -272,6 +278,7 @@ function ValueBars({ rows }: { rows: ConsoleStats['valuePerConsole'] }) {
 
 /** ADR-16: hidden by the caller when there are no consoles at all. */
 export function ConsoleStatsSection({ cs, onGoConsoles }: { cs: ConsoleStats; onGoConsoles?: () => void }) {
+  const paired = cs.valuePerConsole.filter(r => r.paid != null && r.value != null).length;
   const without = cs.without.slice(0, 3).map((r) => `${r.label} ${r.count}`).join(', ');
   return (
     <>
@@ -298,16 +305,19 @@ export function ConsoleStatsSection({ cs, onGoConsoles }: { cs: ConsoleStats; on
       <section className="panel tile span-3" aria-label="Estimated value">
         <span className="lbl">Estimated value</span>
         <span className="val tnum">{cs.valueCount ? formatEur(cs.value) : '–'}</span>
-        <span className="note">{cs.diff != null ? <DeltaText diff={cs.diff} pct={cs.diffPct} /> : `${cs.valueCount} of ${cs.owned} with an estimate`}</span>
+        <span className="note">{cs.diff != null ? <>
+          <DeltaText diff={cs.diff} pct={cs.diffPct} />
+          <small>{paired} {paired === 1 ? 'console' : 'consoles'} with both prices</small>
+        </> : `${cs.valueCount} of ${cs.owned} with an estimate`}</span>
       </section>
       <section className="panel tile span-3" aria-label="Games with a console">
         <span className="lbl">Games with a console</span>
         <span className="val tnum">{cs.gamesWith} <small>of {cs.collection}</small></span>
-        <span className="note">{cs.gamesWithout === 0 ? 'Every game has a console' : `${cs.gamesWithout} without${without ? `: ${without}` : ''}`}</span>
+        <span className="note">{cs.collection === 0 ? 'No games in the collection' : cs.gamesWithout === 0 ? 'Every game has a console' : `${cs.gamesWithout} without${without ? `: ${without}` : ''}`}</span>
       </section>
       <section className="panel span-6" aria-labelledby="st-cg">
         <div className="chart-h">
-          <h2 id="st-cg">Games per platform</h2>
+          <h2 id="st-cg">Games on your consoles</h2>
           <p className="panel-sub">Collection games with the same platform, counted once however many consoles you have</p>
         </div>
         {cs.perPlatform.length ? <HBars rows={cs.perPlatform.map((r) => ({ ...r, sub: `${r.units} ${r.units === 1 ? 'console' : 'consoles'}` }))} head="Platform" /> : <p className="muted">No consoles owned yet.</p>}

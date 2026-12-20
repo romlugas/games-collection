@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
@@ -14,9 +14,13 @@ export function readTheme(): ThemeMode {
   }
 }
 
-// "system" removes the attribute so the prefers-color-scheme media query in theme.css decides.
+// Keep the preference separate from the effective palette, including portalled dialogs.
 export function applyTheme(mode: ThemeMode) {
   const root = document.documentElement;
+  const dark = mode === 'dark' || (mode === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  root.setAttribute('data-obsidian', dark ? 'dark' : 'light');
+  const chromeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (chromeColor) chromeColor.content = dark ? '#100f0f' : '#f6f3ee';
   if (mode === 'system') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', mode);
 }
@@ -24,14 +28,19 @@ export function applyTheme(mode: ThemeMode) {
 export function useTheme() {
   const [mode, setMode] = useState<ThemeMode>(readTheme);
 
-  useEffect(() => {
-    applyTheme(mode);
+  useLayoutEffect(() => {
+    const update = () => applyTheme(mode);
+    update();
+    if (mode !== 'system') return;
+    const scheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+    scheme?.addEventListener?.('change', update);
+    return () => scheme?.removeEventListener?.('change', update);
   }, [mode]);
 
   // Keep several open tabs in sync.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === KEY) setMode(readTheme());
+      if (e.key === KEY || e.key === null) setMode(readTheme());
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);

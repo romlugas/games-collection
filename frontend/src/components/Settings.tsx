@@ -1,3 +1,6 @@
+import { Input, Radio } from '@shradsoft/ui';
+import { useSecretVisibility } from '../useSecretVisibility';
+import { Publisher } from './Publisher';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError, getRawgKey, removeRawgKey, saveRawgKey } from '../api';
 import { Icon } from '../icons';
@@ -42,24 +45,12 @@ function Group<T extends string>({ legend, name, options, value, onChange, text 
   return (
     <fieldset className="disp-group">
       <legend>{legend}</legend>
-      <div className="segmented disp-seg">
-        {options.map((o) => {
-          const id = `${name}-${o.value}`;
-          return (
-            <span key={o.value} className="disp-opt">
-              <input
-                type="radio"
-                id={id}
-                name={name}
-                value={o.value}
-                checked={value === o.value}
-                aria-describedby={desc}
-                onChange={() => onChange(o.value)}
-              />
-              <label htmlFor={id}>{o.label}</label>
-            </span>
-          );
-        })}
+      <div className="disp-seg" data-choice={name}>
+        {options.map(o => (
+          <Radio key={o.value} label={o.label} id={`${name}-${o.value}`} name={name}
+            value={o.value} checked={value === o.value} aria-describedby={desc}
+            onChange={() => onChange(o.value)} />
+        ))}
       </div>
       <p className="disp-desc" id={desc}>{text}</p>
     </fieldset>
@@ -82,7 +73,7 @@ function RawgKeyCard({ onChange }: { onChange: (configured: boolean) => void }) 
   const [loadError, setLoadError] = useState<{ message: string; offline: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [key, setKey] = useState('');
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useSecretVisibility();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -130,6 +121,7 @@ function RawgKeyCard({ onChange }: { onChange: (configured: boolean) => void }) 
       input.current?.focus();
       return;
     }
+    setShown(false);
     setSaving(true);
     setSaveError(null);
     try {
@@ -164,16 +156,16 @@ function RawgKeyCard({ onChange }: { onChange: (configured: boolean) => void }) 
   const closeConfirm = useCallback(() => setConfirming(false), []);
 
   return (
-    <section className="set-card" aria-labelledby="set-rawg">
-      <h2 id="set-rawg" ref={heading} tabIndex={-1}>RAWG API key</h2>
+    <section className="set-card service" aria-labelledby="set-rawg">
+      <h2 id="set-rawg" ref={heading} tabIndex={-1}><Icon name="search" />RAWG API key</h2>
       <p className="set-text">
-        Used to fetch covers and game details. Get a free key on{' '}
+        Search for games, covers and details. Get your key on{' '}
         <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">
           rawg.io/apidocs<span className="sr-only"> (opens in a new tab)</span>
         </a>
         .
       </p>
-      <p className="set-status" role="status">
+      <p className="set-status" role="status" data-active={status?.configured}>
         {status ? rawgStatusText(status) : loadError ? 'Key status unknown.' : 'Reading the key status…'}
       </p>
       {loadError &&
@@ -189,10 +181,10 @@ function RawgKeyCard({ onChange }: { onChange: (configured: boolean) => void }) 
         ))}
       <form className="set-form" onSubmit={(e) => void submit(e)} noValidate>
         <div className="field">
-          <label htmlFor="rawg-key">{status?.configured ? 'New key' : 'Key'}</label>
           <div className="set-key">
             {/* No `name`: a native submit could never put the key in the address. "new-password" stops autofill of the app password. */}
-            <input
+            <Input
+              label={status?.configured ? 'New key' : 'Key'}
               ref={input}
               id="rawg-key"
               className="input"
@@ -211,7 +203,7 @@ function RawgKeyCard({ onChange }: { onChange: (configured: boolean) => void }) 
                 setSaveError(null);
               }}
             />
-            <button type="button" className="icon-btn" aria-label="Show key" aria-pressed={shown} onClick={() => setShown((s) => !s)}>
+            <button type="button" className="icon-btn" aria-label="Show key" aria-controls="rawg-key" disabled={saving} aria-pressed={shown} onClick={() => setShown((s) => !s)}>
               <Icon name={shown ? 'eye-off' : 'eye'} />
             </button>
           </div>
@@ -221,16 +213,16 @@ function RawgKeyCard({ onChange }: { onChange: (configured: boolean) => void }) 
               <span>{saveError}</span>
             </p>
           )}
-          <p className="hint" id="rawg-key-hint">
-            The key is checked with RAWG, then stored on your server for all devices. It is never shown again.
-          </p>
         </div>
+        <p className="hint" id="rawg-key-hint">
+          Your server checks the key with RAWG and stores it for all devices. You won’t see the full key again.
+        </p>
         <p className="set-pending" role="status">
           {saving ? 'Checking the key with RAWG. This can take a few seconds…' : ''}
         </p>
         <div className="set-actions">
           <button type="submit" className="btn btn-primary" aria-disabled={saving}>
-            {saving && <span className="spinner-sm" aria-hidden="true" />}
+            {saving && <Icon name="progress" className="spinner-sm" />}
             {saving ? 'Checking…' : 'Save key'}
           </button>
           {status?.source === 'saved' && (
@@ -294,15 +286,17 @@ export function SettingsPage({ theme, onTheme, motion, onMotion, onRawgChange, i
         </div>
       </div>
       <div className="settings">
-        <section className="set-card" aria-labelledby="set-display">
-          <h2 id="set-display">Appearance</h2>
+        <section className="set-card appearance" aria-labelledby="set-display">
+          <h2 id="set-display"><Icon name="sliders" />Appearance</h2>
           {/* Native radio groups: arrow keys move, changes apply at once. */}
           <Group legend="Theme" name="set-theme" options={THEMES} value={theme} onChange={onTheme} text={THEME_TEXT[theme]} />
           <Group legend="Animations" name="set-motion" options={MOTIONS} value={motion} onChange={onMotion} text={MOTION_TEXT[motion]} />
-          <p className="set-note">Saved on this device only.</p>
+          <p className="set-note"><Icon name="monitor" className="icon-sm" />Saved on this device only.</p>
         </section>
+        <h2 className="services-h">Server connections</h2>
         <RawgKeyCard onChange={onRawgChange} />
         <IgdbSettingsCard enabled={igdbEnabled} onChange={onIgdbChange} library={library} />
+        <Publisher />
       </div>
     </>
   );

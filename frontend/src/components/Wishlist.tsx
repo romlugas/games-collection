@@ -3,7 +3,7 @@ import { hasLongWord } from '../platformNames';
 import { formatDate } from './GameDetail';
 import { gameHref, onLinkClick, ShelfCover } from './ShelfParts';
 import type { Console, Game } from '../types';
-import { consoleName } from '../consoleModel';
+import { consoleName, consoleSubtitle } from '../consoleModel';
 import { formatEur } from '../money';
 import { isReleased, type WishlistTab } from '../wishlistModel';
 import { consoleHref, gamesLabel } from './ConsoleParts';
@@ -27,7 +27,7 @@ export function Wishlist({
       {games.map((g) => {
         const out = isReleased(g.releaseDate, now);
         return (
-          <article className="w-card" key={g.id}>
+          <article className="w-card" key={g.id} data-game={g.id}>
             <a
               className="card-link"
               href={gameHref(g.id)}
@@ -38,16 +38,16 @@ export function Wishlist({
               <ShelfCover game={g} />
             </div>
             <div className="w-body">
-              <h3 className="card-title" title={g.title}>{g.title}</h3>
+              <h2 className="card-title" title={g.title}>{g.title}</h2>
               <div className="card-meta">
                 <span className={hasLongWord(g.platform) ? 'long-word' : undefined}>{g.platform}</span>
                 <span className="sep" aria-hidden="true">·</span>
                 <span>{formatDate(g.releaseDate) ?? 'TBA'}</span>
               </div>
-              <span className={`avail ${out ? 'out' : 'tba'}`}>{out ? 'Out now' : 'Not released yet'}</span>
+              <span className={`avail ${out ? 'out' : 'tba'}`}>{out ? 'Out now' : g.releaseDate ? 'Not released yet' : 'Release date unknown'}</span>
               {g.notes && <p className="w-note">“{g.notes}”</p>}
               <div className="w-actions">
-                <button type="button" className="btn btn-sm" onClick={() => onGotIt(g)}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => onGotIt(g)}>
                   <Icon name="check" className="icon-sm" />
                   I got it
                 </button>
@@ -115,19 +115,21 @@ export function WishlistConsoles({
     <section className="w-grid" aria-label="Wished consoles">
       {items.map((c) => {
         const name = consoleName(c);
+        const sub = consoleSubtitle(c);
         return (
           <article className="w-card is-console" key={c.id}>
-            <a className="card-link" href={consoleHref(c.id)} aria-label={`${name}, wishlist`} onClick={(e) => onLinkClick(e, () => onOpen(c))} />
+            <a className="card-link" href={consoleHref(c.id) + '#consoles'} aria-label={`${name}, wishlist`} onClick={(e) => onLinkClick(e, () => onOpen(c))} />
             <div className="w-cover"><ConsoleMedia console={c} /></div>
             <div className="w-body">
-              <h3 className="card-title">{c.platform}{c.edition && <span className="ced"> {c.edition}</span>}</h3>
+              <h2 className="card-title" title={name}>{c.platform}</h2>
+              {sub && <span className="w-edition">{sub}</span>}
               <div className="card-meta">
                 <span>{c.estimatedValue != null ? `Expected ${formatEur(c.estimatedValue)}` : 'No price yet'}</span>
               </div>
               <span className="avail tba">{c.gameCount > 0 ? `${gamesLabel(c.gameCount)} of yours already run on it` : 'No games for it yet'}</span>
               {c.notes && <p className="w-note">“{c.notes}”</p>}
               <div className="w-actions">
-                <button type="button" className="btn btn-sm" onClick={() => onGotIt(c)}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => onGotIt(c)}>
                   <Icon name="check" className="icon-sm" />
                   I got it
                 </button>

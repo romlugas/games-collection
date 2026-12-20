@@ -62,7 +62,7 @@ export function listGames(f: Filters, signal?: AbortSignal): Promise<GameList> {
   return request<GameList>(`/api/games?${p}`, { signal });
 }
 
-export const getSession = () => request<Session>('/api/session');
+export const getSession = (signal?: AbortSignal) => request<Session>('/api/session', { signal });
 export const login = (password: string) =>
   request<void>('/api/login', { method: 'POST', body: JSON.stringify({ password }) });
 export const logout = () => request<void>('/api/logout', { method: 'POST' });

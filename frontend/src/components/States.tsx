@@ -74,9 +74,9 @@ export function EmptyState({
 }
 
 /** Placeholder cards while the list loads. The wrapper announces one label; the cards are decoration. */
-export function SkeletonGrid({ label, count = 8 }: { label: string; count?: number }) {
+export function SkeletonGrid({ label, count = 8, view = 'grid' }: { label: string; count?: number; view?: 'grid' | 'list' }) {
   return (
-    <div className="shelf-grid skel-grid" role="status" aria-busy="true" aria-label={label}>
+    <div className="shelf-grid skel-grid" data-view={view} role="status" aria-busy="true" aria-label={label}>
       {Array.from({ length: count }, (_, i) => (
         <div className="skel-card" key={i} aria-hidden="true">
           <i />

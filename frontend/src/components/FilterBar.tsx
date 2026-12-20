@@ -174,7 +174,7 @@ export function FilterBar({
     <div className="fbar" role="group" aria-label="Filter and sort games">
       <button type="button" className="btn btn-sm mobile-only" aria-haspopup="dialog" onClick={onOpenSheet}>
         <Icon name="filter" className="icon-sm" />
-        Filters{activeCount ? ` · ${activeCount}` : ''}
+        Filters &amp; sort{activeCount ? ` · ${activeCount}` : ''}
       </button>
       <FilterMenu
         name="Status"

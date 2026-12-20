@@ -1,3 +1,4 @@
+import { landscape } from './mock-art.mjs';
 // Dependency-free mock of the v1 API contract (ARCHITECTURE.md) for frontend development.
 // Usage: node mock-server.mjs [--no-metadata] [--no-import] [--no-igdb] [--empty] [--no-consoles] [--password=secret]
 //   --no-igdb: start without IGDB credentials. PUT: a Client ID starting with 0000 is rejected (400), 9999 answers 502.
@@ -45,8 +46,10 @@ const CATALOG = [
   { rawgId: 422, title: 'Terraria', releaseDate: '2011-05-16', platforms: ['PC', 'Switch', 'iOS'], genres: ['Action', 'Indie', 'Platformer'] },
 ];
 
-const svgCover = (title, hue) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="hsl(${hue} 55% 35%)"/><text x="150" y="200" font-size="22" text-anchor="middle" fill="#fff" font-family="sans-serif">${title.replace(/[<&]/g, '')}</text></svg>`;
+// Match the preview to the saved cover without contacting external services.
+const scenes = ['lake', 'keep', 'orbit', 'dunes'];
+const svgCover = title => landscape(['orbit', 'lake', 'keep', 'dunes', 'lake', 'orbit', 'keep'][CATALOG.findIndex(c => c.title === title)] ?? 'dunes');
+const igdbArtwork = imageId => landscape(scenes[Number(imageId.at(-1)) % scenes.length] ?? 'lake');
 
 const now = () => new Date().toISOString();
 let nextId = 1;
@@ -56,7 +59,7 @@ const MAX_UPLOAD = 5 * 1024 * 1024;
 
 function addFromCatalog(entry, extra) {
   const id = nextId++;
-  covers.set(`${id}.svg`, { type: 'image/svg+xml', data: svgCover(entry.title, (id * 67) % 360) });
+  covers.set(`${id}.svg`, { type: 'image/svg+xml', data: svgCover(entry.title) });
   const g = {
     id, title: entry.title, platform: extra.platform, status: extra.status,
     rating: extra.rating ?? null, notes: extra.notes ?? null, coverUrl: `/covers/${id}.svg`, coverSource: 'rawg',
@@ -80,6 +83,23 @@ for (const [title, platform, status, rating] of EMPTY ? [] : [
   games.set(id, { id, title, platform, status, rating, notes: null, coverUrl: null, coverSource: null, rawgId: null, releaseDate: null, genres: [], description: null, createdAt: now(), updatedAt: now() });
 }
 
+
+// Sample artwork stays in the mock server. Keep the long title without art for fallback checks.
+if (!EMPTY) {
+  for (const [title, platform, releaseDate, notes] of [
+    ['Winter Summit', 'PS5', '2025-11-18', 'Look for the boxed edition.'],
+    ['Solar Passage', 'Switch 2', '2030-04-04', null],
+  ]) {
+    const id = nextId++;
+    games.set(id, { id, title, platform, status: 'wishlist', rating: null, notes, coverUrl: null, coverSource: null, rawgId: null, releaseDate, genres: [], description: null, createdAt: now(), updatedAt: now() });
+  }
+  for (const [id, scene] of [[1,'lake'], [2,'keep'], [3,'orbit'], [5,'dunes'], [7,'lake'], [8,'orbit']]) {
+    const game = games.get(id);
+    covers.set(id+'.svg', { type:'image/svg+xml', data:landscape(scene) });
+    game.coverUrl = '/covers/'+id+'.svg';
+    if (!game.coverSource) game.coverSource = 'upload';
+  }
+}
 
 // ---- ADR-16 consoles: same validation rules as backend/src/routes/consoles.ts (money in integer cents) ----
 const CONDITIONS = ['new', 'like-new', 'good', 'worn', 'faulty'];
@@ -311,14 +331,14 @@ function dropCover(g) {
 // Logos like IGDB's: a 720 px square with wide transparent margins, in dark, white or coloured ink.
 const logoSvg = (imageId) => {
   const ink = imageId.includes('white') ? '#ffffff' : imageId.includes('red') ? '#e4002b' : '#111216';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720"><text x="360" y="385" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="112" fill="${ink}">LOGO</text><rect x="214" y="410" width="292" height="14" rx="7" fill="${ink}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720"><path fill="${ink}" d="M140 440 250 280h76L216 440zm111 0 110-160h76L327 440zm110 0 55-80 55 80zm110-160 110 160h-76l-72-105z"/></svg>`;
 };
 const dataSvg = (svg) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
 const hueOf = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 const coverResults = (q) =>
   ['', ' II', ' Remastered', ' Deluxe Edition', ' Origins', ' Collection'].map((suffix, i) => ({
     igdbId: 100 + i, title: `${q}${suffix}`, year: 2015 + i, platforms: ['PS4', 'PS5', 'Switch', 'PC'].slice(0, 1 + (i % 4)),
-    imageId: `${i === 5 ? 'broken' : 'co'}${hueOf(q)}x${i}`, previewUrl: dataSvg(svgCover(`${q}${suffix}`.slice(0, 22), (hueOf(q) + i * 47) % 360)),
+    imageId: `${i === 5 ? 'broken' : 'co'}${hueOf(q)}x${i}`, previewUrl: dataSvg(igdbArtwork(String(i))),
   }));
 const logoResults = (name, model = null) => {
   const wanted = modelOf(model)?.igdbVersion ?? null;
@@ -388,7 +408,7 @@ async function handleIgdb(req, res, url, path) {
   await delay(700);
   if (b.imageId.startsWith('broken')) return err(res, 502, 'Image download failed');
   const name = `${isGame ? '' : 'console-'}${item.id}-${Date.now()}.svg`;
-  covers.set(name, { type: 'image/svg+xml', data: isGame ? svgCover(item.title.slice(0, 22), hueOf(b.imageId)) : logoSvg(b.imageId) });
+  covers.set(name, { type: 'image/svg+xml', data: isGame ? igdbArtwork(b.imageId) : logoSvg(b.imageId) });
   if (isGame) Object.assign(item, { coverUrl: `/covers/${name}`, coverSource: 'igdb' });
   else Object.assign(item, { imageUrl: `/covers/${name}`, imageSource: 'igdb' });
   item.updatedAt = now();
@@ -472,9 +492,9 @@ const server = createServer(async (req, res) => {
       confidence: 0.9 - i * 0.1,
       platformHint: hints[i] ?? null,
       preselected: i !== 3,
-      matches: CATALOG.filter((x) => x.rawgId === c.rawgId || x.title[0] === c.title[0]).slice(0, 3).map((x, k) => ({
+      matches: [c, ...CATALOG.filter((x) => x !== c && x.title[0] === c.title[0])].slice(0, 3).map((x, k) => ({
         rawgId: x.rawgId, title: x.title, releaseDate: x.releaseDate, platforms: x.platforms,
-        coverUrl: k === 1 ? null : `data:image/svg+xml,${encodeURIComponent(svgCover(x.title, k * 50))}`,
+        coverUrl: k === 1 ? null : `data:image/svg+xml,${encodeURIComponent(svgCover(x.title))}`,
       })),
     }));
     candidates.push({ id: 6, detectedText: 'FLPLAYERS', confidence: 0.3, platformHint: null, preselected: false, matches: [] });
@@ -486,7 +506,7 @@ const server = createServer(async (req, res) => {
     const q = (url.searchParams.get('q') ?? '').toLowerCase();
     const results = CATALOG.filter((c) => c.title.toLowerCase().includes(q)).map((c, i) => ({
       rawgId: c.rawgId, title: c.title, releaseDate: c.releaseDate, platforms: c.platforms,
-      coverUrl: i % 3 === 2 ? null : `data:image/svg+xml,${encodeURIComponent(svgCover(c.title, i * 50))}`,
+      coverUrl: i % 3 === 2 ? null : `data:image/svg+xml,${encodeURIComponent(svgCover(c.title))}`,
     }));
     return send(res, 200, { results });
   }
@@ -497,7 +517,7 @@ const server = createServer(async (req, res) => {
     if (!rawgStatus().configured) return err(res, 503, 'Metadata lookup disabled');
     const c = CATALOG.find((x) => x.rawgId === Number(rg[1]));
     if (!c) return err(res, 404, `RAWG game ${rg[1]} not found`);
-    return send(res, 200, { rawgId: c.rawgId, title: c.title, releaseDate: c.releaseDate, genres: c.genres ?? ['Action'], description: c.description ?? `${c.title} from the mock RAWG catalogue.`, coverUrl: `data:image/svg+xml,${encodeURIComponent(svgCover(c.title, 40))}` });
+    return send(res, 200, { rawgId: c.rawgId, title: c.title, releaseDate: c.releaseDate, genres: c.genres ?? ['Action'], description: c.description ?? `${c.title} from the mock RAWG catalogue.`, coverUrl: `data:image/svg+xml,${encodeURIComponent(svgCover(c.title))}` });
   }
   const lk = path.match(/^\/api\/games\/(\d+)\/rawg-link$/);
   if (lk && req.method === 'POST') {
@@ -513,7 +533,7 @@ const server = createServer(async (req, res) => {
     g.genres = c.genres ?? ['Action'];
     g.description = c.description ?? `${c.title} from the mock RAWG catalogue.`;
     if (g.coverSource !== 'upload' && g.coverSource !== 'igdb') {
-      g.coverUrl = `data:image/svg+xml,${encodeURIComponent(svgCover(c.title, 40))}`;
+      g.coverUrl = `data:image/svg+xml,${encodeURIComponent(svgCover(c.title))}`;
       g.coverSource = 'rawg';
     }
     g.updatedAt = new Date().toISOString();
@@ -591,7 +611,7 @@ const server = createServer(async (req, res) => {
       if (!rawgStatus().configured) return err(res, 503, 'Metadata lookup disabled');
       if (g.rawgId == null) return err(res, 400, 'Game has no rawgId');
       g.description = `${g.description ?? ''}<p>Refreshed at ${now()}.</p>`;
-      if (g.coverSource !== 'upload' && !g.coverUrl) { g.coverUrl = `/covers/${g.id}.svg`; g.coverSource = 'rawg'; covers.set(`${g.id}.svg`, { type: 'image/svg+xml', data: svgCover(g.title, (g.id * 67) % 360) }); }
+      if (g.coverSource !== 'upload' && !g.coverUrl) { g.coverUrl = `/covers/${g.id}.svg`; g.coverSource = 'rawg'; covers.set(`${g.id}.svg`, { type: 'image/svg+xml', data: svgCover(g.title) }); }
       g.updatedAt = now();
       return send(res, 200, g);
     }
@@ -623,7 +643,7 @@ const server = createServer(async (req, res) => {
   }
 
   // Static SPA from ./dist with index.html fallback.
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
   const file = normalize(join(DIST, path === '/' ? 'index.html' : path));
   try {
     if (!file.startsWith(DIST)) throw new Error();
@@ -632,8 +652,9 @@ const server = createServer(async (req, res) => {
     res.end(data);
   } catch {
     try {
+      const index = await readFile(join(DIST, 'index.html'));
       res.writeHead(200, { 'Content-Type': 'text/html' });
-      res.end(await readFile(join(DIST, 'index.html')));
+      res.end(index);
     } catch {
       err(res, 404, 'Run npm run build first');
     }

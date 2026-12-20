@@ -1,5 +1,5 @@
 import { selectNowPlaying } from './nowPlaying';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, createConsole, deleteConsole, deleteGame, getHealth, getConsoleModels, getImportStatus, getSession, getVersion, listConsoles, listGames, logout, setUnauthorizedHandler, updateConsole, updateGame } from './api';
 import { AddGame } from './components/AddGame';
 import { Collection } from './components/Collection';
@@ -61,23 +61,28 @@ export default function App() {
 
 /** ADR-5: ask /api/session first; show the login screen when a password is set and there is no session. */
 function AuthGate() {
-  const { mode: theme, cycle: cycleTheme } = useTheme();
+  const appearance = useTheme();
   const showToast = useToast();
   const [gate, setGate] = useState<Gate>({ kind: 'checking' });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
     let live = true;
     setGate({ kind: 'checking' });
-    getSession()
+    getSession(controller.signal)
       .then((s) => {
         if (live) setGate(s.authRequired && !s.authenticated ? { kind: 'login', notice: null } : { kind: 'app', authRequired: s.authRequired });
       })
       .catch(() => {
         if (live) setGate({ kind: 'unreachable' });
-      });
+      })
+      .finally(() => window.clearTimeout(timeout));
     return () => {
       live = false;
+      window.clearTimeout(timeout);
+      controller.abort();
     };
   }, [attempt]);
 
@@ -87,13 +92,16 @@ function AuthGate() {
     return () => setUnauthorizedHandler(null);
   }, []);
 
+  const [leaving, setLeaving] = useState(false);
   const signOut = useCallback(() => {
+    setLeaving(true);
     logout()
       .then(() => {
         window.history.replaceState(null, '', window.location.pathname);
         setGate({ kind: 'login', notice: 'signedOut' });
       })
-      .catch(() => showToast('Couldn’t sign out. Check the connection and try again.', { tone: 'error' }));
+      .catch(() => showToast('Couldn’t sign out. Check the connection and try again.', { tone: 'error' }))
+      .finally(() => setLeaving(false));
   }, [showToast]);
 
   if (gate.kind === 'checking' || gate.kind === 'unreachable') {
@@ -103,19 +111,23 @@ function AuthGate() {
     return (
       <Login
         notice={gate.notice}
-        theme={theme}
-        onCycleTheme={cycleTheme}
+        theme={appearance.mode}
+        onCycleTheme={appearance.cycle}
         onSignedIn={() => setGate({ kind: 'app', authRequired: true })}
       />
     );
   }
-  return <AppContent onSignOut={gate.authRequired ? signOut : undefined} />;
+  return <AppContent appearance={appearance} leaving={leaving} onSignOut={gate.authRequired ? signOut : undefined} />;
 }
 
-function AppContent({ onSignOut }: { onSignOut?: () => void }) {
+function AppContent({ onSignOut, leaving, appearance }: {
+  onSignOut?: () => void;
+  leaving: boolean;
+  appearance: ReturnType<typeof useTheme>;
+}) {
   const showToast = useToast();
   const [{ path, filters, gameId, consoleId }, setRoute] = useState(readUrl);
-  const { mode: theme, set: setTheme } = useTheme();
+  const { mode: theme, set: setTheme, cycle: cycleTheme } = appearance;
   const { mode: motion, set: setMotion } = useMotionSetting();
   const [list, setList] = useState<ListState>({ kind: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
@@ -128,10 +140,11 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   const [adding, setAdding] = useState<{ tab?: 'photo' | 'search' | 'manual'; query?: string; photo: boolean } | null>(null);
   // The Wishlist page starts on Search RAWG: the photo import adds games you own.
   const openAdd = (tab?: 'photo' | 'search' | 'manual', query?: string) =>
-    setAdding({ tab: tab ?? (path === '/wishlist' ? 'search' : undefined), query, photo: importEnabled });
+    setAdding({ tab: tab ?? (path === '/wishlist' ? 'search' : undefined), query, photo: path !== '/wishlist' && importEnabled });
   // Set when a background request finds the server gone; cleared by the next successful load.
   const [offline, setOffline] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   // The whole collection, unfiltered: the source of the counts next to every filter option.
   const [allGames, setAllGames] = useState<Game[]>([]);
   const [allLoaded, setAllLoaded] = useState(false);
@@ -178,12 +191,33 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
     setRoute((r) => {
       const next = { ...r, filters: { ...r.filters, ...patch } };
       if (next.filters.q === r.filters.q && Object.keys(patch).length === 1 && 'q' in patch) return r;
-      window.history.replaceState(null, '', buildUrl(window.location.pathname, next.filters, next.gameId, next.consoleId));
+      window.history.replaceState(null, '', buildUrl(window.location.pathname, next.filters, next.gameId, next.consoleId) + window.location.hash);
       return next;
     });
   }, []);
 
+  // A detail replaces the list in place. Restore the source card after both Back and browser history.
+  const sourceCard = useRef<{ id: number; path: typeof path; playing: boolean; y: number } | null>(null);
+  useLayoutEffect(() => {
+    if (gameId != null) {
+      if (window.scrollY) window.scrollTo(0, 0);
+      return;
+    }
+    const source = sourceCard.current;
+    sourceCard.current = null;
+    if (!source || path !== source.path) return;
+    const link = 'a[href="?game=' + source.id + '"]';
+    const target = document.querySelector<HTMLElement>((source.playing ? '.np-row:not([hidden]) ' : ':is(.shelf-grid,table.games) ') + link)
+      ?? document.querySelector<HTMLElement>(link)
+      ?? document.getElementById('main');
+    if (source.y) window.scrollTo(0, source.y);
+    target?.focus({ preventScroll: true });
+  }, [gameId, path]);
+
   const openGame = (id: number | null) => {
+    if (id != null && gameId == null) {
+      sourceCard.current = { id, path, playing: !!document.activeElement?.closest('.np-row'), y: window.scrollY };
+    }
     setRoute((r) => {
       const next = { ...r, gameId: id };
       const url = buildUrl(window.location.pathname, next.filters, id, next.consoleId);
@@ -193,10 +227,26 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
     });
   };
 
+  const consoleSource = useRef<{ id: number; path: typeof path; y: number } | null>(null);
+  useLayoutEffect(() => {
+    if (consoleId != null) {
+      if (window.scrollY) window.scrollTo(0, 0);
+      return;
+    }
+    const source = consoleSource.current;
+    consoleSource.current = null;
+    if (!source || path !== source.path) return;
+    if (source.y) window.scrollTo(0, source.y);
+    const href = '?console=' + source.id + (path === '/wishlist' ? '#consoles' : '');
+    const target = document.querySelector<HTMLElement>('a.card-link[href="' + href + '"]');
+    (target ?? document.getElementById('main'))?.focus({ preventScroll: true });
+  }, [consoleId, path]);
+
   const openConsole = (id: number | null) => {
+    if (id != null && consoleId == null) consoleSource.current = { id, path, y: window.scrollY };
     setRoute((r) => {
       const next = { ...r, consoleId: id };
-      const url = buildUrl(window.location.pathname, next.filters, next.gameId, id);
+      const url = buildUrl(window.location.pathname, next.filters, next.gameId, id) + window.location.hash;
       if (id != null && r.consoleId == null) window.history.pushState(null, '', url);
       else window.history.replaceState(null, '', url);
       return next;
@@ -317,8 +367,10 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
       try {
         applyConsole(await updateConsole(c.id, patch));
         reload();
+        return true;
       } catch (e) {
         showToast(`Couldn’t update “${consoleName(c)}”: ${e instanceof Error ? e.message : 'request failed'}`, { tone: 'error' });
+        return false;
       }
     },
     [applyConsole, reload, showToast],
@@ -374,9 +426,13 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
       return;
     }
     setConsoleRemoving(null);
+    setConsoleDialog(null);
     setConsoleRemoveBusy(false);
     setConsoles((prev) => prev.filter((x) => x.id !== c.id));
-    if (consoleId === c.id) openConsole(null);
+    if (consoleId === c.id) {
+      consoleSource.current = null;
+      openConsole(null);
+    }
     reload();
     document.getElementById(path === '/wishlist' ? 'wl-h' : 'co-h')?.focus({ preventScroll: true });
     showToast(`Deleted “${consoleName(c)}”`, {
@@ -415,13 +471,17 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
   useEffect(() => {
     if (path !== '/') return;
     const ctl = new AbortController();
+    setRefreshing(true);
     setList((prev) => (prev.kind === 'ready' ? prev : { kind: 'loading' }));
     listGames(filters.status.length ? filters : { ...filters, status: [...COLLECTION_STATUSES] }, ctl.signal)
-      .then((r) => setList({ kind: 'ready', items: r.items, total: r.total }))
+      .then((r) => {
+        if (!ctl.signal.aborted) setList({ kind: 'ready', items: r.items, total: r.total });
+      })
       .catch((e: unknown) => {
         if (!ctl.signal.aborted)
           setList({ kind: 'error', message: e instanceof Error ? e.message : 'Failed to load', offline: e instanceof ApiError && e.status === 0 });
-      });
+      })
+      .finally(() => { if (!ctl.signal.aborted) setRefreshing(false); });
     return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, queryKey, reloadKey]);
@@ -517,12 +577,18 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
       <Shell
         path={path}
         q={filters.q}
+        theme={theme}
+        onCycleTheme={cycleTheme}
         onSearch={(q) => updateFilters({ q })}
+        onSubmitSearch={path === '/stats' || path === '/settings' || gameId != null || consoleId != null || path == null
+          ? (q) => goTo(buildUrl('/', { ...DEFAULT_FILTERS, q }, null))
+          : undefined}
         onNavigate={navigate}
         onAdd={(kind) => (kind === 'game' ? openAdd() : setConsoleDialog(path === '/wishlist' ? { status: 'wishlist' } : {}))}
         searchNoun={path === '/consoles' || (path === '/wishlist' && wlTab === 'consoles') ? 'consoles' : 'games'}
         counts={allLoaded && consolesLoaded ? navCounts(allGames, consoles) : null}
         onSignOut={onSignOut}
+        leaving={leaving}
         version={versionInfo?.version ?? null}
         badge={updateBadge}
         onDismissUpdate={() => {
@@ -535,6 +601,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
           <GameDetail
             key={gameId}
             id={gameId}
+            backLabel={path === '/wishlist' ? 'Back to wishlist' : 'Back to collection'}
             initial={selected ?? allGames.find((g) => g.id === gameId)}
             metadataEnabled={metadataEnabled}
             igdbEnabled={igdbEnabled}
@@ -547,6 +614,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
             onClose={() => openGame(null)}
             onChanged={reload}
             onDeleted={(game) => {
+              sourceCard.current = null;
               openGame(null);
               showToast(`Deleted “${game.title}”`);
               reload();
@@ -555,118 +623,117 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
           />
         )}
         {path === '/' && gameId == null && (
-          <>
-          <div className="page-head">
-            <div>
-              <h1>Collection</h1>
-              <p className="sub" aria-live="polite" aria-atomic="true">
-                {list.kind === 'ready' &&
-                  (isFiltered ? (
-                    <>
-                      <b className="tnum" style={{ color: 'var(--text)' }}>{list.total}</b> of {collectionGames.length || list.total}{' '}
-                      {(collectionGames.length || list.total) === 1 ? 'game matches' : 'games match'}
-                    </>
-                  ) : (
-                    `${list.total} ${list.total === 1 ? 'game' : 'games'}`
-                  ))}
-              </p>
+          <div className="library" aria-busy={refreshing}>
+            <div className="page-head">
+              <div>
+                <h1>Collection</h1>
+                <p className="sub" aria-live="polite" aria-atomic="true">
+                  {list.kind === 'ready' &&
+                    (isFiltered ? (
+                      <>
+                        <b className="tnum" style={{ color: 'var(--text)' }}>{list.total}</b> of {collectionGames.length || list.total}{' '}
+                        {(collectionGames.length || list.total) === 1 ? 'game matches' : 'games match'}
+                      </>
+                    ) : (
+                      `${list.total} ${list.total === 1 ? 'game' : 'games'}`
+                    ))}
+                </p>
+              </div>
             </div>
-          </div>
-          <FilterBar
-            filters={filters}
-            facets={facets}
-            total={collectionGames.length}
-            activeCount={activeCount}
-            onChange={updateFilters}
-            onOpenSheet={() => setSheetOpen(true)}
-          />
-          <ActiveFilters filters={filters} onChange={updateFilters} />
-          {list.kind === 'loading' && <SkeletonGrid label="Loading your collection" />}
-          {list.kind === 'error' &&
-            (list.offline ? (
-              <ServerBanner onRetry={reload} />
-            ) : (
-              <Banner icon="alert" warn role="alert">
-                <b>Couldn’t load your games.</b> {list.message}.{' '}
-                <button type="button" className="btn btn-sm banner-btn" onClick={reload}>
-                  Try again
-                </button>
-              </Banner>
-            ))}
-          {list.kind === 'ready' && offline && <ServerBanner onRetry={reload} />}
-          {list.kind === 'ready' && list.items.length === 0 && (
-            isFiltered ? (
-              <EmptyState
-                art="search"
-                title={
-                  filters.q
-                    ? `No games match “${filters.q}”${filters.platform ? ` on ${filters.platform}` : ''}`
-                    : 'No games match these filters'
-                }
-                actions={
-                  <>
-                    <button type="button" className="btn" onClick={() => updateFilters(CLEAR_ALL)}>
-                      Clear filters
-                    </button>
-                    {filters.q && (
-                      <button type="button" className="btn btn-ghost" onClick={() => openAdd('search', filters.q)}>
-                        <Icon name="plus" className="icon-sm" />
-                        Add “{filters.q}”
-                      </button>
-                    )}
-                  </>
-                }
-              >
-                Try another spelling, or remove a filter.
-              </EmptyState>
-            ) : (
-              <EmptyState
-                art="shelf"
-                title="Your shelf is empty"
-                actions={
-                  importEnabled ? (
-                    <button type="button" className="btn btn-primary" onClick={() => openAdd()}>
-                      <Icon name="plus" className="icon-sm" />
-                      Add your first game
-                    </button>
-                  ) : (
+            {!isFiltered && list.kind === 'ready' && (
+              <NowPlaying games={nowPlaying} onOpen={(g) => openGame(g.id)} onDone={finishNowPlaying} />
+            )}
+            <FilterBar
+              filters={filters}
+              facets={facets}
+              total={collectionGames.length}
+              activeCount={activeCount}
+              onChange={updateFilters}
+              onOpenSheet={() => setSheetOpen(true)}
+            />
+            <ActiveFilters filters={filters} onChange={updateFilters} />
+            {list.kind === 'loading' && <SkeletonGrid label="Loading your collection" view={filters.view} />}
+            {list.kind === 'error' &&
+              (list.offline ? (
+                <ServerBanner onRetry={reload} />
+              ) : (
+                <Banner icon="alert" warn role="alert">
+                  <b>Couldn’t load your games.</b> {list.message}.{' '}
+                  <button type="button" className="btn btn-sm banner-btn" onClick={reload}>
+                    Try again
+                  </button>
+                </Banner>
+              ))}
+            {list.kind === 'ready' && offline && <ServerBanner onRetry={reload} />}
+            {list.kind === 'ready' && list.items.length === 0 && (
+              isFiltered ? (
+                <EmptyState
+                  art="search"
+                  title={
+                    filters.q
+                      ? `No games match “${filters.q}”${filters.platform ? ` on ${filters.platform}` : ''}`
+                      : 'No games match these filters'
+                  }
+                  actions={
                     <>
-                      {metadataEnabled && (
-                        <button type="button" className="btn btn-primary" onClick={() => openAdd('search')}>
-                          <Icon name="search" className="icon-sm" />
-                          Search RAWG
+                      <button type="button" className="btn" onClick={() => updateFilters(CLEAR_ALL)}>
+                        Clear filters
+                      </button>
+                      {filters.q && (
+                        <button type="button" className="btn btn-ghost" onClick={() => openAdd('search', filters.q)}>
+                          <Icon name="plus" className="icon-sm" />
+                          Add “{filters.q}”
                         </button>
                       )}
-                      <button type="button" className={metadataEnabled ? 'btn' : 'btn btn-primary'} onClick={() => openAdd('manual')}>
-                        Add manually
-                      </button>
                     </>
-                  )
-                }
-              >
-                Add your first game. {metadataEnabled ? 'Search RAWG to get the cover and details automatically, or type it in yourself.' : 'Type in its title and platform.'}
-              </EmptyState>
-            )
-          )}
-          {list.kind === 'ready' && list.items.length > 0 && (
-            <>
-              {!isFiltered && (
-                <NowPlaying games={nowPlaying} onOpen={(g) => openGame(g.id)} onDone={finishNowPlaying} />
-              )}
-              {!isFiltered && nowPlaying.length > 0 && <hr className="divider" />}
-              <h2 className="sr-only">All games</h2>
-              <Collection
-                games={list.items}
-                view={filters.view}
-                sort={filters.sort}
-                order={filters.order}
-                onSort={onSort}
-                onOpen={(g) => openGame(g.id)}
-                onStatus={(g, s) => void changeStatus(g, s)}
-              />
-            </>
-          )}
-          </>
+                  }
+                >
+                  Try another spelling, or remove a filter.
+                </EmptyState>
+              ) : (
+                <EmptyState
+                  art="shelf"
+                  title="Your shelf is empty"
+                  actions={
+                    importEnabled ? (
+                      <button type="button" className="btn btn-primary" onClick={() => openAdd()}>
+                        <Icon name="plus" className="icon-sm" />
+                        Add your first game
+                      </button>
+                    ) : (
+                      <>
+                        {metadataEnabled && (
+                          <button type="button" className="btn btn-primary" onClick={() => openAdd('search')}>
+                            <Icon name="search" className="icon-sm" />
+                            Search RAWG
+                          </button>
+                        )}
+                        <button type="button" className={metadataEnabled ? 'btn' : 'btn btn-primary'} onClick={() => openAdd('manual')}>
+                          Add manually
+                        </button>
+                      </>
+                    )
+                  }
+                >
+                  Add your first game. {metadataEnabled ? 'Search RAWG to get the cover and details automatically, or type it in yourself.' : 'Type in its title and platform.'}
+                </EmptyState>
+              )
+            )}
+            {list.kind === 'ready' && list.items.length > 0 && (
+              <>
+                <h2 className="sr-only">All games</h2>
+                <Collection
+                  games={list.items}
+                  view={filters.view}
+                  sort={filters.sort}
+                  order={filters.order}
+                  onSort={onSort}
+                  onOpen={(g) => openGame(g.id)}
+                  onStatus={(g, s) => void changeStatus(g, s)}
+                />
+              </>
+            )}
+          </div>
         )}
         {(path === '/consoles' || path === '/wishlist') && consoleId != null && (
           <ConsoleDetail
@@ -703,7 +770,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
           const shown = filterConsoles(sortConsoles(mine, consoleSort, modelOrder(catalogue)), filters.q);
           const wishCount = wishedOf(consoles).length;
           return (
-            <>
+            <div className="hardware">
               <div className="page-head">
                 <div>
                   <h1 id="co-h" tabIndex={-1}>Consoles</h1>
@@ -742,8 +809,8 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                   </Banner>
                 ))}
               {consolesLoaded && offline && <ServerBanner onRetry={reload} />}
-              {consolesLoaded && matchBanner}
               {consolesLoaded && mine.length > 0 && <ConsoleSummary owned={mine} />}
+              {consolesLoaded && matchBanner}
               {consolesLoaded && mine.length === 0 && (
                 <EmptyState
                   art="console"
@@ -785,11 +852,11 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                   />
                 </>
               )}
-            </>
+            </div>
           );
         })()}
         {path === '/wishlist' && gameId == null && consoleId == null && (
-          <>
+          <div className="wishes">
             <div className="page-head">
               <div>
                 <h1 id="wl-h" tabIndex={-1}>Wishlist</h1>
@@ -802,6 +869,9 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                       }`}
                 </p>
               </div>
+            </div>
+            <WishlistTabs tab={wlTab} games={wishlistGames.length} consoles={wishedConsoles.length} onChange={changeTab} />
+            <div id="wl-panel" role="tabpanel" aria-labelledby={`wl-tab-${wlTab}`} className="wl-panel">
               {wlTab === 'games' && (
               <div className="tools wl-tools">
                 <div className="segmented" role="group" aria-label="Show">
@@ -827,9 +897,6 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                 </label>
               </div>
               )}
-            </div>
-            <WishlistTabs tab={wlTab} games={wishlistGames.length} consoles={wishedConsoles.length} onChange={changeTab} />
-            <div id="wl-panel" role="tabpanel" aria-labelledby={`wl-tab-${wlTab}`} className="wl-panel">
             {wlTab === 'consoles' && (
               <>
                 {!consolesLoaded && !consolesError && <SkeletonGrid label="Loading your wished consoles" count={2} />}
@@ -895,7 +962,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
             {allLoaded && shownWishlist.length === 0 &&
               (wishlistGames.length === 0 ? (
                 <EmptyState
-                  art="heart"
+                  art="favorite"
                   title="Nothing on your wishlist"
                   actions={
                     <button type="button" className="btn btn-primary" onClick={() => openAdd()}>
@@ -911,12 +978,12 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                   art="search"
                   title="No wishlist games match"
                   actions={
-                    <button type="button" className="btn" onClick={() => updateFilters({ q: '' })}>
-                      Clear search
+                    <button type="button" className="btn" onClick={() => { setWlShow('all'); updateFilters({ q: '' }); }}>
+                      Clear filters
                     </button>
                   }
                 >
-                  Try another search, or clear it to show all wishlist games.
+                  Try another search or clear the release filter.
                 </EmptyState>
               ))}
             {allLoaded && shownWishlist.length > 0 && (
@@ -933,10 +1000,10 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
               </>
             )}
             </div>
-          </>
+          </div>
         )}
         {path === '/stats' && (
-          <>
+          <div className="statistics">
             <div className="page-head">
               <div>
                 <h1 id="st-h" tabIndex={-1}>Statistics</h1>
@@ -956,7 +1023,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
                 </Banner>
               ))}
             {allLoaded && <Statistics games={allGames} consoles={consoles} onGoCollection={() => navigate('/')} onGoConsoles={() => navigate('/consoles')} />}
-          </>
+          </div>
         )}
         {path === '/settings' && (
           <SettingsPage
@@ -987,7 +1054,7 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
           filters={filters}
           facets={facets}
           allTotal={collectionGames.length}
-          matching={list.kind === 'ready' ? list.total : null}
+          matching={!refreshing && list.kind === 'ready' ? list.total : null}
           onChange={updateFilters}
           onReset={() => updateFilters(CLEAR_ALL)}
           onClose={() => setSheetOpen(false)}
@@ -1011,7 +1078,6 @@ function AppContent({ onSignOut }: { onSignOut?: () => void }) {
           countGames={gamesByPlatform}
           onClose={() => setConsoleDialog(null)}
           onDelete={(c) => {
-            setConsoleDialog(null);
             setConsoleRemoveError(null);
             setConsoleRemoving(c);
           }}

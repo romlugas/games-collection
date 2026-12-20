@@ -22,19 +22,20 @@ export function DeltaText({ diff, pct }: { diff: number; pct?: number | null }) 
 /** Totals of the owned consoles: count, paid, estimated value with the difference, games for them. */
 export function ConsoleSummary({ owned }: { owned: Console[] }) {
   const t = consoleTotals(owned);
+  const paired = owned.filter(c => c.purchasePrice != null && c.estimatedValue != null).length;
   return (
     <dl className="csum" aria-label="Console totals">
       <div><dt>Consoles</dt><dd>{t.count}</dd></div>
       <div><dt>Platforms</dt><dd>{t.platforms}</dd></div>
+      <div><dt>Games for them</dt><dd>{t.games}</dd></div>
       <div><dt>Total paid</dt><dd>{t.paidCount ? formatEur(t.paid) : '—'}</dd></div>
       <div>
         <dt>Estimated value</dt>
         <dd>
           {t.valueCount ? formatEur(t.value) : '—'}{' '}
-          {t.diff != null && <DeltaText diff={t.diff} />}
+          {t.diff != null && <small><DeltaText diff={t.diff} /> · {paired} {paired === 1 ? 'unit' : 'units'}</small>}
         </dd>
       </div>
-      <div><dt>Games for them</dt><dd>{t.games}</dd></div>
     </dl>
   );
 }
@@ -136,7 +137,6 @@ function ConsoleCard({ c, showGames, onOpen, onEdit, onToWishlist, onDelete, onS
         aria-label={showGames ? `${name}, ${gamesLabel(c.gameCount)}` : name}
         onClick={(e) => onLinkClick(e, () => onOpen(c))}
       />
-      <span className="lift-shadow" aria-hidden="true" />
       <div className="quick">
         <ActionMenu
           label={`Quick actions for ${name}`}

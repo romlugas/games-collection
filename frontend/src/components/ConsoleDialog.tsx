@@ -6,7 +6,9 @@ import { centsToInput, parseEuros } from '../money';
 import { CONSOLE_PLATFORM_GROUPS, CONSOLE_PLATFORMS } from '../platformList';
 import { CONDITION_LABELS, CONDITIONS, CONSOLE_STATUSES, type Accessory, type Condition, type Console, type ConsoleInput, type ConsoleStatus, type ModelPlatform } from '../types';
 import { ConsoleMedia } from './ConsoleMedia';
-import { Modal } from './Modal';
+import { DiscardChanges } from './ConfirmDelete';
+import { EditHeading, Modal } from './Modal';
+import { StatusChoice } from './ShelfParts';
 import { ModelPicker } from './ModelPicker';
 import { Banner } from './States';
 
@@ -61,7 +63,33 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [discard, setDiscard] = useState(false);
+  const [showSerial, setShowSerial] = useState(false);
+  const snapshot = JSON.stringify([platform, model, edition, status, condition, date, price, value, serial, notes,
+    rows.map(({ name, quantity }) => [name, quantity])]);
+  const initialFields = useRef(snapshot);
+  const dirty = snapshot !== initialFields.current;
+  const requestClose = () => {
+    if (saving || discard) return;
+    if (dirty) setDiscard(true);
+    else onClose();
+  };
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  useEffect(() => {
+    const hide = () => { if (document.hidden) setShowSerial(false); };
+    document.addEventListener('visibilitychange', hide);
+    return () => document.removeEventListener('visibilitychange', hide);
+  }, []);
   const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (editing && error) form.current?.querySelector('.form-error')?.scrollIntoView?.({ block: 'nearest' });
+  }, [editing, error]);
   const focusRow = useRef<number | null>(null);
 
   useEffect(() => {
@@ -100,6 +128,7 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (saving || (editing && !dirty)) return;
     const errs: Record<string, string> = {};
     if (!platform.trim()) errs.platform = 'Choose a platform';
     const paid = owned ? parseEuros(price) : null;
@@ -143,11 +172,10 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
   };
 
   const title = editing ? 'Edit console' : another ? `Add another ${another.platform}` : status === 'wishlist' ? 'Add a console to the wishlist' : 'Add a console';
-  const submitLabel = editing ? 'Save' : status === 'wishlist' ? 'Add to wishlist' : another ? `Add this ${another.platform}` : 'Add console';
+  const submitLabel = editing ? 'Save changes' : status === 'wishlist' ? 'Add to wishlist' : another ? `Add this ${another.platform}` : 'Add console';
 
-  return (
-    <Modal title={title} onClose={onClose} wide>
-      <form ref={form} className="game-form cform" onSubmit={(e) => void submit(e)} noValidate>
+  const fields = (
+    <>
         {another && (
           <Banner icon="copy" className="copied-note" role="status">
             <b>Copied from your {another1}</b>
@@ -156,10 +184,10 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
             </p>
           </Banner>
         )}
-        <div className="cf-preview">
-          <ConsoleMedia console={{ platform: platform || 'Platform', edition: edition.trim() || null, modelLabel: chosen?.label ?? null, imageUrl: from?.imageUrl ?? null }} />
+        <div className={editing ? 'cf-identity' : 'cf-preview'}>
+          {!editing && <ConsoleMedia console={{ platform: platform || 'Platform', edition: edition.trim() || null, modelLabel: chosen?.label ?? null, imageUrl: from?.imageUrl ?? null }} />}
           <div className="cf-grid">
-            <div className="field">
+            <div className={editing ? 'field form-platform' : 'field'}>
               <label htmlFor="cf-platform">Platform <span className="req" aria-hidden="true">*</span></label>
               <select
                 id="cf-platform"
@@ -185,6 +213,7 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
                   </optgroup>
                 ))}
               </select>
+              {editing && <Icon name="chevron-down" className="icon-sm" />}
               {errors.platform && <p id="cf-platform-e" className="field-error" role="alert">{errors.platform}</p>}
             </div>
             <div className="field">
@@ -219,8 +248,8 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
               <div className="segmented">
                 {CONSOLE_STATUSES.map((s) => (
                   <label key={s} className={`segment ${status === s ? 'active' : ''}`}>
-                    <input type="radio" name="cf-status" value={s} checked={status === s} onChange={() => setStatus(s)} />
-                    {STATUS_NAME[s]}
+                    <input type="radio" name="cf-status" value={s} checked={status === s} onChange={() => { setShowSerial(false); setStatus(s); }} />
+                    {editing ? <StatusChoice status={s} /> : STATUS_NAME[s]}
                   </label>
                 ))}
               </div>
@@ -232,7 +261,9 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
           <p className="link-note" role="status">
             <Icon name="library" className="icon-sm" />
             <span>
-              {games > 0 ? (
+              {editing ? (
+                <><b>{games} {platform} {games === 1 ? 'game' : 'games'}</b> in your collection</>
+              ) : games > 0 ? (
                 <><b>{games} {platform} {games === 1 ? 'game' : 'games'}</b> in your collection will show on this console. Nothing to link by hand.</>
               ) : (
                 <>No {platform} games in your collection yet. Games you add with this platform will show here.</>
@@ -267,8 +298,8 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
                 </fieldset>
                 <div className="field">
                   <label htmlFor="cf-date">Purchase date</label>
-                  <input id="cf-date" className="input" type="date" value={date} aria-invalid={errors.date ? true : undefined} onChange={(e) => setDate(e.target.value)} />
-                  {errors.date && <p className="field-error" role="alert">{errors.date}</p>}
+                  <input id="cf-date" className="input" type="date" value={date} aria-invalid={errors.date ? true : undefined} aria-describedby={errors.date ? 'cf-date-e' : undefined} onChange={(e) => setDate(e.target.value)} />
+                  {errors.date && <p id="cf-date-e" className="field-error" role="alert">{errors.date}</p>}
                 </div>
                 <div className="field">
                   <label htmlFor="cf-price">Price paid</label>
@@ -288,7 +319,12 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
                 </div>
                 <div className="field">
                   <label htmlFor="cf-serial">Serial number</label>
-                  <input id="cf-serial" className="input mono" value={serial} maxLength={60} autoComplete="off" spellCheck={false} onChange={(e) => setSerial(e.target.value)} />
+                  <div className="serial-input">
+                    <input id="cf-serial" className="input mono" type={showSerial ? 'text' : 'password'} value={serial} maxLength={60} autoComplete="off" spellCheck={false} onChange={(e) => setSerial(e.target.value)} />
+                    <button type="button" className="icon-btn" aria-label={showSerial ? 'Hide serial number' : 'Show serial number'} aria-pressed={showSerial} onClick={() => setShowSerial(s => !s)}>
+                      <Icon name={showSerial ? 'eye-off' : 'eye'} className="icon-sm" />
+                    </button>
+                  </div>
                 </div>
               </div>
             </section>
@@ -302,9 +338,9 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
                       <label className="sr-only" htmlFor={`cf-a${r.key}`}>Accessory {i + 1}</label>
                       <input id={`cf-a${r.key}`} data-row={r.key} className="input" value={r.name} maxLength={60} list="cf-acc" onChange={(e) => patchRow(r.key, { name: e.target.value })} />
                       <span className="stepper" role="group" aria-label={`Quantity of ${r.name || `accessory ${i + 1}`}`}>
-                        <button type="button" className="icon-btn" aria-label={`Fewer ${r.name || 'accessories'}`} disabled={r.quantity <= 1} onClick={() => patchRow(r.key, { quantity: r.quantity - 1 })}>−</button>
+                        <button type="button" className="icon-btn" aria-label={`Fewer ${r.name || 'accessories'}`} disabled={r.quantity <= 1} onClick={() => patchRow(r.key, { quantity: r.quantity - 1 })}><Icon name="minus" className="icon-sm" /></button>
                         <output aria-live="polite">{r.quantity}</output>
-                        <button type="button" className="icon-btn" aria-label={`More ${r.name || 'accessories'}`} disabled={r.quantity >= 99} onClick={() => patchRow(r.key, { quantity: r.quantity + 1 })}>+</button>
+                        <button type="button" className="icon-btn" aria-label={`More ${r.name || 'accessories'}`} disabled={r.quantity >= 99} onClick={() => patchRow(r.key, { quantity: r.quantity + 1 })}><Icon name="plus" className="icon-sm" /></button>
                       </span>
                       <button type="button" className="icon-btn" aria-label={`Remove ${r.name || `accessory ${i + 1}`}`} onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))}>
                         <Icon name="x" className="icon-sm" />
@@ -352,20 +388,45 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
         </section>
 
         {error && <p className="form-error" role="alert">{error}</p>}
+    </>
+  );
+
+  return (
+    <>
+    <Modal
+      title={title}
+      heading={c ? (
+        <EditHeading label={title} name={consoleName(c)}>
+          <ConsoleMedia console={c} />
+        </EditHeading>
+      ) : undefined}
+      className={editing ? 'console-dialog edit-dialog edit-console' : 'console-dialog'}
+      onClose={requestClose}
+      exitOnClose={!dirty && !saving}
+      hideClose={saving}
+      wide
+    >
+      <form ref={form} className="game-form cform" onSubmit={(e) => void submit(e)} noValidate>
+        {editing ? <div className="edit-fields">{fields}</div> : fields}
         <div className="form-actions">
           {editing && onDelete && (
             <div className="form-actions-start">
-              <button type="button" className="btn btn-danger-outline" style={{ marginRight: 0 }} disabled={saving} onClick={() => onDelete(c)}>
+              <button type="button" className="btn btn-danger-outline" aria-label="Delete console" disabled={saving} onClick={() => onDelete(c)}>
                 <Icon name="trash" className="icon-sm" />
-                Delete
+                <span>Delete console</span>
               </button>
             </div>
           )}
-          <button type="button" className="btn" onClick={onClose} disabled={saving}>Cancel</button>
-          <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : submitLabel}</button>
+          <button type="button" className="btn" onClick={requestClose} disabled={saving}>Cancel</button>
+          <button type="submit" className="btn btn-primary" disabled={saving || (editing && !dirty)}>
+            {editing && <Icon name={saving ? "refresh" : "check"} className="icon-sm" />}
+            {saving ? 'Saving…' : submitLabel}
+          </button>
         </div>
       </form>
     </Modal>
+    {discard && <DiscardChanges onKeep={() => setDiscard(false)} onDiscard={onClose} />}
+    </>
   );
 }
 

@@ -1,14 +1,24 @@
+import { PrismeIcon } from '@shradsoft/ui';
 import { useState } from 'react';
 import { ratingFillPercent, ratingToStars } from '../ratingModel';
+
+// Five equal-width cells keep the ten half-star hit areas aligned with the fill.
+export function StarRow() {
+  return (
+    <span className="star-row" aria-hidden="true">
+      {[1, 2, 3, 4, 5].map(i => <PrismeIcon key={i} name="rating" />)}
+    </span>
+  );
+}
 
 /** Read-only 5-star display of a 1–10 rating (each point = half a star). */
 export function Stars({ rating, size = 'md' }: { rating: number | null; size?: 'sm' | 'md' }) {
   if (rating == null) return <span className="stars-none">Not rated</span>;
   return (
     <span className={`stars stars-${size}`} role="img" aria-label={`Rated ${ratingToStars(rating)} out of 5`}>
-      <span className="stars-bg">★★★★★</span>
+      <span className="stars-bg"><StarRow /></span>
       <span className="stars-fg" style={{ width: `${ratingFillPercent(rating)}%` }}>
-        ★★★★★
+        <StarRow />
       </span>
     </span>
   );
@@ -34,7 +44,8 @@ export function StarInput({
           const fill = shown >= full ? 'full' : shown === full - 1 ? 'half' : 'empty';
           return (
             <span key={i} className={`star-input-star ${fill}`}>
-              ★
+              <PrismeIcon name="rating" />
+              {fill === 'half' && <span className="star-half"><PrismeIcon name="rating" /></span>}
               <button
                 type="button"
                 className="half left"

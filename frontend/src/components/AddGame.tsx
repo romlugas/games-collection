@@ -5,6 +5,7 @@ import { pickListedPlatform } from '../platformList';
 import { shortPlatforms } from '../platformNames';
 import type { Game, GameInput, MetadataResult, Status } from '../types';
 import { Icon } from '../icons';
+import { DiscardChanges } from './ConfirmDelete';
 import { Cover } from './Cover';
 import { GameForm, type GameFormValues } from './GameForm';
 import { Modal } from './Modal';
@@ -62,8 +63,11 @@ export function AddGame({
   const [discard, setDiscard] = useState(false);
   const [picked, setPicked] = useState<MetadataResult | null>(null);
   const [query, setQuery] = useState(initialQuery);
-  // What the user typed in Manual entry; null while untouched (then the Search RAWG query prefills it).
-  const [manualTitle, setManualTitle] = useState<string | null>(null);
+  const [manualDirty, setManualDirty] = useState(false);
+  const [searchDirty, setSearchDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [discardForm, setDiscardForm] = useState<'close' | 'pick' | null>(null);
+  const hasDraft = manualDirty || searchDirty;
   // Set once the game exists but its cover upload failed: retries must not create a duplicate.
   const created = useRef<Game | null>(null);
   // Mirrors created.current so the other tab can be disabled: a pick there would be ignored.
@@ -72,7 +76,7 @@ export function AddGame({
   // Games are being added from the photo: nothing else may be started, and the dialog stays open.
   const photoBusy = hasPhoto && photo.step === 'adding' && photo.running;
   const photoAdding = hasPhoto && photo.step === 'adding';
-  const frozen = locked || photoAdding;
+  const frozen = locked || photoAdding || saving;
 
   // True only when the tab was chosen by a click: arrow keys must keep focus on the tablist.
   const [focusSearch, setFocusSearch] = useState(false);
@@ -92,7 +96,15 @@ export function AddGame({
 
   // × / Esc / backdrop. Closing unmounts the photo panel, which aborts a running analysis.
   const requestClose = () => {
-    if (photoBusy || discard) return;
+    if (photoBusy || discard || saving || discardForm) return;
+    if (hasDraft && !locked && !photoAdding) {
+      setDiscardForm('close');
+      return;
+    }
+    finishClose();
+  };
+
+  const finishClose = () => {
     if (hasPhoto && photo.step === 'check' && photo.ticked > 0) setDiscard(true);
     else if (hasPhoto && photo.step === 'adding' && photo.added > 0) (onImported ?? close)(photo.added);
     else close();
@@ -164,7 +176,7 @@ export function AddGame({
           <>
             <span className="sr-only">{d.label}</span>
             <span aria-hidden="true">From photo</span>
-            {photo.step === 'analysing' && <span className="spinner-sm tab-spin" aria-hidden="true" />}
+            {photo.step === 'analysing' && <Icon name="progress" className="spinner-sm tab-spin" />}
             {photo.step === 'check' && photo.suggestions > 0 && tab !== 'photo' && (
               <span className="tab-badge" aria-hidden="true">{photo.suggestions}</span>
             )}
@@ -186,8 +198,8 @@ export function AddGame({
         title="Add a game"
         onClose={requestClose}
         className={wide ? 'add-wide' : 'add-narrow'}
-        exitOnClose={!photoBusy && !(hasPhoto && photo.step === 'check' && photo.ticked > 0)}
-        hideClose={photoBusy}
+        exitOnClose={!saving && !hasDraft && !photoBusy && !(hasPhoto && photo.step === 'check' && photo.ticked > 0)}
+        hideClose={photoBusy || saving}
       >
         <div className="tabs" role="tablist" aria-label="How to add the game" onKeyDown={onTabKey}>
           {tabs.map(tabButton)}
@@ -216,15 +228,15 @@ export function AddGame({
               <PhotoImport
                 games={games}
                 metadataEnabled={metadataEnabled}
-                onClose={close}
+                onClose={requestClose}
                 onFinished={(n) => (onImported ? onImported(n) : onClose())}
                 onViewCollection={onViewCollection}
                 onStatus={setPhoto}
               />
             </div>
           )}
-          {tab === 'search' && (
-            <div role="tabpanel" id="panel-search" aria-labelledby="tab-search" className="tp">
+          {(tab === 'search' || picked) && (
+            <div role="tabpanel" id="panel-search" hidden={tab !== 'search'} aria-labelledby="tab-search" className="tp">
               {picked ? (
                 <>
                   <div className="picked">
@@ -235,8 +247,8 @@ export function AddGame({
                         {picked.releaseDate?.slice(0, 4) ?? 'Unknown year'}
                         {picked.platforms.length > 0 && ` · ${picked.platforms.join(', ')}`}
                       </div>
-                      <button type="button" className="link-btn" onClick={() => setPicked(null)}>
-                        ← Pick a different game
+                      <button type="button" className="link-btn" disabled={saving} onClick={() => searchDirty ? setDiscardForm('pick') : setPicked(null)}>
+                        <Icon name="arrow-left" className="icon-sm" /> Pick a different game
                       </button>
                     </div>
                   </div>
@@ -248,8 +260,10 @@ export function AddGame({
                       platform: pickListedPlatform(shortPlatforms(picked.platforms)),
                     }}
                     submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
+                    onDirtyChange={setSearchDirty}
+                    onSavingChange={setSaving}
                     onSubmit={(v) => save(v, null, picked.rawgId)}
-                    onCancel={close}
+                    onCancel={requestClose}
                   />
                 </>
               ) : (
@@ -264,20 +278,34 @@ export function AddGame({
               )}
             </div>
           )}
-          {tab === 'manual' && (
-            <div role="tabpanel" id="panel-manual" aria-labelledby="tab-manual" className="tp">
+          {(tab === 'manual' || manualDirty) && (
+            <div role="tabpanel" id="panel-manual" hidden={tab !== 'manual'} aria-labelledby="tab-manual" className="tp">
               <GameForm
                 manual
-                initial={{ ...EMPTY, status: initialStatus, title: manualTitle?.trim() ? manualTitle : query, releaseDate: '', genres: [] }}
-                onTitleChange={setManualTitle}
+                initial={{ ...EMPTY, status: initialStatus, title: query, releaseDate: '', genres: [] }}
+                prefill={tab === 'manual' ? query : undefined}
+                onDirtyChange={setManualDirty}
+                onSavingChange={setSaving}
                 submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
                 onSubmit={(v, cover) => save(v, cover)}
-                onCancel={close}
+                onCancel={requestClose}
               />
             </div>
           )}
         </div>
       </Modal>
+      {discardForm && (
+        <DiscardChanges
+          onKeep={() => setDiscardForm(null)}
+          onDiscard={() => {
+            setDiscardForm(null);
+            if (discardForm === 'pick') {
+              setSearchDirty(false);
+              setPicked(null);
+            } else finishClose();
+          }}
+        />
+      )}
       {discard && (
         <DiscardConfirm
           count={photo.ticked}

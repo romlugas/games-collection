@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useFlipList } from '../useMotion';
 import type { Game } from '../types';
 import { Icon } from '../icons';
-import { gameHref, onLinkClick, ShelfCover, StatusChip, timeAgo } from './ShelfParts';
+import { gameHref, onLinkClick, ShelfCover, timeAgo } from './ShelfParts';
 
 const HIDE_KEY = 'gc.nowPlaying.hidden';
 
@@ -26,6 +26,31 @@ export function NowPlaying({
 }) {
   const [hidden, setHidden] = useState(readHidden);
   const row = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ previous: false, next: false });
+  useLayoutEffect(() => {
+    const list = row.current;
+    if (!list || hidden || games.length < 2) return;
+    const measure = () => {
+      const previous = list.scrollLeft > 1;
+      const next = list.scrollLeft + list.clientWidth < list.scrollWidth - 1;
+      setEdges(old => old.previous === previous && old.next === next ? old : { previous, next });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    list.addEventListener('scroll', measure);
+    return () => {
+      observer.disconnect();
+      list.removeEventListener('scroll', measure);
+    };
+  }, [games.length, hidden]);
+
+  const shift = (direction: number) => {
+    const list = row.current;
+    const card = list?.firstElementChild;
+    if (!list || !card) return;
+    list.scrollBy({ left: direction * (card.clientWidth + parseFloat(getComputedStyle(list).columnGap)) });
+  };
   useFlipList(row, games.map((g) => g.id).join(','));
   if (games.length === 0) return null;
 
@@ -47,6 +72,12 @@ export function NowPlaying({
           Now playing
         </h2>
         <span className="n">{games.length} {games.length === 1 ? 'game' : 'games'}</span>
+        {!hidden && games.length > 1 && (edges.previous || edges.next) && (
+          <div className="np-controls">
+            <button type="button" className="icon-btn" aria-label="Previous game" disabled={!edges.previous} onClick={() => shift(-1)}><Icon name="chevron-left" /></button>
+            <button type="button" className="icon-btn" aria-label="Next game" disabled={!edges.next} onClick={() => shift(1)}><Icon name="arrow-right" /></button>
+          </div>
+        )}
         <button type="button" className="btn btn-ghost btn-sm" aria-expanded={!hidden} aria-controls="np-row" onClick={toggle}>
           {hidden ? 'Show' : 'Hide'}
           <Icon name="chevron-down" className={`icon-sm np-chevron${hidden ? ' up' : ''}`} />
@@ -62,26 +93,26 @@ export function NowPlaying({
         aria-label="Games you are playing, scroll sideways"
       >
         {games.map((g) => (
-          <article className="np-card" role="listitem" key={g.id} data-flip={g.id}>
+          <div className="np-card" role="listitem" key={g.id} data-flip={g.id}>
             <a
               className="card-link"
               href={gameHref(g.id)}
               aria-label={`${g.title}, ${g.platform}, Playing`}
               onClick={(e) => onLinkClick(e, () => onOpen(g))}
             />
-            <StatusChip status={g.status} />
             <ShelfCover game={g} wide />
             <div className="np-meta">
               <div>
-                <h3 className="card-title" style={{ WebkitLineClamp: 1 }} title={g.title}>{g.title}</h3>
-                <span className="np-progress">{g.platform} · updated {timeAgo(g.updatedAt)}</span>
+                <span className="np-platform">{g.platform}</span>
+                <h3 className="card-title" title={g.title}>{g.title}</h3>
+                <span className="np-progress">Updated {timeAgo(g.updatedAt)}</span>
               </div>
-              <button type="button" className="btn btn-sm" aria-label={`Mark ${g.title} as completed`} onClick={() => onDone(g)}>
+              <button type="button" className="btn btn-sm" aria-label={`Done · Mark ${g.title} as completed`} onClick={() => onDone(g)}>
                 <Icon name="check" className="icon-sm" />
                 <span className="btn-text">Done</span>
               </button>
             </div>
-          </article>
+          </div>
         ))}
       </div>
     </section>

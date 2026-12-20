@@ -1,3 +1,5 @@
+import { Input } from '@shradsoft/ui';
+import { useSecretVisibility } from '../useSecretVisibility';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, getIgdbSettings, removeIgdbSettings, saveIgdbSettings } from '../api';
 import { Icon } from '../icons';
@@ -35,7 +37,7 @@ export function IgdbSettingsCard({ enabled, library, onChange }: { enabled: bool
   const [attempt, setAttempt] = useState(0);
   const [clientId, setClientId] = useState('');
   const [secret, setSecret] = useState('');
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useSecretVisibility();
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ id?: string | null; secret?: string | null }>({});
   const [failure, setFailure] = useState<{ title: string; detail: string } | null>(null);
@@ -86,6 +88,7 @@ export function IgdbSettingsCard({ enabled, library, onChange }: { enabled: bool
       (found.id ? idInput : secretInput).current?.focus();
       return;
     }
+    setShown(false);
     setSaving(true);
     try {
       apply(await saveIgdbSettings(clientId.trim(), secret.trim()));
@@ -129,10 +132,10 @@ export function IgdbSettingsCard({ enabled, library, onChange }: { enabled: bool
     const error = errors[key];
     return (
       <div className="field">
-        <label htmlFor={`igdb-${key}`}>{configured ? `New ${label}` : label}</label>
         <div className="set-key">
           {/* No `name`: a native submit could never put a value in the address. "new-password" stops autofill of the app password. */}
-          <input
+          <Input
+            label={configured ? `New ${label}` : label}
             ref={isSecret ? secretInput : idInput}
             id={`igdb-${key}`}
             className="input mono"
@@ -153,7 +156,7 @@ export function IgdbSettingsCard({ enabled, library, onChange }: { enabled: bool
             }}
           />
           {isSecret && (
-            <button type="button" className="icon-btn" aria-label="Show secret" aria-pressed={shown} aria-controls="igdb-secret" onClick={() => setShown((s) => !s)}>
+            <button type="button" className="icon-btn" aria-label="Show secret" disabled={saving} aria-pressed={shown} aria-controls="igdb-secret" onClick={() => setShown((s) => !s)}>
               <Icon name={shown ? 'eye-off' : 'eye'} />
             </button>
           )}
@@ -169,75 +172,77 @@ export function IgdbSettingsCard({ enabled, library, onChange }: { enabled: bool
   };
 
   return (
-    <section className="set-card" aria-labelledby="set-igdb">
-      <h2 id="set-igdb" ref={heading} tabIndex={-1}>IGDB images</h2>
-      <p className="set-text">
-        Game covers and console logos from IGDB, the game database run by Twitch. RAWG still provides search and game details. You need a free Twitch application:{' '}
-        <a href={IGDB_README} target="_blank" rel="noopener noreferrer">
-          how to get a Client ID and Secret<NewTab />
-        </a>
-        .
-      </p>
-      <p className="set-status" role="status">
-        {status ? igdbStatusText(status) : loadError ? 'IGDB status unknown.' : 'Reading the IGDB status…'}
-      </p>
-      {loadError &&
-        (loadError.offline ? (
-          <ServerBanner onRetry={() => setAttempt((n) => n + 1)} />
-        ) : (
-          <div className="set-load-error" role="alert">
-            <p className="field-error">Couldn’t read the IGDB status: {loadError.message}</p>
-            <button type="button" className="btn btn-sm" onClick={() => setAttempt((n) => n + 1)}>
-              Try again
-            </button>
-          </div>
-        ))}
-      <form className="set-form" onSubmit={(e) => void submit(e)} noValidate>
-        {field('id')}
-        {field('secret')}
-        <p className="hint" id="igdb-hint">Both are checked with Twitch, then stored on your server for all devices. The secret is never shown again.</p>
-        {failure && (
-          <div className="ig-formerr" role="alert">
-            <Icon name="alert" />
-            <span>
-              <b>{failure.title}</b>
-              <span>{failure.detail}</span>
-            </span>
-          </div>
-        )}
-        <p className="set-pending" role="status">{saving ? 'Checking with Twitch. This can take a few seconds…' : ''}</p>
-        <div className="set-actions">
-          <button type="submit" className="btn btn-primary" aria-disabled={saving}>
-            {saving && <span className="spinner-sm" aria-hidden="true" />}
-            {saving ? 'Checking…' : 'Save'}
-          </button>
-          {status?.source === 'saved' && (
-            <button
-              type="button"
-              className="btn btn-danger-outline"
-              aria-describedby="igdb-remove-note"
-              aria-disabled={saving}
-              onClick={() => {
-                if (saving) return;
-                setRemoveError(null);
-                setConfirming(true);
-              }}
-            >
-              Remove saved credentials
-            </button>
+    <>
+      <section className="set-card service" aria-labelledby="set-igdb">
+        <h2 id="set-igdb" ref={heading} tabIndex={-1}><Icon name="image" />IGDB images</h2>
+        <p className="set-text">
+          Find game covers and console logos. Learn{' '}
+          <a href={IGDB_README} target="_blank" rel="noopener noreferrer">
+            how to get a Twitch Client ID and Secret<NewTab />
+          </a>
+          .
+        </p>
+        <p className="set-status" role="status" data-active={status?.configured}>
+          {status ? igdbStatusText(status) : loadError ? 'IGDB status unknown.' : 'Reading the IGDB status…'}
+        </p>
+        {loadError &&
+          (loadError.offline ? (
+            <ServerBanner onRetry={() => setAttempt((n) => n + 1)} />
+          ) : (
+            <div className="set-load-error" role="alert">
+              <p className="field-error">Couldn’t read the IGDB status: {loadError.message}</p>
+              <button type="button" className="btn btn-sm" onClick={() => setAttempt((n) => n + 1)}>
+                Try again
+              </button>
+            </div>
+          ))}
+        <form className="set-form" onSubmit={(e) => void submit(e)} noValidate>
+          {field('id')}
+          {field('secret')}
+          <p className="hint" id="igdb-hint">Both are checked with Twitch, then stored on your server for all devices. The secret is never shown again.</p>
+          {failure && (
+            <div className="ig-formerr" role="alert">
+              <Icon name="alert" />
+              <span>
+                <b>{failure.title}</b>
+                <span>{failure.detail}</span>
+              </span>
+            </div>
           )}
-        </div>
-        {status?.source === 'saved' && (
-          <p className="set-note" id="igdb-remove-note">
-            Removing them falls back to IGDB_CLIENT_ID and IGDB_CLIENT_SECRET, if the server has both.
-          </p>
-        )}
-      </form>
+          <p className="set-pending" role="status">{saving ? 'Checking with Twitch. This can take a few seconds…' : ''}</p>
+          <div className="set-actions">
+            <button type="submit" className="btn btn-primary" aria-disabled={saving}>
+              {saving && <Icon name="progress" className="spinner-sm" />}
+              {saving ? 'Checking…' : 'Save'}
+            </button>
+            {status?.source === 'saved' && (
+              <button
+                type="button"
+                className="btn btn-danger-outline"
+                aria-describedby="igdb-remove-note"
+                aria-disabled={saving}
+                onClick={() => {
+                  if (saving) return;
+                  setRemoveError(null);
+                  setConfirming(true);
+                }}
+              >
+                Remove saved credentials
+              </button>
+            )}
+          </div>
+          {status?.source === 'saved' && (
+            <p className="set-note" id="igdb-remove-note">
+              Removing them falls back to IGDB_CLIENT_ID and IGDB_CLIENT_SECRET, if the server has both.
+            </p>
+          )}
+        </form>
+      </section>
       {enabled && (
-        <div className="ig-sub">
-          <h3>Fill missing images</h3>
+        <section className="set-card image-batch" aria-labelledby="set-fill">
+          <h2 id="set-fill"><Icon name="sparkles" />Fill missing images</h2>
           <p className="set-text">
-            Looks for a cover for each game without one and a logo for each console without one. You check every match before anything is saved. Covers you uploaded are never touched.
+            Review suggested covers and logos before saving. Existing images stay unchanged.
           </p>
           {!library.ready ? (
             <p className="set-note">The counts appear once your games and consoles have loaded.</p>
@@ -266,7 +271,7 @@ export function IgdbSettingsCard({ enabled, library, onChange }: { enabled: bool
               </div>
             </>
           )}
-        </div>
+        </section>
       )}
       <p className="ig-attrib">
         <Icon name="image" className="icon-sm" />
@@ -307,6 +312,6 @@ export function IgdbSettingsCard({ enabled, library, onChange }: { enabled: bool
           }}
         />
       )}
-    </section>
+    </>
   );
 }

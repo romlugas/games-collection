@@ -76,8 +76,7 @@ describe('stylesheets', () => {
     const blocks = [...theme.matchAll(/(:root[^{}]*)\{([^{}]*--danger:[^{}]*)\}/g)];
     expect(blocks.map((b) => b[1].trim())).toEqual([
       ':root',
-      ':root[data-theme="dark"]',
-      ':root:where(:not([data-theme="light"]))',
+      ':root[data-obsidian="dark"]', // Includes system dark, resolved by theme-init.js and useTheme.
     ]);
     for (const [, selector, body] of blocks) {
       const token = (name: string) => body.match(new RegExp(`${name}:\\s*(#[0-9a-f]{6});`, 'i'))![1];

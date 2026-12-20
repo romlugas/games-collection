@@ -39,11 +39,16 @@
 
 /* Room to scroll the last row clear of the button. */
 .content { padding-bottom: 112px; }
+@media (max-height: 360px) {
+  .fab-menu { gap: 6px; bottom: calc(100% + 8px); max-height: calc(100dvh - 164px - env(safe-area-inset-bottom)); overflow-y: auto; padding: 4px; right: -4px; }
+  .fab-item { min-height: 44px; padding-block: 4px; }
+  .fab-ico { width: 32px; height: 32px; }
+}
 @media (max-width: 760px) {
-  /* Above the bottom navigation, never over it. Toasts move above the button. */
-  .fab-wrap { right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* 10px bottom inset + 68px dock + 12px clearance. */
+  .fab-wrap { right: 16px; bottom: calc(90px + env(safe-area-inset-bottom)); }
   .content { padding-bottom: calc(168px + env(safe-area-inset-bottom)); }
-  .toasts { bottom: calc(156px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(162px + env(safe-area-inset-bottom)); }
 }
 
 @media (forced-colors: active) {

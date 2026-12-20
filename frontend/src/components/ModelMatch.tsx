@@ -66,8 +66,8 @@ export function ModelMatchBanner({ count, onReview, onNotNow, onHide }: { count:
     <section className="banner mm-banner" aria-label="Console models">
       <Icon name="sparkles" />
       <div>
-        <b>{count} {count === 1 ? 'console could get a model' : 'consoles could get a model'}</b>
-        <p>We found a model name in what you typed, for example “Slim 120GB” → PS3 Slim · 120GB. Nothing changes until you review and apply.</p>
+        <b>{count} model {count === 1 ? 'suggestion' : 'suggestions'}</b>
+        <p>Review matches from edition names before saving.</p>
         <div className="bn-actions">
           <button type="button" className="btn btn-primary btn-sm" onClick={onReview}>Review</button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onNotNow}>Not now</button>
