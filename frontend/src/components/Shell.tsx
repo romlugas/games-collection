@@ -244,6 +244,7 @@ function MoreMenu({ version, badge, onDismissUpdate }: {
 
 export function Shell({
   path,
+  detailOpen = false,
   q,
   onSearch,
   onSubmitSearch,
@@ -260,6 +261,7 @@ export function Shell({
   children,
 }: {
   path: RoutePath | null;
+  detailOpen?: boolean;
   q: string;
   onSearch: (q: string) => void;
   onSubmitSearch?: (q: string) => void;
@@ -279,7 +281,7 @@ export function Shell({
   searchNoun?: 'games' | 'consoles';
   children: ReactNode;
 }) {
-  const main = useCardHalo();
+  const main = useCardHalo(!detailOpen);
   const navigation = useNavigationSetting();
   const dismiss = onDismissUpdate ?? (() => {});
   return <NavigationContext.Provider value={navigation}>

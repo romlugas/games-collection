@@ -12,10 +12,10 @@ main[data-unfold] { position: relative; z-index: 2; }
 @media (hover: hover) and (pointer: fine) {
   /* A portrait cover across a wide banner can be several screens tall. */
   :is(main[data-unfold], .game-transition) .game-landscape { min-height: 100%; max-height: 100vh; }
-  /* The fading shelf does not need a masked hover layer for every card. */
-  :is(main[data-unfold], .game-transition) :is(.card-link, .thumb)::before,
-  :is(main[data-unfold], .game-transition) :is(.card-link, .thumb)::after { content: none; }
 }
+/* Suppress even a fading halo during the transition, including on hybrid devices. */
+:is(main[data-unfold], .game-transition) :is(.card-link, .thumb)::before,
+:is(main[data-unfold], .game-transition) :is(.card-link, .thumb)::after { content: none; }
 :is(main[data-unfold], .game-transition) :is(.game-page, .cdetail, .game-hero, .console-hero, .game-content, .cdetail-grid) {
   transform-origin: 0 0;
 }
