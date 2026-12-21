@@ -6,7 +6,7 @@ import path from 'node:path';
 import { Writable } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
-import { PRESELECT_THRESHOLD, normalizeTitle, titleSimilarity } from '../src/importMatch.js';
+import { matchCandidates, normalizeTitle, titleSimilarity } from '../src/importMatch.js';
 import type { MetadataDetails, MetadataProvider, MetadataSearchResult } from '../src/rawg.js';
 import { PNG_1PX, setup, type TestContext } from './helpers.js';
 
@@ -105,7 +105,7 @@ describe('import config and similarity', () => {
     expect(normalizeTitle('Ratchet & Clank')).toBe('ratchet and clank');
   });
 
-  // Fixtures for the threshold (0.6): (detected, RAWG title, should be preselected).
+  // Preserve the shared similarity function at its historical 0.6 cutoff, independently of photo ranking.
   const fixtures: [string, string, boolean][] = [
     ['THE LAST OF US', 'The Last of Us', true],
     ['THE LAST OF US', 'The Last of Us Part II', true],
@@ -122,7 +122,87 @@ describe('import config and similarity', () => {
     ['Rayman', 'Rayman Legends', false],
   ];
   it.each(fixtures)('similarity %s vs %s', (detected, title, expected) => {
-    expect(titleSimilarity(detected, title) >= PRESELECT_THRESHOLD).toBe(expected);
+    expect(titleSimilarity(detected, title) >= 0.6).toBe(expected);
+  });
+});
+
+describe('ranking RAWG results for a photo', () => {
+  const game = (rawgId: number, title: string, platforms = ['PlayStation 3']): MetadataSearchResult =>
+    ({ rawgId, title, platforms, coverUrl: null, releaseDate: null });
+  const provider = (found: MetadataSearchResult[]): MetadataProvider =>
+    ({ search: async () => found, getGame: async () => undefined });
+
+  it('looks beyond the original top three, retains three and does not change the provider response', async () => {
+    const found = [game(1, 'Darksouls Klon'), game(2, 'Dark Souls II'), game(3, 'Demon’s Souls'),
+      ...Array.from({ length: 16 }, (_, i) => game(i + 4, 'Other game ' + i)), game(20, 'Dark Souls')];
+    const [row] = await matchCandidates([cand('DARKSOULS', 0.98, 'PS3')], provider(found));
+    expect(row.matches).toHaveLength(3);
+    expect(row.matches[0].rawgId).toBe(20);
+    expect(row.preselected).toBe(true);
+    expect(found[0].rawgId).toBe(1);
+  });
+
+  it.each([
+    ['KILLZONE3', 'Killzone 2'], ['Gran Turismo 6', 'Gran Turismo 5'], ['NHL19', 'NHL 15'],
+    ['FINALFANTASYXIII', 'Final Fantasy XII'], ['Dark Souls III', 'Dark Souls II'],
+    ['The Last of Us', 'The Last of Us Part II'], ['Resident Evil', 'Resident Evil (2002)'],
+    ['FIFA 2023', 'FIFA 2024'], ['FINALFANTASYXIII', 'Final Fantasy XIII-2'],
+    ['DARKSOULS', 'Darksouls Klon'],
+  ])('keeps %s vs %s available for review without preselecting it', async (detected, title) => {
+    const [row] = await matchCandidates([cand(detected)], provider([game(1, title)]));
+    expect(row.preselected).toBe(false);
+    expect(row.matches[0].title).toBe(title);
+  });
+
+  it.each([
+    ['Final Fantasy XIII', 'Final Fantasy 13'], ['FINALFANTASYXIII', 'Final Fantasy XIII'],
+    ['NHL19', 'NHL 19'], ['NEEDFOR SPEED UNDERCOVER', 'Need for Speed: Undercover'],
+  ])('handles compact words and equivalent episodes in %s', async (text, title) => {
+    const [row] = await matchCandidates([cand(text)], provider([game(1, title)]));
+    expect(row.preselected).toBe(true);
+  });
+
+  it('requires adequate OCR confidence, a clear winner and no explicit platform conflict', async () => {
+    const found = [game(1, 'Heavy Rain')];
+    const [low] = await matchCandidates([cand('HEAVYRAIN', 0.51)], provider(found));
+    const [other] = await matchCandidates([cand('Heavy Rain', 0.99, 'Switch')], provider(found));
+    const [tie] = await matchCandidates([cand('Heavy Rain')], provider([...found, game(2, 'Heavy Rain')]));
+    expect([low, other, tie].map((r) => r.preselected)).toEqual([false, false, false]);
+    expect(tie.matches.map((m) => m.rawgId)).toEqual([1, 2]);
+  });
+
+  it('prefers the hinted platform, shares the query across platforms and keeps both editions', async () => {
+    const calls: string[] = [];
+    const rawg = new Rawg();
+    rawg.search = async (q) => {
+      calls.push(q);
+      return [game(1, 'FIFA 18', ['Nintendo Switch']), game(2, 'FIFA 18', ['PlayStation 3'])];
+    };
+    const rows = await matchCandidates([
+      cand('FIFA18', 0.91, 'PS3'), cand('FIFA 18', 0.98, 'PS3'), cand('FIFA18', 0.92, 'Switch'),
+    ], rawg);
+    expect(calls).toEqual(['FIFA 18']);
+    expect(rows.map((r) => [r.id, r.matches[0].rawgId, r.confidence, r.preselected]))
+      .toEqual([[1, 2, 0.98, true], [2, 1, 0.92, true]]);
+  });
+
+  it('merges confident IDs but never discards an uncertain sequel mapped to the same ID', async () => {
+    const rows = await matchCandidates([cand('KILLZONE2', 0.93, 'PS3'), cand('Killzone 3', 0.98, 'PS3'),
+      cand('KILLZON 2', 0.9, 'PS3')], provider([game(1, 'Killzone 2')]));
+    expect(rows.map((r) => r.detectedText)).toEqual(['KILLZONE2', 'Killzone 3']);
+    expect(rows.map((r) => r.preselected)).toEqual([true, false]);
+  });
+
+  it('without RAWG, collapses exact copies but keeps distinct sequels and platforms', async () => {
+    const rows = await matchCandidates([cand('KILLZONE2'), cand('Killzone 2'), cand('KILLZONE3'),
+      cand('Killzone 2', 0.9, 'PS3')], undefined);
+    expect(rows.map((r) => r.detectedText)).toEqual(['KILLZONE2', 'KILLZONE3', 'Killzone 2']);
+  });
+
+  it('does not preselect an unlabelled copy as well as a copy with a platform', async () => {
+    const rows = await matchCandidates([cand('NHL18', 0.99), cand('NHL18', 0.9, 'PS4')],
+      provider([game(1, 'NHL 15', ['PlayStation 4']), game(2, 'NHL 18', ['PlayStation 4'])]));
+    expect(rows.map((r) => [r.matches[0].title, r.preselected])).toEqual([['NHL 18', false], ['NHL 18', true]]);
   });
 });
 
@@ -203,8 +283,39 @@ describe('import API', () => {
     expect(candidates).toEqual([{ id: 1, detectedText: 'God of War', confidence: 0.9, platformHint: null, preselected: false, matches: [] }]);
   });
 
-  it('caps rows at 60 and searches with concurrency 3', async () => {
-    ocr.handler = reply({ candidates: Array.from({ length: 70 }, (_, i) => cand(`Game number ${i}`)) });
+  it('searches catalogue suggestions, preserves the reading and asks for review after a spelling change', async () => {
+    ocr.handler = reply({ candidates: [
+      { ...cand('Rayman Origins', 0.94), originalText: 'RAYMAN ORICINS' },
+      { ...cand('Heavy Rain', 0.98), originalText: 'HEAVYRAIN' },
+    ] });
+    rawg.titles.set('Rayman Origins', ['Rayman Origins']);
+    rawg.titles.set('Heavy Rain', ['Heavy Rain']);
+    await start();
+    const { candidates } = (await post()).json();
+    expect(rawg.searches).toEqual(['Rayman Origins', 'Heavy Rain']);
+    expect(candidates[0]).toMatchObject({
+      detectedText: 'Rayman Origins', originalText: 'RAYMAN ORICINS', confidence: 0.94, preselected: false,
+    });
+    expect(candidates[1]).toMatchObject({ originalText: 'HEAVYRAIN', preselected: true });
+    expect(logs).not.toContain('ORICINS');
+  });
+
+  it('requires review for visual suggestions even with a perfect RAWG match', async () => {
+    ocr.handler = reply({ candidates: [
+      { ...cand('Night Rally', 0.99), visualMatch: true },
+      { ...cand('Morning Rally', 0.98), originalText: 'MORNINGRALLY', visualMatch: true },
+    ] });
+    rawg.titles.set('Night Rally', ['Night Rally']);
+    rawg.titles.set('Morning Rally', ['Morning Rally']);
+    await start();
+    const { candidates } = (await post()).json();
+    expect(candidates[0]).toMatchObject({ detectedText: 'Night Rally', visualMatch: true, preselected: false });
+    expect(candidates[0].matches[0].title).toBe('Night Rally');
+    expect(candidates[1]).toMatchObject({ originalText: 'MORNINGRALLY', visualMatch: true, preselected: false });
+  });
+
+  it('caps rows at 120 and searches with concurrency 3', async () => {
+    ocr.handler = reply({ candidates: Array.from({ length: 130 }, (_, i) => cand(`Game number ${i}`)) });
     let running = 0;
     let peak = 0;
     rawg.delay = () => 1;
@@ -212,8 +323,8 @@ describe('import API', () => {
     rawg.search = async (q) => { running++; peak = Math.max(peak, running); try { return await orig(q); } finally { running--; } };
     await start();
     const { candidates } = (await post()).json();
-    expect(candidates).toHaveLength(60);
-    expect(rawg.searches).toHaveLength(60);
+    expect(candidates).toHaveLength(120);
+    expect(rawg.searches).toHaveLength(120);
     expect(peak).toBe(3);
   });
 

@@ -78,6 +78,35 @@ describe('Add a game tabs', () => {
     expect(screen.getByRole('tab', { name: 'Search RAWG' }).getAttribute('aria-selected')).toBe('true');
   });
 
+  it('lets the user review and edit an offline correction beside the original reading', async () => {
+    open({ metadataEnabled: false });
+    await analyse();
+    resolveAnalysis!(json(200, { candidates: [{
+      id: 1, detectedText: 'Morning Rally', originalText: 'MORNINC RALLY', confidence: 0.96,
+      platformHint: 'PS3', preselected: false, matches: [],
+    }] }));
+    await screen.findByText('Check the suggestions');
+    expect(screen.getByText('MORNINC RALLY')).toBeTruthy();
+    expect(screen.getByText('Morning Rally')).toBeTruthy();
+    const title = screen.getByDisplayValue('Morning Rally');
+    fireEvent.change(title, { target: { value: 'Rally' } });
+    expect(screen.getByDisplayValue('Rally')).toBeTruthy();
+    expect((screen.getByRole('checkbox', { name: 'Add Rally' }) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('labels visual suggestions without inventing an OCR reading and lets the user edit them', async () => {
+    open({ metadataEnabled: false });
+    await analyse();
+    resolveAnalysis!(json(200, { candidates: [{
+      id: 1, detectedText: 'Night Rally', visualMatch: true, confidence: 0.85,
+      platformHint: 'PS3', preselected: false, matches: [],
+    }] }));
+    const label = await screen.findByText(/Visual suggestion/);
+    expect(label.textContent).not.toContain('Read:');
+    expect(screen.getByDisplayValue('Night Rally')).toBeTruthy();
+    expect((screen.getByRole('checkbox', { name: 'Add Night Rally' }) as HTMLInputElement).checked).toBe(false);
+  });
+
   it('keeps the analysis and the results when switching tabs, and never switches by itself', async () => {
     open();
     await analyse();
