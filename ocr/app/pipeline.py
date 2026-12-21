@@ -2,7 +2,7 @@
 import time
 from typing import Any, Dict
 
-from . import catalog, engine, refine, textlogic, visual
+from . import catalog, engine, refine, textlogic, titlestrip, visual
 
 
 def _rect(box) -> list:
@@ -17,12 +17,14 @@ def analyze(reader: "engine.Reader", data: bytes) -> Dict[str, Any]:
     del data
     lines = reader.read(img)
     first = textlogic.candidates(lines, limit=len(lines))
-    combined = refine.refine(reader, source, img, lines, first, deadline)
+    cases = []
+    combined = refine.refine(reader, source, img, lines, first, deadline, cases=cases)
     cands = textlogic.ranked(combined)
-    del source
     titles = catalog.local()
     cands = [titles.correct(c) for c in cands]
     cands = visual.complement(img, cands, titles, deadline + 8)
+    cands = titlestrip.review(reader, source, (w, h), lines, cases, cands, titles, deadline + 8)
+    del source
     return {
         "image": {"width": w, "height": h},  # size the boxes refer to (after the 2048 px downscale)
         "lines": [

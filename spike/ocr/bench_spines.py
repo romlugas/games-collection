@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 import cv2
+import numpy as np
 from rapidfuzz import fuzz
 
 from app import engine, pipeline
@@ -32,29 +33,39 @@ def compact(s):
     return re.sub("[^a-z0-9]", "", s.lower().replace("&", "and"))
 
 
-def scores(photo, candidates):
+def scores(photo, candidates, *, first_only=False):
     cases = [g for g in photo["games"] if g["kind"] == "spine"]
     games = [g["title"] for g in cases]
     # The other three photos each have one labelled title with repeated copies.
     regions = REGIONS.get(photo["id"], [(0, 0, 2048, 2048)])
-    if any("region" in g for g in cases):
+    if any("quad" in g for g in cases):
+        regions = [np.float32(g["quad"]).reshape(4, 2) for g in cases]
+    elif any("region" in g for g in cases):
         regions = [g["region"] for g in cases]
     result = []
-    for title, (left, top, right, bottom) in zip(games, regions, strict=True):
+    for title, region in zip(games, regions, strict=True):
         target = compact(title)
         best = 0
         for c in candidates:
             x0, y0, x1, y1 = c["box"]
-            if not (left <= (x0 + x1) / 2 < right and top <= (y0 + y1) / 2 <= bottom):
+            x, y = (x0 + x1) / 2, (y0 + y1) / 2
+            if isinstance(region, np.ndarray):
+                inside = cv2.pointPolygonTest(region, (x, y), False) >= 0
+            else:
+                left, top, right, bottom = region
+                inside = left <= x < right and top <= y <= bottom
+            if not inside:
                 continue
-            if re.findall(r"\d+", title) != re.findall(r"\d+", c["text"]):
-                continue
-            best = max(best, fuzz.ratio(target, compact(c["text"])))
+            if re.findall(r"\d+", title) == re.findall(r"\d+", c["text"]):
+                best = max(best, fuzz.ratio(target, compact(c["text"])))
+            if first_only:
+                break
         result.append(best)
     return result
 
 
-def main(folder, details=False, baseline=None, manifest_path=Path(__file__).with_name("manifest.json")):
+def main(folder, details=False, baseline=None, manifest_path=Path(__file__).with_name("manifest.json"),
+         controls=False):
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     reference = {}
     if baseline:
@@ -65,7 +76,7 @@ def main(folder, details=False, baseline=None, manifest_path=Path(__file__).with
     cv2.setNumThreads(1)
     reader = engine.Reader(1)
     for photo in manifest["photos"]:
-        if not any(g["kind"] == "spine" for g in photo["games"]):
+        if not any(g["kind"] == "spine" for g in photo["games"]) and not (controls and not photo["games"]):
             continue
         data = (folder / photo["file"]).read_bytes()
         digest = hashlib.sha256(data).hexdigest()
@@ -75,6 +86,10 @@ def main(folder, details=False, baseline=None, manifest_path=Path(__file__).with
         result = pipeline.analyze(reader, data)
         seconds = time.monotonic() - start
         candidates = result["candidates"]
+        if not photo["games"]:
+            print(json.dumps(dict(control=photo["id"], sha256=digest, candidates=len(candidates),
+                                  seconds=round(seconds, 3))))
+            continue
         values = scores(photo, candidates)
         visual = [c for c in candidates if c.get("visualMatch")]
         originals = [dict(c, text=c.get("originalText", c["text"])) for c in candidates
@@ -90,6 +105,8 @@ def main(folder, details=False, baseline=None, manifest_path=Path(__file__).with
         if details or baseline:
             labels = [g["title"] for g in photo["games"] if g["kind"] == "spine"]
             row.update(sha256=digest, caseScores=values)
+            first = scores(photo, candidates, first_only=True)
+            row.update(firstMatches=sum(v >= 80 for v in first), firstExact=first.count(100))
             row["matchedTitles"] = [t for t, v in zip(labels, values, strict=True) if v >= 80]
             row["exactTitles"] = [t for t, v in zip(labels, values, strict=True) if v == 100]
             row["gainsOverRaw"] = [t for t, a, b in zip(labels, before, values, strict=True) if a < 80 <= b]
@@ -121,7 +138,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--details", action="store_true", help="Include matched labels from the manifest")
+    parser.add_argument("--controls", action="store_true", help="Also run empty control photos without scoring titles")
     parser.add_argument("--baseline", type=Path, help="Compare against a previous --details JSONL run")
     parser.add_argument("--manifest", type=Path, default=Path(__file__).with_name("manifest.json"))
     args = parser.parse_args()
-    main(args.folder, args.details, args.baseline, args.manifest)
+    main(args.folder, args.details, args.baseline, args.manifest, args.controls)

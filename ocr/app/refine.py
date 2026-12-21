@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 from rapidfuzz import fuzz
 
-from . import spines, textlogic
+from . import spines, textlogic, yolo
 
 log = logging.getLogger("ocr.refine")
 # Batch strips so RapidOCR's page detector never upscales an individual skinny crop to page size.
@@ -26,14 +26,14 @@ def _key(text):
     return textlogic._norm(text).replace(" ", "")
 
 
-def _targets(bands, candidates):
+def _targets(bands, candidates, *, individual=False, limit=MAX_RETRIES):
     """Prefer missing titles, short fragments and uncertain episode numbers."""
     jobs = []
     keys = {_key(c["text"]) for c in candidates}
     repeated = len(candidates) >= 4 and len(keys) <= len(candidates) / 3
     seen = set()
     for band in bands:
-        if band.length < 0.5 * bands[0].length:
+        if not individual and band.length < 0.5 * bands[0].length:
             continue
         inside = [c for c in candidates if band.contains(_center(c["box"]))]
         old = inside[0] if inside else None
@@ -57,7 +57,7 @@ def _targets(bands, candidates):
                 priority = old["conf"] * min(len(key), 18)
         jobs.append((priority, band, inside))
     # Keep neighbouring strips together after selecting the most useful ones.
-    jobs = sorted(jobs, key=lambda job: job[0])[:MAX_RETRIES]
+    jobs = sorted(jobs, key=lambda job: job[0])[:limit]
     return sorted(jobs, key=lambda job: (-job[1].length, job[1].corners[0, 1]))
 
 
@@ -134,21 +134,40 @@ def _project(box, transform, size):
     return np.clip(points, 0, size).tolist()
 
 
-def refine(reader, source, img, lines, candidates, deadline):
+def refine(reader, source, img, lines, candidates, deadline, *, cases=None):
     """Retry a bounded number of cases. The overview remains usable on timeout or weak geometry."""
     if time.monotonic() >= deadline or min(img.shape[:2]) < 96:
         return candidates
     try:
         bands = spines.detect(img)
     except cv2.error:
-        log.warning("Spine detection failed, keeping overview")
-        return candidates
-    if len(bands) < 2:
-        return candidates
-    jobs = _targets(bands, candidates)
+        log.warning("Seam detection failed")
+        bands = []
+    jobs = _targets(bands, candidates) if len(bands) >= 2 else []
     size = img.shape[1], img.shape[0]
     scale = np.float32(source.size) / np.float32(size)
     result = list(candidates)
+    boxes = []
+    _retry(reader, source, scale, size, lines, result, jobs, deadline)
+    if time.monotonic() < deadline:
+        detected = yolo.detect(img)
+        if detected:
+            # A row of smaller cases may be much shorter than the longest shelf edge.
+            # The network independently establishes scale for each stack.
+            boxes = yolo.merge(bands, detected)
+            extra = [b for b in boxes if not any(yolo.iou(b.corners, old.corners) > .85
+                                                 for _, old, _ in jobs)]
+            _retry(reader, source, scale, size, lines, result,
+                   _targets(extra, result, individual=True, limit=2*MAX_RETRIES - len(jobs)), deadline)
+    if cases is not None:
+        # Reuse the detected geometry without repeating either detector.
+        cases.extend(boxes)
+        used = {id(b) for b in boxes}
+        cases.extend(b for _, b, _ in jobs if id(b) not in used)
+    return result
+
+
+def _retry(reader, source, scale, size, lines, result, jobs, deadline):
     for start in range(0, len(jobs), BATCH_SIZE):
         if time.monotonic() >= deadline:
             break
@@ -181,4 +200,3 @@ def refine(reader, source, img, lines, candidates, deadline):
                         result.remove(c)
             result.append(new)
             lines.extend(dict(l, box=_project(l["box"], transform, size), angle=band.angle) for l in raw)
-    return result

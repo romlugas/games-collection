@@ -74,7 +74,7 @@ class Reader:
         if path := os.environ.get("OCR_STRIP_DET_MODEL"):
             self.strip_engine = RapidOCR(**options, det_model_path=path)
 
-    def read(self, img: np.ndarray, *, strips: bool = False,
+    def read(self, img: np.ndarray, *, strips: bool = False, both_directions: bool = False,
              accept_box: Callable[[np.ndarray], bool] | None = None) -> List[Dict[str, Any]]:
         """Detect text, then recognize selected boxes. Tall boxes are read rotated both ways."""
         ocr = self.strip_engine if strips else self.engine
@@ -89,7 +89,10 @@ class Reader:
                 continue
             h, w = crop.shape[:2]
             tries = [(crop, 0)]
-            if h > 1.2 * w:  # tall box: a spine title. Keep the reading with the higher confidence.
+            if both_directions:
+                # Already rectified. Keep the chosen direction for fragment ordering.
+                tries.append((cv2.rotate(crop, cv2.ROTATE_180), 180))
+            elif h > 1.2 * w:  # tall box: a spine title. Keep the reading with the higher confidence.
                 # Rotating the crop clockwise makes text that reads bottom-to-top (-90) readable.
                 tries = [(cv2.rotate(crop, cv2.ROTATE_90_CLOCKWISE), -90),
                          (cv2.rotate(crop, cv2.ROTATE_90_COUNTERCLOCKWISE), 90)]
@@ -97,7 +100,7 @@ class Reader:
             for c, angle in tries:
                 # The orientation classifier can silently flip a crop by 180 degrees. For
                 # vertical fragments we already try both directions and need the actual angle.
-                r, _ = ocr(c, use_det=False, use_cls=(angle == 0), use_rec=True)
+                r, _ = ocr(c, use_det=False, use_cls=(angle == 0 and not both_directions), use_rec=True)
                 if not r:
                     continue
                 text, conf = r[0][0], float(r[0][1])

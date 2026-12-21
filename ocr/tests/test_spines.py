@@ -84,7 +84,9 @@ class Reader:
         self.calls = 0
         self.fail = fail
 
-    def read(self, img, *, strips=False, accept_box=None):
+    def read(self, img, *, strips=False, accept_box=None, both_directions=False):
+        if both_directions:
+            return []  # This fixture exercises only the initial and geometric passes.
         self.calls += 1
         assert strips == (self.calls > 1)
         if self.calls == 1:

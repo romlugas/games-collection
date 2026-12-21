@@ -106,6 +106,32 @@ class Index:
         title = self.by_key[best_key]
         return title if _episodes(title) == episodes else None
 
+    def corroborated(self, text):
+        """A repeated short logo misread needs one unique, same-episode title."""
+        key = _key(text)
+        if not 5 <= len(key) <= 64:
+            return None
+        # A dropped short linking word is common in stylised logos. Never use
+        # this to infer an episode or a year, even when only one sequel exists.
+        digits = _episodes(text)
+        if len(key) < 8 and not digits[0]:
+            return None
+        nearby = process.extract(key, self.keys, scorer=fuzz.ratio, limit=8,
+                                 score_cutoff=80 if len(key) < 8 else 88)
+        choices = []
+        for normalized, score, _ in nearby:
+            title = self.by_key[normalized]
+            if _episodes(title) != digits:
+                continue
+            if len(key) < 8 and (len(normalized) != len(key) or normalized[:2] != key[:2]):
+                continue
+            if normalized.startswith(key) or key.startswith(normalized):
+                continue
+            choices.append((title, score))
+        if not choices or (len(choices) > 1 and choices[0][1] - choices[1][1] < 6):
+            return None
+        return choices[0][0]
+
 
 class Catalog:
     def __init__(self, records):
@@ -126,6 +152,19 @@ class Catalog:
     def has_title(self, platform, title):
         index = self._index(platform)
         return index is not None and _key(title) in index.by_key
+
+    def strip_title(self, raw, confidence, platform, *, corroborated=False):
+        index = self._index(platform)
+        if not index:
+            return None
+        # Retain the printed edition even where the catalogue lists only the base game.
+        edition = re.fullmatch(r"(.+?)\s+((?:complete|special|gold|limited|deluxe|ultimate|game of the year) edition)", raw, re.I)
+        if edition and (base := index.by_key.get(_key(edition[1]))):
+            return base + " " + edition[2].title()
+        title = index.match(raw, confidence, platform)
+        if not title and platform and corroborated:
+            title = index.corroborated(raw)
+        return title
 
     def correct(self, candidate):
         platform = candidate["platformHint"]

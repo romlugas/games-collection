@@ -29,7 +29,7 @@ Body: the raw image bytes (JPEG, PNG or WebP, not multipart). `Content-Length` i
 
 - `box` is `[x0, y0, x1, y1]` in pixels of the analysed image (`image` gives its size: EXIF orientation applied, long side at most 2048).
 - `lines` includes the overview readings and the lines from accepted retries. `angle` is `0` (horizontal), `90` (vertical, reads top to bottom) or `-90` (vertical, reads bottom to top).
-- If a local title replaces an OCR reading, `text` contains the suggested spelling and `originalText` preserves the reading. The box, platform hint and confidence still describe the original OCR. `lines` remains unmodified.
+- If a local title replaces an OCR reading, `text` contains the suggested spelling and `originalText` preserves the earlier reading. A spelling correction keeps the OCR box and confidence. A successful title-area retry can update both from the new evidence. The title-area pass leaves `lines` unchanged.
 - `visualMatch: true` identifies a suggestion made from the printed artwork. When `originalText` is absent, OCR found no candidate there. In that case the box comes from the projected reference. The console hint stays empty unless OCR also identified that platform in the photo. The visual `confidence` score measures similarity and is not calibrated as a probability. The review screen leaves these suggestions unchecked even with an exact RAWG result.
 - `candidates` are the likely titles, **at most 120**, ranked by confidence, size and agreement between passes. `platformHint` is a label from the fixed platform list of ADR-12 (`PS4`, `Switch`, `Wii U`, `Game Boy Advance`, ...) or `null`. Xbox and Sega consoles give a hint too (ADR-21). For Sega only unambiguous words count (`Mega Drive`, `Sega Genesis`, `Master System`, `Mega-CD`/`Sega CD`, `32X`, `Sega Saturn`, `Dreamcast`, `Game Gear`); bare "Genesis" and "Saturn" are title words. PC is recognised as "not a title" but gives no hint, because it is not in that list.
 
@@ -54,13 +54,16 @@ Errors are JSON `{ "error": "..." }`:
 3. Filter ratings, standalone logos, serial numbers and low-confidence readings. Keep short numbers, Roman numerals and edition markers for nearby titles. Normalize likely OCR substitutions in four-digit years.
 4. Merge fragments along the reading axis. A touching, centered second line with a different width can supply a subtitle. Repeated titles and lines with a visible gap stay separate.
 5. Estimate the platform from the nearest platform word. Detect stacks of parallel case edges in either orientation and interpolate short gaps between regular edges.
-6. Rectify up to 60 selected spines from the original image, in batches of 12. Read each batch together but group words separately within each strip. Start no new batch after 42 seconds from the start of analysis. A running batch may finish later. Ambiguous geometry, a failed batch or the time budget leave earlier results available.
+6. Rectify up to 60 cases selected from the seams. The [local YOLO detector](models/README.md) then proposes individual oriented cases at multiple scales. Fit predictions to matching seams first, discard repeated crops and allow smaller stacks that the first pass skipped. Both passes share a ceiling of 120 crops, in batches of 12. Read each batch together and group words separately within each strip. Start no new batch after 42 seconds from the start of analysis. A running batch may finish later. Ambiguous geometry, a failed batch or the time budget leave earlier results available.
 7. Compare each new reading with the original title and its episode numbers. Project accepted boxes into the overview. Collapse similar readings only if the boxes overlap by at least 30% of their union. Prioritize distinct readings over repeated copies within the 120-candidate budget.
 8. Check candidates against the bundled [Wikidata title snapshot](catalog/README.md). With a console hint, restrict matching to that platform. Without one, use the whole catalogue with a higher similarity threshold. Leave ambiguous readings unchanged. A distinctive full subtitle can restore a missing number. The app searches RAWG with the suggested title when available and leaves substantive corrections unticked.
 
 9. Match SIFT features of logos and illustrations against the [local spine index](catalog/README.md#visual-references). The base index is searched exhaustively. For extensions, at least two of up to 16 sampled keypoints must have a nearby descriptor in the photo before the full strip is compared. A geometric fit locates each case even when no text was read. Check the edges of the aligned artwork over both the logo and the wider strip. Preserve complete titles known on the detected console. Resolve close visual matches only when the text clearly distinguishes them or the editions share a common base title. Conflicting episode numbers and weak visual evidence leave the OCR result unchanged. Shared artwork from a different console can only complete an existing reading if the title catalogue also lists that release on the detected console. The visual pass stops starting new batches after 50 seconds from the start of analysis and discards incomplete searches.
 
-`app/spines.py` handles geometry. `app/refine.py` selects and compares retries. `app/textlogic.py` covers filtering, grouping and ranking. `app/catalog.py` indexes public titles. `app/visual.py` caches only reference signatures and metadata. The OCR engine is in `app/engine.py` and the HTTP layer in `app/server.py`.
+10. Check labels against their neighbours. A PlayStation wordmark can identify a nearby Network logo or a separate age badge attached to a vertical title. Preserve numbered games found in the catalogue. If visual matching only adds a special edition to a complete catalogue title, keep the printed title.
+11. Revisit up to 36 uncertain cases in batches of 12 using the existing geometry and the original pixels. Skip visual matches and leading suggestions already known to the catalogue. Mask detected platform banners, serials and barcodes at the ends. Even out illumination and enhance local contrast with CLAHE. Fully saturated reflections still hide text. Read each text box at 0° and 180°, retain the stronger direction and combine neighbouring fragments on the same case. Check the title, platform, episode and agreement with earlier readings against the local catalogue. Keep earlier suggestions if the match is ambiguous or a batch fails. These extra crops share the 50-second deadline with visual matching. A running batch may finish later. The response still contains at most 120 candidates.
+
+`app/spines.py` handles geometry. `app/refine.py` selects and compares retries. `app/titlestrip.py` handles title-area retries. `app/textlogic.py` covers filtering, grouping and ranking. `app/catalog.py` indexes public titles. `app/visual.py` caches only reference signatures and metadata. The OCR engine is in `app/engine.py` and the HTTP layer in `app/server.py`.
 
 ## Configuration
 
@@ -70,6 +73,8 @@ Errors are JSON `{ "error": "..." }`:
 | `OCR_THREADS` | `1` | ONNX Runtime / OpenCV threads. One thread is about 20-25 % slower than two (see the table below) but leaves a core free for the app and DSM |
 | `OCR_REC_MODEL` | `/srv/models/PP-OCRv6_rec_small.onnx` | Local recognition model for both passes. An empty value selects the bundled PP-OCRv4 recognizer. |
 | `OCR_STRIP_DET_MODEL` | `/srv/models/PP-OCRv6_det_tiny.onnx` | Local detector for rectified sheets. An empty value reuses the overview engine. |
+| `OCR_YOLO` | `1` | Set to `0` to use only seam detection for geometry. YOLO runs offline with one ONNX Runtime thread. |
+| `OCR_TITLE_STRIPS` | `1` | Set to `0` to disable steps 10 and 11 and reproduce P6 with default settings. |
 | `OCR_VISUAL` | `1` | Set to `0` to skip visual matching and keep both OCR passes and title correction. |
 | `LOG_LEVEL` | `INFO` | `DEBUG` is the only level that may ever show more (currently nothing logs text) |
 
@@ -81,7 +86,7 @@ docker build --target test ocr                           # runs the pytest suite
 docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/romlugas/games-collection-ocr:X.Y.Z ocr   # release (add --push)
 
 docker run -d --name ocr --read-only --tmpfs /tmp --cap-drop ALL \
-  --cpus=1 --memory=4g -e OCR_THREADS=1 -p 127.0.0.1:8000:8000 games-collection-ocr
+  --cpus=1 --memory=4g --memory-swap=4g -e OCR_THREADS=1 -p 127.0.0.1:8000:8000 games-collection-ocr
 curl --data-binary @shelf.jpg http://127.0.0.1:8000/analyze
 ```
 
@@ -89,7 +94,7 @@ Tests in `ocr/tests` cover grouping, noise, platform hints, stack geometry, repr
 
 ## Limits and figures
 
-The Compose configurations allow up to 4 GiB and one CPU. [Spine regression benchmark](../spike/ocr/README.md#production-pipeline-regression) covers the original six photographs, six further European shelves and three held-out GameCube photos and can run offline against a built image.
+The Compose configurations allow up to 4 GiB and one CPU. The [spine regression benchmark](../spike/ocr/README.md#p7-title-area-retries) covers 15 historical photos, ten small groups with readable titles, three further photos of mixed shelves and three negative controls for physical detection. It runs offline against a built image.
 
 ### Historical single-pass measurements
 

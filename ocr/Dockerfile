@@ -22,6 +22,7 @@ RUN chmod 0755 /srv/models
 ENV OCR_REC_MODEL=/srv/models/PP-OCRv6_rec_small.onnx \
     OCR_STRIP_DET_MODEL=/srv/models/PP-OCRv6_det_tiny.onnx
 COPY app ./app
+COPY models/spine-yolo.onnx ./models/
 COPY catalog/titles.tsv.gz catalog/spines*.npz ./catalog/
 
 FROM base AS test

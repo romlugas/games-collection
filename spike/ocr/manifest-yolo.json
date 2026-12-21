@@ -1,0 +1,132 @@
+{
+  "description": "P6 development and stress tests. Each quad marks a physical spine after EXIF transpose and 2048 px resize. Scope limits detection scoring to the annotated area. Photos are not redistributed.",
+  "photos": [
+    {
+      "id": "doncaster-xbox-ps2",
+      "file": "p6-3.jpg",
+      "page": "https://dac-ltd.com/auction/264-another-great-auction/lot-383-a-collection-5/",
+      "url": "https://bidspirit-images.global.ssl.fastly.net/doncaster/cloned-images/36643/003/003.jpg",
+      "sha256": "709f474e8891d7adfb7df13df7860ac6e0f888b894472476a9502769019d0807",
+      "note": "Eleven games. The adjacent UMD movie Man on Fire is excluded from title scoring and counted as a physical spine only. EXIF 6 rotates the image clockwise before scoring.",
+      "scope": [
+        [0, 0, 1536, 2048]
+      ],
+      "games": [
+        {"title":null,"kind":"other","quad":[1489,429,1489,557,37,502,37,375]},
+        {"title":"The Crew 2","kind":"spine","quad":[1445,558,1445,661,58,616,58,513]},
+        {"title":"FIFA 20","kind":"spine","quad":[1434,663,1434,766,68,728,68,625]},
+        {"title":"Battlefield 4","kind":"spine","quad":[1415,768,1415,871,55,837,55,734]},
+        {"title":"FIFA 16","kind":"spine","quad":[1404,873,1404,966,86,934,86,841]},
+        {"title":"FIFA 19","kind":"spine","quad":[1378,964,1378,1057,75,1032,75,940]},
+        {"title":"FIFA 18","kind":"spine","quad":[1378,1059,1378,1147,112,1123,112,1035]},
+        {"title":"Star Wars: Squadrons","kind":"spine","quad":[1359,1149,1359,1239,102,1220,102,1131]},
+        {"title":"FIFA 15","kind":"spine","quad":[1345,1242,1345,1324,115,1308,115,1226]},
+        {"title":"Call of Duty: Modern Warfare 3","kind":"spine","quad":[1415,1321,1415,1416,68,1407,68,1311]},
+        {"title":"Tokyo Xtreme Racer","kind":"spine","quad":[1410,1426,1410,1514,83,1494,83,1406]},
+        {"title":"Maxxed Out Racing","kind":"spine","quad":[1401,1519,1401,1600,115,1577,115,1497]}
+      ],
+      "orientation": 6
+    },
+    {
+      "id": "nintendo-stack",
+      "file": "p6-7.jpg",
+      "page": "https://www.nintendolife.com/features/talking-point-how-do-you-store-your-games-collection",
+      "url": "https://images.nintendolife.com/c2257d00f2dfb/nintendo-game-library.large.jpg",
+      "sha256": "5ec9d1764877d420d8283def72674c6e78b287102e4c3442f62dae92e80dcce0",
+      "note": "Foreground stack only, including one loose cartridge. Blurred background shelves are outside the evaluation window.",
+      "scope": [
+        [940, 190, 1770, 1070]
+      ],
+      "games": [
+        {"title":"Super Metroid","kind":"spine","quad":[1095,263,1576,215,1576,272,1095,320]},
+        {"title":"Mole Mania","kind":"spine","quad":[1165,269,1623,288,1623,377,1165,358]},
+        {"title":"Golden Sun","kind":"spine","quad":[1100,370,1576,378,1576,466,1100,458]},
+        {"title":"Mario + Rabbids Kingdom Battle","kind":"spine","quad":[1061,457,1611,483,1611,519,1061,493]},
+        {"title":"Yooka-Laylee & the Impossible Lair","kind":"spine","quad":[1090,497,1629,523,1629,559,1090,533]},
+        {"title":"No More Heroes 2: Desperate Struggle","kind":"spine","quad":[996,536,1665,556,1665,611,996,591]},
+        {"title":"Super Mario Galaxy 2","kind":"spine","quad":[969,601,1672,609,1672,661,969,653]},
+        {"title":"Chibi-Robo!","kind":"spine","quad":[988,656,1670,665,1670,718,988,709]},
+        {"title":"Metroid Prime","kind":"spine","quad":[1026,716,1676,717,1676,771,1026,770]},
+        {"title":"Rocket: Robot on Wheels","kind":"spine","quad":[1011,776,1739,783,1739,904,1011,897]},
+        {"title":"Chrono Trigger","kind":"spine","quad":[1054,923,1740,908,1740,1036,1054,1051]}
+      ]
+    },
+    {
+      "id": "nintendo-library",
+      "file": "p6-4.jpg",
+      "page": "https://www.nintendolife.com/features/talking-point-how-do-you-store-your-games-collection",
+      "url": "https://images.nintendolife.com/0504eb74b78b5/nintendo-game-library-2.large.jpg",
+      "sha256": "ef2d29ee3f2e62db7df4d0193728f9d5b8d65f9db836a915e4cf8deb00e5b10f",
+      "note": "Three contiguous groups on a shelf photographed at an angle. Only detections centred in these annotated groups are scored. The whole photo is analysed.",
+      "scope": [
+        [249, 87, 660, 316],
+        [683, 196, 886, 416],
+        [810, 618, 972, 850]
+      ],
+      "games": [
+        {"title":"Soulcalibur Legends","kind":"spine","quad":[288,22,321,22,250,324,217,324]},
+        {"title":"Super Mario Galaxy","kind":"spine","quad":[319,30,351,30,286,334,254,334]},
+        {"title":"Super Mario Galaxy 2","kind":"spine","quad":[350,39,383,39,323,342,290,342]},
+        {"title":"Super Monkey Ball: Banana Blitz","kind":"spine","quad":[380,48,412,48,358,351,326,351]},
+        {"title":"Super Paper Mario","kind":"spine","quad":[408,57,440,57,391,356,359,356]},
+        {"title":"Super Smash Bros. Brawl","kind":"spine","quad":[439,65,471,65,423,366,391,366]},
+        {"title":"Target: Terror","kind":"spine","quad":[468,72,500,72,456,374,424,374]},
+        {"title":"Trauma Center: New Blood","kind":"spine","quad":[496,82,528,82,491,382,459,382]},
+        {"title":"Trauma Center: Second Opinion","kind":"spine","quad":[525,88,557,88,523,392,491,392]},
+        {"title":"Trauma Team","kind":"spine","quad":[555,99,585,99,555,399,525,399]},
+        {"title":"Wario Land: Shake It!","kind":"spine","quad":[584,109,614,109,585,403,555,403]},
+        {"title":"WarioWare: Smooth Moves","kind":"spine","quad":[612,118,642,118,616,410,586,410]},
+        {"title":"Wii Fit Plus","kind":"spine","quad":[638,125,664,125,643,418,617,418]},
+        {"title":"Star Wars Jedi Knight II: Jedi Outcast","kind":"spine","quad":[696,157,720,157,701,427,677,427]},
+        {"title":"Super Mario Sunshine","kind":"spine","quad":[718,160,742,160,726,434,702,434]},
+        {"title":"Super Smash Bros. Melee","kind":"spine","quad":[743,166,768,166,754,441,729,441]},
+        {"title":"Tetris Worlds","kind":"spine","quad":[768,175,793,175,780,448,755,448]},
+        {"title":"Tales of Symphonia","kind":"spine","quad":[792,183,816,183,807,456,783,456]},
+        {"title":"Viewtiful Joe","kind":"spine","quad":[816,191,840,191,833,463,809,463]},
+        {"title":"Viewtiful Joe 2","kind":"spine","quad":[839,200,863,200,859,470,835,470]},
+        {"title":"Wave Race: Blue Storm","kind":"spine","quad":[863,206,887,206,885,477,861,477]},
+        {"title":"Star Fox Zero + Star Fox Guard","kind":"spine","quad":[811,521,865,521,860,886,806,886]},
+        {"title":"Super Smash Bros. for Wii U","kind":"spine","quad":[866,546,890,546,888,891,864,891]},
+        {"title":"Tokyo Mirage Sessions #FE","kind":"spine","quad":[890,552,914,552,914,897,890,897]},
+        {"title":"Xenoblade Chronicles X","kind":"spine","quad":[916,558,940,558,943,899,919,899]},
+        {"title":"ZombiU","kind":"spine","quad":[941,566,966,566,972,902,947,902]}
+      ]
+    },
+    {
+      "id": "doncaster-covers",
+      "file": "p6-1.jpg",
+      "page": "https://dac-ltd.com/auction/264-another-great-auction/lot-383-a-collection-5/",
+      "url": "https://bidspirit-images.global.ssl.fastly.net/doncaster/cloned-images/36643/001/001.jpg",
+      "sha256": "cb9e03e55d669c06d37881da3d7467d7ad13774448fec04ae650936b9d0a0796",
+      "note": "Negative control with front covers. No readable case spines.",
+      "scope": [
+        [0, 0, 2048, 2048]
+      ],
+      "games": []
+    },
+    {
+      "id": "nintendo-covers",
+      "file": "p6-5.jpg",
+      "page": "https://www.nintendolife.com/features/talking-point-how-do-you-store-your-games-collection",
+      "url": "https://images.nintendolife.com/89329477bffc2/nintendo-games.large.jpg",
+      "sha256": "94352eae8f3f6854914e6bb6ee7a9e963ab620e41594a7b42d122c2fb5d3d447",
+      "note": "Negative control with front covers. No readable case spines.",
+      "scope": [
+        [0, 0, 2048, 2048]
+      ],
+      "games": []
+    },
+    {
+      "id": "ps2-covers",
+      "file": "p6-10.jpg",
+      "page": "https://www.ewbankauctions.co.uk/20261216TC-lot-4203-PlayStation-2-PS2-Variety-bundle-PAL-20-To-include-SSX-Tricky-Total?auction_id=1223&view=lot_detail",
+      "url": "https://www.ewbankauctions.co.uk/catalog_images/auction//xlarge/nr030514-48_1.jpg",
+      "sha256": "41e0ecbd064873886e5b51678a7d1233496c3e9be52a7919a0f17f9f39680c02",
+      "note": "Additional negative control. Front covers only.",
+      "scope": [
+        [0, 0, 2000, 836]
+      ],
+      "games": []
+    }
+  ]
+}
