@@ -227,37 +227,38 @@ async function logos() {
     await expect('the pick is saved as an IGDB logo', async () => (await consoleItem(c.id)).imageSource, (v) => v === 'igdb');
     const url = (await consoleItem(c.id)).imageUrl;
     await equals('stored as a local .png, served as PNG', async () => { const f = await file(url); return [url.endsWith('.png'), f.status, f.type, f.bytes[25]]; }, [true, 200, 'image/png', 6]); // byte 25: PNG colour type, 6 = with alpha
-    await expect('the sheet shows the logo', () => p.locator(`.console-hero .cplate image[href="${url}"]`).count(), (n) => n === 1);
+    await expect('the sheet shows the logo', () => p.locator(`.console-brand .cplate image[href="${url}"]`).count(), (n) => n === 1);
     for (const theme of ['light', 'dark']) for (const w of [390, 1280]) {
-      const q = await page({ url: '/consoles', theme, w, h: 844 });
-      const plate = q.locator('.ccard .cplate');
+      const q = await page({ url: `/consoles?console=${c.id}`, theme, w, h: 844 });
+      const plate = q.locator('.console-brand .cplate');
+      await q.locator('.console-hero img.console-photo-img').waitFor();
       const image = plate.locator(`image[href="${url}"]`);
-      await expect(`card ${w} ${theme}: logo shown, cropped to its ink on the light plate`, async () => {
+      await expect(`sheet ${w} ${theme}: logo shown, cropped to its ink on the light plate`, async () => {
         const box = await image.boundingBox();
         const view = await plate.locator('svg').getAttribute('viewBox');
         return box !== null && box.width > 0 && Number(view.split(' ')[2]) < 140 && (await plate.getAttribute('class')).split(' ').includes('light');
       });
-      await equals(`card ${w} ${theme}: plate colour does not depend on the theme`, () => plate.evaluate((e) => getComputedStyle(e).backgroundColor), 'rgb(238, 240, 243)');
-      await equals(`card ${w} ${theme}: no sideways scroll`, async () => (await overflow(q)) <= 0, true);
+      await equals(`sheet ${w} ${theme}: plate colour does not depend on the theme`, () => plate.evaluate((e) => getComputedStyle(e).backgroundColor), 'rgb(238, 240, 243)');
+      await equals(`sheet ${w} ${theme}: no sideways scroll`, async () => (await overflow(q)) <= 0, true);
       await q.context().close();
     }
     // A white logo gets the dark plate.
     await api(APP, `/api/consoles/${c.id}/igdb-logo`, { method: 'POST', body: { imageId: 'logowhite130' } });
     await equals('a new pick deletes the previous file', async () => (await file(url)).status, 404);
     for (const theme of ['light', 'dark']) {
-      const q = await page({ url: '/consoles', theme });
-      await expect(`card ${theme}: a white logo sits on the dark plate`, async () => (await q.locator('.ccard .cplate.dark image').count()) === 1);
+      const q = await page({ url: `/consoles?console=${c.id}`, theme });
+      await expect(`sheet ${theme}: a white logo sits on the dark plate`, async () => (await q.locator('.console-brand .cplate.dark image').count()) === 1);
       await q.context().close();
     }
     const white = (await consoleItem(c.id)).imageUrl;
     await go(p, `${APP}/consoles?console=${c.id}`);
     await p.getByRole('button', { name: 'Remove logo' }).click();
-    await expect('Remove logo: back to the generated tile, focus on Choose logo', async () => (await consoleItem(c.id)).imageUrl === null && (await p.locator('.console-hero .cplate').count()) === 0 && (await isFocused(open)));
+    await expect('Remove logo: keeps the console photo, focus on Choose logo', async () => (await consoleItem(c.id)).imageUrl === null && (await p.locator('.console-brand .cplate').count()) === 0 && (await isFocused(open)));
     await equals('Remove logo deletes the file', async () => (await file(white)).status, 404);
     const again = (await api(APP, `/api/consoles/${c.id}/igdb-logo`, { method: 'POST', body: { imageId: 'logodark130' } })).data;
     await forget();
     await go(p, `${APP}/consoles?console=${c.id}`);
-    await expect('credentials removed: the logo stays, only Remove logo is offered', async () => (await p.locator('.console-hero .cplate').count()) === 1 && (await anyIgdbAction(p)) === 0 && (await p.getByRole('button', { name: 'Remove logo' }).isVisible()));
+    await expect('credentials removed: the logo stays, only Remove logo is offered', async () => (await p.locator('.console-brand .cplate').count()) === 1 && (await anyIgdbAction(p)) === 0 && (await p.getByRole('button', { name: 'Remove logo' }).isVisible()));
     await configure();
     await api(APP, `/api/consoles/${c.id}`, { method: 'DELETE' });
     await equals('deleting the console deletes its logo file', async () => (await file(again.imageUrl)).status, 404);

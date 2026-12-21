@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { PLATFORM_GROUPS } from '../platformList';
 
-// Decorative family illustrations. Actual logos, when available, take precedence in ConsoleMedia.
+// Decorative family illustrations. Fallback when both photography and the IGDB logo are unavailable.
 export function HardwareArt({ platform, variant }: { platform: string; variant: string }) {
   const id = useId();
   const continuous = platform.startsWith('Switch') || /PSP|PS Vita|Game Gear/.test(platform);

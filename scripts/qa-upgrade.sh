@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Upgrade checks of ADR-20 (qa/upgrade/): migration 5 on a copy of a 0.10.0 database keeps every row and
+# Upgrade checks of ADR-20 (qa/upgrade/): migrations 5 and 6 on a copy of a 0.10.0 database keeps every row and
 # stored file byte for byte, and a 0.10.0 image still starts on the migrated database. Builds the previous
 # release from its git tag and the current tree, with throw-away data in a Docker volume. Needs only Docker and git.
 #
@@ -83,12 +83,8 @@ step migrated
 docker stop "$RUN-app" >/dev/null
 dump "$NEW" >"$OUT/upgrade-after.txt" || die "cannot dump the migrated database"
 grep '^ROWS ' "$OUT/upgrade-after.txt" >"$OUT/upgrade-after.rows"
-cmp -s "$OUT/upgrade-before.rows" "$OUT/upgrade-after.rows" && verdict "migration 5: every console, game and stored file identical byte for byte (model column aside)" ok || verdict "migration 5: rows or files changed" bad "diff qa/out/upgrade-before.rows qa/out/upgrade-after.rows"
-if [ "$OLD_HAS_MODEL" = true ]; then
-  grep -q '"model"' "$OUT/upgrade-after.txt" && verdict "schema: the model column is still there" ok || verdict "schema: model column lost" bad "$(grep '^META ' "$OUT/upgrade-after.txt")"
-else
-  grep -q '"userVersion":5' "$OUT/upgrade-after.txt" && grep -q '"model"' "$OUT/upgrade-after.txt" && verdict "migration 5: user_version 5 and a model column" ok || verdict "migration 5: schema" bad "$(grep '^META ' "$OUT/upgrade-after.txt")"
-fi
+cmp -s "$OUT/upgrade-before.rows" "$OUT/upgrade-after.rows" && verdict "existing rows and stored files preserved" ok || verdict "rows or files changed" bad "diff qa/out/upgrade-before.rows qa/out/upgrade-after.rows"
+grep -q '"userVersion":6' "$OUT/upgrade-after.txt" && grep -q '"model"' "$OUT/upgrade-after.txt" && grep -q '"photo_url"' "$OUT/upgrade-after.txt" && verdict "schema version 6 with model and photo_url" ok || verdict "schema upgrade" bad "$(grep '^META ' "$OUT/upgrade-after.txt")"
 
 echo "qa-upgrade: 3/5 set a model with the current image"
 start "$NEW" || exit 1

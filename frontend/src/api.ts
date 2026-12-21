@@ -154,4 +154,12 @@ export const pickGameCover = (id: number, imageId: string, onlyIfEmpty = false) 
   request<Game>(`/api/games/${id}/igdb-cover`, { method: 'POST', body: JSON.stringify({ imageId, onlyIfEmpty }) });
 export const pickConsoleLogo = (id: number, imageId: string, onlyIfEmpty = false) =>
   request<Console>(`/api/consoles/${id}/igdb-logo`, { method: 'POST', body: JSON.stringify({ imageId, onlyIfEmpty }) });
+export function setConsolePhoto(id: number, file: File | null) {
+  const url = `/api/consoles/${id}/photo`;
+  if (!file) return request<Console>(url, { method: 'DELETE' });
+  const body = new FormData();
+  body.append('file', file);
+  return request<Console>(url, { method: 'POST', body });
+}
+
 export const removeConsoleLogo = (id: number) => request<Console>(`/api/consoles/${id}/image`, { method: 'DELETE' });

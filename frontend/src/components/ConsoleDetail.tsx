@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { pickConsoleLogo, removeConsoleLogo } from '../api';
+import { pickConsoleLogo, removeConsoleLogo, setConsolePhoto } from '../api';
+import { catalogueKey } from '../consolePhotos';
 import { consoleHue, consoleName, consoleSubtitle, findModel, gamesOnPlatform, modelOrder, playsOn } from '../consoleModel';
 import { Icon } from '../icons';
 import { formatEur } from '../money';
 import { isPcPlatform, PLATFORM_GROUPS } from '../platformList';
 import { CONDITION_LABELS, CONSOLE_STATUSES, type Console, type ConsoleInput, type Game, type ModelPlatform } from '../types';
 import { collectionHref, CondBadge, consoleHref } from './ConsoleParts';
-import { ConsoleMedia } from './ConsoleMedia';
+import { ConsoleLogo, ConsoleMedia } from './ConsoleMedia';
 import { DeltaText } from './Consoles';
 import { formatDate } from './GameDetail';
 import { IgdbLogoPicker } from './IgdbPickers';
@@ -96,7 +97,7 @@ export function ConsoleDetail({
   onRetry: () => void;
   /** ADR-19: IGDB credentials are in force. Removing a logo works without them. */
   igdbEnabled?: boolean;
-  /** The logo was set or removed: the server's copy of the console. */
+  /** Server response after a photo or logo change. */
   onImageChanged?: (c: Console) => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -108,6 +109,9 @@ export function ConsoleDetail({
   const [picking, setPicking] = useState(false);
   const [removingLogo, setRemovingLogo] = useState(false);
   const chooseLogo = useRef<HTMLButtonElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const photoButton = useRef<HTMLButtonElement>(null);
+  const [changingPhoto, setChangingPhoto] = useState(false);
   const showToast = useToast();
   const shown = c != null;
   useEffect(() => {
@@ -140,6 +144,20 @@ export function ConsoleDetail({
   const pc = isPcPlatform(c.platform);
   const group = PLATFORM_GROUPS.find((g) => g.platforms.includes(c.platform))?.label.replace(' consoles', ' console');
   const model = findModel(catalogue, c.model);
+  const photoKey = catalogueKey(c);
+  const changePhoto = async (file: File | null) => {
+    if (changingPhoto || !onImageChanged) return;
+    setChangingPhoto(true);
+    try {
+      onImageChanged(await setConsolePhoto(c.id, file));
+      showToast(file ? 'Photo saved' : 'Photo removed');
+      photoButton.current?.focus();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Couldn’t change the photo', { tone: 'error' });
+    } finally {
+      setChangingPhoto(false);
+    }
+  };
   const others = playsOn(consoles, c.platform, modelOrder(catalogue)).filter((x) => x.id !== c.id);
   const sub = consoleSubtitle(c);
   const diff = c.purchasePrice != null && c.estimatedValue != null ? c.estimatedValue - c.purchasePrice : null;
@@ -381,7 +399,12 @@ export function ConsoleDetail({
             </section>
 
             <dl className="cmeta">
-              {(igdbEnabled || c.imageUrl) && <div><dt>Image</dt><dd>{c.imageUrl ? 'Logo from IGDB' : 'Generated tile (no logo yet)'}</dd></div>}
+              {c.photoUrl ? <div><dt>Image</dt><dd>Personal photo</dd></div> : photoKey && (
+                <div><dt>Image</dt><dd>
+                  <a href={`/consoles/credits.html#${photoKey}`} target="_blank" rel="noopener noreferrer">Photo credits</a>
+                </dd></div>
+              )}
+              {c.imageUrl && <div><dt>Logo from IGDB</dt><dd className="console-brand"><ConsoleLogo console={c} size="sm" /></dd></div>}
               <div><dt>Added</dt><dd>{formatDate(c.createdAt)}</dd></div>
               <div><dt>Last updated</dt><dd>{formatDate(c.updatedAt)}</dd></div>
             </dl>
@@ -393,6 +416,27 @@ export function ConsoleDetail({
                 <Icon name="plus" className="icon-sm" />
                 Add another {c.platform}
               </button>
+            )}
+            {onImageChanged && (
+              <>
+                <input ref={photoInput} type="file" hidden accept="image/jpeg,image/png,image/webp" aria-label="Console photo"
+                  onChange={event => {
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (file) void changePhoto(file);
+                  }} />
+                <button ref={photoButton} type="button" className="btn ig-wide-btn" aria-disabled={changingPhoto}
+                  title="JPG, PNG or WebP up to 5 MiB" onClick={() => { if (!changingPhoto) photoInput.current?.click(); }}>
+                  <Icon name="image" className="icon-sm" />
+                  {changingPhoto ? 'Saving…' : c.photoUrl ? 'Replace photo' : 'Add personal photo'}
+                </button>
+                {c.photoUrl && (
+                  <button type="button" className="btn btn-ghost ig-wide-btn" aria-disabled={changingPhoto} onClick={() => void changePhoto(null)}>
+                    <Icon name="x" className="icon-sm" />
+                    Remove photo
+                  </button>
+                )}
+              </>
             )}
             {igdbEnabled && (
               <button ref={chooseLogo} type="button" className="btn ig-wide-btn" onClick={() => setPicking(true)}>

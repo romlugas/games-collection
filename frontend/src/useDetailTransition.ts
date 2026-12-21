@@ -32,7 +32,7 @@ function collection(kind: Kind, link: HTMLElement | null) {
   const source = measure(playing ? card : card?.querySelector<HTMLElement>(tile));
   if (!list || !source || source.rect.bottom <= 0 || source.rect.top >= innerHeight) return null;
   // The illustration can be narrower than its tile to leave room for the menu.
-  const art = kind === 'console' ? measure(source.node.querySelector<SVGSVGElement>('.hardware-art')) : null;
+  const art = kind === 'console' ? measure(source.node.querySelector<SVGSVGElement | HTMLImageElement>('.hardware-art')) : null;
   return { kind, list, source, art, playing };
 }
 

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, expect, it, vi } from 'vitest';
 import { ConsoleDetail, SerialNumber } from '../components/ConsoleDetail';
 import { ConsoleDialog } from '../components/ConsoleDialog';
+import { ConsoleMedia } from '../components/ConsoleMedia';
 import { WishlistTabs } from '../components/Wishlist';
 import { consoleFx } from './helpers';
 
@@ -18,6 +19,19 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+it('falls back from personal photo to model, family and logo, then retries on a model change', () => {
+  const c = consoleFx({ platform: 'PS2', model: 'ps2-slim', imageUrl: '/covers/logo.png', photoUrl: '/covers/unit.jpg' });
+  const view = render(<ConsoleMedia console={c} />);
+  const img = () => view.container.querySelector('img')!;
+  for (const url of ['/covers/unit.jpg', '/consoles/ps2-slim.webp', '/consoles/ps2-original.webp']) {
+    expect(img().getAttribute('src')).toBe(url);
+    fireEvent.error(img());
+  }
+  expect(img().getAttribute('src')).toBe('/covers/logo.png');
+  view.rerender(<ConsoleMedia console={{ ...c, model: 'ps2-original', photoUrl: null }} />);
+  expect(img().getAttribute('src')).toBe('/consoles/ps2-original.webp');
 });
 
 it('only lets the owner copy a revealed serial and hides it on leaving the tab', async () => {

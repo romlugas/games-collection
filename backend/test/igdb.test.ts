@@ -461,9 +461,9 @@ describe('migration 4', () => {
     migrate(db);
     migrate(db); // idempotent
 
-    expect(db.pragma('user_version', { simple: true })).toBe(5);
+    expect(db.pragma('user_version', { simple: true })).toBe(6);
     expect(db.prepare('SELECT * FROM games ORDER BY id').all()).toEqual(games);
-    expect(db.prepare('SELECT * FROM consoles').all()).toEqual(consoles.map((c) => ({ ...c, image_url: null, image_source: null, model: null })));
+    expect(db.prepare('SELECT * FROM consoles').all()).toEqual(consoles.map((c) => ({ ...c, image_url: null, image_source: null, model: null, photo_url: null })));
     expect(indexes(db)).toEqual(indexesBefore);
     expect(indexesBefore).toHaveLength(4);
     expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 'games_new'").all()).toEqual([]);
