@@ -174,6 +174,13 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
   const title = editing ? 'Edit console' : another ? `Add another ${another.platform}` : status === 'wishlist' ? 'Add a console to the wishlist' : 'Add a console';
   const submitLabel = editing ? 'Save changes' : status === 'wishlist' ? 'Add to wishlist' : another ? `Add this ${another.platform}` : 'Add console';
 
+  const preview = {
+    platform: platform || 'Platform', model, modelLabel: chosen?.label ?? null, edition: edition.trim() || null,
+    photoModel: from?.platform === platform && from.model === model && (from.edition ?? '') === edition ? from.photoModel : null,
+    imageUrl: from?.platform === platform ? from.imageUrl : null,
+    photoUrl: c?.platform === platform && c.model === model ? c.photoUrl : null,
+  };
+
   const fields = (
     <>
         {another && (
@@ -185,7 +192,7 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
           </Banner>
         )}
         <div className={editing ? 'cf-identity' : 'cf-preview'}>
-          {!editing && <ConsoleMedia console={{ platform: platform || 'Platform', edition: edition.trim() || null, modelLabel: chosen?.label ?? null, imageUrl: from?.imageUrl ?? null }} />}
+          {!editing && <ConsoleMedia console={preview} />}
           <div className="cf-grid">
             <div className={editing ? 'field form-platform' : 'field'}>
               <label htmlFor="cf-platform">Platform <span className="req" aria-hidden="true">*</span></label>
@@ -397,7 +404,7 @@ export function ConsoleDialog({ console: c, another, catalogue = null, status: i
       title={title}
       heading={c ? (
         <EditHeading label={title} name={consoleName(c)}>
-          <ConsoleMedia console={c} />
+          <ConsoleMedia console={preview} />
         </EditHeading>
       ) : undefined}
       className={editing ? 'console-dialog edit-dialog edit-console' : 'console-dialog'}

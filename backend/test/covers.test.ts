@@ -40,6 +40,33 @@ describe('cover upload and delete', () => {
   });
   afterEach(async () => ctx.close());
 
+  it('stores photos per console, preserves logos and removes replaced or deleted files', async () => {
+    const url = '/api/consoles';
+    const create = (copyImageFrom?: number) => ctx.app.inject({
+      method: 'POST', url, payload: { platform: 'Switch', model: 'switch-lite', status: 'owned', copyImageFrom },
+    });
+    const { id } = (await create()).json();
+    ctx.db.prepare("UPDATE consoles SET image_url = '/covers/logo.png', image_source = 'igdb' WHERE id = ?").run(id);
+    const photo = `${url}/${id}/photo`;
+    const send = (data: Buffer | string) => ctx.app.inject({
+      method: 'POST', url: photo, ...multipart([{ name: 'file', filename: 'unit.png', data }]),
+    });
+    const first = (await send(PNG_1PX)).json();
+    expect(first.photoUrl).toMatch(/^\/covers\/photo-\d+-[\w-]+\.png$/);
+    expect((await send('invalid')).statusCode).toBe(415);
+    expect((await ctx.app.inject(first.photoUrl)).statusCode).toBe(200);
+    expect((await create(id)).json().photoUrl).toBeNull();
+    const second = (await send(WEBP)).json();
+    expect((await ctx.app.inject(first.photoUrl)).statusCode).toBe(404);
+    const removed = await ctx.app.inject({ method: 'DELETE', url: photo });
+    expect(removed.json()).toMatchObject({ photoUrl: null, imageUrl: '/covers/logo.png', model: 'switch-lite' });
+    expect((await ctx.app.inject(second.photoUrl)).statusCode).toBe(404);
+    const last = (await send(JPEG)).json();
+    await ctx.app.inject({ method: 'DELETE', url: `${url}/${id}` });
+    expect((await ctx.app.inject(last.photoUrl)).statusCode).toBe(404);
+    expect((await send(PNG_1PX)).statusCode).toBe(404);
+  });
+
   it('uploads PNG, JPEG and WebP and serves them from /covers', async () => {
     for (const [data, ext] of [[PNG_1PX, '.png'], [JPEG, '.jpg'], [WEBP, '.webp']] as const) {
       const res = await upload(gameId, data, 'whatever.bin', 'application/octet-stream');
@@ -202,7 +229,7 @@ describe('migration 2 (cover_source) on an existing database', () => {
       { title: 'With', cover_source: 'rawg' },
       { title: 'Without', cover_source: null },
     ]);
-    expect(db.pragma('user_version', { simple: true })).toBe(5);
+    expect(db.pragma('user_version', { simple: true })).toBe(6);
     expect(() => db.prepare("UPDATE games SET cover_source = 'bogus'").run()).toThrow();
     migrate(db); // idempotent
     db.close();

@@ -170,6 +170,9 @@ export function registerConsoleRoutes(app: FastifyInstance, { repo, covers }: De
     const c = repo.get(req.params.id);
     if (!c) throw new HttpError(404, 'Console not found');
     repo.delete(c.id);
+    await covers.remove(c.photoUrl).catch((err: Error) => {
+      req.log.warn({ consoleId: c.id, msg: err.message }, 'photo removal failed');
+    });
     await covers.remove(c.imageUrl).catch((err: Error) => {
       req.log.warn({ consoleId: c.id, msg: err.message }, 'logo removal failed');
     });

@@ -2,12 +2,14 @@ import type { FastifyInstance } from 'fastify';
 import multipart from '@fastify/multipart';
 import { detectImageExt, type CoverStore } from '../covers.js';
 import { HttpError } from '../errors.js';
+import type { ConsoleRepository } from '../consoles.js';
 import type { GameRepository } from '../games.js';
 
 export const MAX_COVER_BYTES = 5 * 1024 * 1024;
 
 interface Deps {
   repo: GameRepository;
+  consoles: ConsoleRepository;
   covers: CoverStore;
 }
 
@@ -17,20 +19,42 @@ const idParams = {
   properties: { id: { type: 'integer', minimum: 1 } },
 } as const;
 
-export function registerCoverRoutes(app: FastifyInstance, { repo, covers }: Deps): void {
-  // Encapsulated: multipart parsing exists for the upload route only (ADR-3).
+export function registerCoverRoutes(app: FastifyInstance, { repo, consoles, covers }: Deps): void {
+  registerUpload(app, covers, '/api/games/:id/cover', {
+    label: 'Game',
+    owner: id => id,
+    get: id => repo.get(id),
+    url: game => game.coverUrl,
+    set: (id, url) => repo.update(id, { coverUrl: url, coverSource: url ? 'upload' : null }),
+  });
+  registerUpload(app, covers, '/api/consoles/:id/photo', {
+    label: 'Console',
+    owner: id => `photo-${id}`,
+    get: id => consoles.get(id),
+    url: c => c.photoUrl,
+    set: (id, url) => consoles.setPhoto(id, url),
+  });
+}
+
+function registerUpload<T>(app: FastifyInstance, covers: CoverStore, path: string, media: {
+  label: string;
+  owner: (id: number) => number | `photo-${number}`;
+  get: (id: number) => T | undefined;
+  url: (item: T) => string | null;
+  set: (id: number, url: string | null) => T | undefined;
+}) {
+  const missing = () => new HttpError(404, media.label + ' not found');
+  // Keep multipart parsing local to these two upload routes.
   app.register(async (scope) => {
     await scope.register(multipart, {
       limits: { fileSize: MAX_COVER_BYTES, files: 1, fields: 0, parts: 2 },
     });
-
     scope.post<{ Params: { id: number } }>(
-      '/api/games/:id/cover',
-      // Fastify checks Content-Length against bodyLimit before multipart parsing: allow the 5 MiB file plus envelope.
+      path,
       { bodyLimit: MAX_COVER_BYTES + 1024 * 1024, schema: { params: idParams } },
       async (req) => {
-        const game = repo.get(req.params.id);
-        if (!game) throw new HttpError(404, 'Game not found');
+        const { id } = req.params;
+        if (!media.get(id)) throw missing();
         if (!req.isMultipart()) throw new HttpError(400, 'Expected multipart/form-data with a "file" field');
 
         let upload;
@@ -54,48 +78,43 @@ export function registerCoverRoutes(app: FastifyInstance, { repo, covers }: Deps
 
         // Trust the content, not the file name or the client's MIME type.
         const ext = detectImageExt(data);
-        if (!ext) throw new HttpError(415, 'Cover must be a JPG, PNG or WebP image');
+        if (!ext) throw new HttpError(415, 'Image must be a JPG, PNG or WebP image');
 
-        const newUrl = await covers.saveUpload(game.id, data, ext);
+        const newUrl = await covers.saveUpload(media.owner(id), data, ext);
         let updated;
-        let previous: string | null | undefined;
+        let previous;
         try {
-          // Read now: the cover may have changed while the upload was in flight.
-          previous = repo.get(game.id)?.coverUrl;
-          updated = repo.update(game.id, { coverUrl: newUrl, coverSource: 'upload' });
+          // Re-read after the upload, then swap synchronously before deleting the old file.
+          const current = media.get(id);
+          if (!current) throw missing();
+          previous = media.url(current);
+          updated = media.set(id, newUrl);
+          if (!updated) throw missing();
         } catch (err) {
           await covers.remove(newUrl).catch(() => undefined);
           throw err;
         }
-        if (!updated) {
-          // Game deleted while the upload was in flight.
-          await covers.remove(newUrl).catch(() => undefined);
-          throw new HttpError(404, 'Game not found');
-        }
-        // Old file goes only after the DB points at the new one.
         await covers.remove(previous).catch((err: Error) => {
-          req.log.warn({ gameId: game.id, msg: err.message }, 'previous cover removal failed');
+          req.log.warn({ id, msg: err.message }, 'previous image removal failed');
         });
         return updated;
       },
     );
   });
 
-  app.delete<{ Params: { id: number } }>(
-    '/api/games/:id/cover',
-    { schema: { params: idParams } },
-    async (req) => {
-      const game = repo.get(req.params.id);
-      if (!game) throw new HttpError(404, 'Game not found');
-      const updated = repo.update(game.id, { coverUrl: null, coverSource: null })!;
-      await covers.remove(game.coverUrl).catch((err: Error) => {
-        req.log.warn({ gameId: game.id, msg: err.message }, 'cover removal failed');
-      });
-      return updated;
-    },
-  );
+  app.delete<{ Params: { id: number } }>(path, { schema: { params: idParams } }, async (req) => {
+    const { id } = req.params;
+    const item = media.get(id);
+    if (!item) throw missing();
+    const updated = media.set(id, null);
+    if (!updated) throw missing();
+    await covers.remove(media.url(item)).catch((err: Error) => {
+      req.log.warn({ id, msg: err.message }, 'image removal failed');
+    });
+    return updated;
+  });
 }
 
 function tooLarge(): HttpError {
-  return new HttpError(413, 'Cover is larger than 5 MiB');
+  return new HttpError(413, 'Image is larger than 5 MiB');
 }

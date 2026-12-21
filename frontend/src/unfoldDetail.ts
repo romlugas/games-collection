@@ -99,7 +99,7 @@ export function unfoldDetail(
     Object.assign(artwork.style, { width: to.width + 'px', height: to.height + 'px' });
     document.body.append(artwork);
     const start = art?.rect ?? from;
-    const viewBox = art?.node.viewBox.baseVal;
+    const viewBox = art?.node instanceof SVGSVGElement ? art.node.viewBox.baseVal : undefined;
     const fit = (rect: DOMRect) => viewBox ? Math.min(rect.width / viewBox.width, rect.height / viewBox.height) : rect.width;
     const scale = fit(start) / fit(to);
     animate(artwork, ({ p }) => {

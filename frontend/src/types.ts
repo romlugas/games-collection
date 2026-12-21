@@ -217,6 +217,9 @@ export interface Console {
   /** ADR-19: the IGDB logo, served from /covers. Read only: set and removed through the logo routes. */
   imageUrl: string | null;
   imageSource: 'igdb' | null;
+  /** Optional for older servers. Personal photos are never copied with the logo. */
+  photoUrl?: string | null;
+  photoModel?: string | null;
   /** Games in the Collection (owned, playing, completed) with exactly the same platform. */
   gameCount: number;
   createdAt: string;
@@ -228,7 +231,7 @@ export interface ConsoleList {
   total: number;
 }
 
-export type ConsoleInput = Partial<Omit<Console, 'id' | 'gameCount' | 'imageUrl' | 'imageSource' | 'modelLabel' | 'createdAt' | 'updatedAt'>>;
+export type ConsoleInput = Partial<Omit<Console, 'id' | 'gameCount' | 'imageUrl' | 'imageSource' | 'photoUrl' | 'photoModel' | 'modelLabel' | 'createdAt' | 'updatedAt'>>;
 
 /** ADR-20: one hardware model of the catalogue shipped with the app. Platforms and models are in catalogue order. */
 export interface ConsoleModel {

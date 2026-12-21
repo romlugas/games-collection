@@ -99,8 +99,8 @@ export class CoverStore {
    * Stores an uploaded image under a new random file name (never derived from user input)
    * and returns its public URL. The extension comes from the detected image type.
    */
-  async saveUpload(gameId: number, data: Buffer, ext: string): Promise<string> {
-    return this.store(String(gameId), data, ext);
+  async saveUpload(owner: number | `photo-${number}`, data: Buffer, ext: string): Promise<string> {
+    return this.store(String(owner), data, ext);
   }
 
   /**

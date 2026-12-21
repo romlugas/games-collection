@@ -42,6 +42,7 @@ if (STEP === 'migrated') {
   check('new image: healthy on the old database', health.status === 200, health);
   const items = await list();
   check('new image: all 6 consoles listed, models empty', items.length === 6 && items.every((c) => c.model === null && c.modelLabel === null), items.map((c) => c.model));
+  check('Personal photos start empty', items.every(c => c.photoUrl === null), items.map(c => c.photoUrl));
   const logoOwner = items.find((c) => c.imageUrl);
   check('new image: the logo is still served', !!logoOwner && (await fetch(base + logoOwner.imageUrl)).status === 200, logoOwner);
   const models = await call('/api/console-models');

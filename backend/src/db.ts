@@ -86,6 +86,8 @@ const migrations: string[] = [
   `
   ALTER TABLE consoles ADD COLUMN model TEXT;
   `,
+  // 6: a personal photo belongs to one unit, independently of its IGDB logo.
+  `ALTER TABLE consoles ADD COLUMN photo_url TEXT;`,
 ];
 
 /** Applies the pending migrations. `target` stops earlier (tests build old databases with it). */

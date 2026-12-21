@@ -75,11 +75,11 @@ try {
     await back.click();
     await inspect('back');
     assert.ok(await wish.evaluate(n => n === document.activeElement));
-    // Provide a local logo so the plate path is exercised without an external service.
+    // Custom platforms exercise the IGDB fallback without an external service.
     await page.route(url => url.pathname === '/api/consoles', async route => {
       const response = await route.fetch();
       const json = await response.json();
-      for (const item of json.items) item.imageUrl = '/apple-touch-icon.png';
+      for (const item of json.items) Object.assign(item, { platform: 'Custom', model: null, photoModel: null, imageUrl: '/apple-touch-icon.png' });
       await route.fulfill({ response, json });
     });
     await page.goto(origin + '/consoles');

@@ -4,7 +4,7 @@ import { Icon } from '../icons';
 import { formatEur } from '../money';
 import { useFlipList } from '../useMotion';
 import type { Console } from '../types';
-import { collectionHref, CondBadge, consoleHref, gamesLabel } from './ConsoleParts';
+import { collectionHref, consoleHref, gamesLabel } from './ConsoleParts';
 import { ConsoleMedia } from './ConsoleMedia';
 import { ActionMenu, onLinkClick } from './ShelfParts';
 
@@ -153,12 +153,13 @@ function ConsoleCard({ c, showGames, onOpen, onEdit, onToWishlist, onDelete, onS
       <div className="card-body">
         <h3 className="card-title">{c.platform}</h3>
         {sub && <p className="csub" title={sub}>{sub}</p>}
-        <div className="card-meta">
-          <CondBadge condition={c.condition} />
-          {c.purchaseDate && <span>{c.purchaseDate.slice(0, 4)}</span>}
-          {c.purchaseDate && c.estimatedValue != null && <span className="sep" aria-hidden="true">·</span>}
-          {c.estimatedValue != null && <span>Est. {formatEur(c.estimatedValue)}</span>}
-        </div>
+        {(c.purchaseDate || c.estimatedValue != null) && (
+          <div className="card-meta">
+            {c.purchaseDate && <span>{c.purchaseDate.slice(0, 4)}</span>}
+            {c.purchaseDate && c.estimatedValue != null && <span className="sep" aria-hidden="true">·</span>}
+            {c.estimatedValue != null && <span>Est. {formatEur(c.estimatedValue)}</span>}
+          </div>
+        )}
         {showGames &&
           (c.gameCount > 0 ? (
             <a className="cgames" href={collectionHref(c.platform)} onClick={(e) => onLinkClick(e, () => onShowGames(c.platform))}>

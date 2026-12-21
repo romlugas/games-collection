@@ -179,11 +179,9 @@ describe('migration 5', () => {
     const before = db.prepare('SELECT * FROM consoles ORDER BY id').all();
     migrate(db);
     migrate(db); // idempotent
-    expect(db.pragma('user_version', { simple: true })).toBe(5);
+    expect(db.pragma('user_version', { simple: true })).toBe(6);
     const after = db.prepare('SELECT * FROM consoles ORDER BY id').all() as Record<string, unknown>[];
-    expect(after.map(({ model, ...rest }) => ({ model, rest }))).toEqual(
-      (before as Record<string, unknown>[]).map((row) => ({ model: null, rest: row })),
-    );
+    expect(after).toEqual((before as object[]).map(row => ({ ...row, model: null, photo_url: null })));
     db.close();
   });
 });
