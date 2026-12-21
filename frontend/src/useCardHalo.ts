@@ -1,14 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 const cards = '.card, .np-card, .ccard, .w-card, table.games tbody tr';
 const percent = (n: number) => Math.min(100, Math.max(0, n * 100)) + '%';
 
 /** Share pointer tracking across game and console cards, including both wishlists. */
-export function useCardHalo() {
+export function useCardHalo(enabled: boolean) {
   const main = useRef<HTMLElement>(null);
-  useEffect(() => {
+  // Clear the outgoing card before it is painted as the detail transition backdrop.
+  useLayoutEffect(() => {
     const root = main.current;
-    if (!root) return;
+    if (!root || !enabled) return;
     let active: HTMLElement | null = null;
     let frame = 0;
     let x = 0, y = 0;
@@ -38,7 +39,7 @@ export function useCardHalo() {
       layer.style.setProperty('--halo-y', percent((y - box.top) / box.height));
     }
     function schedule() {
-      if (!frame) frame = requestAnimationFrame(paint);
+      if (!frame && !root?.hasAttribute('data-unfold')) frame = requestAnimationFrame(paint);
     }
     function move(e: PointerEvent) {
       const penHover = e.pointerType === 'pen' && e.buttons === 0 && e.pressure === 0;
@@ -69,6 +70,6 @@ export function useCardHalo() {
       window.removeEventListener('scroll', scroll, true);
       window.removeEventListener('blur', clear);
     };
-  }, []);
+  }, [enabled]);
   return main;
 }
