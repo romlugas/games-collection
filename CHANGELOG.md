@@ -2,6 +2,22 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.16.0
+
+### Added
+
+- Photo import can identify individual cases with a local YOLO detector and compare logos and artwork with a bundled visual catalogue. Uncertain titles get a second look in both reading directions (#151).
+- The review screen distinguishes visual and catalogue suggestions and shows the original OCR reading when available.
+
+### Changed
+
+- Photo import now supports up to 120 candidates per photo. It checks the platform, episode and confidence before preselecting a match. Substantive catalogue corrections and visual suggestions remain unchecked.
+- The supplied Compose files raise the OCR memory limit from 1 GiB to 4 GiB and keep the CPU limit at one core. The service uses memory on demand.
+
+### Upgrade
+
+- Update both the app and OCR images to 0.16.0. If you maintain your own Compose file, check the OCR service memory limit. There is no database migration or change to the data volume or required environment variables.
+
 ## 0.15.0
 
 ### Added
