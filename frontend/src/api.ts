@@ -51,13 +51,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export function listGames(f: Filters, signal?: AbortSignal): Promise<GameList> {
+export function listGames(f: Filters, signal?: AbortSignal, ownership?: Game['status']): Promise<GameList> {
   const p = new URLSearchParams();
   if (f.q) p.set('q', f.q);
   if (f.platform) p.set('platform', f.platform);
-  if (f.status.length) p.set('status', f.status.join(','));
+  if (ownership) p.set('status', ownership);
+  if (f.status.length) p.set('progress', f.status.join(','));
   if (f.genre.length) p.set('genre', f.genre.join(','));
-  p.set('sort', f.sort);
+  p.set('sort', f.sort === 'status' ? 'progress' : f.sort);
   p.set('order', f.order);
   return request<GameList>(`/api/games?${p}`, { signal });
 }

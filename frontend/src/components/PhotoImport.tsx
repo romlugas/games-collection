@@ -23,7 +23,7 @@ import {
 } from '../importModel';
 import { Icon } from '../icons';
 import { PLATFORM_GROUPS } from '../platformList';
-import { STATUS_LABELS, STATUSES, type Game } from '../types';
+import { STATUS_LABELS, OWNERSHIP, PROGRESS, type Game } from '../types';
 import { Cover } from './Cover';
 import { RawgSearch } from './RawgSearch';
 import { Banner, EmptyState } from './States';
@@ -667,7 +667,7 @@ function CheckStep({
         <div className="pi-head" aria-hidden="true">
           <span>Title</span>
           <span>Platform</span>
-          <span>Status</span>
+          <span>Collection</span>
         </div>
         <ul className="pi-rows" aria-label="Suggested games">
           {rows.map((r) => {
@@ -794,7 +794,7 @@ function CheckStep({
                   </div>
                   <div className="pi-scell">
                     <label className="sr-only" htmlFor={`${p}-s`}>
-                      Status
+                      Collection
                     </label>
                     <select
                       id={`${p}-s`}
@@ -802,12 +802,22 @@ function CheckStep({
                       value={r.status}
                       onChange={(e) => patch(r.id, { status: e.target.value as ImportRow['status'] })}
                     >
-                      {STATUSES.map((s) => (
+                      {OWNERSHIP.map((s) => (
                         <option key={s} value={s}>
                           {STATUS_LABELS[s]}
                         </option>
                       ))}
                     </select>
+                    {r.status === 'owned' && (
+                      <label className="pi-progress">
+                        Status
+                        <select className="select" aria-label="Status" value={r.progress ?? ''}
+                          onChange={(e) => patch(r.id, { progress: (e.target.value || null) as ImportRow['progress'] })}>
+                          <option value="">Not set</option>
+                          {PROGRESS.map(s => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+                        </select>
+                      </label>
+                    )}
                   </div>
                 </div>
               </li>

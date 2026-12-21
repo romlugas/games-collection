@@ -11,7 +11,7 @@ const preview = (over: Partial<RawgGamePreview> = {}): RawgGamePreview => ({ raw
 
 describe('applyPick (photo import)', () => {
   it('puts the pick first, keeps earlier matches, ticks the row and tags it', () => {
-    const row = { ...initialRow(cand(), []), status: 'playing' as const };
+    const row = { ...initialRow(cand(), []), progress: 'playing' as const };
     const next = applyPick(row, m(3, 'Madden NFL 12'));
     expect(next.matches.map((x) => x.rawgId)).toEqual([3, 1, 2]);
     expect(rowTitle(next)).toBe('Madden NFL 12');
@@ -20,7 +20,7 @@ describe('applyPick (photo import)', () => {
     expect(next.unsure).toBe(false);
     expect(next.picked).toBe(true);
     expect(next.platform).toBe('PS3');
-    expect(next.status).toBe('playing');
+    expect(next.progress).toBe('playing');
   });
   it('works on a "No match" row and does not duplicate a match that is already listed', () => {
     const none = initialRow(cand({ matches: [] }), []);

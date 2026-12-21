@@ -98,7 +98,7 @@ it('keeps a legacy PC label without asking for a matching console', async () => 
 });
 
 it('keeps the game identity and status choices consistent in Edit without saving a draft', async () => {
-  const item = game({ title: 'Summit', rawgId: 123, status: 'playing', coverSource: 'igdb', rating: 7 });
+  const item = game({ title: 'Summit', rawgId: 123, progress: 'playing', coverSource: 'igdb', rating: 7 });
   const fetch = vi.fn(async () => json(item));
   vi.stubGlobal('fetch', fetch);
   await act(async () => {
@@ -119,4 +119,18 @@ it('keeps the game identity and status choices consistent in Edit without saving
   fireEvent.click(dialog.getByRole('radio', { name: 'Playing' }));
   expect(save.disabled).toBe(true);
   expect(fetch).toHaveBeenCalledOnce();
+});
+
+it('hides progress on the wishlist and submits the selected collection', async () => {
+  const created = vi.fn();
+  const request = vi.fn(async (_url: string, init?: RequestInit) => json(JSON.parse(String(init?.body)), 201));
+  vi.stubGlobal('fetch', request);
+  render(<AddGame games={[]} metadataEnabled={false} initialTab="manual" onClose={vi.fn()} onCreated={created} />);
+  change(screen.getByLabelText('Title'), 'Summit');
+  change(screen.getByLabelText('Platform'), 'PS5');
+  fireEvent.click(screen.getByRole('radio', { name: 'Playing' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Wishlist' }));
+  expect(screen.queryByRole('radio', { name: 'Playing' })).toBeNull();
+  fireEvent.click(button('Add to wishlist'));
+  await waitFor(() => expect(created).toHaveBeenCalledWith(expect.objectContaining({ status: 'wishlist', progress: null })));
 });

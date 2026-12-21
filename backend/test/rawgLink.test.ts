@@ -83,13 +83,13 @@ describe('RAWG preview and link', () => {
 
   it('links an unlinked game, replacing the title, and touches no user field', async () => {
     const g = await createGame(ctx.app, {
-      title: 'gta 5', platform: 'PS5', status: 'playing', rating: 9, notes: 'mine',
+      title: 'gta 5', platform: 'PS5', status: 'owned', progress: 'playing', rating: 9, notes: 'mine',
     });
     const res = await link(g.id, { rawgId: 3498 });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({
       title: 'Grand Theft Auto V', rawgId: 3498, releaseDate: '2013-09-17', genres: ['Action'],
-      description: 'Los Santos.', coverSource: 'rawg', platform: 'PS5', status: 'playing', rating: 9,
+      description: 'Los Santos.', coverSource: 'rawg', platform: 'PS5', status: 'owned', progress: 'playing', rating: 9,
       notes: 'mine', createdAt: g.createdAt,
     });
     expect(res.json().coverUrl).toMatch(/^\/covers\//);

@@ -5,10 +5,10 @@ import { game } from './helpers';
 describe('selectNowPlaying', () => {
   it('keeps only playing games, most recently updated first', () => {
     const list = [
-      game({ id: 1, status: 'playing', updatedAt: '2026-02-01T00:00:00Z' }),
+      game({ id: 1, progress: 'playing', updatedAt: '2026-02-01T00:00:00Z' }),
       game({ id: 2, status: 'owned', updatedAt: '2026-05-01T00:00:00Z' }),
-      game({ id: 3, status: 'playing', updatedAt: '2026-03-01T00:00:00Z' }),
-      game({ id: 4, status: 'completed' }),
+      game({ id: 3, progress: 'playing', updatedAt: '2026-03-01T00:00:00Z' }),
+      game({ id: 4, progress: 'completed' }),
     ];
     expect(selectNowPlaying(list).map((g) => g.id)).toEqual([3, 1]);
   });

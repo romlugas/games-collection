@@ -13,8 +13,8 @@ import { game } from './helpers';
 
 const games = [
   game({ id: 1, platform: 'Switch', status: 'owned', genres: ['Action', 'RPG'] }),
-  game({ id: 2, platform: 'Switch', status: 'completed', genres: ['Action'] }),
-  game({ id: 3, platform: 'PS5', status: 'playing', genres: ['Puzzle'] }),
+  game({ id: 2, platform: 'Switch', progress: 'completed', genres: ['Action'] }),
+  game({ id: 3, platform: 'PS5', progress: 'playing', genres: ['Puzzle'] }),
   game({ id: 4, platform: 'PC', status: 'wishlist', genres: ['Horror'] }),
 ];
 const facets = computeFacets(games);
@@ -59,9 +59,9 @@ describe('filter bar triggers', () => {
   });
 
   it('show one value by name and several as a count', () => {
-    render(<Bar initial={{ status: ['owned', 'completed'], platform: 'Switch' }} />);
+    render(<Bar initial={{ status: ['unplayed', 'completed'], platform: 'Switch' }} />);
     expect(trigger(/^Platform/).textContent).toBe('Platform: Switch1');
-    expect(trigger(/^Status/).textContent).toContain(', 2 selected: Owned, Completed');
+    expect(trigger(/^Status/).textContent).toContain(', 2 selected: Unplayed, Completed');
     expect(trigger(/^Genre/).textContent).toBe('Genre');
   });
 });
@@ -109,12 +109,12 @@ describe('filter bar menus', () => {
     fireEvent.click(trigger(/^Status/));
     const list = screen.getByRole('listbox', { name: 'Status' });
     expect(list.getAttribute('aria-multiselectable')).toBe('true');
-    expect(options('Status')).toEqual(['Owned1', 'Playing1', 'Completed1']);
+    expect(options('Status')).toEqual(['Unplayed0', 'Backlog0', 'Playing1', 'On Hold0', 'Completed1', '100% Completed0', 'Dropped0', 'Replaying0', 'Not set1']);
     key(' ');
     key('ArrowDown');
     key('Enter');
-    expect(changes.mock.calls.map((c) => c[0])).toEqual([{ status: ['owned'] }, { status: ['owned', 'playing'] }]);
-    expect(within(list).getAllByRole('option').map((o) => o.getAttribute('aria-selected'))).toEqual(['true', 'true', 'false']);
+    expect(changes.mock.calls.map((c) => c[0])).toEqual([{ status: ['unplayed'] }, { status: ['unplayed', 'backlog'] }]);
+    expect(within(list).getAllByRole('option').map((o) => o.getAttribute('aria-selected'))).toEqual(['true', 'true', ...Array(7).fill('false')]);
     expect(list.getAttribute('aria-activedescendant')).toBe(within(list).getAllByRole('option')[1].id);
     expect(trigger(/^Status/).getAttribute('aria-expanded')).toBe('true');
   });
@@ -197,7 +197,7 @@ describe('leaving a menu', () => {
 
 describe('chips under the bar', () => {
   it('Clear all removes every filter and resets the triggers', () => {
-    render(<Bar initial={{ status: ['owned'], platform: 'PS5', genre: ['RPG'] }} />);
+    render(<Bar initial={{ status: ['unplayed'], platform: 'PS5', genre: ['RPG'] }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(changes).toHaveBeenCalledWith({ q: '', platform: '', status: [], genre: [] });
     expect(screen.queryByRole('group', { name: 'Active filters' })).toBeNull();
@@ -208,7 +208,7 @@ describe('chips under the bar', () => {
 describe('phone Filters button', () => {
   it('shows the number of selected values and opens the sheet', () => {
     const open = vi.fn();
-    const filters: Filters = { ...DEFAULT_FILTERS, q: 'x', status: ['owned', 'playing'], platform: 'PS5', genre: ['RPG'] };
+    const filters: Filters = { ...DEFAULT_FILTERS, q: 'x', status: ['unplayed', 'playing'], platform: 'PS5', genre: ['RPG'] };
     render(<FilterBar filters={filters} facets={facets} total={3} activeCount={activeFilterCount(filters)} onChange={changes} onOpenSheet={open} />);
     fireEvent.click(trigger(/^Filters & sort · 4$/));
     expect(open).toHaveBeenCalledOnce();
@@ -246,7 +246,7 @@ describe('sort menu', () => {
 
 describe('no minimum rating', () => {
   it('has no rating control or chip in the bar', () => {
-    render(<Bar initial={{ status: ['owned'], platform: 'PS5', genre: ['RPG'] }} />);
+    render(<Bar initial={{ status: ['unplayed'], platform: 'PS5', genre: ['RPG'] }} />);
     expect(screen.queryByText(/minimum rating/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /Remove filter Rating/ })).toBeNull();
   });

@@ -10,10 +10,18 @@ const drop = (rows) => rows.map(({ model, photo_url, ...rest }) => rest);
 const files = {};
 const walk = (dir) => { for (const f of readdirSync(dir)) { const p = path.join(dir, f); if (statSync(p).isDirectory()) walk(p); else if (!/^games\.db/.test(path.relative('/data', p))) files[path.relative('/data', p)] = createHash('sha256').update(readFileSync(p)).digest('hex'); } };
 walk('/data');
-// ROWS must be identical before and after migration 6; META describes the schema and the models.
-console.log('ROWS ' + JSON.stringify({ consoles: drop(db.prepare('SELECT * FROM consoles ORDER BY id').all()), games: db.prepare('SELECT * FROM games ORDER BY id').all(), files }));
+// Normalize the old schema to its expected ownership and progress before comparing rows.
+const games = db.prepare('SELECT * FROM games ORDER BY id').all().map(({ status, progress, ...fields }) => {
+  if (progress === undefined) {
+    progress = ['playing', 'completed'].includes(status) ? status : null;
+    if (progress) status = 'owned';
+  }
+  return { ...fields, status, progress };
+});
+console.log('ROWS ' + JSON.stringify({ consoles: drop(db.prepare('SELECT * FROM consoles ORDER BY id').all()), games, files }));
 console.log('META ' + JSON.stringify({
   userVersion: db.pragma('user_version', { simple: true }),
+  gameColumns: db.prepare('PRAGMA table_info(games)').all().map((c) => c.name),
   consoleColumns: db.prepare('PRAGMA table_info(consoles)').all().map((c) => c.name),
   models: safeModels(),
 }));

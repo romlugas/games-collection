@@ -128,13 +128,22 @@ main[data-unfold] { position: relative; z-index: 2; }
   justify-content: center;
   color: var(--text-2);
 }
-.game-content .segmented .status, .legacy .edit-dialog .segment .status {
+.game-content .segmented .status, .legacy .game-form .segment .status {
   border: 0;
   background: none;
   padding: 0;
   font-size: 14px;
   color: inherit;
 }
+.game-content .segmented.ownership, .legacy .game-form .segmented.ownership { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.progress-heading { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.legacy .game-form .clear-progress { justify-self: end; align-self: flex-end; }
+.game-content .progress-options .status, .legacy .game-form .progress-options .status {
+  white-space: normal;
+  text-align: center;
+  font-size: 13px;
+}
+.progress-options .status::before, .progress-options .prisme { flex-shrink: 0; }
 .game-content .segmented button[aria-pressed=true], .legacy .game-form .segment.active {
   border-color: var(--accent);
   background: var(--surface);

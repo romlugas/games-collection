@@ -103,7 +103,7 @@
   box-shadow: 0 0 0 1px var(--border);
 }
 .library .card .shelf-cover { border-radius: var(--ss-radius-machine) var(--ss-radius-machine) 0 0; box-shadow: none; }
-.library .card > .status { left: 10px; top: 10px; font-size: 12px; }
+.library .card > .status { max-width: calc(100% - 16px); white-space: normal; left: 10px; top: 10px; font-size: 12px; }
 .library .card-body { min-width: 0; padding: 12px 12px 2px; grid-template-rows: auto auto 1fr; gap: 4px; }
 .library .card-title { font-size: 16px; letter-spacing: -.015em; }
 .library .card-meta { flex-wrap: wrap; gap: 5px; }
