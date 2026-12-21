@@ -4,7 +4,7 @@ import type { IgdbClient, IgdbGame, IgdbLogo } from './igdb.js';
 import { igdbPlatformId } from './igdbPlatforms.js';
 import { titleSimilarity } from './importMatch.js';
 
-/** Stricter than photo import (ADR-15): stored titles are not OCR text. */
+/** IGDB uses the shared text similarity directly, independently of photo ranking. */
 export const CONFIDENT_THRESHOLD = 0.8;
 export const SUGGESTION_LIMIT = 3;
 export const MAX_QUERY_LENGTH = 100;

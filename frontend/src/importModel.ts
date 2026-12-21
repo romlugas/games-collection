@@ -6,7 +6,7 @@ import type { Game, GameInput, ImportCandidate, ImportMatch, Status } from './ty
 
 export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-export const MAX_ROWS = 60;
+export const MAX_ROWS = 120;
 
 /** Value of the title <select> when the user types the title instead of picking a match. */
 export const TYPED = 'type';
@@ -50,6 +50,8 @@ export function platformFromHint(hint: string | null): string {
 export interface ImportRow {
   id: number;
   detectedText: string;
+  originalText?: string;
+  visualMatch?: boolean;
   matches: ImportMatch[];
   /** Index into `matches`, or TYPED. */
   pick: number | typeof TYPED;
@@ -91,9 +93,11 @@ export function initialRow(c: ImportCandidate, games: readonly Pick<Game, 'rawgI
   const row: ImportRow = {
     id: c.id,
     detectedText: c.detectedText,
+    originalText: c.originalText,
+    visualMatch: c.visualMatch,
     matches: c.matches.slice(0, 3),
     pick: c.matches.length > 0 ? 0 : TYPED,
-    typedTitle: '',
+    typedTitle: (c.originalText || c.visualMatch) && !c.matches.length ? c.detectedText : '',
     platform,
     fromHint: platform !== '',
     status: 'owned',

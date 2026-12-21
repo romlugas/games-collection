@@ -1,7 +1,8 @@
 """bytes in -> {lines, candidates} out. In memory only."""
+import time
 from typing import Any, Dict
 
-from . import engine, textlogic
+from . import catalog, engine, refine, textlogic, visual
 
 
 def _rect(box) -> list:
@@ -10,11 +11,18 @@ def _rect(box) -> list:
 
 
 def analyze(reader: "engine.Reader", data: bytes) -> Dict[str, Any]:
-    img, (w, h) = engine.decode(data)
+    deadline = time.monotonic() + refine.RETRY_UNTIL
+    img, source = engine.decode(data)
+    h, w = img.shape[:2]
     del data
     lines = reader.read(img)
-    del img
-    cands = textlogic.candidates(lines)
+    first = textlogic.candidates(lines, limit=len(lines))
+    combined = refine.refine(reader, source, img, lines, first, deadline)
+    cands = textlogic.ranked(combined)
+    del source
+    titles = catalog.local()
+    cands = [titles.correct(c) for c in cands]
+    cands = visual.complement(img, cands, titles, deadline + 8)
     return {
         "image": {"width": w, "height": h},  # size the boxes refer to (after the 2048 px downscale)
         "lines": [
@@ -24,6 +32,8 @@ def analyze(reader: "engine.Reader", data: bytes) -> Dict[str, Any]:
         "candidates": [
             {
                 "text": c["text"],
+                **({"originalText": c["originalText"]} if "originalText" in c else {}),
+                **({"visualMatch": True} if c.get("visualMatch") else {}),
                 "confidence": round(c["conf"], 3),
                 "box": [round(v) for v in c["box"]],
                 "platformHint": c["platformHint"],

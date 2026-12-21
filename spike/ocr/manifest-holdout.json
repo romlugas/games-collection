@@ -1,0 +1,80 @@
+{
+  "description": "Extra GameCube holdout photos withheld during tuning. Regions are overview pixels. Images are not redistributed. The source pages and exact file digests identify the benchmark inputs.",
+  "photos": [
+    {
+      "id": "gamecube-bond",
+      "file": "p5gc-1.jpg",
+      "platform": "GameCube",
+      "page": "https://www.ebay.co.uk/b/bn_7025490423",
+      "url": "https://i.ebayimg.com/images/g/dJ4AAeSwe4Vpk3gc/s-l1200.webp",
+      "note": "Only the four foreground boxes are annotated.",
+      "sha256": "bb6cb797b6de45dcf6c5e38f66574f9889f76fdc27ba10252697a2b9528a9265",
+      "games": [
+        { "title": "James Bond 007 in Agent Under Fire", "kind": "spine", "region": [145, 0, 235, 1200] },
+        { "title": "James Bond 007: Nightfire", "kind": "spine", "region": [240, 0, 330, 1200] },
+        { "title": "James Bond 007: Everything or Nothing", "kind": "spine", "region": [337, 0, 425, 1200] },
+        { "title": "From Russia with Love", "kind": "spine", "region": [430, 0, 518, 1200] }
+      ]
+    },
+    {
+      "id": "gamecube-pal",
+      "file": "p5gc-8.jpg",
+      "platform": "GameCube",
+      "page": "https://www.ebay.co.uk/b/bn_89395607",
+      "url": "https://i.ebayimg.com/images/g/p5oAAeSwoYBpo-ZN/s-l1200.webp",
+      "note": "Exclude the Game Boy Player startup disc and one illegible, faded spine.",
+      "sha256": "19d85f170acba668bfc7073d4eb1bcdd13ff3d3ce6f27bef11cb61a3e4a02fe0",
+      "games": [
+        { "title": "Black & Bruised", "kind": "spine", "region": [12, 0, 54, 605] },
+        { "title": "Cel Damage", "kind": "spine", "region": [57, 0, 99, 605] },
+        { "title": "Crash Bandicoot: The Wrath of Cortex", "kind": "spine", "region": [103, 0, 147, 605] },
+        { "title": "Crazy Taxi", "kind": "spine", "region": [149, 0, 193, 605] },
+        { "title": "Eternal Darkness: Sanity's Requiem", "kind": "spine", "region": [198, 0, 242, 605] },
+        { "title": "Final Fantasy Crystal Chronicles", "kind": "spine", "region": [245, 0, 289, 605] },
+        { "title": "Luigi's Mansion", "kind": "spine", "region": [341, 0, 389, 605] },
+        { "title": "Men in Black II: Alien Escape", "kind": "spine", "region": [392, 0, 440, 605] },
+        { "title": "Mystic Heroes", "kind": "spine", "region": [494, 0, 538, 605] },
+        { "title": "Pikmin", "kind": "spine", "region": [541, 0, 585, 605] },
+        { "title": "Reign of Fire", "kind": "spine", "region": [588, 0, 632, 605] },
+        { "title": "Serious Sam", "kind": "spine", "region": [635, 0, 681, 605] },
+        { "title": "Star Fox Adventures", "kind": "spine", "region": [684, 0, 730, 605] },
+        { "title": "LEGO Star Wars II: The Original Trilogy", "kind": "spine", "region": [733, 0, 781, 605] },
+        { "title": "Star Wars Rogue Leader: Rogue Squadron II", "kind": "spine", "region": [785, 0, 831, 605] },
+        { "title": "Super Mario Sunshine", "kind": "spine", "region": [834, 0, 880, 605] },
+        { "title": "Super Monkey Ball", "kind": "spine", "region": [883, 0, 931, 605] },
+        { "title": "The Legend of Zelda: The Wind Waker", "kind": "spine", "region": [935, 0, 983, 605] },
+        { "title": "The Sims", "kind": "spine", "region": [988, 0, 1034, 605] },
+        { "title": "Turok: Evolution", "kind": "spine", "region": [1037, 0, 1083, 605] },
+        { "title": "Whirl Tour", "kind": "spine", "region": [1086, 0, 1134, 605] },
+        { "title": "Wreckless: The Yakuza Missions", "kind": "spine", "region": [1139, 0, 1189, 605] }
+      ]
+    },
+    {
+      "id": "gamecube-mixed",
+      "file": "p5gc-11.jpg",
+      "platform": "GameCube",
+      "page": "https://www.neogaf.com/threads/did-anyone-else-notice-the-lack-of-attraction-for-video-game-spine-art.1638654/",
+      "url": "https://i.imgur.com/iStfOZJ.jpg",
+      "note": "Mixed packaging with console labels at either end. Exclude the two cropped outer cases.",
+      "sha256": "0768588f6272068af5c27252942330577f058c32875da39e88728403605ba2cf",
+      "games": [
+        { "title": "The Legend of Zelda: Collector's Edition", "kind": "spine", "region": [37, 0, 97, 900] },
+        { "title": "Looney Tunes: Back in Action", "kind": "spine", "region": [101, 0, 159, 900] },
+        { "title": "Mario Kart: Double Dash!!", "kind": "spine", "region": [163, 0, 221, 900] },
+        { "title": "Mario Party 7", "kind": "spine", "region": [224, 0, 282, 900] },
+        { "title": "Metal Gear Solid: The Twin Snakes", "kind": "spine", "region": [285, 0, 343, 900] },
+        { "title": "Metroid Prime", "kind": "spine", "region": [350, 0, 412, 900] },
+        { "title": "Metroid Prime 2: Echoes", "kind": "spine", "region": [417, 0, 481, 900] },
+        { "title": "Pikmin", "kind": "spine", "region": [486, 0, 548, 900] },
+        { "title": "Pokémon Colosseum", "kind": "spine", "region": [553, 0, 615, 900] },
+        { "title": "Pokémon XD: Gale of Darkness", "kind": "spine", "region": [622, 0, 688, 900] },
+        { "title": "Star Fox Adventures", "kind": "spine", "region": [694, 0, 762, 900] },
+        { "title": "Sonic Heroes", "kind": "spine", "region": [767, 0, 837, 900] },
+        { "title": "Sonic Mega Collection", "kind": "spine", "region": [844, 0, 918, 900] },
+        { "title": "Super Mario Strikers", "kind": "spine", "region": [924, 0, 996, 900] },
+        { "title": "Super Mario Sunshine", "kind": "spine", "region": [1001, 0, 1073, 900] },
+        { "title": "Super Smash Bros. Melee", "kind": "spine", "region": [1080, 0, 1156, 900] }
+      ]
+    }
+  ]
+}

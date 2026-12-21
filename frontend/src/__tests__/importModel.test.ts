@@ -76,6 +76,15 @@ describe('initialRow', () => {
     expect(r.checked).toBe(false);
     expect(r.unsure).toBe(false);
   });
+  it('keeps an offline catalogue correction editable with the original reading and no automatic selection', () => {
+    const row = initialRow(cand({
+      matches: [], detectedText: 'Rayman Origins', originalText: 'RAYMAN ORICINS', preselected: false,
+    }), []);
+    expect(row).toMatchObject({
+      pick: TYPED, typedTitle: 'Rayman Origins', originalText: 'RAYMAN ORICINS', checked: false,
+    });
+    expect(toGameInput(row)).toEqual({ title: 'Rayman Origins', platform: 'PS4', status: 'owned' });
+  });
   it('starts unticked when the game is already in the collection on that platform', () => {
     const r = initialRow(cand(), [{ rawgId: 10, platform: 'PS4' }]);
     expect(r.checked).toBe(false);
@@ -89,9 +98,9 @@ describe('initialRow', () => {
     expect(r.platform).toBe('');
     expect(r.fromHint).toBe(false);
   });
-  it('caps the rows at 60', () => {
-    const many = Array.from({ length: 75 }, (_, i) => cand({ id: i + 1 }));
-    expect(initialRows(many, [])).toHaveLength(60);
+  it('caps the rows at 120', () => {
+    const many = Array.from({ length: 135 }, (_, i) => cand({ id: i + 1 }));
+    expect(initialRows(many, [])).toHaveLength(120);
   });
 });
 
