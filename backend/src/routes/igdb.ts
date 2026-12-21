@@ -9,7 +9,7 @@ import { findGames, findLogos, orderLogos, MAX_QUERY_LENGTH, suggestCover, sugge
 import { rateLimitConfig } from '../security.js';
 
 const LOOKUPS_PER_MINUTE = 240;
-const PICKS_PER_MINUTE = 120;
+export const PICKS_PER_MINUTE = 120;
 
 interface Deps {
   games: GameRepository;

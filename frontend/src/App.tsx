@@ -1111,6 +1111,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
         {adding && (
           <AddGame
             metadataEnabled={metadataEnabled}
+            igdbEnabled={igdbEnabled}
             importEnabled={adding.photo}
             initialTab={adding.tab}
             initialQuery={adding.query}

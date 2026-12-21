@@ -61,10 +61,11 @@ const MAX_UPLOAD = 5 * 1024 * 1024;
 
 function addFromCatalog(entry, extra) {
   const id = nextId++;
-  covers.set(`${id}.svg`, { type: 'image/svg+xml', data: svgCover(entry.title) });
+  const art = extra.igdbImageId ? igdbArtwork(extra.igdbImageId) : svgCover(entry.title);
+  covers.set(`${id}.svg`, { type: 'image/svg+xml', data: art });
   const g = {
     id, title: entry.title, platform: extra.platform, status: extra.status, progress: extra.progress ?? null,
-    rating: extra.rating ?? null, notes: extra.notes ?? null, coverUrl: `/covers/${id}.svg`, coverSource: 'rawg',
+    rating: extra.rating ?? null, notes: extra.notes ?? null, coverUrl: `/covers/${id}.svg`, coverSource: extra.igdbImageId ? 'igdb' : 'rawg',
     rawgId: entry.rawgId, releaseDate: entry.releaseDate, genres: entry.genres,
     description: `<p>${entry.title} is a game.</p><p>This is a <b>mock</b> description from RAWG &amp; friends.</p>`,
     createdAt: now(), updatedAt: now(),
@@ -554,6 +555,11 @@ const server = createServer(async (req, res) => {
     const b = await readJson(req);
     const e = validate(b, false);
     if (e) return err(res, 400, e);
+    if (b.igdbImageId !== undefined) {
+      if (!b.rawgId || !/^[a-z0-9]{1,64}$/.test(b.igdbImageId)) return err(res, 400, 'Bad IGDB cover');
+      if (!igdbStatus().configured) return err(res, 503, 'IGDB is not configured');
+      if (b.igdbImageId.startsWith('broken')) return err(res, 502, 'Image download failed');
+    }
     if (b.rawgId != null) {
       const entry = CATALOG.find((c) => c.rawgId === b.rawgId);
       if (!entry) return err(res, 400, 'Unknown rawgId');

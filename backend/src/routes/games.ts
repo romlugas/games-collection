@@ -14,6 +14,8 @@ import {
   type Status,
 } from '../games.js';
 import type { MetadataProvider } from '../rawg.js';
+import { IMAGE_ID_PATTERN, IMAGE_SIZES, imageUrl, type IgdbClient } from '../igdb.js';
+import { PICKS_PER_MINUTE } from './igdb.js';
 import { rateLimitConfig } from '../security.js';
 
 interface Deps {
@@ -21,6 +23,7 @@ interface Deps {
   covers: CoverStore;
   /** Read on every use: the key can change while the server runs. */
   metadata: () => MetadataProvider | undefined;
+  igdb: () => IgdbClient | undefined;
 }
 
 const nonBlank = { type: 'string', minLength: 1, maxLength: 500, pattern: '\\S' } as const;
@@ -71,6 +74,7 @@ const idParams = {
 } as const;
 
 type Body = Partial<Omit<GameFields, 'coverUrl' | 'coverSource'>>;
+type CreateBody = Body & Pick<GameFields, 'title' | 'platform' | 'status'> & { igdbImageId?: string };
 
 const EDITABLE = Object.keys(editableProps) as (keyof Body)[];
 
@@ -89,7 +93,7 @@ function clean(body: Body, currentStatus?: Status): Body {
   return out;
 }
 
-export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadata }: Deps): void {
+export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadata, igdb }: Deps): void {
   /** Fills release date/genres/description and caches the cover. Throws MetadataError/HttpError. */
   async function applyMetadata(
     game: Game,
@@ -215,22 +219,44 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
     return game;
   });
 
-  app.post<{ Body: Body & Pick<GameFields, 'title' | 'platform' | 'status'> }>(
+  app.post<{ Body: CreateBody }>(
     '/api/games',
     {
+      config: {
+        rateLimit: {
+          ...rateLimitConfig(PICKS_PER_MINUTE),
+          hook: 'preHandler',
+          allowList: (req) => (req.body as CreateBody).igdbImageId === undefined,
+        },
+      },
       schema: {
         body: {
           type: 'object',
           required: ['title', 'platform', 'status'],
           additionalProperties: false,
-          properties: editableProps,
+          properties: { ...editableProps, igdbImageId: { type: 'string', pattern: IMAGE_ID_PATTERN } },
         },
       },
     },
     async (req, reply) => {
       assertReleaseDate(req.body);
-      const body = clean(req.body) as Body & Pick<GameFields, 'title' | 'platform' | 'status'>;
-      let game = repo.create(body);
+      const body = clean(req.body) as CreateBody;
+      const { igdbImageId } = req.body;
+      let game: Game;
+      if (igdbImageId !== undefined) {
+        if (body.rawgId == null) throw new HttpError(400, 'body/igdbImageId requires a rawgId');
+        if (!igdb()) throw new HttpError(503, 'IGDB is not configured');
+        // Download first so a failed pick can be retried without creating a second game.
+        const coverUrl = await covers.downloadImage('igdb', imageUrl('cover', 'stored', igdbImageId), IMAGE_SIZES.cover.ext);
+        try {
+          game = repo.create({ ...body, coverUrl, coverSource: 'igdb' });
+        } catch (err) {
+          await covers.remove(coverUrl).catch((e: Error) => req.log.warn({ msg: e.message }, 'cover removal failed'));
+          throw err;
+        }
+      } else {
+        game = repo.create(body);
+      }
       if (body.rawgId != null && metadata()) {
         try {
           game = await applyMetadata(game, body.rawgId);

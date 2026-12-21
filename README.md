@@ -594,7 +594,7 @@ Open a game's sheet and use **Link to RAWG** (the game has no RAWG link, for exa
 
 Optional. [IGDB](https://www.igdb.com/) is used for **images only: game covers and console logos**. RAWG stays the source of search, game details (title, release date, genres, description) and RAWG links: IGDB never changes them. It works with or without a RAWG key.
 
-- **Game covers:** open a game's sheet and use **Choose cover (IGDB)**.
+- When adding a game from **Search RAWG**, select a result and click **Choose cover (IGDB)**. Pick an image and click **Use this cover** to preview it. You can switch back to **Use RAWG cover** before adding the game. You can also choose a cover from an existing game's sheet.
 - Open a console's sheet and use **Choose logo (IGDB)** to add a secondary logo. Changing the logo preserves the hardware photo.
 - **Fill the gaps:** **Settings → IGDB images → Find missing images…** searches for games without a cover and consoles without a logo. You review the matches, and nothing is saved before you confirm.
 - **Your covers are safe:** the batch never replaces an existing image, refreshing or relinking with RAWG keeps an IGDB cover, and replacing a photo you uploaded asks for confirmation.

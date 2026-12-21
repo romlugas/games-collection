@@ -76,7 +76,7 @@ export const getVersion = () => request<VersionInfo>('/api/version');
 export const getPlatforms = () => request<string[]>('/api/platforms');
 export const getGame = (id: number) => request<Game>(`/api/games/${id}`);
 
-export const createGame = (input: GameInput) =>
+export const createGame = (input: GameInput & { igdbImageId?: string }) =>
   request<Game>('/api/games', { method: 'POST', body: JSON.stringify(input) });
 
 export const updateGame = (id: number, patch: Partial<GameInput>) =>

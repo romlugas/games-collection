@@ -95,8 +95,9 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
   - `sort` ∈ `title|platform|status|progress|rating|releaseDate|createdAt|updatedAt` (default `title`); `order` ∈ `asc|desc`
   - → `{ items: Game[], total: number }`
 - `GET  /api/games/:id` → `Game`
-- `POST /api/games` body: `{ title, platform, status, progress?, rating?, notes?, rawgId?, releaseDate?, genres? }` → `201 Game`
-  - If `rawgId` is given, the backend fills releaseDate/genres/description and downloads the cover into `/data/covers`.
+- `POST /api/games` accepts `{ title, platform, status, progress?, rating?, notes?, rawgId?, igdbImageId?, releaseDate?, genres? }` → `201 Game`
+  - With `rawgId`, RAWG supplies releaseDate, genres, description and the default cover.
+  - An optional `igdbImageId` requires `rawgId` and configured IGDB credentials. The server downloads the selected cover before inserting the game and skips the RAWG image. A failed download returns 502 or 504 and creates no game. The IGDB pick limit applies only to requests with `igdbImageId`.
 - `PATCH /api/games/:id` partial update → `Game`
 - `releaseDate` on `POST`/`PATCH` is `YYYY-MM-DD` and must be a real calendar date (`2026-02-31` → `400`); `null` clears it (B1)
 - `DELETE /api/games/:id` → `204` (also removes its cached cover)
