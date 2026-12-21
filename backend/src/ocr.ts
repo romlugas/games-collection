@@ -113,6 +113,9 @@ function parseCandidates(body: unknown): OcrCandidate[] {
     const conf = typeof c.confidence === 'number' && Number.isFinite(c.confidence) ? c.confidence : 0;
     out.push({
       text,
+      ...(typeof c.originalText === 'string' && c.originalText.trim()
+        ? { originalText: c.originalText.trim() } : {}),
+      ...(c.visualMatch === true ? { visualMatch: true } : {}),
       confidence: Math.min(1, Math.max(0, conf)),
       platformHint: typeof c.platformHint === 'string' && c.platformHint ? c.platformHint : null,
     });

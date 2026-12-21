@@ -1,0 +1,96 @@
+{
+  "description": "Final P7 holdout. Four sparse views from two listings. Same-case paired views are reported separately. Original images are not distributed. Quads are in EXIF-corrected overview pixels.",
+  "photos": [
+    {
+      "id": "ps4-left",
+      "file": "p7-110.jpg",
+      "page": "https://www.ebay.co.uk/itm/128128908229",
+      "url": "https://i.ebayimg.com/images/g/aSwAAeSw1WJqy6Sm/s-l1200.jpg",
+      "sha256": "c1aa8a68644e986f5718db082862f6fdb9bddfeb18b1a1b645c23ece223ac51d",
+      "scope": [
+        [0,421,889,1123]
+      ],
+      "note": "Score the nine visible spines in the left stack. The right edge shows platform labels from the other stack.",
+      "games": [
+        {"title":"Prey","kind":"spine","quad":[0,434,877,481,868,556,4,511]},
+        {"title":"Tom Clancy's Ghost Recon Breakpoint","kind":"spine","quad":[48,514,901,555,881,624,56,591]},
+        {"title":"Generation Zero","kind":"spine","quad":[53,592,878,624,870,685,67,656]},
+        {"title":"LEGO DC Super-Villains","kind":"spine","quad":[91,683,897,689,889,743,106,750]},
+        {"title":"Watch Dogs","kind":"spine","quad":[78,735,869,776,859,846,85,791]},
+        {"title":"Warhammer 40,000: Deathwatch","kind":"spine","quad":[58,805,868,873,856,925,60,870]},
+        {"title":"Transformers: Devastation","kind":"spine","quad":[56,873,855,925,841,986,65,935]},
+        {"title":"Assassin's Creed Origins","kind":"spine","quad":[77,931,842,987,827,1038,85,988]},
+        {"title":"Dragon Ball Z: Kakarot","kind":"spine","quad":[80,1014,856,1063,849,1116,90,1064]}
+      ]
+    },
+    {
+      "id": "ps4-right",
+      "file": "p7-111.jpg",
+      "page": "https://www.ebay.co.uk/itm/128128908229",
+      "url": "https://i.ebayimg.com/images/g/UIYAAeSwrJpqy6Sr/s-l1200.jpg",
+      "sha256": "6e6b45094b2bbbb518aafd0bd0e1b5e97873d817b8118930b72ec9c44d9a9e48",
+      "scope": [
+        [0,328,943,1130]
+      ],
+      "note": "Right stack from the same listing. The orange Black Ops episode mark is too blurred to score.",
+      "games": [
+        {"title":null,"kind":"obscured","quad":[75,341,926,426,913,503,86,417]},
+        {"title":"Destiny","kind":"spine","quad":[0,448,914,505,899,579,1,527]},
+        {"title":"LEGO Jurassic World","kind":"spine","quad":[0,528,859,579,845,667,0,594]},
+        {"title":"LEGO Marvel's Avengers","kind":"spine","quad":[0,594,840,667,827,737,0,651]},
+        {"title":"Assassin's Creed III Remastered","kind":"spine","quad":[0,729,883,740,875,804,0,789]},
+        {"title":"Uncharted: The Nathan Drake Collection","kind":"spine","quad":[99,790,879,804,869,864,101,817]},
+        {"title":"LEGO The Hobbit","kind":"spine","quad":[92,804,899,879,893,944,98,863]},
+        {"title":"LEGO Marvel Super Heroes","kind":"spine","quad":[28,895,832,938,822,998,26,956]},
+        {"title":"Metal Gear Solid V: Ground Zeroes","kind":"spine","quad":[29,955,836,1007,829,1066,29,1013]},
+        {"title":"LEGO Dimensions","kind":"spine","quad":[24,1010,805,1073,795,1123,26,1069]}
+      ]
+    },
+    {
+      "id": "one-angle",
+      "file": "p7-112.jpg",
+      "page": "https://www.ebay.co.uk/itm/117123685139",
+      "url": "https://i.ebayimg.com/images/g/WAgAAeSwOxhpz8s6/s-l1200.jpg",
+      "sha256": "2377d8d9c0fcb4b5306f873afc9c980a1b193280044e673b0b89b5bfafae5293",
+      "scope": [
+        [120,600,955,1075]
+      ],
+      "note": "Same ten cases as one-level, in reverse order. Both copies of Mortal Kombat X count separately. Titles were cross-checked against the straight view.",
+      "games": [
+        {"title":"Mortal Kombat X","kind":"spine","quad":[122,614,272,1043,295,1055,160,642]},
+        {"title":"Call of Duty: Black Ops 4","kind":"spine","quad":[205,614,318,1041,347,1057,245,634]},
+        {"title":"WWE 2K15","kind":"spine","quad":[295,612,378,1030,406,1048,342,636]},
+        {"title":"Call of Duty: Vanguard","kind":"spine","quad":[384,610,434,1027,466,1043,427,630]},
+        {"title":"Star Wars: Squadrons","kind":"spine","quad":[474,611,493,1027,523,1044,520,633]},
+        {"title":"Street Fighter 30th Anniversary Collection","kind":"spine","quad":[551,611,545,1024,577,1044,594,632]},
+        {"title":"Star Wars Battlefront II","kind":"spine","quad":[638,612,605,1024,638,1042,682,634]},
+        {"title":"Mortal Kombat X","kind":"spine","quad":[720,610,658,1023,692,1039,766,630]},
+        {"title":"LEGO The Incredibles","kind":"spine","quad":[800,607,712,1023,747,1039,848,630]},
+        {"title":"Gears 5","kind":"spine","quad":[879,616,758,1028,798,1045,930,641]}
+      ]
+    },
+    {
+      "id": "one-level",
+      "file": "p7-113.jpg",
+      "page": "https://www.ebay.co.uk/itm/117123685139",
+      "url": "https://i.ebayimg.com/images/g/UYEAAeSwiSJpz8s6/s-l1200.jpg",
+      "sha256": "69881261a1170892e2bae1fb49e314fd05fc91fda12ec4a61c5e806f9d6cbcdf",
+      "scope": [
+        [0,0,1200,1200]
+      ],
+      "note": "Straight-on view of the ten Xbox One cases in one-angle.",
+      "games": [
+        {"title":"Gears 5","kind":"spine","quad":[65,354,1121,349,1111,430,74,432]},
+        {"title":"LEGO The Incredibles","kind":"spine","quad":[74,436,1109,431,1100,508,83,512]},
+        {"title":"Mortal Kombat X","kind":"spine","quad":[93,513,1100,507,1092,580,101,586]},
+        {"title":"Star Wars Battlefront II","kind":"spine","quad":[99,588,1083,578,1076,649,109,657]},
+        {"title":"Street Fighter 30th Anniversary Collection","kind":"spine","quad":[109,660,1075,651,1069,715,118,728]},
+        {"title":"Star Wars: Squadrons","kind":"spine","quad":[127,729,1068,716,1064,777,135,792]},
+        {"title":"Call of Duty: Vanguard","kind":"spine","quad":[141,792,1064,779,1061,840,149,855]},
+        {"title":"WWE 2K15","kind":"spine","quad":[155,856,1060,841,1056,901,162,917]},
+        {"title":"Call of Duty: Black Ops 4","kind":"spine","quad":[162,917,1054,902,1045,958,168,974]},
+        {"title":"Mortal Kombat X","kind":"spine","quad":[170,974,1043,959,1035,1010,178,1031]}
+      ]
+    }
+  ]
+}

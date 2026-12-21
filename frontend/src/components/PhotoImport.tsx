@@ -729,7 +729,18 @@ function CheckStep({
                     </>
                   )}
                   <span className="pi-read" id={`${p}-read`}>
-                    Read: <q>{r.detectedText}</q>
+                    {r.visualMatch ? (
+                      <>
+                        {r.originalText && <>Read: <q>{r.originalText}</q> · </>}
+                        Visual suggestion <q>{r.detectedText}</q>
+                      </>
+                    ) : (
+                      <>
+                        Read: <q>{r.originalText ?? r.detectedText}</q>
+                        {r.originalText && r.originalText.toLowerCase() !== r.detectedText.toLowerCase() &&
+                          <> · Catalogue suggestion <q>{r.detectedText}</q></>}
+                      </>
+                    )}
                   </span>
                   {metadataEnabled && (
                     <button type="button" className="pi-research" onClick={() => onSearchRow(r.id)}>

@@ -1,0 +1,112 @@
+{
+  "description": "First P7 evaluation, sparse rows and stacks of 6 to 10 cases. Used to diagnose platform labels before the final holdout. Images not redistributed. Polygons in overview pixels after EXIF transpose. Score only the legible spines.",
+  "photos": [
+    {
+      "id": "ps3-stack",
+      "file": "p7-101.jpg",
+      "page": "https://www.ebay.co.uk/itm/175972509539",
+      "url": "https://i.ebayimg.com/images/g/GpQAAOSwcaJlMGZJ/s-l1200.jpg",
+      "sha256": "727edefd210e16dad6dd732debe48a4afbdc7e6399c599eb2c0794d2ce40e82a",
+      "scope": [
+        [0, 0, 1200, 834]
+      ],
+      "note": "Eight PlayStation 3 cases with mixed platform banners.",
+      "games": [
+        {"title":"FIFA 09","kind":"spine","quad":[12,3,1180,7,1199,119,20,110]},
+        {"title":"FIFA 12","kind":"spine","quad":[20,110,1199,119,1195,225,27,213]},
+        {"title":"Bodycount","kind":"spine","quad":[27,213,1195,225,1186,330,35,316]},
+        {"title":"Brink","kind":"spine","quad":[35,316,1186,330,1173,433,40,414]},
+        {"title":"Skylanders: Giants","kind":"spine","quad":[40,414,1173,433,1162,527,50,505]},
+        {"title":"Uncharted 3: Drake's Deception","kind":"spine","quad":[50,505,1162,527,1154,622,57,603]},
+        {"title":"DC Universe Online","kind":"spine","quad":[57,603,1154,622,1148,721,60,694]},
+        {"title":"Call of Duty: Modern Warfare 3","kind":"spine","quad":[60,694,1148,721,1129,809,67,778]}
+      ]
+    },
+    {
+      "id": "ps3-row",
+      "file": "p7-102.jpg",
+      "page": "https://www.ebay.co.uk/itm/315880589631",
+      "url": "https://i.ebayimg.com/images/g/ExwAAOSwtpJnGPrB/s-l1200.jpg",
+      "sha256": "b28e1ebd6a1291d6ce8fb9a7c923fcf31eb946b27eb048b27a66851272e6c0a2",
+      "scope": [
+        [0, 0, 900, 1200]
+      ],
+      "note": "Nine upright games, several with fine subtitles on dark backgrounds.",
+      "games": [
+        {"title":"Assassin's Creed: Revelations","kind":"spine","quad":[118,77,118,994,202,986,200,66]},
+        {"title":"Kingdoms of Amalur: Reckoning","kind":"spine","quad":[200,66,202,986,286,980,280,55]},
+        {"title":"Hitman: Absolution","kind":"spine","quad":[280,55,286,980,368,974,363,57]},
+        {"title":"Dishonored","kind":"spine","quad":[363,57,368,974,452,985,444,64]},
+        {"title":"Gran Turismo 5: Academy Edition","kind":"spine","quad":[444,64,452,985,534,973,527,49]},
+        {"title":"Watch Dogs","kind":"spine","quad":[527,49,534,973,619,979,606,50]},
+        {"title":"The Elder Scrolls V: Skyrim","kind":"spine","quad":[606,50,619,979,704,985,689,55]},
+        {"title":"Destiny","kind":"spine","quad":[689,55,704,985,792,992,770,68]},
+        {"title":"Uncharted 3: Drake's Deception","kind":"spine","quad":[770,68,792,992,880,1002,852,75]}
+      ]
+    },
+    {
+      "id": "ps3-sports",
+      "file": "p7-103.jpg",
+      "page": "https://www.ebay.co.uk/itm/407313654713",
+      "url": "https://i.ebayimg.com/images/g/HtcAAeSwdpdq3NVo/s-l1200.jpg",
+      "sha256": "2f3f61437f953dd67a6d094b0c6d3251b376d78d2d0defbe0411cc19ea06ad50",
+      "scope": [
+        [0, 0, 1200, 1200]
+      ],
+      "note": "The price sticker on case 5 and glare hiding the GTA edition on case 8 preclude title scoring. Both are retained for physical detection.",
+      "games": [
+        {"title":"Pure Football","kind":"spine","quad":[267,245,981,227,973,294,241,308]},
+        {"title":"Call of Duty: Modern Warfare 3","kind":"spine","quad":[241,308,973,294,962,360,222,377]},
+        {"title":"Call of Duty: Black Ops","kind":"spine","quad":[222,377,962,360,976,426,232,441]},
+        {"title":"FIFA 13","kind":"spine","quad":[232,441,976,426,973,494,232,508]},
+        {"title":null,"kind":"obscured","quad":[232,508,973,494,965,562,220,577]},
+        {"title":"Pro Evolution Soccer 2012","kind":"spine","quad":[220,577,965,562,962,627,211,644]},
+        {"title":"Virtua Tennis 2009","kind":"spine","quad":[211,644,962,627,951,697,206,713]},
+        {"title":null,"kind":"obscured","quad":[206,713,951,697,942,765,195,783]},
+        {"title":"Beijing 2008","kind":"spine","quad":[195,783,942,765,953,837,195,853]},
+        {"title":"Call of Duty 4: Modern Warfare","kind":"spine","quad":[195,853,953,837,946,903,201,916]}
+      ]
+    },
+    {
+      "id": "one-six",
+      "file": "p7-104.jpg",
+      "page": "https://www.ebay.co.uk/itm/237138263490",
+      "url": "https://i.ebayimg.com/images/g/nesAAeSw121q2m2Y/s-l1200.jpg",
+      "sha256": "30db3cfe6b0683379db551ea2ca57ce9b604b6dfc50ebac13c6eda82982b28c9",
+      "scope": [
+        [0, 0, 900, 1200]
+      ],
+      "note": "Small Xbox One stack on a table, some glare on the top case.",
+      "games": [
+        {"title":"Call of Duty: Ghosts","kind":"spine","quad":[23,475,860,485,855,542,33,539]},
+        {"title":"Dragon Ball Xenoverse","kind":"spine","quad":[33,539,855,542,849,603,42,601]},
+        {"title":"Just Dance 2015","kind":"spine","quad":[42,601,849,603,837,657,50,660]},
+        {"title":"Rise of the Tomb Raider","kind":"spine","quad":[50,660,837,657,822,711,53,713]},
+        {"title":"Now That's What I Call Sing","kind":"spine","quad":[53,713,822,711,816,761,64,765]},
+        {"title":"Grand Theft Auto V","kind":"spine","quad":[64,765,816,761,810,816,72,815]}
+      ]
+    },
+    {
+      "id": "one-sports",
+      "file": "p7-105.jpg",
+      "page": "https://www.ebay.co.uk/itm/158313246331",
+      "url": "https://i.ebayimg.com/images/g/RlAAAeSwcGZqr9Kh/s-l1200.jpg",
+      "sha256": "69287c33c92d35a30e4d00b02846135acd49cb580c9ea39924927f9330857367",
+      "scope": [
+        [0, 0, 1200, 929]
+      ],
+      "note": "Nine Xbox One cases including several seasons and logo-based titles.",
+      "games": [
+        {"title":"Destiny","kind":"spine","quad":[64,142,1130,149,1118,234,68,231]},
+        {"title":"WWE 2K18","kind":"spine","quad":[68,231,1118,234,1106,318,79,311]},
+        {"title":"FIFA 15","kind":"spine","quad":[79,311,1106,318,1090,396,90,391]},
+        {"title":"Call of Duty: Infinite Warfare","kind":"spine","quad":[90,391,1090,396,1088,472,105,466]},
+        {"title":"PGA Tour 2K21","kind":"spine","quad":[105,466,1088,472,1080,544,114,538]},
+        {"title":"Pro Evolution Soccer 2019","kind":"spine","quad":[114,538,1080,544,1070,612,123,608]},
+        {"title":"FIFA 16","kind":"spine","quad":[123,608,1070,612,1061,680,130,675]},
+        {"title":"FIFA 18","kind":"spine","quad":[130,675,1061,680,1051,746,139,739]},
+        {"title":"WWE 2K17","kind":"spine","quad":[139,739,1051,746,1043,806,145,792]}
+      ]
+    }
+  ]
+}

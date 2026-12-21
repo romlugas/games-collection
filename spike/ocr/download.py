@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Download the spike test photos listed in manifest.json from Wikimedia Commons (not committed to git).
+"""Download benchmark photos from Commons or verify direct downloads against the manifest digest.
 
 Usage: python3 -I download.py MANIFEST OUT_DIR
 Wikimedia throttles anonymous clients hard (HTTP 429): the script sleeps between files and honours Retry-After.
-Prints author + licence per photo so the manifest's attribution can be checked.
+Commons downloads print author and licence. Other sources are listed in the corresponding manifest.
 """
-import json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 UA = "gc-ocr-spike/0.1 (research; https://github.com/romlugas/games-collection)"
 
@@ -25,6 +25,19 @@ def main():
     os.makedirs(out, exist_ok=True)
     for p in json.load(open(manifest))["photos"]:
         dest = os.path.join(out, p["file"])
+        if "url" in p and "sha256" in p:
+            if os.path.exists(dest):
+                with open(dest, "rb") as source:
+                    data = source.read()
+            else:
+                data = get(p["url"], tries=2)
+                time.sleep(2)
+            if not data or hashlib.sha256(data).hexdigest() != p["sha256"]:
+                raise ValueError(f"Missing or changed photo for {p['id']}, see {p['page']}")
+            if not os.path.exists(dest):
+                with open(dest, "xb") as target:
+                    target.write(data)
+            continue
         q = urllib.parse.urlencode(dict(action="query", format="json", titles=p["commons"], prop="imageinfo",
                                         iiprop="url|extmetadata", iiextmetadatafilter="LicenseShortName|Artist"))
         raw = get("https://commons.wikimedia.org/w/api.php?" + q)

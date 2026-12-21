@@ -171,6 +171,8 @@ export interface ImportCandidate {
   /** 1-based row number. */
   id: number;
   detectedText: string;
+  originalText?: string;
+  visualMatch?: boolean;
   confidence: number;
   platformHint: string | null;
   preselected: boolean;

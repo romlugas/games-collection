@@ -98,17 +98,85 @@ def test_horizontal_and_vertical_are_not_merged():
     assert len(t.candidates(lines)) == 2
 
 
-def test_duplicates_collapse():
-    lines = [line("Halo Reach", 100, 100), line("HALO REACH", 100, 1000), line("Halo Reach", 100, 2000)]
-    assert len(t.candidates(lines)) == 1
+def test_only_overlapping_readings_collapse_and_repeated_copies_do_not_displace_other_games():
+    lines = [line("Halo Reach", 100, 100), line("HALO REACH", 103, 102),
+             line("Halo Reach", 100, 2000), line("Halo 3", 100, 400)]
+    assert texts(t.candidates(lines)) == ["Halo Reach", "Halo 3", "Halo Reach"]
+    assert texts(t.candidates(lines, limit=2)) == ["Halo Reach", "Halo 3"]
 
 
-def test_cap_is_60_highest_first():
+@pytest.mark.parametrize("first,second", [
+    ("Gran Turismo 5", "Gran Turismo 6"), ("RESISTANCE2", "RESISTANCE3"),
+    ("KILLZONE2", "KILLZONE3"), ("Final Fantasy XIII", "Final Fantasy XIII-2"),
+    ("FIFA 18", "FIFA 19"), ("Dark Souls II", "Dark Souls III"),
+])
+def test_adjacent_games_remain_distinct(first, second):
+    assert set(texts(t.candidates([line(first, 0, 0), line(second, 0, 42)]))) == {first, second}
+
+
+@pytest.mark.parametrize("title,part", [
+    ("Resident Evil", "5"), ("FIFA", "18"), ("Dark Souls", "II"), ("Final Fantasy", "IX"),
+    ("Zelda", "HD"), ("F1", "22"), ("Wii", "Sports"), ("Kinect", "Sports"),
+])
+def test_adjacent_qualifier_survives_filtering(title, part):
+    lines = [line(title, 0, 0), line(part, 311, 7, w=40, h=26)]
+    assert texts(t.candidates(lines)) == [title + " " + part]
+
+
+@pytest.mark.parametrize("angle,y", [(90, 313), (-90, -43)])
+def test_square_digit_on_vertical_spine(angle, y):
+    lines = [line("3", 3, y, w=32, h=32), line("Killzone", 0, 0, angle=angle)]
+    assert texts(t.candidates(lines)) == ["Killzone 3"]
+
+
+def test_unrelated_numbers_do_not_get_attached():
+    lines = [line("Resident Evil", 0, 0), line("5", 310, 0, w=24, conf=0.4),
+             line("12", 310, 50, w=25), line("18", 650, 0), line("30546", 310, 0)]
+    assert texts(t.candidates(lines)) == ["Resident Evil"]
+
+
+@pytest.mark.parametrize("logo", ["SPORTS", "EA Sports", "2K Sports", "Ubisoft", "ATLUS'", "Capcom",
+                                  "NFL PLAYERS", "FLPLAYERS", "Electronic Arts", "Konami", "BPS4"])
+def test_isolated_logos_are_not_games(logo):
+    assert not t.candidates([line(logo, 0, 0)])
+
+
+@pytest.mark.parametrize("title", ["Wii Sports", "Kinect Sports", "EA Sports FC 24", "FIFA 2023",
+                                   "Capcom vs. SNK", "Sega Rally", "F1 22", "NHL 19"])
+def test_real_titles_with_brand_or_year_survive(title):
+    assert texts(t.candidates([line(title, 0, 0)])) == [title]
+
+
+def test_ocr_year_confusions_are_corrected_only_in_a_year():
+    assert texts(t.candidates([line("2O1O FIFA WORLD CUP", 0, 0)])) == ["2010 FIFA WORLD CUP"]
+    assert texts(t.candidates([line("IO Interactive", 0, 0)])) == ["IO Interactive"]
+
+
+def test_overlapping_subtitle_merges_in_reading_order_even_if_detected_first():
+    lines = [line("UNDERCOVER", 936, 800, w=365, h=38), line("NEEDFOR SPEED", 973, 782, w=200, h=23)]
+    assert texts(t.candidates(lines)) == ["NEEDFOR SPEED UNDERCOVER"]
+    assert t.candidates(lines)[0]["box"] == [936, 782, 1301, 838]
+
+
+@pytest.mark.parametrize("isolated", [False, True])
+def test_different_numbers_keep_overlapping_titles_separate(isolated):
+    lines = [line("Racing 2024", 100, 10, w=310, h=40), line("Quest 3", 140, 45, w=180, h=35)]
+    assert set(texts(t.candidates(lines, isolated=isolated))) == {"Racing 2024", "Quest 3"}
+
+
+@pytest.mark.parametrize("angle,x", [(90, 65), (-90, 140)])
+def test_vertical_subtitle(angle, x):
+    lines = [line("Drakes Deception", x, 20, w=200, h=40, angle=angle),
+             line("Uncharted", 100, 0, w=260, h=45, angle=angle)]
+    assert texts(t.candidates(lines)) == ["Uncharted Drakes Deception"]
+
+
+def test_cap_is_120_highest_first():
     rnd = random.Random(1)
-    names = ["".join(rnd.choice("bcdfghklmnprstvz") + rnd.choice("aeiou") for _ in range(5)).title() for _ in range(80)]
-    lines = [line(n, 100, 100 + i * 60, w=300, h=40, conf=0.5 + i / 200) for i, n in enumerate(names)]
+    names = ["".join(rnd.choice("bcdfghklmnprstvz") + rnd.choice("aeiou") for _ in range(5)).title() for _ in range(140)]
+    lines = [line(n, 100, 100 + i * 60, w=300, h=40, conf=0.5 + i / 300) for i, n in enumerate(names)]
     out = t.candidates(lines)
-    assert len(out) == t.MAX_CANDIDATES == 60
-    assert names[79] in texts(out) and names[0] not in texts(out)
+    assert len(out) == t.MAX_CANDIDATES == 120
+    assert names[-1] in texts(out) and names[0] not in texts(out)
     scores = [c["conf"] for c in out]
     assert scores == sorted(scores, reverse=True)

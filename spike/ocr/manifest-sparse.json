@@ -1,0 +1,113 @@
+{
+  "description": "Independent small groups, 8 to 10 readable titles in one stack or row. Polygons in EXIF-corrected overview coordinates. Complete physical spine annotations. The files are not redistributed.",
+  "photos": [
+    {
+      "id": "ps2-music",
+      "file": "p6-19.jpg",
+      "page": "https://www.ebay.co.uk/itm/175963987604",
+      "url": "https://i.ebayimg.com/images/g/AlcAAOSw2uFlKvof/s-l1200.jpg",
+      "sha256": "8657ed6ebfebacd8dc9219d0fe58b62d419a9242c767991176f0f4224366901f",
+      "scope": [
+        [0, 0, 1200, 915]
+      ],
+      "games": [
+        {"title":"Guitar Hero III: Legends of Rock","kind":"spine","quad":[61,52,1164,51,1164,138,61,134]},
+        {"title":"Guitar Hero II","kind":"spine","quad":[70,136,1158,140,1158,225,70,216]},
+        {"title":"Get On Da Mic","kind":"spine","quad":[82,217,1152,225,1152,314,82,300]},
+        {"title":"SingStar Popworld","kind":"spine","quad":[88,301,1148,315,1148,396,88,381]},
+        {"title":"SingStar Take That","kind":"spine","quad":[96,382,1142,398,1142,478,96,455]},
+        {"title":"SingStar R&B","kind":"spine","quad":[103,455,1137,479,1137,559,103,530]},
+        {"title":"SingStar Pop Hits","kind":"spine","quad":[112,531,1134,560,1134,639,112,604]},
+        {"title":"High School Musical: Sing It!","kind":"spine","quad":[121,605,1127,640,1127,713,121,673]},
+        {"title":"Buzz! The Music Quiz","kind":"spine","quad":[131,674,1123,714,1123,783,131,744]},
+        {"title":"EyeToy: Play","kind":"spine","quad":[134,745,1114,785,1114,857,134,815]}
+      ]
+    },
+    {
+      "id": "x360-racing",
+      "file": "p6-26.jpg",
+      "page": "https://www.ebay.co.uk/itm/404622715740",
+      "url": "https://i.ebayimg.com/images/g/fGgAAOSwTahlU1ei/s-l1200.jpg",
+      "sha256": "5de77420dd88ea43d4a5b8febf2bac4d3fee114fb348fa5676f8e97623322bc1",
+      "scope": [
+        [0, 0, 899, 1200]
+      ],
+      "games": [
+        {"title":"Colin McRae: Dirt 2","kind":"spine","quad":[130,176,150,906,201,906,189,176]},
+        {"title":"Dirt 3 Complete Edition","kind":"spine","quad":[191,165,202,913,261,913,249,165]},
+        {"title":"Forza Motorsport 3","kind":"spine","quad":[261,173,262,920,319,920,318,173]},
+        {"title":"Forza Motorsport 4","kind":"spine","quad":[320,169,320,920,375,920,378,169]},
+        {"title":"GRID","kind":"spine","quad":[380,174,377,920,434,920,437,174]},
+        {"title":"Midnight Club: Los Angeles","kind":"spine","quad":[439,168,435,919,492,919,497,168]},
+        {"title":"Need for Speed: Most Wanted","kind":"spine","quad":[499,162,493,911,551,911,554,162]},
+        {"title":"Need for Speed: The Run","kind":"spine","quad":[557,165,552,920,608,920,616,165]},
+        {"title":"Test Drive Unlimited","kind":"spine","quad":[620,161,610,920,666,920,681,161]},
+        {"title":"WRC FIA World Rally Championship","kind":"spine","quad":[683,156,668,915,725,915,743,156]}
+      ]
+    },
+    {
+      "id": "x360-mixed",
+      "file": "p6-27.jpg",
+      "page": "https://www.ebay.co.uk/itm/336841312631",
+      "url": "https://i.ebayimg.com/images/g/a20AAeSwrnBqzQVx/s-l1200.jpg",
+      "sha256": "1ad9ec233e1daf90b8bbb6761b4f9666841e33f4f94a296c7e537593551acf0e",
+      "scope": [
+        [0, 0, 900, 1200]
+      ],
+      "games": [
+        {"title":"Tekken 6","kind":"spine","quad":[0,258,900,279,900,359,0,340]},
+        {"title":"Grand Theft Auto IV","kind":"spine","quad":[20,341,900,361,900,437,20,420]},
+        {"title":"Grand Theft Auto V","kind":"spine","quad":[36,421,900,438,900,514,36,497]},
+        {"title":"Just Dance 2014","kind":"spine","quad":[43,499,900,516,900,584,43,568]},
+        {"title":"Crackdown 2","kind":"spine","quad":[67,569,900,585,900,644,67,631]},
+        {"title":"Assassin's Creed III","kind":"spine","quad":[80,632,900,646,900,703,80,690]},
+        {"title":"Halo 4","kind":"spine","quad":[76,691,900,704,900,759,76,747]},
+        {"title":"FIFA 16","kind":"spine","quad":[92,748,900,761,900,811,92,797]},
+        {"title":"Call of Duty: Black Ops","kind":"spine","quad":[95,799,900,812,900,858,95,845]},
+        {"title":"Driver: San Francisco","kind":"spine","quad":[100,846,891,859,891,902,100,892]}
+      ]
+    },
+    {
+      "id": "x360-perspective",
+      "file": "p6-29.jpg",
+      "page": "https://www.ebay.co.uk/itm/147648837759",
+      "url": "https://i.ebayimg.com/images/g/UjIAAeSwEGZpsZrH/s-l1200.jpg",
+      "sha256": "65ebb2f57ff47d07026f31a84499fb1bcec167700a7f44b597783c17a685f269",
+      "scope": [
+        [0, 0, 1200, 1042]
+      ],
+      "games": [
+        {"title":"The Outfit","kind":"spine","quad":[349,80,1138,118,1138,186,349,169]},
+        {"title":"Call of Duty: Modern Warfare 3","kind":"spine","quad":[345,171,1143,189,1143,262,345,266]},
+        {"title":"Ridge Racer 6","kind":"spine","quad":[367,268,1146,264,1146,333,367,355]},
+        {"title":"The Elder Scrolls IV: Oblivion","kind":"spine","quad":[354,358,1141,335,1141,404,354,446]},
+        {"title":"Harry Potter and the Deathly Hallows: Part 2","kind":"spine","quad":[359,448,1136,406,1136,475,359,538]},
+        {"title":"Call of Duty: Black Ops II","kind":"spine","quad":[357,540,1134,477,1134,548,357,629]},
+        {"title":"Grand Theft Auto V","kind":"spine","quad":[369,632,1131,549,1131,613,369,717]},
+        {"title":"Call of Duty: Black Ops","kind":"spine","quad":[371,719,1130,615,1130,681,371,800]},
+        {"title":"Harry Potter and the Deathly Hallows: Part 1","kind":"spine","quad":[378,802,1137,683,1137,749,378,887]},
+        {"title":"Forza Motorsport 4","kind":"spine","quad":[401,890,1137,751,1137,816,401,980]}
+      ]
+    },
+    {
+      "id": "wii-family",
+      "file": "p6-39.jpg",
+      "page": "https://www.ebay.co.uk/itm/398192107006",
+      "url": "https://i.ebayimg.com/images/g/NAcAAeSwFdNqXO6a/s-l1200.jpg",
+      "sha256": "4e0a3f58995ab07e54ce32c2adb67a19a174413ecebcd1376d87a4519ec7ec6a",
+      "scope": [
+        [0, 0, 900, 1200]
+      ],
+      "games": [
+        {"title":"Just Dance 3","kind":"spine","quad":[158,144,149,707,197,707,204,144]},
+        {"title":"Go, Diego, Go! Great Dinosaur Rescue","kind":"spine","quad":[205,153,199,713,245,713,248,153]},
+        {"title":"Mario & Sonic at the Olympic Games","kind":"spine","quad":[250,176,250,731,297,731,296,176]},
+        {"title":"Dance on Broadway","kind":"spine","quad":[299,176,300,725,343,725,341,176]},
+        {"title":"Truth or Lies","kind":"spine","quad":[344,174,347,727,390,727,388,174]},
+        {"title":"Sports Party","kind":"spine","quad":[391,194,393,742,435,742,434,194]},
+        {"title":"Peppa Pig: The Game","kind":"spine","quad":[435,151,437,698,481,698,478,151]},
+        {"title":"Just Dance","kind":"spine","quad":[480,129,486,674,526,674,522,129]}
+      ]
+    }
+  ]
+}
