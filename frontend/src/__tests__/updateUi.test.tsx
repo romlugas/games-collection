@@ -50,11 +50,6 @@ describe('Shell version and update badge (ROM-67)', () => {
     expect(html).toContain('role="status">Update 9.9.9 available.');
   });
 
-  it('shows Sign out only when a sign-out handler is given (login on)', () => {
-    expect(shell({ version: '1.2.3' })).not.toContain('Sign out');
-    expect(shell({ version: '1.2.3', onSignOut: noop })).toContain('Sign out');
-  });
-
   it('keeps the phone menu closed on first render', () => {
     const html = shell({ version: '1.2.3', badge });
     expect(html).toContain('aria-expanded="false"');

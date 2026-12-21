@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useFlipList } from '../useMotion';
-import type { Game, SortField, Order, Status } from '../types';
+import type { Game, SortField, Order, Progress } from '../types';
 import { Icon } from '../icons';
 import { hasLongWord } from '../platformNames';
 import { gameHref, onLinkClick, QuickMenu, Rating, ShelfCover, StatusChip } from './ShelfParts';
@@ -13,7 +13,7 @@ interface Props {
   order: Order;
   onSort: (field: SortField) => void;
   onOpen: (g: Game) => void;
-  onStatus: (g: Game, s: Status) => void;
+  onStatus: (g: Game, s: Progress | 'wishlist') => void;
 }
 
 const year = (d: string | null) => (d ? d.slice(0, 4) : '');
@@ -21,7 +21,7 @@ const addedFmt = (iso: string) => {
   const d = new Date(iso);
   return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 };
-const label = (g: Game) => `${g.title}, ${g.platform}, ${STATUS_LABELS[g.status]}`;
+const label = (g: Game) => `${g.title}, ${g.platform}, ${g.progress ? STATUS_LABELS[g.progress] : 'Status not set'}`;
 
 export function Collection(props: Props) {
   return props.view === 'list' ? <GameTable {...props} /> : <GameGrid {...props} />;
@@ -36,7 +36,7 @@ function GameGrid({ games, onOpen, onStatus }: Props) {
         <article className="card" key={g.id} data-flip={g.id}>
           <a className="card-link" href={gameHref(g.id)} aria-label={label(g)} onClick={(e) => onLinkClick(e, () => onOpen(g))} />
           <ShelfCover game={g} />
-          <StatusChip status={g.status} />
+          {g.progress && <StatusChip status={g.progress} />}
           <div className="card-body">
             <h3 className="card-title" title={g.title}>{g.title}</h3>
             <div className="card-meta">
@@ -116,12 +116,12 @@ function GameTable({ games, sort, order, onSort, onOpen, onStatus }: Props) {
                   <div className="thumb"><ShelfCover game={g} /></div>
                   <div className="title-info">
                     <a href={gameHref(g.id)} onClick={(e) => onLinkClick(e, () => onOpen(g))}>{g.title}</a>
-                    <span className="row-platform">{g.platform}<span className="row-status"> · {STATUS_LABELS[g.status]}</span></span>
+                    <span className="row-platform">{g.platform}<span className="row-status"> · {STATUS_LABELS[g.progress ?? 'unset']}</span></span>
                   </div>
                 </div>
               </td>
               <td className="col-platform">{g.platform}</td>
-              <td className="col-status"><StatusChip status={g.status} /></td>
+              <td className="col-status"><StatusChip status={g.progress ?? 'unset'} /></td>
               <td className="num col-rating"><Rating rating={g.rating} showNumber /></td>
               <td className="genres col-genres">{g.genres.join(', ')}</td>
               <td className="num col-released">{year(g.releaseDate)}</td>

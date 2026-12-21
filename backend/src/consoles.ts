@@ -93,7 +93,7 @@ const COLUMNS: Record<keyof ConsoleFields, string> = {
 const SELECT = `
   SELECT c.*, COUNT(g.id) AS game_count
   FROM consoles c
-  LEFT JOIN games g ON g.platform = c.platform AND g.status IN ('owned', 'playing', 'completed')
+  LEFT JOIN games g ON g.platform = c.platform AND g.status = 'owned'
 `;
 
 function toConsole(row: Row): Console {

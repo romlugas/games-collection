@@ -1,4 +1,4 @@
-import { COLLECTION_STATUSES, type CollectionStatus, type Filters, type Game, type Order, type SortField, type Status } from './types';
+import { COLLECTION_STATUSES, type CollectionStatus, type Filters, type Game, type Order, type SortField } from './types';
 
 export const TOP_GENRES = 6;
 
@@ -48,7 +48,7 @@ export function computeFacets(allGames: Game[]): Facets {
   const platforms = new Map<string, number>();
   const genres = new Map<string, { name: string; count: number }>();
   for (const g of games) {
-    status[g.status as CollectionStatus] += 1;
+    status[g.progress ?? 'unset'] += 1;
     platforms.set(g.platform, (platforms.get(g.platform) ?? 0) + 1);
     // Genres match case-insensitively on the server, so count them the same way.
     for (const name of new Set(g.genres.map((x) => x.trim()).filter(Boolean))) {
@@ -81,7 +81,7 @@ export function toggleGenre(selected: string[], name: string): string[] {
   return selected.some((s) => sameGenre(s, name)) ? selected.filter((s) => !sameGenre(s, name)) : [...selected, name];
 }
 
-export const toggleStatus = (selected: Status[], status: Status): Status[] =>
+export const toggleStatus = (selected: CollectionStatus[], status: CollectionStatus): CollectionStatus[] =>
   selected.includes(status) ? selected.filter((s) => s !== status) : [...selected, status];
 
 /** Platforms to offer. One from the URL that is not in the collection stays listed (at 0) so it can be cleared. */
@@ -111,7 +111,7 @@ export interface FilterChip {
   patch: Partial<Filters>;
 }
 
-export function activeChips(f: Filters, statusLabels: Record<Status, string>): FilterChip[] {
+export function activeChips(f: Filters, statusLabels: Record<CollectionStatus, string>): FilterChip[] {
   const chips: FilterChip[] = [];
   if (f.q) chips.push({ key: 'q', label: `“${f.q}”`, removeLabel: `Remove filter Search: ${f.q}`, patch: { q: '' } });
   for (const s of f.status)

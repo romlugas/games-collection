@@ -3,7 +3,7 @@ import { ApiError, createGame, searchMetadata, uploadCover } from '../api';
 import { useDebounced } from '../hooks';
 import { pickListedPlatform } from '../platformList';
 import { shortPlatforms } from '../platformNames';
-import type { Game, GameInput, MetadataResult, Status } from '../types';
+import type { Game, GameInput, MetadataResult, Ownership } from '../types';
 import { Icon } from '../icons';
 import { DiscardChanges } from './ConfirmDelete';
 import { Cover } from './Cover';
@@ -47,7 +47,7 @@ export function AddGame({
   initialQuery?: string;
   games: Game[];
   /** Status the form starts with; the Wishlist page opens the dialog with 'wishlist'. */
-  initialStatus?: Status;
+  initialStatus?: Ownership;
   onClose: () => void;
   onCreated: (g: Game) => void;
   /** Photo import finished with at least one game added. */
@@ -259,7 +259,6 @@ export function AddGame({
                       title: picked.title,
                       platform: pickListedPlatform(shortPlatforms(picked.platforms)),
                     }}
-                    submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
                     onDirtyChange={setSearchDirty}
                     onSavingChange={setSaving}
                     onSubmit={(v) => save(v, null, picked.rawgId)}
@@ -286,7 +285,6 @@ export function AddGame({
                 prefill={tab === 'manual' ? query : undefined}
                 onDirtyChange={setManualDirty}
                 onSavingChange={setSaving}
-                submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
                 onSubmit={(v, cover) => save(v, cover)}
                 onCancel={requestClose}
               />

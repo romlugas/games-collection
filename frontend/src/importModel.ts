@@ -2,7 +2,7 @@
 // user sees ticked or filled in, and nothing is added without the user's confirmation.
 import { isListedPlatform, PLATFORMS } from './platformList';
 import { shortPlatform } from './platformNames';
-import type { Game, GameInput, ImportCandidate, ImportMatch, Status } from './types';
+import type { Game, GameInput, ImportCandidate, ImportMatch, Ownership, Progress } from './types';
 
 export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -59,7 +59,8 @@ export interface ImportRow {
   platform: string;
   /** The platform came from the spine (shown as "Read on the spine" until the user changes it). */
   fromHint: boolean;
-  status: Status;
+  status: Ownership;
+  progress: Progress | null;
   checked: boolean;
   /** The server did not call this row a confident match (shown as "Unsure match"). */
   unsure: boolean;
@@ -101,6 +102,7 @@ export function initialRow(c: ImportCandidate, games: readonly Pick<Game, 'rawgI
     platform,
     fromHint: platform !== '',
     status: 'owned',
+    progress: null,
     checked: false,
     unsure: c.matches.length > 0 && !c.preselected,
     picked: false,
@@ -146,6 +148,7 @@ export function firstInvalid(rows: readonly ImportRow[]): ImportRow | null {
 export function toGameInput(row: ImportRow): GameInput {
   const m = rowMatch(row);
   const input: GameInput = { title: rowTitle(row), platform: row.platform, status: row.status };
+  if (row.status === 'owned' && row.progress) input.progress = row.progress;
   if (m) input.rawgId = m.rawgId;
   return input;
 }

@@ -6,6 +6,7 @@ export function game(over: Partial<Game> = {}): Game {
     title: 'Game',
     platform: 'PS5',
     status: 'owned',
+    progress: null,
     rating: null,
     notes: null,
     coverUrl: null,

@@ -18,12 +18,12 @@ export default async function resilience() {
     await seedLibrary(APP);
     const p = await page();
     await p.route('**/api/games?**', (r) => r.abort());
-    await trigger(p, /^Status/).click(); await option(p, 'Status', 'Owned').click();
+    await trigger(p, /^Status/).click(); await option(p, 'Status', 'Not set').click();
     const retry = p.getByRole('button', { name: /retry|try again/i }).first();
     await expect('server down: a retry button appears', () => retry.isVisible());
     await p.unroute('**/api/games?**'); await p.keyboard.press('Escape'); await retry.click();
     await expect('retry recovers', async () => (await titles(p)).length === 4);
-    await equals('retry keeps the filter', () => query(p), '?status=owned');
+    await equals('retry keeps the filter', () => query(p), '?status=unset');
   });
   await section('slow network', async () => {
     await seedLibrary(APP);
@@ -32,7 +32,7 @@ export default async function resilience() {
     // Earlier requests answer later: a late answer must not replace the last selection.
     await p.route('**/api/games?**', async (r) => { const ms = delay; delay = Math.max(100, delay - 700); await sleep(ms); await r.continue(); });
     await trigger(p, /^Status/).click();
-    for (const s of ['Owned', 'Playing', 'Completed']) await option(p, 'Status', s).click();
+    for (const s of ['Not set', 'Playing', 'Completed']) await option(p, 'Status', s).click();
     await sleep(2500); // every delayed answer has arrived
     await equals('slow network: the last selection wins', () => sortedTitles(p), COLLECTION);
     await expect('slow network: the menu stays open', () => listbox(p, 'Status').isVisible());

@@ -10,8 +10,8 @@ export default async function crud() {
     const created = await api(APP, '/api/games', { method: 'POST', body: { title: 'Fake CRUD', platform: 'NES', status: 'owned', rawgId: 103 } });
     record('add returns 201', created.status === 201, created.status);
     const id = created.data.id;
-    const edited = (await api(APP, `/api/games/${id}`, { method: 'PATCH', body: { status: 'playing', rating: 7, notes: 'fake note' } })).data;
-    record('edit keeps the title, saves status and rating', edited.status === 'playing' && edited.rating === 7 && edited.title === 'Fake CRUD', edited);
+    const edited = (await api(APP, `/api/games/${id}`, { method: 'PATCH', body: { progress: 'playing', rating: 7, notes: 'fake note' } })).data;
+    record('edit keeps the title, saves status and rating', edited.status === 'owned' && edited.progress === 'playing' && edited.rating === 7 && edited.title === 'Fake CRUD', edited);
     await equals('rating 11 is refused', async () => (await api(APP, `/api/games/${id}`, { method: 'PATCH', body: { rating: 11 } })).status, 400);
     const refreshed = await api(APP, `/api/games/${id}/refresh-metadata`, { method: 'POST' });
     record('metadata refresh sets a RAWG cover', refreshed.status === 200 && refreshed.data.coverSource === 'rawg', refreshed.data);
@@ -49,9 +49,9 @@ export default async function crud() {
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await equals('edit saves the title', async () => (await api(APP, `/api/games/${id}`)).data.title, 'Renamed By Hand');
     await go(p, `${APP}/?game=${id}`);
-    const before = (await api(APP, `/api/games/${id}`)).data.status;
-    await p.locator('[role=group] button[aria-pressed=false]').filter({ visible: true }).first().click();
-    await expect('a status button changes the status', async () => (await api(APP, `/api/games/${id}`)).data.status, (s) => s !== before);
+    const before = (await api(APP, `/api/games/${id}`)).data.progress;
+    await p.locator('.progress-options button[aria-pressed=false]').filter({ visible: true }).first().click();
+    await expect('a status button changes the status', async () => (await api(APP, `/api/games/${id}`)).data.progress, (s) => s !== before);
     await p.getByRole('button', { name: /^delete/i }).filter({ visible: true }).first().click();
     await p.locator('[role=alertdialog],[role=dialog]').last().locator('.btn-danger').click();
     await equals('delete after confirmation removes the game', async () => (await api(APP, '/api/games')).data.total, 0);

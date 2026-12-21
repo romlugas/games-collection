@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useFlipList } from '../useMotion';
-import type { Game } from '../types';
+import { STATUS_LABELS, type Game } from '../types';
 import { Icon } from '../icons';
 import { gameHref, onLinkClick, ShelfCover, timeAgo } from './ShelfParts';
 
@@ -14,7 +14,7 @@ function readHidden(): boolean {
   }
 }
 
-/** "Now playing" row (ADR-1): games with status playing, most recently updated first. */
+/** "Now playing" row (ADR-1): games with progress playing or replaying, most recently updated first. */
 export function NowPlaying({
   games,
   onOpen,
@@ -97,7 +97,7 @@ export function NowPlaying({
             <a
               className="card-link"
               href={gameHref(g.id)}
-              aria-label={`${g.title}, ${g.platform}, Playing`}
+              aria-label={`${g.title}, ${g.platform}, ${STATUS_LABELS[g.progress ?? 'unset']}`}
               onClick={(e) => onLinkClick(e, () => onOpen(g))}
             />
             <ShelfCover game={g} wide />
@@ -105,7 +105,7 @@ export function NowPlaying({
               <div>
                 <span className="np-platform">{g.platform}</span>
                 <h3 className="card-title" title={g.title}>{g.title}</h3>
-                <span className="np-progress">Updated {timeAgo(g.updatedAt)}</span>
+                <span className="np-progress">{g.progress === 'replaying' ? 'Replaying · ' : ''}Updated {timeAgo(g.updatedAt)}</span>
               </div>
               <button type="button" className="btn btn-sm" aria-label={`Done · Mark ${g.title} as completed`} onClick={() => onDone(g)}>
                 <Icon name="check" className="icon-sm" />

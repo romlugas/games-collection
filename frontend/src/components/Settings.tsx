@@ -1,7 +1,8 @@
 import { Input, Radio } from '@shradsoft/ui';
 import { useSecretVisibility } from '../useSecretVisibility';
 import { Publisher } from './Publisher';
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { NavigationContext, type NavigationMode } from '../navigation';
 import { ApiError, getRawgKey, removeRawgKey, saveRawgKey } from '../api';
 import { Icon } from '../icons';
 import type { MotionLevel } from '../motion';
@@ -22,6 +23,16 @@ const MOTIONS: { value: MotionLevel; label: string }[] = [
   { value: 'reduced', label: 'Reduced' },
   { value: 'off', label: 'Off' },
 ];
+const MENUS: { value: NavigationMode; label: string }[] = [
+  { value: 'halo', label: 'Halo' },
+  { value: 'compact', label: 'Compact bar' },
+];
+const SIDEBAR_MENUS = [...MENUS, { value: 'expanded', label: 'Classic' } as const];
+const MENU_TEXT: Record<NavigationMode, string> = {
+  halo: 'A ring marks the current page.',
+  compact: 'A line marks the current page.',
+  expanded: 'Icons and labels stay visible.',
+};
 const THEME_TEXT: Record<ThemeMode, string> = {
   system: 'Follows your device’s light or dark setting.',
   light: 'Always light.',
@@ -265,6 +276,8 @@ function RawgKeyCard({ onChange }: { onChange: (configured: boolean) => void }) 
 }
 
 export interface SettingsProps {
+  onSignOut?: () => void;
+  leaving?: boolean;
   theme: ThemeMode;
   onTheme: (m: ThemeMode) => void;
   motion: MotionLevel;
@@ -277,13 +290,17 @@ export interface SettingsProps {
   library: ImageLibrary;
 }
 
-export function SettingsPage({ theme, onTheme, motion, onMotion, onRawgChange, igdbEnabled, onIgdbChange, library }: SettingsProps) {
+export function SettingsPage({ onSignOut, leaving, theme, onTheme, motion, onMotion, onRawgChange, igdbEnabled, onIgdbChange, library }: SettingsProps) {
+  const navigation = useContext(NavigationContext);
   return (
     <>
       <div className="page-head">
-        <div>
-          <h1>Settings</h1>
-        </div>
+        <h1>Settings</h1>
+        {onSignOut && (
+          <button type="button" className="btn set-signout" disabled={leaving} onClick={onSignOut}>
+            <Icon name="logout" />{leaving ? 'Signing out…' : 'Sign out'}
+          </button>
+        )}
       </div>
       <div className="settings">
         <section className="set-card appearance" aria-labelledby="set-display">
@@ -291,6 +308,8 @@ export function SettingsPage({ theme, onTheme, motion, onMotion, onRawgChange, i
           {/* Native radio groups: arrow keys move, changes apply at once. */}
           <Group legend="Theme" name="set-theme" options={THEMES} value={theme} onChange={onTheme} text={THEME_TEXT[theme]} />
           <Group legend="Animations" name="set-motion" options={MOTIONS} value={motion} onChange={onMotion} text={MOTION_TEXT[motion]} />
+          <Group legend="Navigation" name="set-navigation" options={navigation.hasSidebar ? SIDEBAR_MENUS : MENUS} value={navigation.mode} onChange={navigation.set}
+            text={MENU_TEXT[navigation.mode]} />
           <p className="set-note"><Icon name="monitor" className="icon-sm" />Saved on this device only.</p>
         </section>
         <h2 className="services-h">Server connections</h2>

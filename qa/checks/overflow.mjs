@@ -19,9 +19,9 @@ export default async function overflowChecks() {
   for (const [what, value] of Object.entries(VALUES)) await section(what, async () => {
     // One result per value: it passes only if every status, width and page fits.
     const wide = [];
-    for (const status of ['owned', 'playing', 'wishlist']) {
+    for (const [status, progress] of [['owned', null], ['owned', 'completed-100'], ['wishlist', null]]) {
       await reset(APP);
-      const g = await add(APP, { title: 'QA', status, ...value });
+      const g = await add(APP, { title: 'QA', status, progress, ...value });
       const home = status === 'wishlist' ? '/wishlist' : '/';
       for (const w of [390, 320]) {
         const p = await page({ w, h: 844, url: home });
@@ -57,7 +57,7 @@ export default async function overflowChecks() {
   });
   await section('long filter chips', async () => {
     await reset(APP);
-    await add(APP, { title: 'QA Genre', platform: 'Switch', status: 'playing', genres: [NOSPACE] });
+    await add(APP, { title: 'QA Genre', platform: 'Switch', status: 'owned', progress: 'playing', genres: [NOSPACE] });
     await add(APP, { title: 'QA Legacy', platform: LONGP, status: 'owned' });
     for (const w of [320, 390]) {
       const p = await page({ w, h: 844, url: `/?status=completed&platform=${LONGP}&genre=${NOSPACE}` });
@@ -70,7 +70,7 @@ export default async function overflowChecks() {
   });
   await section('filter bar', async () => {
     await seedLibrary(APP);
-    const many = '/?status=owned,playing,completed&platform=Game+Boy+Advance&genre=Adventure,Massively+Multiplayer,Strategy,Sports';
+    const many = '/?status=unset,playing,completed&platform=Game+Boy+Advance&genre=Adventure,Massively+Multiplayer,Strategy,Sports';
     for (const theme of ['light', 'dark']) for (const w of [320, 390, 761, 860, 861, 1100, 1101, 1280]) {
       const bad = [];
       for (const url of ['/', many, '/?view=list']) {

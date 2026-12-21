@@ -7,8 +7,9 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const { server, origin, password } = await startPreview();
 try {
   for (const width of [1440, 408, 820]) {
+    const hasTouch = width !== 1440;
     const errors = [];
-    const p = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: width === 820 ? 'light' : 'dark' });
+    const p = await browser.newPage({ viewport: { width, height: 900 }, hasTouch, colorScheme: width === 820 ? 'light' : 'dark' });
     p.setDefaultTimeout(5000);
     p.on('pageerror', e => errors.push(e.message));
     await p.route('**/*', r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
@@ -25,14 +26,20 @@ try {
       const info = await p.evaluate(ms => {
         const animations = document.getAnimations().filter(a => a.id === 'gc-game');
         for (const a of animations) { a.pause(); a.currentTime = ms * .36; }
+        const shelf = animations.find(a => a.effect.target.matches('.library, .wishes'));
+        const panel = animations.find(a => a.effect.target.matches('.game-page'));
         return {
           duration: animations[0].effect.getTiming().duration,
+          movesShelf: shelf.effect.getKeyframes().some(frame => 'transform' in frame),
+          fadesPanel: panel.effect.getKeyframes().some(frame => 'opacity' in frame),
           flying: !!document.querySelector('.game-flying-cover'),
           inert: document.querySelector('.game-transition').inert,
           overflow: document.documentElement.scrollWidth - innerWidth,
         };
       }, duration);
-      assert.deepEqual(info, { duration, flying: !banner, inert: true, overflow: 0 });
+      assert.deepEqual(info, {
+        duration, movesShelf: hasTouch, fadesPanel: hasTouch || banner, flying: !banner, inert: true, overflow: 0,
+      });
       if (capture) await p.screenshot({path:'qa/out/' + (banner ? 'banner-' : 'unfold-') + width + '-' + direction + '.png'});
       if (banner) {
         const opacity = await p.evaluate(({ duration, direction }) => {
@@ -51,6 +58,7 @@ try {
       }
       await p.evaluate(() => document.getAnimations().filter(a => a.id === 'gc-game').forEach(a => a.play()));
       await p.waitForSelector('.game-transition, .game-flying-cover, main[data-unfold]', { state: 'detached' });
+      assert.equal(await p.locator('.unfold-hidden').count(), 0);
       assert.equal(await p.locator('main .cover-in').evaluateAll(nodes =>
         nodes.some(n => n.getAnimations().some(a => a.animationName === 'm-cover-in'))), false, 'cover replayed');
     };

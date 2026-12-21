@@ -1,4 +1,4 @@
-import { COLLECTION_STATUSES, SORT_FIELDS, type Filters, type SortField, type Status } from './types';
+import { COLLECTION_STATUSES, SORT_FIELDS, type Filters, type SortField, type CollectionStatus } from './types';
 
 const VIEW_KEY = 'gc.view';
 
@@ -57,7 +57,8 @@ export function readUrl(): RouteState {
       platform: p.get('platform') ?? '',
       status: (p.get('status') ?? '')
         .split(',')
-        .filter((s): s is Status => (COLLECTION_STATUSES as readonly string[]).includes(s)),
+        .map(s => s === 'owned' ? 'unset' : s)
+        .filter((s): s is CollectionStatus => (COLLECTION_STATUSES as readonly string[]).includes(s)),
       genre: (p.get('genre') ?? '')
         .split(',')
         .map((g) => g.trim())

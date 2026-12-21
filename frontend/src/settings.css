@@ -1,4 +1,5 @@
 /* Device preferences and server connections */
+.set-signout { margin-inline-start: auto; }
 .settings {
   display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--ss-md);
   container: settings / inline-size; min-width: 0; max-width: 1190px;
@@ -69,10 +70,33 @@
     radial-gradient(circle at 35% 50%,color-mix(in srgb,currentColor 35%,transparent) 0 7px,transparent 8px);
 }
 .disp-seg label[for=set-motion-off]::before { background: radial-gradient(circle,currentColor 0 8px,transparent 9px); }
+[data-choice=set-navigation] { grid-template-columns: none; grid-auto-columns: minmax(0,1fr); grid-auto-flow: column; }
+.disp-seg label[for=set-navigation-expanded]::before {
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--ss-rail) 12%, var(--ss-gold) 12% 24%, var(--ss-rail) 24% 32%, transparent 32% 86%, var(--ss-rail) 86%),
+    repeating-linear-gradient(var(--ss-rail) 0 5px, var(--ss-muted) 5px 8px);
+  border-block: 4px solid var(--ss-rail);
+}
+[data-choice=set-navigation] label::before {
+  --buttons: radial-gradient(circle at 22% 50%, var(--ss-gold) 3px, transparent 4px),
+    radial-gradient(circle at 50% 50%, var(--ss-muted) 3px, transparent 4px),
+    radial-gradient(circle at 78% 50%, var(--ss-muted) 3px, transparent 4px);
+  background: var(--buttons), radial-gradient(circle at 22% 50%, var(--accent-soft) 8px, var(--ss-gold) 9px, transparent 10px), var(--ss-rail);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  height: 28px;
+  margin-block: 3px;
+}
+.disp-seg label[for=set-navigation-compact]::before {
+  background: var(--buttons), linear-gradient(var(--ss-gold),var(--ss-gold)) 9% bottom / 15px 3px no-repeat,
+    linear-gradient(var(--accent-soft),var(--accent-soft)) 9% center / 17px 18px no-repeat, var(--ss-rail);
+  border-radius: 5px;
+}
 .disp-desc { margin-top: 9px; }
 @container settings (min-width: 780px) {
   .settings > .service { grid-column: span 1; }
-  .appearance { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 4cqw; }
+  .appearance { grid-template-columns: 3fr 3fr 2.25fr; column-gap: 2.5cqw; }
+  .appearance:has(#set-navigation-expanded) { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .appearance h2, .appearance .set-note { grid-column: 1 / -1; }
   .service .set-text { min-height: 3em; }
   .service .set-status { min-height: 66px; }
@@ -85,6 +109,14 @@
 @container settings (max-width: 420px) {
   .disp-seg .ss-choice label { font-size: 13px; }
   .set-actions .btn { flex: 1 1 100%; }
+}
+@media (max-width: 760px) and (max-height: 760px) {
+  /* Keep the last pair of choices clear of the floating Add button on short phones. */
+  .appearance { gap: 8px; padding-block: 12px; }
+  .disp-group legend { margin-bottom: 4px; }
+  .disp-desc { margin-top: 4px; }
+  .disp-seg .ss-choice label { min-height: 54px; padding-block: 4px; gap: 2px; }
+  .disp-seg .ss-choice label::before { height: 24px; margin-block: 0; }
 }
 @media (forced-colors: active) {
   .set-card { border-color: CanvasText; }
