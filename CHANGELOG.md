@@ -4,10 +4,23 @@ Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z`
 
 ## Unreleased
 
+## 0.17.0
+
+### Added
+
+- Owned games now have eight optional progress statuses. Choose **Unplayed**, **Backlog**, **Playing**, **On Hold**, **Completed**, **100% Completed**, **Dropped** or **Replaying**. Use **Not set** to find games without recorded progress (#156).
+
 ### Changed
 
-- Choose **Halo**, **Compact bar** or the **Classic** sidebar on desktop and tablet under **Settings → Appearance → Navigation**. The choice applies immediately and is saved on this device.
+- Choose **Halo**, **Compact bar** or the **Classic** sidebar on desktop and tablet under **Settings → Appearance → Navigation**. The choice applies immediately and is saved on this device (#154).
 - All menus include **Settings**. **Sign out** is now at the top of Settings when password protection is enabled.
+- **Now Playing** includes replays and scrolls horizontally without a visible scrollbar (#155, #156). The completion rate includes completed games, 100% completions and replays.
+- Opening and closing game and console details is smoother on desktop (#156).
+
+### Upgrade
+
+- Back up the data volume before updating both images to `0.17.0`. SQLite migration 7 runs automatically at startup. Playing and Completed games become Owned and keep their progress. Existing Owned games start with no progress set. Moving a game to the wishlist clears progress. Restore the backup if rolling back.
+- API clients should use `status` for ownership (`owned` or `wishlist`) and `progress` for play status. See [the API contract](https://github.com/romlugas/games-collection/blob/v0.17.0/ARCHITECTURE.md).
 
 ## 0.16.0
 

@@ -26,8 +26,11 @@ export default async function keyboard() {
   });
   await section('select and sort', async () => {
     const p = await page();
-    await trigger(p, /^Status/).focus(); await p.keyboard.press('Enter'); await listbox(p, 'Status').waitFor(); await p.keyboard.press(' ');
-    await expect('Space selects and the menu stays open', async () => (await titles(p)).length === 4 && isFocused(listbox(p, 'Status')));
+    await trigger(p, /^Status/).focus(); await p.keyboard.press('Enter'); await listbox(p, 'Status').waitFor();
+    await p.keyboard.press('End'); // Not set includes the four owned games without recorded progress.
+    await p.keyboard.press(' ');
+    await expect('Space selects Not set and the menu stays open', async () =>
+      query(p) === '?status=unset' && (await titles(p)).length === 4 && isFocused(listbox(p, 'Status')));
     await p.keyboard.press('Escape');
     const sort = trigger(p, /Sort by/);
     await sort.focus(); await p.keyboard.press('Enter'); await listbox(p, 'Sort by').waitFor();
