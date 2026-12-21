@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { NavigationContext, useNavigationSetting } from '../navigation';
 import type { ThemeMode } from '../theme';
 import { Icon, type IconName } from '../icons';
 import { AddMenu, type AddKind } from './AddMenu';
@@ -13,6 +14,7 @@ const NAV: { path: RoutePath; label: string; short: string; icon: IconName }[] =
   { path: '/consoles', label: 'Consoles', short: 'Consoles', icon: 'console' },
   { path: '/wishlist', label: 'Wishlist', short: 'Wishlist', icon: 'favorite' },
   { path: '/stats', label: 'Statistics', short: 'Stats', icon: 'chart' },
+  { path: '/settings', label: 'Settings', short: 'Settings', icon: 'settings' },
 ];
 
 function NavLink({ path, current, onNavigate, className, children }: {
@@ -41,23 +43,37 @@ function NavLink({ path, current, onNavigate, className, children }: {
 
 type Counts = { consoles: number; wishlist: number };
 
+// On tablets a trackpad can move over the last tapped link without a new pointerover.
+function trackSidebarPointer(event: React.PointerEvent<HTMLElement>) {
+  event.currentTarget.toggleAttribute('data-touch', event.pointerType === 'touch');
+}
+
 function Destinations({ path, onNavigate, counts, mobile = false }: {
   path: RoutePath | null;
   onNavigate: (path: RoutePath) => void;
   counts?: Counts | null;
   mobile?: boolean;
 }) {
+  const { mode } = useContext(NavigationContext);
   const active = NAV.findIndex(item => item.path === path);
+  // Use Obsidian's dock and bar surfaces with real links for open-in-new-tab and counts.
+  const surface = mobile ? 'bottom-nav ss-dock ss-horizontal'
+    : mode === 'halo' ? 'nav ss-dock ss-vertical' : mode === 'compact' ? 'nav ss-compact' : 'nav';
   return (
     <nav
-      className={mobile ? 'bottom-nav halo' : 'nav halo'}
+      className={`${surface} ${mode}`}
       aria-label="Main"
-      data-active={active}
+      style={{ '--ss-index': active, '--nav-size': NAV.length } as CSSProperties}
       onKeyDown={(e) => {
         if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.nativeEvent.isComposing) return;
         const links = Array.from(e.currentTarget.querySelectorAll('a'));
         const i = links.findIndex(a => a === e.target);
         if (i < 0) return;
+        if (e.key === ' ') {
+          e.preventDefault();
+          if (!e.repeat) links[i].click();
+          return;
+        }
         const next = mobile ? 'ArrowRight' : 'ArrowDown';
         const prev = mobile ? 'ArrowLeft' : 'ArrowUp';
         const index = e.key === 'Home' ? 0 : e.key === 'End' ? links.length - 1
@@ -68,10 +84,11 @@ function Destinations({ path, onNavigate, counts, mobile = false }: {
         }
       }}
     >
+      {mode === 'halo' && active >= 0 && <i aria-hidden="true" />}
       {NAV.map(n => (
         <NavLink key={n.path} path={n.path} current={path} onNavigate={onNavigate}>
           <Icon name={n.icon} />
-          <span>{mobile ? n.short : n.label}</span>
+          <span className="nav-label">{mobile ? n.short : n.label}</span>
           {counts && n.path === '/consoles' && <span className="count">{counts.consoles}</span>}
           {counts && n.path === '/wishlist' && <span className="count">{counts.wishlist}</span>}
         </NavLink>
@@ -159,11 +176,7 @@ function SearchBox({ value, onChange, onSubmit, noun }: {
 }
 
 /** Phone only. A disclosure (not role="menu") so it can hold the update link, its Dismiss button and the version text. */
-function MoreMenu({ path, onNavigate, onSignOut, leaving, version, badge, onDismissUpdate }: {
-  path: RoutePath | null;
-  onNavigate: (path: RoutePath) => void;
-  onSignOut?: () => void;
-  leaving?: boolean;
+function MoreMenu({ version, badge, onDismissUpdate }: {
   version: string | null;
   badge: Badge | null;
   onDismissUpdate: () => void;
@@ -174,7 +187,7 @@ function MoreMenu({ path, onNavigate, onSignOut, leaving, version, badge, onDism
 
   useEffect(() => {
     if (!open) return;
-    wrap.current?.querySelector<HTMLElement>('.more-panel a, .more-panel button')?.focus();
+    wrap.current?.querySelector<HTMLElement>('.more-panel a, .more-panel button, .more-panel .app-version')?.focus();
     const onDown = (e: MouseEvent) => {
       if (!wrap.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -214,35 +227,9 @@ function MoreMenu({ path, onNavigate, onSignOut, leaving, version, badge, onDism
       {open && (
         <div className="more-menu more-panel" id="more-panel">
           {badge && <UpdateBadge badge={badge} onDismiss={onDismissUpdate} />}
-          <NavLink
-            path="/settings"
-            current={path}
-            className="more-link"
-            onNavigate={(to) => {
-              setOpen(false);
-              onNavigate(to);
-            }}
-          >
-            <Icon name="settings" />
-            Settings
-          </NavLink>
-          {onSignOut && (
-            <button
-              type="button"
-              disabled={leaving}
-              onClick={() => {
-                setOpen(false);
-                trigger.current?.focus();
-                onSignOut();
-              }}
-            >
-              <Icon name="logout" />
-              {leaving ? 'Signing out…' : 'Sign out'}
-            </button>
-          )}
           {version && (
             <>
-              <hr />
+              {badge && <hr />}
               <p className="app-version" tabIndex={-1}>
                 <ProductMark size={28} />
                 <span><span className="sr-only">App version </span>Games Collection v{version}</span>
@@ -264,7 +251,6 @@ export function Shell({
   onCycleTheme,
   onNavigate,
   onAdd,
-  onSignOut,
   leaving,
   version,
   badge,
@@ -282,8 +268,6 @@ export function Shell({
   onNavigate: (path: RoutePath) => void;
   /** A choice of the + menu. On the Wishlist page both choices add to the wishlist. */
   onAdd: (kind: AddKind) => void;
-  /** Set only when APP_PASSWORD is configured: shows "Sign out". */
-  onSignOut?: () => void;
   leaving?: boolean;
   /** Running app version from GET /api/version; null when unknown (request failed or not loaded yet). */
   version?: string | null;
@@ -296,16 +280,10 @@ export function Shell({
   children: ReactNode;
 }) {
   const main = useCardHalo();
-  const [compact, setCompact] = useState(() => {
-    try { return localStorage.getItem('gc.sidebar') === 'compact'; } catch { return false; }
-  });
-  const toggleSidebar = () => {
-    setCompact(!compact);
-    try { localStorage.setItem('gc.sidebar', compact ? 'expanded' : 'compact'); } catch { /* session only */ }
-  };
+  const navigation = useNavigationSetting();
   const dismiss = onDismissUpdate ?? (() => {});
-  return (
-    <div className="app" data-compact={compact}>
+  return <NavigationContext.Provider value={navigation}>
+    <div className="app" data-navigation={navigation.mode}>
       {/* Polite live region: gets the text when the badge first appears, empty after Dismiss. */}
       <div className="sr-only" role="status">
         {leaving ? 'Signing out…' : badge ? `Update ${badge.latest} available.` : ''}
@@ -318,26 +296,15 @@ export function Shell({
       }}>
         Skip to content
       </a>
-      <aside id="sidebar" className="sidebar" aria-label="Navigation">
+      <aside className="sidebar" aria-label="Navigation"
+        onPointerOver={trackSidebarPointer} onPointerMove={trackSidebarPointer}>
         <NavLink path="/" current={null} onNavigate={onNavigate} className="brand">
           <ProductMark size={38} />
-          <span className="brand-title">Games Collection</span>
+          <span className="brand-title nav-label">Games Collection</span>
         </NavLink>
         <Destinations path={path} onNavigate={onNavigate} counts={counts} />
         <div className="sidebar-foot vfoot">
           {badge && <UpdateBadge badge={badge} onDismiss={dismiss} />}
-          <div className="nav">
-            <NavLink path="/settings" current={path} onNavigate={onNavigate}>
-              <Icon name="settings" />
-              Settings
-            </NavLink>
-          </div>
-          {onSignOut && (
-            <button type="button" className="nav-btn" disabled={leaving} onClick={onSignOut}>
-              <Icon name="logout" />
-              {leaving ? 'Signing out…' : 'Sign out'}
-            </button>
-          )}
           {version && (
             <p className="app-version" tabIndex={-1}>
               <span className="sr-only">App version </span>v{version}
@@ -347,11 +314,6 @@ export function Shell({
       </aside>
       <div className="main">
         <header className="topbar">
-          <button type="button" className="icon-btn rail-toggle" aria-controls="sidebar"
-            aria-label="Compact sidebar" title={compact ? 'Expand sidebar' : 'Compact sidebar'}
-            aria-pressed={compact} onClick={toggleSidebar}>
-            <Icon name="sidebar" />
-          </button>
           <SearchBox key={String(path) + (onSubmitSearch ? '-global' : '')}
             value={onSubmitSearch ? '' : q} onChange={onSearch} onSubmit={onSubmitSearch}
             noun={onSubmitSearch ? 'games' : searchNoun} />
@@ -362,16 +324,12 @@ export function Shell({
               <Icon name={theme === 'system' ? 'monitor' : theme === 'light' ? 'sun' : 'moon'} />
             </button>
           )}
-          <MoreMenu
+          {(version || badge) && <MoreMenu
             key={'more-' + path}
-            path={path}
-            onNavigate={onNavigate}
-            onSignOut={onSignOut}
-            leaving={leaving}
             version={version ?? null}
             badge={badge ?? null}
             onDismissUpdate={dismiss}
-          />
+          />}
         </header>
         <main className="content" id="main" tabIndex={-1} ref={main}>
           {children}
@@ -381,5 +339,5 @@ export function Shell({
       {/* A new page starts with the menu closed. */}
       <AddMenu key={path ?? ''} wishlist={path === '/wishlist'} onAdd={onAdd} />
     </div>
-  );
+  </NavigationContext.Provider>;
 }

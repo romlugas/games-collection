@@ -9,6 +9,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   localStorage.clear();
+  window.history.replaceState(null, '', '/');
 });
 
 function mountLogin() {
@@ -86,6 +87,9 @@ it.each([{authRequired:false,authenticated:false},{authRequired:true,authenticat
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Collection' })).toBeTruthy();
     expect(screen.queryByLabelText('Password')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+    fireEvent.click(document.querySelector('.sidebar nav a[href="/settings"]')!);
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy();
     expect(Boolean(screen.queryByRole('button',{name:'Sign out'}))).toBe(session.authRequired);
   },
 );

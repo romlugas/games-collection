@@ -42,7 +42,7 @@ async function searchTabDisabled(p) {
 async function navigation() {
   await section('sidebar', async () => {
     const p = await page();
-    const link = p.locator('.sidebar-foot').getByRole('link', { name: 'Settings' });
+    const link = p.locator('.sidebar nav').getByRole('link', { name: 'Settings' });
     await link.click();
     await expect('1280: the sidebar button opens Settings', async () => path(p) === '/settings' && (await title(p)) === 'Settings');
     await equals('1280: the link is marked current', () => link.getAttribute('aria-current'), 'page');
@@ -52,20 +52,11 @@ async function navigation() {
     await p.keyboard.press('Enter');
     await expect('1280: Enter on the link opens Settings', () => path(p) === '/settings');
   });
-  for (const w of [320, 390]) await section(`More ${w}`, async () => {
+  for (const w of [320, 390]) await section(`Dock ${w}`, async () => {
     const p = await page({ w, h: 844 });
-    const more = p.locator('.topbar').getByRole('button', { name: /more/i });
-    const panel = p.locator('#more-panel');
-    const link = panel.getByRole('link', { name: 'Settings' });
-    await more.focus();
-    await p.keyboard.press('Enter');
-    await expect(`${w}: More focuses Settings, its first entry`, () => isFocused(link));
-    await p.keyboard.press('Escape');
-    await expect(`${w}: Esc closes More, focus back`, async () => (await panel.count()) === 0 && (await isFocused(more)));
-    await p.keyboard.press('Enter');
-    await link.waitFor();
-    await p.keyboard.press('Enter');
-    await expect(`${w}: More > Settings opens the page and closes the panel`, async () => path(p) === '/settings' && (await panel.count()) === 0);
+    const link = p.locator('.bottom-nav').getByRole('link', { name: 'Settings' });
+    await link.press('Enter');
+    await expect(`${w}: dock opens Settings`, async () => path(p) === '/settings');
     await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
     await expect(`${w}: the last link is not covered at the end of the page`, () => p.getByRole('link', { name: /^IGDB\.com/ }).evaluate((e) => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }));
   });

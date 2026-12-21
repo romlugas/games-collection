@@ -14,6 +14,7 @@ export default async function auth() {
     await equals('the collection opens after login', () => p.getByRole('heading', { name: 'Collection' }).count(), 1);
     await equals('the address is kept through login', () => query(p), '?platform=Switch');
     await expect('the session cookie is HttpOnly', async () => (await p.context().cookies()).some((c) => c.httpOnly));
+    await p.getByRole('link', { name: 'Settings' }).click();
     await p.getByRole('button', { name: /sign out/i }).filter({ visible: true }).first().click();
     await equals('sign out returns to the login screen', () => field.count(), 1);
     await equals('the session is dead after sign out', async () => (await p.context().request.get(`${AUTH}/api/games`)).status(), 401);
