@@ -4,6 +4,12 @@ Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z`
 
 ## Unreleased
 
+## 0.17.1
+
+### Fixed
+
+- The hover halo disappears as soon as you open a game or console and returns when you hover over a card back in the collection (#159).
+
 ## 0.17.0
 
 ### Added
