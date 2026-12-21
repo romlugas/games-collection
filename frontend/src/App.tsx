@@ -551,6 +551,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
     <>
       <Shell
         path={path}
+        detailOpen={gameId != null || consoleId != null}
         q={filters.q}
         theme={theme}
         onCycleTheme={cycleTheme}
