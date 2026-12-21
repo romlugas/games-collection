@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## Unreleased
+
+### Changed
+
+- Choose **Halo**, **Compact bar** or the **Classic** sidebar on desktop and tablet under **Settings → Appearance → Navigation**. The choice applies immediately and is saved on this device.
+- All menus include **Settings**. **Sign out** is now at the top of Settings when password protection is enabled.
+
 ## 0.16.0
 
 ### Added

@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { useNavigationSetting } from '../navigation';
 import { Shell } from '../components/Shell';
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   localStorage.clear();
   vi.useRealTimers();
 });
@@ -17,28 +20,76 @@ function setup() {
   return { ...rendered, props, onSearch, onNavigate };
 }
 
-it.each([['.nav.halo','ArrowDown','ArrowUp'],['.bottom-nav','ArrowRight','ArrowLeft']])(
-  'moves focus on %s without changing native destinations', (nav, next, prev) => {
+it.each([
+  ['.nav','halo','ArrowDown','ArrowUp'], ['.bottom-nav','halo','ArrowRight','ArrowLeft'],
+  ['.nav','compact','ArrowDown','ArrowUp'], ['.bottom-nav','compact','ArrowRight','ArrowLeft'],
+])(
+  'moves focus on %s in %s mode without changing native destinations', (nav, mode, next, prev) => {
+    localStorage.setItem('gc.sidebar', mode);
     const { container, onNavigate } = setup();
-    const links = container.querySelectorAll<HTMLAnchorElement>(nav+' a');
-    expect(Array.from(links, a=>a.getAttribute('href'))).toEqual(['/','/consoles','/wishlist','/stats']);
+    const links = container.querySelectorAll<HTMLAnchorElement>(nav+'.'+mode+' a');
+    expect(Array.from(links, a=>a.getAttribute('href'))).toEqual(['/','/consoles','/wishlist','/stats','/settings']);
     links[0].focus();
-    for (const [key,index] of [[prev,3],[next,0],['End',3],['Home',0],[next,1]] as const) {
+    for (const [key,index] of [[prev,4],[next,0],['End',4],['Home',0],[next,1]] as const) {
       fireEvent.keyDown(document.activeElement!, { key });
       expect(document.activeElement).toBe(links[index]);
     }
     expect(onNavigate).not.toHaveBeenCalled();
-    fireEvent.click(links[1]);
+    fireEvent.keyDown(links[1], { key: ' ' });
     expect(onNavigate).toHaveBeenCalledWith('/consoles');
+    fireEvent.click(links[1]);
+    expect(onNavigate).toHaveBeenCalledTimes(2);
   });
 
-it('restores the compact rail preference', () => {
-  const { unmount } = setup();
-  const toggle = () => screen.getByRole('button', { name: 'Compact sidebar' });
-  fireEvent.click(toggle());
-  unmount();
-  setup();
-  expect(toggle().getAttribute('aria-pressed')).toBe('true');
+it('keeps the active link, focus and counts when another tab changes or clears the preference', () => {
+  localStorage.setItem('gc.sidebar', 'expanded');
+  const { props, rerender, container } = setup();
+  rerender(<Shell {...props} path="/wishlist" counts={{ consoles: 8, wishlist: 5 }} />);
+  const link = container.querySelector<HTMLAnchorElement>('.nav.halo a[aria-current]')!;
+  link.focus();
+  expect(link.getAttribute('href')).toBe('/wishlist');
+  expect(link.parentElement!.style.getPropertyValue('--ss-index')).toBe('2');
+  localStorage.setItem('gc.sidebar', 'compact');
+  fireEvent(window, new StorageEvent('storage', { key: 'gc.sidebar' }));
+  expect(container.querySelector('.nav.compact a[aria-current]')).toBe(link);
+  expect(document.activeElement).toBe(link);
+  expect(link.querySelector('.count')?.textContent).toBe('5');
+  localStorage.clear();
+  fireEvent(window, new StorageEvent('storage', { key: null }));
+  expect(container.querySelector('.nav.halo a[aria-current]')).toBe(link);
+});
+
+it('can switch menus when device storage is unavailable', () => {
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+  const { result } = renderHook(useNavigationSetting);
+  expect(result.current.mode).toBe('halo');
+  act(() => result.current.set('compact'));
+  expect(result.current.mode).toBe('compact');
+});
+
+it('restores Classic on tablet and desktop after switching to the phone dock', () => {
+  const media = Object.assign(new EventTarget(), { matches: true });
+  const matchMedia = vi.fn(() => media);
+  vi.stubGlobal('matchMedia', matchMedia);
+  localStorage.setItem('gc.sidebar', 'expanded');
+  const {container} = setup();
+  expect(container.querySelector('.nav.expanded')).not.toBeNull();
+  expect(matchMedia).toHaveBeenCalledWith('(min-width: 761px)');
+  media.matches = false;
+  act(() => { media.dispatchEvent(new Event('change')); });
+  expect(container.querySelector('.nav.halo')).not.toBeNull();
+  expect(localStorage.getItem('gc.sidebar')).toBe('expanded');
+  media.matches = true;
+  act(() => { media.dispatchEvent(new Event('change')); });
+  expect(container.querySelector('.nav.expanded')).not.toBeNull();
+});
+
+it('restores the compact rail with search first in the toolbar', () => {
+  localStorage.setItem('gc.sidebar', 'compact');
+  const { container } = setup();
+  expect(container.querySelector('.nav.compact')).not.toBeNull();
+  expect(container.querySelector('.topbar')?.firstElementChild).toBe(screen.getByRole('search'));
 });
 
 it('cancels a pending search on navigation or clear', () => {

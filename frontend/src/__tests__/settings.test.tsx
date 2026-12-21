@@ -25,13 +25,12 @@ function api(replies: Partial<Record<'GET' | 'PUT' | 'DELETE', Reply>>) {
   return fetch;
 }
 
+const settings = (props: Partial<Parameters<typeof SettingsPage>[0]> = {}) => (
+  <SettingsPage theme="dark" onTheme={noop} motion="reduced" onMotion={noop} onRawgChange={noop}
+    igdbEnabled={false} onIgdbChange={noop} library={{ ready: true, games: [], consoles: [], onGame: noop, onConsole: noop, onDone: noop }} {...props} />
+);
 const page = (props: Partial<Parameters<typeof SettingsPage>[0]> = {}) =>
-  render(
-    <ToastProvider>
-      <SettingsPage theme="dark" onTheme={noop} motion="reduced" onMotion={noop} onRawgChange={noop}
-        igdbEnabled={false} onIgdbChange={noop} library={{ ready: true, games: [], consoles: [], onGame: noop, onConsole: noop, onDone: noop }} {...props} />
-    </ToastProvider>,
-  );
+  render(<ToastProvider>{settings(props)}</ToastProvider>);
 const field = () => document.getElementById('rawg-key') as HTMLInputElement;
 const removeButton = () => screen.queryByRole('button', { name: 'Remove saved key' });
 const type = (value: string) => fireEvent.change(field(), { target: { value } });
@@ -40,25 +39,54 @@ const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save key'
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  localStorage.clear();
   document.documentElement.removeAttribute('data-motion');
   window.history.replaceState(null, '', '/');
 });
 
 describe('Settings: appearance (ROM-143)', () => {
-  it('shows Theme and Animations as labelled radio groups with the current values', () => {
+  it('shows the display preferences as labelled radio groups with the current values', () => {
     api({ GET: { body: none } });
     const onTheme = vi.fn();
     const onMotion = vi.fn();
     page({ onTheme, onMotion });
     expect(screen.getByRole('group', { name: 'Theme' })).not.toBeNull();
     expect(screen.getByRole('group', { name: 'Animations' })).not.toBeNull();
-    expect(screen.getAllByRole('radio')).toHaveLength(6);
+    expect(screen.getByRole('group', { name: 'Navigation' })).not.toBeNull();
+    expect(screen.getAllByRole('radio')).toHaveLength(8);
     expect((screen.getByRole('radio', { name: 'Dark' }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole('radio', { name: 'Reduced' }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole('radio', { name: 'Light' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Off' }));
     expect(onTheme).toHaveBeenCalledWith('light');
     expect(onMotion).toHaveBeenCalledWith('off');
+  });
+
+  it('shares the navigation choice with the sidebar and the phone dock without resetting drafts', () => {
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
+    const onNavigate = vi.fn();
+    render(
+      <Shell path="/settings" q="" onSearch={noop} onNavigate={onNavigate} onAdd={noop}>
+        {settings()}
+      </Shell>,
+    );
+    const halo = screen.getByRole<HTMLInputElement>('radio', { name: 'Halo' });
+    const compact = screen.getByRole<HTMLInputElement>('radio', { name: 'Compact bar' });
+    expect(halo.checked).toBe(true);
+    type('unsaved draft');
+    fireEvent.click(compact);
+    expect(compact.checked).toBe(true);
+    expect(document.querySelector('.sidebar .ss-compact')).not.toBeNull();
+    expect(document.querySelector('.bottom-nav.compact')).not.toBeNull();
+    expect(localStorage.getItem('gc.sidebar')).toBe('compact');
+    fireEvent.click(halo);
+    expect(halo.checked).toBe(true);
+    expect(document.querySelector('.sidebar .ss-dock.ss-vertical')).not.toBeNull();
+    expect(document.querySelector('.bottom-nav.halo')).not.toBeNull();
+    expect(document.querySelectorAll('.halo i')).toHaveLength(2);
+    expect(localStorage.getItem('gc.sidebar')).toBe('halo');
+    expect(field().value).toBe('unsaved draft');
+    expect(onNavigate).not.toHaveBeenCalled();
   });
 });
 
@@ -165,27 +193,30 @@ describe('Settings: navigation (ROM-143)', () => {
     expect(readUrl().path).toBe('/settings');
   });
 
-  it('has a Settings link at the bottom of the sidebar, marked current on the page, and no popover', () => {
+  it('has a Settings link inside the main menu, marked current on the page, and no popover', () => {
     const onNavigate = vi.fn();
     shell('/settings', onNavigate);
     const [link] = links();
-    expect(link.closest('.sidebar-foot')).not.toBeNull();
+    expect(link.closest('.sidebar nav')).not.toBeNull();
     expect(link.getAttribute('aria-current')).toBe('page');
     expect(screen.queryByRole('button', { name: 'Display settings' })).toBeNull();
     fireEvent.click(link);
     expect(onNavigate).toHaveBeenCalledWith('/settings');
   });
 
-  it('has a Settings entry in the phone More menu, which closes on use and holds no display options', () => {
+  it('navigates directly to Settings from the phone dock', () => {
     const onNavigate = vi.fn();
     shell('/', onNavigate);
-    fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    const panel = document.getElementById('more-panel')!;
-    expect(panel.querySelectorAll('input')).toHaveLength(0);
-    const link = panel.querySelector<HTMLAnchorElement>('a[href="/settings"]')!;
-    expect(document.activeElement).toBe(link);
+    const link = document.querySelector('.bottom-nav a[href="/settings"]')!;
     fireEvent.click(link);
     expect(onNavigate).toHaveBeenCalledWith('/settings');
-    expect(document.getElementById('more-panel')).toBeNull();
+  });
+
+  it('prevents a second sign out while leaving', () => {
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
+    const onSignOut = vi.fn();
+    page({ onSignOut, leaving: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Signing out…' }));
+    expect(onSignOut).not.toHaveBeenCalled();
   });
 });

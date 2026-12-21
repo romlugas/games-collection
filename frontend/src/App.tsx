@@ -559,7 +559,6 @@ function AppContent({ onSignOut, leaving, appearance }: {
         onAdd={(kind) => (kind === 'game' ? openAdd() : setConsoleDialog(path === '/wishlist' ? { status: 'wishlist' } : {}))}
         searchNoun={path === '/consoles' || (path === '/wishlist' && wlTab === 'consoles') ? 'consoles' : 'games'}
         counts={allLoaded && consolesLoaded ? navCounts(allGames, consoles) : null}
-        onSignOut={onSignOut}
         leaving={leaving}
         version={versionInfo?.version ?? null}
         badge={updateBadge}
@@ -999,6 +998,8 @@ function AppContent({ onSignOut, leaving, appearance }: {
         )}
         {path === '/settings' && (
           <SettingsPage
+            onSignOut={onSignOut}
+            leaving={leaving}
             theme={theme}
             onTheme={setTheme}
             motion={motion}
