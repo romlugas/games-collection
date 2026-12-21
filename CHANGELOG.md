@@ -2,6 +2,21 @@
 
 Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z` live on `main`.
 
+## 0.15.0
+
+### Added
+
+- The console catalogue includes 81 local hardware images and source credits. Each unit can have its own photo while retaining its IGDB logo (#148).
+- A gold halo follows the mouse or pen on game and console cards (#147).
+
+### Changed
+
+- Console cards show larger images without hover zoom. The condition badge stays on the detail page.
+
+### Upgrade
+
+- Stop the app and back up the entire `data/` directory before upgrading. SQLite migration 6 adds the nullable `consoles.photo_url` column at startup. No changes to Compose, the data volume or environment variables are required.
+
 ## 0.14.0
 
 ### Changed
