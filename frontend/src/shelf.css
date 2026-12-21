@@ -91,7 +91,8 @@ table.games .quick-menu { z-index: 15; }
 .np-head .n { color: var(--muted); font-size: 14px; font-weight: 600; }
 .np-head .btn { margin-left: auto; align-self: center; }
 .np-chevron.up { rotate: 180deg; }
-.np-row { min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 290px); gap: 18px; overflow-x: auto; padding: 4px 4px 10px; margin: -4px -4px 0; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.np-row { min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 290px); gap: 18px; overflow-x: auto; scrollbar-width: none; padding: 4px 4px 10px; margin: -4px -4px 0; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.np-row::-webkit-scrollbar { display: none; }
 .np-row[hidden] { display: none; }
 .np-card { position: relative; display: grid; gap: 8px; align-content: start; scroll-snap-align: start; }
 .np-card > .status { position: absolute; top: 8px; left: 8px; z-index: 1; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
