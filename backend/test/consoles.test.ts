@@ -22,7 +22,7 @@ describe('migration 3', () => {
     ).run();
     migrate(db);
     migrate(db); // idempotent
-    expect(db.pragma('user_version', { simple: true })).toBe(5);
+    expect(db.pragma('user_version', { simple: true })).toBe(6);
     expect((db.prepare('SELECT COUNT(*) AS n FROM games').get() as { n: number }).n).toBe(1);
     expect((db.prepare('SELECT COUNT(*) AS n FROM consoles').get() as { n: number }).n).toBe(0);
     db.close();
@@ -30,6 +30,15 @@ describe('migration 3', () => {
 });
 
 describe('consoles CRUD', () => {
+  it('uses a unique edition match for display only and respects explicit model selection', async () => {
+    const old = (await post({ platform: 'PS3', edition: 'Slim 120GB', status: 'owned' })).json();
+    expect(old).toMatchObject({ model: null, modelLabel: null, photoModel: 'ps3-slim', edition: 'Slim 120GB' });
+    const selected = (await patch(old.id, { model: 'ps3-original' })).json();
+    expect(selected).toMatchObject({ photoModel: 'ps3-original', edition: 'Slim 120GB' });
+    const ambiguous = await post({ platform: 'Game Boy Advance', edition: 'SP', status: 'owned' });
+    expect(ambiguous.json()).toMatchObject({ model: null, photoModel: null });
+  });
+
   it('creates with defaults and returns the full shape', async () => {
     const res = await post({ platform: '  PS5 ', status: 'owned' });
     expect(res.statusCode).toBe(201);

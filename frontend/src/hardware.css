@@ -48,7 +48,6 @@
   background: var(--surface);
 }
 .hardware .ccard .card-link { border-radius: inherit; }
-.hardware .ccard:is(:hover, :focus-within), .wishes .w-card:is(:hover, :focus-within) { border-color: var(--accent); box-shadow: var(--cover-shadow); }
 .hardware .ccard .quick { opacity: 1; display: block; right: 6px; top: 6px; }
 .hardware .ccard .quick .icon-btn { width: 44px; height: 44px; border-radius: 50%; min-width: 44px; background: var(--surface); }
 .hardware .ccard .card-body { padding: 14px; align-content: start; gap: 7px; }
@@ -69,6 +68,20 @@
     linear-gradient(140deg, hsl(var(--h) 46% 25%), #141421);
 }
 .hardware-art { width: 100%; height: 100%; position: absolute; inset: 0; }
+.ctile.console-photo {
+  background: radial-gradient(ellipse at 50% 30%, hsl(var(--h) 54% 66% / .62), transparent 76%),
+    linear-gradient(140deg, hsl(var(--h) 42% 32%), #171624);
+}
+.console-photo-img {
+  object-fit: contain;
+  box-sizing: border-box;
+  filter: drop-shadow(0 6px 6px #09071855);
+}
+.console-photo .console-photo-img { inset: 11% 0 auto; height: 78%; padding-inline: 5%; }
+:is(.ccard, .w-card.is-console) .console-photo-img { top: 7%; height: 86%; padding-inline: 2.5%; }
+.console-photo.sm .console-photo-img { filter: drop-shadow(0 2px 2px #09071855); }
+.console-brand { width: 96px; }
+.cmeta a { color: var(--accent-text); text-underline-offset: 3px; }
 .hardware .ccard > :is(.ctile, .cplate) { aspect-ratio: 16 / 9; width: 100%; border-radius: var(--ss-radius-machine) var(--ss-radius-machine) 0 0; box-shadow: none; transform: none; }
 .hardware .ccard .hardware-art { width: 90%; }
 .hardware .ccard .cplate-fit { margin-right: 36px; }

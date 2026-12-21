@@ -35,8 +35,8 @@
   border-radius: var(--ss-radius-panel);
   align-content: stretch;
   isolation: isolate;
+  overflow: clip;
 }
-.library .np-card::before { content: none; }
 .library .np-card .shelf-cover {
   position: absolute;
   right: 0;
@@ -46,7 +46,6 @@
   box-shadow: none;
   mask-image: linear-gradient(90deg, transparent, black 64%);
   object-position: center 47%;
-  transform: none;
 }
 .library .np-card .missing { background: linear-gradient(120deg, #332841, #544368); color: #f3d9a6; }
 .library .np-card .shelf-cover.missing .missing-symbol { width: 78px; height: 78px; margin-left: 40%; }
@@ -68,7 +67,6 @@
 .library .np-card .btn .btn-text { display: inline; }
 .library .np-card .card-link { border-radius: inherit; }
 .library .np-card .card-link:focus-visible { outline-offset: -3px; outline-color: #ffda98; }
-.library .np-card:has(.card-link:hover) .card-title { text-decoration: underline; text-underline-offset: 4px; }
 
 /* Filter toolbar, mobile sheet and empty states. */
 .library .fbar {
@@ -112,7 +110,6 @@
 .card-tools { display: flex; align-items: center; justify-content: space-between; align-self: end; margin-right: -6px; }
 .card-tools .quick-wrap { position: relative; z-index: 3; }
 .library .card-link { border-radius: var(--ss-radius-machine); }
-.library .card:has(.card-link:hover), .library .card:focus-within { box-shadow: 0 0 0 1px var(--accent), var(--cover-shadow); }
 .shelf-cover.missing { gap: 8px; align-content: center; }
 .shelf-cover.missing .missing-symbol { width: 34px; height: 34px; }
 .library .card .missing, .library .thumb .missing {

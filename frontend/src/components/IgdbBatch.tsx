@@ -12,7 +12,7 @@ import {
 import type { PlateTone } from '../logoModel';
 import type { Console, Game } from '../types';
 import { ConfirmDelete } from './ConfirmDelete';
-import { ConsoleMedia } from './ConsoleMedia';
+import { ConsoleLogo } from './ConsoleMedia';
 import { Cover } from './Cover';
 import { IgdbCoverPicker, IgdbLogoPicker, PreviewPlate, PreviewToggle } from './IgdbPickers';
 import { Modal } from './Modal';
@@ -586,7 +586,7 @@ function ReviewRow({ row, preview, retrying, onTick, onChoose, onSearch, onTryAg
 
 function Thumb({ row, image, preview }: { row: Row; image?: { game?: Game; console?: Console }; preview: PlateTone }) {
   if (row.item.kind === 'console') {
-    if (image?.console) return <ConsoleMedia console={image.console} size="sm" />;
+    if (image?.console) return <ConsoleLogo console={image.console} size="sm" />;
     return row.choice ? <PreviewPlate url={row.choice.previewUrl} tone={preview} /> : null;
   }
   const src = image?.game?.coverUrl ?? row.choice?.previewUrl ?? null;

@@ -15,9 +15,8 @@
 .cplate.sm .cplate-fit { inset: 14% 10% 20%; }
 /* Remote previews cannot be cropped: IGDB's own transparent margins are the padding. */
 .cplate.preview .cplate-fit { inset: 2% 4%; }
-.ccard .cplate { box-shadow: var(--cover-shadow); transition: transform var(--dur-fast) var(--ease-out); }
+.ccard .cplate { box-shadow: var(--cover-shadow); }
 .ccard .cplate.light { box-shadow: var(--cover-shadow), inset 0 0 0 1px rgb(16 20 30 / .10); }
-.ccard:hover .cplate, .ccard:focus-within .cplate { transform: translateY(calc(-3px * var(--m-move))); }
 .cdetail-side .cplate { box-shadow: var(--pop-shadow); }
 .cdetail-actions .ig-wide-btn { grid-column: 1 / -1; }
 .w-card.is-console .cplate { align-self: start; }

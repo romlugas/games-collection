@@ -1,7 +1,6 @@
 /* Wishlist page: horizontal cards. Adapted from design/wishlist.html. */
 .w-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; margin-top: 20px; }
 .w-card { position: relative; display: grid; grid-template-columns: 112px 1fr; gap: 16px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
-.w-card:hover { border-color: var(--border-strong, var(--border)); }
 .w-cover { min-width: 0; }
 .w-body { min-width: 0; display: grid; gap: 6px; align-content: start; }
 .w-actions { position: relative; z-index: 3; display: flex; gap: 6px; align-items: center; margin-top: 4px; }

@@ -1,21 +1,37 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { consoleHue } from '../consoleModel';
 import { useLogoInfo } from '../logoImage';
-import type { Console } from '../types';
+import { photoOptions, type ConsolePicture } from '../consolePhotos';
 import { ConsoleTile } from './ConsoleParts';
 
 type Size = 'lg' | 'sm';
 
-/**
- * ADR-19: a console's picture. With a logo: the logo on a neutral plate chosen from its own ink (same in both
- * themes), a thin band in the family colour, cropped to its visible pixels. Without: the generated tile.
- * Decorative: the platform is always written next to it.
- */
-export function ConsoleMedia({ console: c, size }: { console: Pick<Console, 'platform' | 'edition' | 'imageUrl'> & Partial<Pick<Console, 'modelLabel'>>; size?: Size }) {
+type MediaProps = { console: ConsolePicture; size?: Size };
+
+export function ConsoleMedia({ console: c, size }: MediaProps) {
+  const urls = photoOptions(c);
+  // A new selection must retry from the first candidate even after a broken image.
+  return <Photo key={urls.join('|')} urls={urls} console={c} size={size} />;
+}
+
+function Photo({ console: c, urls, size }: MediaProps & { urls: string[] }) {
+  const [index, setIndex] = useState(0);
+  const url = urls[index];
+  if (!url) return <ConsoleLogo console={c} size={size} />;
+  return (
+    <div className={`ctile console-photo${size ? ' ' + size : ''}`} style={{ '--h': consoleHue(c.platform) } as CSSProperties} aria-hidden="true">
+      <img key={url} className="hardware-art console-photo-img" src={url} alt=""
+        loading={size === 'lg' ? 'eager' : 'lazy'} onError={() => setIndex(index + 1)} />
+    </div>
+  );
+}
+
+// Logo management always shows the actual IGDB image, independently of the photo.
+export function ConsoleLogo({ console: c, size }: MediaProps) {
   return c.imageUrl ? <LogoPlate url={c.imageUrl} console={c} size={size} /> : <ConsoleTile console={c} size={size} />;
 }
 
-function LogoPlate({ url, console: c, size }: { url: string; console: Pick<Console, 'platform' | 'edition'> & Partial<Pick<Console, 'modelLabel'>>; size?: Size }) {
+function LogoPlate({ url, console: c, size }: MediaProps & { url: string }) {
   const info = useLogoInfo(url);
   if (info === 'failed') return <ConsoleTile console={c} size={size} />;
   const crop = info?.crop;

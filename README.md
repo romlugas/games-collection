@@ -591,7 +591,7 @@ Open a game's sheet and use **Link to RAWG** (the game has no RAWG link, for exa
 Optional. [IGDB](https://www.igdb.com/) is used for **images only: game covers and console logos**. RAWG stays the source of search, game details (title, release date, genres, description) and RAWG links: IGDB never changes them. It works with or without a RAWG key.
 
 - **Game covers:** open a game's sheet and use **Choose cover (IGDB)**.
-- **Console logos:** open a console's sheet and use **Choose logo (IGDB)**. These are platform logos, not photos of your hardware. A console without a logo keeps the usual tile.
+- Open a console's sheet and use **Choose logo (IGDB)** to add a secondary logo. Changing the logo preserves the hardware photo.
 - **Fill the gaps:** **Settings → IGDB images → Find missing images…** searches for games without a cover and consoles without a logo. You review the matches, and nothing is saved before you confirm.
 - **Your covers are safe:** the batch never replaces an existing image, refreshing or relinking with RAWG keeps an IGDB cover, and replacing a photo you uploaded asks for confirmation.
 - **Storage:** chosen images are downloaded into `data/covers/`. The picker loads its previews directly from `images.igdb.com`.
@@ -630,6 +630,8 @@ Since 0.11.0 a console can have a **model** (for example PS3 Slim, Game Boy Adva
 - **Games.** Games still link to your consoles by platform only: a PS3 game shows on every PS3 you own. There is no per-game console.
 - **Statistics.** "Consoles owned" counts units and also shows the number of platforms. "Games per platform" has one bar per platform.
 - **Add another.** On a console's sheet or its card menu, **Add another PS3** opens the Add dialog filled in from that unit (platform, model, edition / colour, status, condition, accessories, estimated value). Serial number, purchase date, price and notes are left empty. If the unit has a logo, the new one gets its own copy, so deleting one never removes the other's logo. Nothing is created until you save.
+- Each model has a local [hardware image and source credit](frontend/public/consoles/credits.html). Changing the model updates the preview. For older entries without a model, a single matching edition alias can select an image without editing the record. Otherwise the app shows a representative unit for the platform, then the IGDB logo or an illustration if photos are unavailable.
+- Use **Add personal photo** on the console sheet to override the catalogue image for one unit. JPG, PNG and WebP files up to 5 MiB are stored in the same data folder as covers. **Remove photo** restores the automatic image. **Add another** leaves the personal photo behind.
 - **Logos.** In **Choose logo (IGDB)**, the logo that matches the unit's model is listed first as **Matches your model**. A logo you chose is never replaced automatically.
 - **Match models (one-time review).** After the upgrade, existing consoles keep exactly what you typed. The Consoles page shows a banner "N consoles could get a model" with a **Review** button. The review lists one row per console, before and after. Confident rows are ticked and unclear ones (several possible models) are not, until you pick a model. **Keep my text as is** sets the model and leaves the edition as you typed it. Nothing is written until you apply, and consoles you leave alone keep no model, which is fine.
 - **Missing model?** Pick **Other / not listed** and put the details in Edition / colour. The list is part of the app, so a new model arrives with a new release.

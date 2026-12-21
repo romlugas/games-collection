@@ -1,4 +1,4 @@
-import { getModel } from './consoleModels.js';
+import { getModel, suggestModel } from './consoleModels.js';
 import type { DB } from './db.js';
 
 export const CONSOLE_STATUSES = ['owned', 'wishlist'] as const;
@@ -31,6 +31,9 @@ export interface Console {
   /** Platform logo stored under /covers/ (ADR-19). Not writable through create/update. */
   imageUrl: string | null;
   imageSource: 'igdb' | null;
+  photoUrl: string | null;
+  /** Display hint only. The edition and the stored model stay untouched. */
+  photoModel: string | null;
   gameCount: number;
   createdAt: string;
   updatedAt: string;
@@ -66,6 +69,7 @@ interface Row {
   accessories: string;
   image_url: string | null;
   image_source: 'igdb' | null;
+  photo_url: string | null;
   created_at: string;
   updated_at: string;
   game_count: number;
@@ -116,6 +120,8 @@ function toConsole(row: Row): Console {
     accessories,
     imageUrl: row.image_url,
     imageSource: row.image_url ? row.image_source : null,
+    photoUrl: row.photo_url,
+    photoModel: row.model ?? (row.edition ? suggestModel(row)?.model ?? null : null),
     gameCount: row.game_count,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -178,6 +184,12 @@ export class ConsoleRepository {
     const info = this.db
       .prepare('UPDATE consoles SET image_url = ?, image_source = ?, updated_at = ? WHERE id = ?')
       .run(imageUrl, imageUrl === null ? null : 'igdb', new Date().toISOString(), id);
+    return info.changes ? this.get(id) : undefined;
+  }
+
+  setPhoto(id: number, url: string | null): Console | undefined {
+    const info = this.db.prepare('UPDATE consoles SET photo_url = ?, updated_at = ? WHERE id = ?')
+      .run(url, new Date().toISOString(), id);
     return info.changes ? this.get(id) : undefined;
   }
 

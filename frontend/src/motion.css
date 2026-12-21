@@ -5,16 +5,52 @@
 @keyframes m-fade-in { from { opacity: 0; } }
 @keyframes m-fade-out { to { opacity: 0; } }
 
-/* Card hover: a pre-drawn shadow layer whose opacity changes (box-shadow is never transitioned). */
-.card::before, .np-card::before {
-  content: ""; position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 3 / 4; border-radius: var(--cover-radius);
-  box-shadow: var(--pop-shadow); opacity: 0; pointer-events: none;
-  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+/* One light source for the surface, the gold rim and the soft cast outside it. */
+.card-link, table.games .thumb {
+  --halo-size: 175px;
+  --halo-gold: #ffda98;
+  --halo-x: 50%;
+  --halo-y: 50%;
 }
-.np-card::before { aspect-ratio: 16 / 9; }
-.card .shelf-cover, .np-card .shelf-cover { position: relative; transition: transform var(--dur-fast) var(--ease-out); }
-.card:hover::before, .np-card:hover::before { opacity: 1; transform: translateY(calc(-3px * var(--m-move))); }
-.card:hover .shelf-cover, .np-card:hover .shelf-cover { transform: translateY(calc(-3px * var(--m-move))); }
+:root[data-obsidian="light"] :is(.card, .ccard, .w-card) > .card-link,
+:root[data-obsidian="light"] table.games .thumb { --halo-gold: #cf841a; }
+.library .np-card > .card-link { --halo-size: 230px; }
+table.games .thumb { position: relative; border-radius: 8px; --halo-size: 38px; }
+.card-link::before, .card-link::after,
+:where(table.games) .thumb::before, :where(table.games) .thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+:is(.ccard, .w-card) > .card-link::before, :is(.ccard, .w-card) > .card-link::after { inset: -1px; }
+.card-link::before, :where(table.games) .thumb::before {
+  background: radial-gradient(circle var(--halo-size) at var(--halo-x) var(--halo-y), #ffda984a, transparent);
+}
+.card-link::after, :where(table.games) .thumb::after {
+  box-shadow: inset 0 0 0 2px var(--halo-gold),
+    0 0 10px color-mix(in srgb, var(--halo-gold) 55%, transparent),
+    0 0 26px color-mix(in srgb, var(--halo-gold) 38%, transparent);
+  /* Extend the mask past the rim so the shadow can fade outside the card.
+     The card occupies the middle half of each axis in this larger mask. */
+  mask-image: radial-gradient(circle var(--halo-size) at calc(25% + var(--halo-x) / 2) calc(25% + var(--halo-y) / 2), black 16%, transparent);
+  mask-size: 200% 200%;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-clip: no-clip;
+}
+.library .np-card > .card-link::after {
+  box-shadow: inset 0 0 0 2px var(--halo-gold), inset 0 0 24px #ffda9870;
+}
+:is(.card-link, .thumb)[data-lit]::before, :is(.card-link, .thumb)[data-lit]::after { opacity: 1; }
+:root[data-motion] :is(.card-link, .thumb)[data-lit]::before { opacity: 0; }
+:root[data-motion] :is(.card-link, .thumb)[data-lit]::after {
+  mask-image: none;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
 
 /* Button and chip press */
 .btn, .chip, .icon-btn { transition: transform var(--dur-fast) var(--ease-out); }
