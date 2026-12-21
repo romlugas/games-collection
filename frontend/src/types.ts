@@ -1,15 +1,27 @@
-export const STATUSES = ['owned', 'wishlist', 'playing', 'completed'] as const;
-export type Status = (typeof STATUSES)[number];
+export const OWNERSHIP = ['owned', 'wishlist'] as const;
+export type Ownership = (typeof OWNERSHIP)[number];
+export const PROGRESS = [
+  'unplayed', 'backlog', 'playing', 'on-hold', 'completed', 'completed-100', 'dropped', 'replaying',
+] as const;
+export type Progress = (typeof PROGRESS)[number];
 
-/** ADR-11: the Collection page and its status filter cover these; wishlist games live on the Wishlist page. */
-export const COLLECTION_STATUSES = ['owned', 'playing', 'completed'] as const satisfies readonly Status[];
+// "unset" is a filter for missing progress, never a stored value.
+export const COLLECTION_STATUSES = [...PROGRESS, 'unset'] as const;
 export type CollectionStatus = (typeof COLLECTION_STATUSES)[number];
+export type Status = Ownership | CollectionStatus;
 
 export const STATUS_LABELS: Record<Status, string> = {
   owned: 'Owned',
   wishlist: 'Wishlist',
+  unplayed: 'Unplayed',
+  backlog: 'Backlog',
   playing: 'Playing',
+  'on-hold': 'On Hold',
   completed: 'Completed',
+  'completed-100': '100% Completed',
+  dropped: 'Dropped',
+  replaying: 'Replaying',
+  unset: 'Not set',
 };
 
 export const SORT_FIELDS = [
@@ -39,7 +51,8 @@ export interface Game {
   id: number;
   title: string;
   platform: string;
-  status: Status;
+  status: Ownership;
+  progress: Progress | null;
   rating: number | null;
   notes: string | null;
   coverUrl: string | null;
@@ -60,7 +73,8 @@ export interface GameList {
 export interface GameInput {
   title: string;
   platform: string;
-  status: Status;
+  status: Ownership;
+  progress?: Progress | null;
   rating?: number | null;
   notes?: string | null;
   rawgId?: number | null;
@@ -151,7 +165,7 @@ export interface VersionInfo {
 export interface Filters {
   q: string;
   platform: string;
-  status: Status[];
+  status: CollectionStatus[];
   genre: string[];
   sort: SortField;
   order: Order;
@@ -222,7 +236,7 @@ export interface Console {
   /** Optional for older servers. Personal photos are never copied with the logo. */
   photoUrl?: string | null;
   photoModel?: string | null;
-  /** Games in the Collection (owned, playing, completed) with exactly the same platform. */
+  /** Games in the Collection (owned games only) with exactly the same platform. */
   gameCount: number;
   createdAt: string;
   updatedAt: string;

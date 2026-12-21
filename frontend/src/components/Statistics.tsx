@@ -139,7 +139,7 @@ export function Statistics({ games, consoles = [], onGoCollection, onGoConsoles 
       <section className="panel span-8" aria-labelledby="st-status">
         <div className="chart-h">
           <h2 id="st-status">By status</h2>
-          <p className="panel-sub">All {s.all} games, including the wishlist</p>
+          <p className="panel-sub">Owned games only</p>
         </div>
         <div className="status-breakdown">
           <div className="status-ring" aria-hidden="true">
@@ -147,14 +147,14 @@ export function Statistics({ games, consoles = [], onGoCollection, onGoConsoles 
               {s.byStatus.map(({status, count}, i) => {
                 if (!count) return null;
                 const start = s.byStatus.slice(0, i).reduce((n, r) => n + r.count, 0);
-                const length = count / s.all * 100;
-                const gap = count === s.all ? 0 : Math.min(.65, length / 4);
+                const length = count / s.collection * 100;
+                const gap = count === s.collection ? 0 : Math.min(.65, length / 4);
                 return <circle key={status} cx="60" cy="60" r="52" pathLength="100"
                   stroke={`var(--${status})`} strokeDasharray={`${length - gap} 100`}
-                  strokeDashoffset={-start / s.all * 100} transform="rotate(-90 60 60)" />;
+                  strokeDashoffset={-start / s.collection * 100} transform="rotate(-90 60 60)" />;
               })}
             </svg>
-            <strong>{s.all}</strong>
+            <strong>{s.collection}</strong>
           </div>
           <ul className="legend">
             {s.byStatus.map(r => (
@@ -162,7 +162,7 @@ export function Statistics({ games, consoles = [], onGoCollection, onGoConsoles 
                 <span className="sw" style={{ background: `var(--${r.status})` }} aria-hidden="true" />
                 {STATUS_LABELS[r.status]}
                 <b className="tnum">{r.count}</b>
-                <span className="muted tnum">{share.format(r.count / s.all)}</span>
+                <span className="muted tnum">{share.format(s.collection ? r.count / s.collection : 0)}</span>
               </li>
             ))}
           </ul>
@@ -176,14 +176,15 @@ export function Statistics({ games, consoles = [], onGoCollection, onGoConsoles 
         <div className="meter" role="img" aria-label={`${s.completedPct}% of the collection completed`}>
           <span style={{ width: `${s.completedPct}%` }} />
         </div>
+        <span className="note">Includes 100% Completed and Replaying</span>
       </section>
       <section className="panel tile span-3" aria-label="Playing now">
         <Metric label="Playing now" value={s.playing.length} />
         <span className="note">{playingNames}</span>
       </section>
-      <section className="panel tile span-3" aria-label="Not started">
-        <Metric label="Not started (owned)" value={s.backlog} />
-        <span className="note">Your backlog</span>
+      <section className="panel tile span-3" aria-label="Backlog">
+        <Metric label="Backlog" value={s.backlog} />
+        <span className="note">Planned for later</span>
       </section>
       <section className="panel tile span-3" aria-label="Average rating">
         <span className="lbl">Average rating</span>

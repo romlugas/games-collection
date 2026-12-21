@@ -88,6 +88,39 @@ const migrations: string[] = [
   `,
   // 6: a personal photo belongs to one unit, independently of its IGDB logo.
   `ALTER TABLE consoles ADD COLUMN photo_url TEXT;`,
+  // 7: status records ownership only. Legacy owned games have unknown progress.
+  `
+  CREATE TABLE games_new (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    title        TEXT    NOT NULL,
+    platform     TEXT    NOT NULL,
+    status       TEXT    NOT NULL CHECK (status IN ('owned', 'wishlist')),
+    progress     TEXT CHECK (progress IS NULL OR (status = 'owned' AND progress IN (
+                   'unplayed', 'backlog', 'playing', 'on-hold', 'completed', 'completed-100', 'dropped', 'replaying'
+                 ))),
+    rating       INTEGER CHECK (rating IS NULL OR (rating BETWEEN 1 AND 10)),
+    notes        TEXT,
+    cover_url    TEXT,
+    rawg_id      INTEGER,
+    release_date TEXT,
+    genres       TEXT    NOT NULL DEFAULT '[]',
+    description  TEXT,
+    created_at   TEXT    NOT NULL,
+    updated_at   TEXT    NOT NULL,
+    cover_source TEXT    CHECK (cover_source IS NULL OR cover_source IN ('rawg', 'upload', 'igdb'))
+  );
+  INSERT INTO games_new (id, title, platform, status, progress, rating, notes, cover_url, rawg_id, release_date, genres, description, created_at, updated_at, cover_source)
+    SELECT id, title, platform,
+           CASE WHEN status = 'wishlist' THEN 'wishlist' ELSE 'owned' END,
+           CASE WHEN status IN ('playing', 'completed') THEN status END,
+           rating, notes, cover_url, rawg_id, release_date, genres, description, created_at, updated_at, cover_source FROM games;
+  DELETE FROM sqlite_sequence WHERE name = 'games_new';
+  INSERT INTO sqlite_sequence (name, seq) SELECT 'games_new', seq FROM sqlite_sequence WHERE name = 'games';
+  DROP TABLE games;
+  ALTER TABLE games_new RENAME TO games;
+  CREATE INDEX idx_games_platform ON games (platform);
+  CREATE INDEX idx_games_status ON games (status);
+  `,
 ];
 
 /** Applies the pending migrations. `target` stops earlier (tests build old databases with it). */

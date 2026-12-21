@@ -65,6 +65,11 @@ describe('initialRow', () => {
     expect(r.status).toBe('owned');
     expect(r.unsure).toBe(false);
   });
+  it('only submits progress for owned games', () => {
+    const row = { ...initialRow(cand(), []), progress: 'on-hold' as const };
+    expect(toGameInput(row)).toMatchObject({ status: 'owned', progress: 'on-hold' });
+    expect(toGameInput({ ...row, status: 'wishlist' })).not.toHaveProperty('progress');
+  });
   it('leaves an unsure match unticked and tags it', () => {
     const r = initialRow(cand({ preselected: false }), []);
     expect(r.checked).toBe(false);

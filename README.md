@@ -2,7 +2,9 @@
 
 A self-hosted manager for your video game collection, built to run on a **Synology NAS** (DSM 7, Container Manager) or any Docker host.
 
-- Track every game you own or want: title, platform, status (`owned`, `wishlist`, `playing`, `completed`), a 1–10 rating and notes.
+- Keep each game in **Owned** or **Wishlist**. Owned games can have a separate status of **Unplayed**, **Backlog**, **Playing**, **On Hold**, **Completed**, **100% Completed**, **Dropped** or **Replaying**. You can also leave it unset, rate the game from 1 to 10 and add notes.
+- **Now playing** shows Playing and Replaying. The completion rate includes Completed, 100% Completed and Replaying. Moving a game to the wishlist clears its progress.
+- On upgrade, Playing and Completed games keep their progress and become Owned. Existing Owned games have no progress set. Use the **Not set** filter to review them.
 - Track your consoles too, owned or wished: model, condition, accessories, price paid and estimated value, with the serial number hidden until you choose to show it. Each console shows how many of your games share its platform.
 - **Platforms** for games and consoles: Sony PlayStation, Nintendo, **Xbox** (Xbox, Xbox 360, Xbox One, Xbox Series X|S) and **Sega** (Master System, Mega Drive, Mega-CD, 32X, Saturn, Dreamcast, Game Gear), with console models for each ([section 16](#16-console-models-and-editions)).
 - Search, filter by status, platform or genre, and sort the collection (by rating too). Works on a phone too.

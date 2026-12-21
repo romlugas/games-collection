@@ -458,8 +458,8 @@ describe('migration 4', () => {
     expect(() => db.exec("UPDATE games SET cover_source = 'igdb'")).toThrow();
     const indexesBefore = indexes(db);
 
-    migrate(db);
-    migrate(db); // idempotent
+    migrate(db, 6);
+    migrate(db, 6); // idempotent
 
     expect(db.pragma('user_version', { simple: true })).toBe(6);
     expect(db.prepare('SELECT * FROM games ORDER BY id').all()).toEqual(games);
@@ -481,7 +481,7 @@ describe('migration 4', () => {
       insert(db, 'a', null, null);
       db.exec('DELETE FROM games');
     }
-    migrate(db);
+    migrate(db, 6);
     expect(insert(db, 'next', null, null).lastInsertRowid).toBe(had ? 2 : 1);
     db.close();
   });

@@ -19,7 +19,7 @@ describe('readUrl', () => {
     expect(s.filters).toMatchObject({
       q: 'zelda',
       platform: 'Switch',
-      status: ['playing', 'owned'],
+      status: ['playing', 'unset'],
       genre: ['RPG', 'Action'],
       sort: 'rating',
       order: 'desc',
@@ -76,7 +76,7 @@ describe('buildUrl', () => {
       ...DEFAULT_FILTERS,
       q: 'a b&c',
       platform: 'PS5',
-      status: ['owned', 'completed'] as const,
+      status: ['unset', 'completed'] as const,
       genre: ['Role-playing', 'Action'],
       sort: 'releaseDate' as const,
       order: 'desc' as const,

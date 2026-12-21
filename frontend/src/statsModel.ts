@@ -1,6 +1,6 @@
 import { selectNowPlaying } from './nowPlaying';
 import { consoleName, owned, wished } from './consoleModel';
-import { COLLECTION_STATUSES, STATUSES, type Console, type Game, type Status } from './types';
+import { COLLECTION_STATUSES, type Console, type Game, type CollectionStatus } from './types';
 
 export interface Count {
   label: string;
@@ -11,7 +11,7 @@ export interface Stats {
   collection: number;
   wishlist: number;
   all: number;
-  byStatus: { status: Status; count: number }[];
+  byStatus: { status: CollectionStatus; count: number }[];
   completed: number;
   completedPct: number;
   playing: Game[];
@@ -68,19 +68,19 @@ export function ratingDistribution(games: Game[]): Count[] {
 
 /** ADR-2: everything is computed client-side from the full game list. Platform, genre, rating and month cover the collection only (ADR-11). */
 export function computeStats(games: Game[], now = new Date()): Stats {
-  const coll = games.filter((g) => (COLLECTION_STATUSES as readonly string[]).includes(g.status));
-  const count = (s: Status) => games.filter((g) => g.status === s).length;
+  const coll = games.filter((g) => g.status === 'owned');
+  const count = (s: CollectionStatus) => coll.filter((g) => (g.progress ?? 'unset') === s).length;
   const rated = coll.filter((g) => g.rating != null);
-  const completed = count('completed');
+  const completed = count('completed') + count('completed-100') + count('replaying');
   return {
     collection: coll.length,
-    wishlist: count('wishlist'),
+    wishlist: games.length - coll.length,
     all: games.length,
-    byStatus: STATUSES.map((status) => ({ status, count: count(status) })),
+    byStatus: COLLECTION_STATUSES.map((status) => ({ status, count: count(status) })),
     completed,
     completedPct: coll.length ? Math.round((completed / coll.length) * 100) : 0,
     playing: selectNowPlaying(games),
-    backlog: count('owned'),
+    backlog: count('backlog'),
     rated: rated.length,
     avgRating: rated.length ? rated.reduce((s, g) => s + (g.rating ?? 0), 0) / rated.length : null,
     platforms: tally(coll.map((g) => g.platform)),
@@ -122,7 +122,7 @@ export function computeConsoleStats(consoles: Console[], games: Game[]): Console
   if (consoles.length === 0) return null;
   const mine = owned(consoles);
   const platforms = new Set(mine.map((c) => c.platform));
-  const coll = games.filter((g) => (COLLECTION_STATUSES as readonly string[]).includes(g.status));
+  const coll = games.filter((g) => g.status === 'owned');
   const withConsole = coll.filter((g) => platforms.has(g.platform));
   let paid = 0, paidCount = 0, value = 0, valueCount = 0, pairPaid = 0, pairValue = 0, pairs = 0;
   for (const c of mine) {

@@ -57,7 +57,7 @@ it('retries the image when a broken cover is replaced', () => {
 });
 
 it('remembers the collapsed playing row without losing the completion action', () => {
-  const current = game({ status: 'playing' });
+  const current = game({ progress: 'playing' });
   const props = { games: [current], onDone: vi.fn(), onOpen: vi.fn() };
   const { unmount } = render(<NowPlaying {...props} />);
   fireEvent.click(screen.getByRole('button', { name: 'Hide' }));

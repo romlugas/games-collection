@@ -5,6 +5,8 @@ import {
   isPickedCover,
   SORT_FIELDS,
   STATUSES,
+  PROGRESS,
+  type ProgressFilter,
   type Game,
   type GameFields,
   type GameRepository,
@@ -53,6 +55,7 @@ const editableProps = {
   title: nonBlank,
   platform: { ...nonBlank, maxLength: 100 },
   status: { type: 'string', enum: STATUSES },
+  progress: { type: ['string', 'null'], enum: [...PROGRESS, null] },
   rating,
   notes: nullableText,
   rawgId,
@@ -72,13 +75,17 @@ type Body = Partial<Omit<GameFields, 'coverUrl' | 'coverSource'>>;
 const EDITABLE = Object.keys(editableProps) as (keyof Body)[];
 
 /** Keeps only client-writable fields (id, coverUrl and timestamps are server-managed). */
-function clean(body: Body): Body {
+function clean(body: Body, currentStatus?: Status): Body {
   const out: Body = {};
   for (const key of EDITABLE) {
     if (body[key] !== undefined) (out as Record<string, unknown>)[key] = body[key];
   }
   if (typeof out.title === 'string') out.title = out.title.trim();
   if (typeof out.platform === 'string') out.platform = out.platform.trim();
+  if ((out.status ?? currentStatus) === 'wishlist' && out.progress != null) {
+    throw new HttpError(400, 'body/progress is only available for owned games');
+  }
+  if (out.status === 'wishlist') out.progress = null;
   return out;
 }
 
@@ -141,6 +148,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
       q?: string;
       platform?: string;
       status?: string;
+      progress?: string;
       genre?: string;
       minRating?: number;
       sort?: SortField;
@@ -156,6 +164,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
             q: { type: 'string', maxLength: 500 },
             platform: { type: 'string', maxLength: 100 },
             status: { type: 'string', maxLength: 200 },
+            progress: { type: 'string', maxLength: 200 },
             genre: { type: 'string', maxLength: 1000 },
             minRating: { type: 'integer', minimum: 1, maximum: 10 },
             sort: { type: 'string', enum: SORT_FIELDS },
@@ -178,6 +187,11 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
         }
         statuses = parts as Status[];
       }
+      const progress = req.query.progress?.split(',').map(s => s.trim()).filter(Boolean);
+      const allowed: readonly string[] = [...PROGRESS, 'unset'];
+      if (progress?.some(s => !allowed.includes(s))) {
+        throw new HttpError(400, `querystring/progress must be one of: ${allowed.join(', ')}`);
+      }
       const genres = genre
         ?.split(',')
         .map((g) => g.trim())
@@ -186,6 +200,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
         q: q?.trim() || undefined,
         platform: platform || undefined,
         statuses,
+        progress: progress as ProgressFilter[] | undefined,
         genres,
         minRating,
         sort,
@@ -238,9 +253,9 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
     },
     async (req) => {
       assertReleaseDate(req.body);
-      const game = repo.update(req.params.id, clean(req.body ?? {}));
-      if (!game) throw new HttpError(404, 'Game not found');
-      return game;
+      const current = repo.get(req.params.id);
+      if (!current) throw new HttpError(404, 'Game not found');
+      return repo.update(current.id, clean(req.body ?? {}, current.status));
     },
   );
 

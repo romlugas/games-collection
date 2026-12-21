@@ -34,12 +34,12 @@ it('still shows console totals and navigation with fewer than three games', () =
 it('keeps wishlist entries out of ratings, platforms, genres and collection artwork', () => {
   const games = [
     game({id:1,status:'owned',platform:'PC',genres:['Action'],rating:5}),
-    game({id:2,status:'completed',platform:'PS5',genres:['RPG'],rating:9}),
+    game({id:2,progress:'completed',platform:'PS5',genres:['RPG'],rating:9}),
     game({id:3,status:'wishlist',platform:'Switch',genres:['Other'],rating:10,coverUrl:'/wanted.png'}),
   ];
   const {container} = render(<Statistics games={games} onGoCollection={noop} />);
   expect(container.querySelector('.hero-num')?.textContent).toBe('2');
-  expect(container.querySelector('.status-ring strong')?.textContent).toBe('3');
+  expect(container.querySelector('.status-ring strong')?.textContent).toBe('2');
   expect(container.querySelector('.stat-covers img')).toBeNull();
   expect(screen.getByLabelText('Average rating').textContent).toContain('7.0');
   expect(screen.queryByText('Switch')).toBeNull();

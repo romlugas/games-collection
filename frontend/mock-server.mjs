@@ -34,8 +34,9 @@ const igdbStatus = () => {
   return { configured: !!id, source: savedIgdb ? 'saved' : id ? 'env' : 'none', hint: id ? id.slice(-4) : null };
 };
 const DIST = join(fileURLToPath(new URL('.', import.meta.url)), 'dist');
-const STATUSES = ['owned', 'wishlist', 'playing', 'completed'];
-const SORTS = ['title', 'platform', 'status', 'rating', 'releaseDate', 'createdAt', 'updatedAt'];
+const STATUSES = ['owned', 'wishlist'];
+const PROGRESS = ['unplayed', 'backlog', 'playing', 'on-hold', 'completed', 'completed-100', 'dropped', 'replaying'];
+const SORTS = ['title', 'platform', 'status', 'progress', 'rating', 'releaseDate', 'createdAt', 'updatedAt'];
 
 const CATALOG = [
   { rawgId: 3498, title: 'Grand Theft Auto V', releaseDate: '2013-09-17', platforms: ['PC', 'PS5', 'Xbox Series S/X', 'PS4'], genres: ['Action', 'Adventure'] },
@@ -62,7 +63,7 @@ function addFromCatalog(entry, extra) {
   const id = nextId++;
   covers.set(`${id}.svg`, { type: 'image/svg+xml', data: svgCover(entry.title) });
   const g = {
-    id, title: entry.title, platform: extra.platform, status: extra.status,
+    id, title: entry.title, platform: extra.platform, status: extra.status, progress: extra.progress ?? null,
     rating: extra.rating ?? null, notes: extra.notes ?? null, coverUrl: `/covers/${id}.svg`, coverSource: 'rawg',
     rawgId: entry.rawgId, releaseDate: entry.releaseDate, genres: entry.genres,
     description: `<p>${entry.title} is a game.</p><p>This is a <b>mock</b> description from RAWG &amp; friends.</p>`,
@@ -72,16 +73,16 @@ function addFromCatalog(entry, extra) {
   return g;
 }
 
-if (!EMPTY) addFromCatalog(CATALOG[1], { platform: 'Switch', status: 'completed', rating: 10, notes: 'All shrines done' });
-if (!EMPTY) addFromCatalog(CATALOG[2], { platform: 'PC', status: 'playing', rating: 9 });
+if (!EMPTY) addFromCatalog(CATALOG[1], { platform: 'Switch', status: 'owned', progress: 'completed', rating: 10, notes: 'All shrines done' });
+if (!EMPTY) addFromCatalog(CATALOG[2], { platform: 'PC', status: 'owned', progress: 'playing', rating: 9 });
 if (!EMPTY) addFromCatalog(CATALOG[5], { platform: 'PS5', status: 'owned', rating: 7 });
-for (const [title, platform, status, rating] of EMPTY ? [] : [
+for (const [title, platform, status, rating, progress = null] of EMPTY ? [] : [
   ['Hollow Knight', 'Switch', 'wishlist', null],
-  ['Super Mario Odyssey', 'Switch', 'completed', 8],
+  ['Super Mario Odyssey', 'Switch', 'owned', 8, 'completed-100'],
   ['A Very Long Game Title That Should Wrap Nicely In The Grid Cards', 'PC', 'owned', 3],
 ]) {
   const id = nextId++;
-  games.set(id, { id, title, platform, status, rating, notes: null, coverUrl: null, coverSource: null, rawgId: null, releaseDate: null, genres: [], description: null, createdAt: now(), updatedAt: now() });
+  games.set(id, { id, title, platform, status, progress, rating, notes: null, coverUrl: null, coverSource: null, rawgId: null, releaseDate: null, genres: [], description: null, createdAt: now(), updatedAt: now() });
 }
 
 
@@ -92,7 +93,7 @@ if (!EMPTY) {
     ['Solar Passage', 'Switch 2', '2030-04-04', null],
   ]) {
     const id = nextId++;
-    games.set(id, { id, title, platform, status: 'wishlist', rating: null, notes, coverUrl: null, coverSource: null, rawgId: null, releaseDate, genres: [], description: null, createdAt: now(), updatedAt: now() });
+    games.set(id, { id, title, platform, status: 'wishlist', progress: null, rating: null, notes, coverUrl: null, coverSource: null, rawgId: null, releaseDate, genres: [], description: null, createdAt: now(), updatedAt: now() });
   }
   for (const [id, scene] of [[1,'lake'], [2,'keep'], [3,'orbit'], [5,'dunes'], [7,'lake'], [8,'orbit']]) {
     const game = games.get(id);
@@ -110,7 +111,7 @@ const withCount = (c) => ({
   ...c,
   modelLabel: modelOf(c.model)?.label ?? null,
   photoModel: c.model ?? (c.edition ? suggestModel(c)?.model ?? null : null),
-  gameCount: [...games.values()].filter((g) => g.platform === c.platform && ['owned', 'playing', 'completed'].includes(g.status)).length,
+  gameCount: [...games.values()].filter((g) => g.platform === c.platform && g.status === 'owned').length,
 });
 function addConsole(c) {
   const id = nextConsoleId++;
@@ -243,6 +244,7 @@ function validate(b, partial) {
   if (!partial || 'title' in b) if (typeof b.title !== 'string' || !b.title.trim()) return 'title is required';
   if (!partial || 'platform' in b) if (typeof b.platform !== 'string' || !b.platform.trim()) return 'platform is required';
   if (!partial || 'status' in b) if (!STATUSES.includes(b.status)) return 'status is invalid';
+  if (b.progress != null && (!PROGRESS.includes(b.progress) || b.status === 'wishlist')) return 'progress is invalid';
   if (b.releaseDate != null && b.releaseDate !== '' && (typeof b.releaseDate !== 'string' || !isRealDate(b.releaseDate))) return 'releaseDate must be YYYY-MM-DD';
   if ('genres' in b && !Array.isArray(b.genres)) return 'genres must be an array';
   if (b.rating != null && (!Number.isInteger(b.rating) || b.rating < 1 || b.rating > 10)) return 'rating must be 1-10';
@@ -525,6 +527,7 @@ const server = createServer(async (req, res) => {
   if (path === '/api/games' && req.method === 'GET') {
     const p = url.searchParams;
     const q = (p.get('q') ?? '').toLowerCase();
+    const progress = (p.get('progress') ?? '').split(',').filter(Boolean);
     const statuses = (p.get('status') ?? '').split(',').filter(Boolean);
     const genres = (p.get('genre') ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
     const minRating = p.get('minRating') ? Number(p.get('minRating')) : null;
@@ -533,6 +536,7 @@ const server = createServer(async (req, res) => {
     const items = [...games.values()]
       .filter((g) => !q || g.title.toLowerCase().includes(q) || (g.notes ?? '').toLowerCase().includes(q))
       .filter((g) => !p.get('platform') || g.platform === p.get('platform'))
+      .filter((g) => !progress.length || (g.status === 'owned' && progress.includes(g.progress ?? 'unset')))
       .filter((g) => !statuses.length || statuses.includes(g.status))
       .filter((g) => !genres.length || g.genres.some((x) => genres.includes(x.toLowerCase())))
       .filter((g) => minRating == null || (g.rating ?? 0) >= minRating)
@@ -557,7 +561,7 @@ const server = createServer(async (req, res) => {
       return send(res, 201, g);
     }
     const id = nextId++;
-    const g = { id, title: b.title.trim(), platform: b.platform.trim(), status: b.status, rating: b.rating ?? null, notes: b.notes ?? null, coverUrl: null, coverSource: null, rawgId: null, releaseDate: normDate(b.releaseDate), genres: normGenres(b.genres), description: null, createdAt: now(), updatedAt: now() };
+    const g = { id, title: b.title.trim(), platform: b.platform.trim(), status: b.status, progress: b.progress ?? null, rating: b.rating ?? null, notes: b.notes ?? null, coverUrl: null, coverSource: null, rawgId: null, releaseDate: normDate(b.releaseDate), genres: normGenres(b.genres), description: null, createdAt: now(), updatedAt: now() };
     games.set(id, g);
     return send(res, 201, g);
   }
@@ -597,9 +601,10 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET') return send(res, 200, g);
     if (req.method === 'PATCH') {
       const b = await readJson(req);
-      const e = validate(b, true);
+      const e = validate({ status: g.status, ...b }, true);
       if (e) return err(res, 400, e);
-      for (const k of ['title', 'platform', 'status', 'rating', 'notes']) if (k in b) g[k] = b[k];
+      for (const k of ['title', 'platform', 'status', 'progress', 'rating', 'notes']) if (k in b) g[k] = b[k];
+      if (g.status === 'wishlist') g.progress = null;
       if ('releaseDate' in b) g.releaseDate = normDate(b.releaseDate);
       if ('genres' in b) g.genres = normGenres(b.genres);
       g.updatedAt = now();

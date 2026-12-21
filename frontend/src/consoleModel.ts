@@ -1,4 +1,4 @@
-import { COLLECTION_STATUSES, type Console, type ConsoleModel, type Game, type ModelPlatform } from './types';
+import { type Console, type ConsoleModel, type Game, type ModelPlatform } from './types';
 import { isPcPlatform } from './platformList';
 
 type Named = Pick<Console, 'platform' | 'edition'> & Partial<Pick<Console, 'modelLabel'>>;
@@ -174,10 +174,10 @@ export function playsOn(all: Console[], platform: string, order: Map<string, num
   return sortConsoles(all.filter((c) => c.status === 'owned' && c.platform === platform), 'platform', order);
 }
 
-/** Collection games (owned, playing, completed) on a platform, most recently updated first. */
+/** Collection games (all owned) on a platform, most recently updated first. */
 export function gamesOnPlatform(games: Game[], platform: string): Game[] {
   return games
-    .filter((g) => g.platform === platform && (COLLECTION_STATUSES as readonly string[]).includes(g.status))
+    .filter((g) => g.platform === platform && g.status === 'owned')
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.id - a.id);
 }
 

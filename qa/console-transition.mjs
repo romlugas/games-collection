@@ -7,8 +7,9 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const { server, origin, password } = await startPreview();
 try {
   for (const width of [1440, 408, 820]) {
+    const hasTouch = width !== 1440;
     const errors = [];
-    const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: width === 820 ? 'light' : 'dark' });
+    const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch, colorScheme: width === 820 ? 'light' : 'dark' });
     page.setDefaultTimeout(5000);
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/*', r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
@@ -25,6 +26,7 @@ try {
       const duration = direction === 'open' ? 450 : 333;
       const info = await page.evaluate(({ duration, direction }) => {
         const animations = document.getAnimations().filter(a => a.id === 'gc-console');
+        const panel = animations.find(a => a.effect.target.matches('.cdetail'));
         const art = document.querySelector('.console-flying-art');
         const hero = document.querySelector('.console-hero .hardware-art, .console-hero .cplate');
         for (const a of animations) {
@@ -34,6 +36,8 @@ try {
         const ids = [...document.querySelectorAll('svg defs [id]')].map(e => e.id);
         return {
           duration: animations[0].effect.getTiming().duration,
+          clipsPanel: panel.effect.getKeyframes().some(frame => 'clipPath' in frame),
+          fadesPanel: panel.effect.getKeyframes().some(frame => 'opacity' in frame),
           logo: art.matches('.cplate'),
           visible: getComputedStyle(art).opacity === '1' && getComputedStyle(hero).opacity === '0',
           inert: document.querySelector('.game-transition').inert,
@@ -42,10 +46,13 @@ try {
           overflow: document.documentElement.scrollWidth - innerWidth,
         };
       }, { duration, direction });
-      assert.deepEqual(info, { duration, logo, visible: true, inert: true, gradients: true, overflow: 0 });
+      assert.deepEqual(info, {
+        duration, clipsPanel: hasTouch, fadesPanel: hasTouch, logo, visible: true, inert: true, gradients: true, overflow: 0,
+      });
       if (capture) await page.screenshot({ path: 'qa/out/console-' + capture + '-' + width + '.png' });
       await page.evaluate(() => document.getAnimations().filter(a => a.id === 'gc-console').forEach(a => a.play()));
       await page.waitForSelector(layers, { state: 'detached' });
+      assert.equal(await page.locator('.unfold-hidden').count(), 0);
     };
 
     await cards.nth(1).click();

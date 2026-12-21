@@ -25,7 +25,7 @@ import { Icon } from './icons';
 import { readDismissed, selectUpdateBadge, writeDismissed } from './updateModel';
 import type { Console, ConsoleInput, ModelPlatform, VersionInfo } from './types';
 import { activeFilterCount, CLEAR_ALL, computeFacets, defaultOrder, isFiltered as hasFilters } from './filterModel';
-import { COLLECTION_STATUSES, STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
+import { STATUS_LABELS, type Ownership, type Progress, type Filters, type Game, type SortField } from './types';
 import { useTheme } from './theme';
 import { useMotionSetting } from './useMotion';
 import { useDetailTransition } from './useDetailTransition';
@@ -432,7 +432,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
     [allGames],
   );
 
-  // ADR-11: the Collection page covers owned/playing/completed; wishlist games have their own page.
+  // ADR-11: the Collection page covers all owned games; wishlist games have their own page.
   const collectionGames = useMemo(() => allGames.filter((g) => g.status !== 'wishlist'), [allGames]);
   const wishlistGames = useMemo(() => allGames.filter((g) => g.status === 'wishlist'), [allGames]);
   const facets = useMemo(() => computeFacets(allGames), [allGames]);
@@ -445,7 +445,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
     const ctl = new AbortController();
     setRefreshing(true);
     setList((prev) => (prev.kind === 'ready' ? prev : { kind: 'loading' }));
-    listGames(filters.status.length ? filters : { ...filters, status: [...COLLECTION_STATUSES] }, ctl.signal)
+    listGames(filters, ctl.signal, 'owned')
       .then((r) => {
         if (!ctl.signal.aborted) setList({ kind: 'ready', items: r.items, total: r.total });
       })
@@ -465,10 +465,11 @@ function AppContent({ onSignOut, leaving, appearance }: {
   }, []);
 
   const changeStatus = useCallback(
-    async (game: Game, status: Status, after?: () => void) => {
-      const previous = game.status;
+    async (game: Game, status: Ownership | Progress, after?: () => void) => {
+      const move = status === 'owned' || status === 'wishlist';
+      const previous = move ? { status: game.status, progress: game.progress } : { progress: game.progress };
       try {
-        applyUpdated(await updateGame(game.id, { status }));
+        applyUpdated(await updateGame(game.id, move ? { status } : { progress: status }));
       } catch (e) {
         showToast(`Couldn’t update “${game.title}”: ${e instanceof Error ? e.message : 'request failed'}`, { tone: 'error' });
         return;
@@ -476,12 +477,14 @@ function AppContent({ onSignOut, leaving, appearance }: {
       reload();
       after?.();
       showToast(
-        status === 'completed' ? `“${game.title}” marked as completed` : `“${game.title}” is now ${STATUS_LABELS[status].toLowerCase()}`,
+        move
+          ? `“${game.title}” moved to ${status === 'owned' ? 'your collection' : 'the wishlist'}`
+          : `“${game.title}” marked as ${STATUS_LABELS[status].toLowerCase()}`,
         {
           action: {
             label: 'Undo',
             onClick: () => {
-              updateGame(game.id, { status: previous })
+              updateGame(game.id, previous)
                 .then((g) => {
                   applyUpdated(g);
                   reload();

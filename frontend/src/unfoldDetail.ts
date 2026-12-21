@@ -27,6 +27,8 @@ export function unfoldDetail(
   const outgoing = opening ? [list] : [panel, bar];
   if (outgoing.some(view => view.node.isConnected)) return;
   const hardware = kind === 'console';
+  const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const original = art?.node ?? source.node;
   const hero = panel.node.querySelector<HTMLElement>(hardware ? '.console-hero' : '.game-hero');
   if (!hero) return;
   const layer = document.createElement('div');
@@ -44,6 +46,7 @@ export function unfoldDetail(
   const content = panel.node.querySelector(hardware ? '.cdetail-grid' : '.game-content');
   const landscape = hero.querySelector<HTMLElement>('.game-landscape');
   const artWidth = landscape?.offsetWidth || banner.width;
+  const artHeight = landscape?.offsetHeight || banner.height;
   const duration = opening ? 450 : 333;
   let artwork: HTMLElement | SVGSVGElement | undefined;
   const animations: Animation[] = [];
@@ -57,6 +60,8 @@ export function unfoldDetail(
     animations.forEach(a => a.cancel());
     layer.remove();
     artwork?.remove();
+    original.classList.remove('unfold-hidden');
+    poster.node.classList.remove('unfold-hidden');
     delete main.dataset.unfold;
     onFinish();
   }
@@ -116,23 +121,23 @@ export function unfoldDetail(
           mix(scale, 1, u) + .05 * Math.sin(Math.PI * u)),
       };
     });
-    animate(poster.node, () => ({ opacity: 0 }));
-    animate(art?.node ?? source.node, () => ({ opacity: 0 }));
+    // Both originals stay invisible for the whole flight. No animation layers needed.
+    poster.node.classList.add('unfold-hidden');
+    original.classList.add('unfold-hidden');
     if (!hardware) animate(source.node.parentElement?.querySelector(':scope > .status') ?? null, ({ p }) => ({ opacity: 1 - fade(p, 0, .1) }));
   }
 
-  function unfoldConsole() {
-    // Reveal the console background from the tile without stretching its diagonal lines.
+  function unfoldTouchConsole() {
     animate(panel.node, ({ p, w, h }) => {
       const inset = [(from.top - box.top) * (1 - h), (box.right - from.right) * (1 - w),
         (box.bottom - from.bottom) * (1 - h), (from.left - box.left) * (1 - w)];
       return { opacity: fade(p, 0, .12), clipPath: 'inset(' + inset.join('px ') + 'px round 18px)' };
     });
     animate(hero, ({ h, settle, bannerScale }) => ({
-      transformOrigin: '0 0', transform: transform(0, (from.top - box.top) * (1 - h) * (1 - settle), 1, bannerScale),
+      transform: transform(0, (from.top - box.top) * (1 - h) * (1 - settle), 1, bannerScale),
     }));
     animate(heading, ({ p, bannerScale }) => ({
-      transformOrigin: 'left center', opacity: fade(p, .44, .87),
+      opacity: fade(p, .44, .87),
       transform: transform(0, (banner.height * (1 - bannerScale) / 2 + 18 * (1 - ease(clamp((p - .43) / .5)))) / bannerScale, 1, 1 / bannerScale),
     }));
     animate(content, ({ p, bannerScale }) => ({
@@ -141,36 +146,49 @@ export function unfoldDetail(
     }));
   }
 
-  function unfoldGame() {
-    animate(panel.node, ({ p, w, h, sx, sy }) => ({
-      transformOrigin: '0 0', opacity: fade(p, 0, .1),
-      transform: transform((from.left - box.left) * (1 - w), (from.top - box.top) * (1 - h), sx, sy),
-    }));
-    animate(hero, ({ sy, bannerScale }) => ({
-      transformOrigin: '0 0', transform: transform(0, 0, 1, bannerScale / sy),
+  // Use the panel's own overflow and radius as the clip. Animating clip-path
+  // on a large desktop panel forces Chrome to repaint it on every frame.
+  function unfoldPanel() {
+    animate(panel.node, ({ p, w, h, sx, sy }) => {
+      const move = transform((from.left - box.left) * (1 - w), (from.top - box.top) * (1 - h), sx, sy);
+      // The flying artwork covers the start of the reveal. Avoid blending the
+      // entire desktop panel every frame just for its first 45 ms.
+      if (desktop && !playing) return { transform: move };
+      return { transform: move, opacity: fade(p, 0, .1) };
+    });
+    animate(hero, ({ w, sx, sy, bannerScale }) => ({
+      // Keep the diagonal console pattern anchored as the panel widens.
+      transform: hardware
+        ? transform((box.left - from.left) * (1 - w) / sx, 0, 1 / sx, bannerScale / sy)
+        : transform(0, 0, 1, bannerScale / sy),
     }));
     // Counter-scale the artwork and text so the changing panel never stretches them.
     animate(landscape, ({ sx, bannerScale, settle }) => {
-      const zoom = Math.max(sx * mix(banner.width / artWidth, 1, settle), bannerScale * banner.height * .75 / artWidth)
+      const zoom = Math.max(sx * mix(banner.width / artWidth, 1, settle), bannerScale * banner.height / artHeight)
         * (1 + .24 * (1 - settle));
-      return { transformOrigin: 'right 43%', transform: 'translateY(-43%) scale(' + zoom / sx + ',' + zoom / bannerScale + ')' };
+      return { transform: 'translateY(-43%) scale(' + zoom / sx + ',' + zoom / bannerScale + ')' };
     });
-    animate(heading, ({ p, sx, bannerScale }) => ({
-      transformOrigin: 'left center', opacity: fade(p, .44, .87),
-      transform: transform((1 - sx) * (to.right - box.left) / sx, 18 * (1 - ease(clamp((p - .43) / .5))), 1 / sx, 1 / bannerScale),
-    }));
+    animate(heading, ({ p, sx, bannerScale }) => {
+      const scaleX = hardware ? 1 : 1 / sx;
+      return {
+        opacity: fade(p, .44, .87),
+        transform: transform((scaleX - 1) * (to.right - box.left), 18 * (1 - ease(clamp((p - .43) / .5))), scaleX, 1 / bannerScale),
+      };
+    });
     animate(content, ({ p, sx, sy, bannerScale }) => ({
-      transformOrigin: '0 0', opacity: fade(p, .52, 1),
+      opacity: fade(p, .52, 1),
       transform: transform(0, banner.height * (bannerScale / sy - 1) + 22 * (1 - ease(clamp((p - .52) / .48))), 1 / sx, 1 / sy),
     }));
   }
 
   try {
-    if (hardware) unfoldConsole();
-    else unfoldGame();
+    if (hardware && !desktop) unfoldTouchConsole();
+    else unfoldPanel();
     animate(list.node, ({ p }) => {
+      const opacity = 1 - fade(p, 0, .64);
+      if (desktop) return { opacity };
       const u = ease(p, hardware ? 1.85 : 0);
-      return { transform: transform(0, 4 * u, 1 - .029 * u), opacity: 1 - fade(p, 0, .64) };
+      return { transform: transform(0, 4 * u, 1 - .029 * u), opacity };
     });
     animate(bar.node, ({ p }) => ({ opacity: fade(p, .42, .88) }));
     if (playing) {

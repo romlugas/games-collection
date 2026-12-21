@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { STATUSES, STATUS_LABELS, type GameInput, type Status } from '../types';
+import { OWNERSHIP, PROGRESS, type GameInput, type Ownership, type Progress } from '../types';
 import { PLATFORM_GROUPS, isListedPlatform } from '../platformList';
-import { GAME_STATUS_ORDER, StatusChoice } from './ShelfParts';
+import { StatusChoice } from './ShelfParts';
 import { Icon } from '../icons';
 import { CoverPicker } from './CoverPicker';
 import { RatingEditor } from './RatingEditor';
@@ -10,7 +10,8 @@ import { TagInput } from './TagInput';
 export interface GameFormValues {
   title: string;
   platform: string;
-  status: Status;
+  status: Ownership;
+  progress?: Progress | null;
   rating: number | null;
   notes: string;
   releaseDate?: string;
@@ -33,7 +34,7 @@ export function GameForm({
   onCancel,
 }: {
   initial: GameFormValues;
-  submitLabel: string;
+  submitLabel?: string;
   /** Manual entry: adds release date, genres and a cover picker. */
   manual?: boolean;
   /** Edit mode: Save stays disabled until a value differs from `initial`. */
@@ -70,7 +71,7 @@ export function GameForm({
   const [platformError, setPlatformError] = useState<string | null>(null);
 
   const norm = (x: GameFormValues) =>
-    JSON.stringify([x.title.trim(), x.platform.trim(), x.status, x.rating, x.notes.trim(), x.releaseDate || '', x.genres ?? []]);
+    JSON.stringify([x.title.trim(), x.platform.trim(), x.status, x.status === 'owned' ? x.progress : null, x.rating, x.notes.trim(), x.releaseDate || '', x.genres ?? []]);
   const dirty = norm(v) !== norm(base.current) || cover != null || removeCover;
 
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
@@ -103,7 +104,11 @@ export function GameForm({
     setSaving(true);
     setError(null);
     try {
-      const input: GameInput = { title, platform, status: v.status, rating: v.rating, notes: v.notes.trim() || null };
+      const input: GameInput = {
+        title, platform, status: v.status,
+        progress: v.status === 'owned' ? v.progress ?? null : null,
+        rating: v.rating, notes: v.notes.trim() || null,
+      };
       if (manual) {
         input.releaseDate = v.releaseDate || null;
         input.genres = v.genres ?? [];
@@ -161,9 +166,9 @@ export function GameForm({
         )}
       </div>
       <fieldset className="field">
-        <legend>Status</legend>
-        <div className="segmented">
-          {(editing ? GAME_STATUS_ORDER : STATUSES).map((s) => (
+        <legend>Collection</legend>
+        <div className="segmented ownership">
+          {OWNERSHIP.map((s) => (
             <label key={s} className={`segment ${v.status === s ? 'active' : ''}`}>
               <input
                 type="radio"
@@ -172,11 +177,25 @@ export function GameForm({
                 checked={v.status === s}
                 onChange={() => set('status', s)}
               />
-              {editing ? <StatusChoice status={s} /> : STATUS_LABELS[s]}
+              <StatusChoice status={s} />
             </label>
           ))}
         </div>
       </fieldset>
+      {v.status === 'owned' && (
+        <fieldset className="field">
+          <legend>Status</legend>
+          <div className="segmented progress-options">
+            {PROGRESS.map((s) => (
+              <label key={s} className={`segment ${v.progress === s ? 'active' : ''}`}>
+                <input type="radio" name="progress" value={s} checked={v.progress === s} onChange={() => set('progress', s)} />
+                <StatusChoice status={s} />
+              </label>
+            ))}
+          </div>
+          {v.progress && <button className="link-btn clear-progress" type="button" onClick={() => set('progress', null)}>Clear status</button>}
+        </fieldset>
+      )}
       <div className="field">
         <span>Rating</span>
         <RatingEditor value={v.rating} onChange={(r) => set('rating', r)} />
@@ -235,7 +254,7 @@ export function GameForm({
         )}
         <button type="submit" className="btn btn-primary" disabled={saving || blocked || (editing && !dirty)}>
           {editing && <Icon name={saving ? "refresh" : "check"} className="icon-sm" />}
-          {saving ? 'Saving…' : submitLabel}
+          {saving ? 'Saving…' : submitLabel ?? (v.status === 'wishlist' ? 'Add to wishlist' : 'Add to collection')}
         </button>
       </div>
     </form>

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ratingFillPercent } from '../ratingModel';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePlayOnChange } from '../useMotion';
-import { COLLECTION_STATUSES, STATUSES, STATUS_LABELS, type Game, type Status } from '../types';
+import { PROGRESS, type Progress, STATUS_LABELS, type Game, type Status } from '../types';
 import { Icon } from '../icons';
 
 /** Cover art, centre-cropped (object-fit). Shows a plain "No cover" placeholder when there is no image or it fails. */
@@ -28,13 +28,14 @@ export function ShelfCover({ game, wide = false }: { game: Pick<Game, 'coverUrl'
   );
 }
 
-export const GAME_STATUS_ORDER = [...COLLECTION_STATUSES, 'wishlist'] as const;
-
 export function StatusChoice({ status }: { status: Status }) {
   return <span className={`status ${status}`}><StatusLabel status={status} /></span>;
 }
 
-const statusIcons = { owned: null, completed: 'check', playing: 'play', wishlist: 'heart' } as const;
+const statusIcons = {
+  owned: null, wishlist: 'heart', unset: null, unplayed: null, backlog: null,
+  playing: 'play', 'on-hold': null, completed: 'check', 'completed-100': 'check', dropped: null, replaying: 'play',
+} as const;
 
 export function StatusLabel({ status }: { status: Status }) {
   return (
@@ -93,6 +94,7 @@ export function ActionMenu({ label, menuLabel, items }: { label: string; menuLab
       }
       const dock = document.querySelector('.bottom-nav')?.getBoundingClientRect();
       const bottom = (dock?.height ? dock.top : innerHeight) - 8;
+      panel.style.maxHeight = Math.max(0, bottom - 8) + 'px';
       const below = anchor.bottom + 6;
       const above = anchor.top - panel.offsetHeight - 6;
       const top = below + panel.offsetHeight <= bottom ? below : above;
@@ -179,7 +181,7 @@ export function QuickMenu({
   onOpen,
 }: {
   game: Game;
-  onStatus: (g: Game, s: Status) => void;
+  onStatus: (g: Game, s: Progress | 'wishlist') => void;
   onOpen: (g: Game) => void;
 }) {
   return (
@@ -187,10 +189,11 @@ export function QuickMenu({
       label={`Quick actions for ${game.title}`}
       menuLabel={`Actions for ${game.title}`}
       items={[
-        ...STATUSES.filter((s) => s !== game.status).map((s) => ({
+        ...PROGRESS.filter((s) => s !== game.progress).map((s) => ({
           label: `Mark as ${STATUS_LABELS[s].toLowerCase()}`,
           onClick: () => onStatus(game, s),
         })),
+        { label: 'Move to wishlist', onClick: () => onStatus(game, 'wishlist') },
         { label: 'Edit or delete…', onClick: () => onOpen(game) },
       ]}
     />

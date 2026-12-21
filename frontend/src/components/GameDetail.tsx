@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, deleteCover, deleteGame, getGame, pickGameCover, refreshMetadata, updateGame, uploadCover } from '../api';
 import { Icon } from '../icons';
 import { formatDate, plainText } from '../textFormat';
-import { STATUS_LABELS, type Game, type GameInput } from '../types';
+import { OWNERSHIP, PROGRESS, STATUS_LABELS, type Game, type GameInput } from '../types';
 import { ConfirmDelete, DiscardChanges } from './ConfirmDelete';
 import { GameForm, type GameFormValues } from './GameForm';
 import { IgdbCoverPicker } from './IgdbPickers';
@@ -10,7 +10,7 @@ import { keptCover } from '../rawgLinkModel';
 import { EditHeading, Modal } from './Modal';
 import { RawgSearch } from './RawgSearch';
 import { RatingEditor } from './RatingEditor';
-import { GAME_STATUS_ORDER, ShelfCover, StatusChoice } from './ShelfParts';
+import { ShelfCover, StatusChoice } from './ShelfParts';
 import { useToast } from './Toast';
 import { consoleName, modelOrder, playsOn } from '../consoleModel';
 import { isPcPlatform } from '../platformList';
@@ -28,6 +28,7 @@ function toFormValues(g: Game): GameFormValues {
     title: g.title,
     platform: g.platform,
     status: g.status,
+    progress: g.progress,
     rating: g.rating,
     notes: g.notes ?? '',
     releaseDate: g.releaseDate ?? '',
@@ -35,7 +36,7 @@ function toFormValues(g: Game): GameFormValues {
   };
 }
 
-type Patch = Partial<Pick<GameInput, 'status' | 'rating' | 'notes'>>;
+type Patch = Partial<Pick<GameInput, 'status' | 'progress' | 'rating' | 'notes'>>;
 
 /** The game detail screen: a page inside the app shell, opened from `?game=<id>`. */
 export function GameDetail({
@@ -293,17 +294,17 @@ export function GameDetail({
         <div className="game-content">
           <div className="detail-main">
             <section className="detail-block" aria-labelledby="st-h">
-              <h2 id="st-h" className="block-h">Status</h2>
-              <div className="segmented" role="group" aria-labelledby="st-h">
-                {GAME_STATUS_ORDER.map((s) => (
+              <h2 id="st-h" className="block-h">Collection</h2>
+              <div className="segmented ownership" role="group" aria-labelledby="st-h">
+                {OWNERSHIP.map((s) => (
                   <button
                     key={s}
                     type="button"
                     aria-pressed={game.status === s}
                     onClick={() => {
                       if (game.status === s) return;
-                      save({ status: s });
-                      setAnnounce(`Status: ${STATUS_LABELS[s]}`);
+                      save({ status: s, progress: null });
+                      setAnnounce(`Collection: ${STATUS_LABELS[s]}`);
                     }}
                   >
                     <StatusChoice status={s} />
@@ -311,6 +312,31 @@ export function GameDetail({
                 ))}
               </div>
             </section>
+
+            {game.status === 'owned' && (
+              <section className="detail-block" aria-labelledby="progress-h">
+                <div className="progress-heading">
+                  <h2 id="progress-h" className="block-h">Status</h2>
+                  {game.progress && (
+                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => {
+                      save({ progress: null });
+                      setAnnounce('Status cleared');
+                    }}>Clear status</button>
+                  )}
+                </div>
+                <div className="segmented progress-options" role="group" aria-labelledby="progress-h">
+                  {PROGRESS.map((s) => (
+                    <button key={s} type="button" aria-pressed={game.progress === s} onClick={() => {
+                      if (game.progress === s) return;
+                      save({ progress: s });
+                      setAnnounce(`Status: ${STATUS_LABELS[s]}`);
+                    }}>
+                      <StatusChoice status={s} />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
             <section className="detail-block" aria-labelledby="rt-h">
               <h2 id="rt-h" className="block-h">Your rating</h2>
@@ -564,6 +590,7 @@ export function GameDetail({
               if (v.title !== base.title) patch.title = v.title;
               if (v.platform !== base.platform) patch.platform = v.platform;
               if (v.status !== base.status) patch.status = v.status;
+              if (v.progress !== base.progress) patch.progress = v.progress;
               if (v.rating !== base.rating) patch.rating = v.rating;
               if (v.notes !== (base.notes.trim() || null)) patch.notes = v.notes;
               if (v.releaseDate !== undefined && v.releaseDate !== (base.releaseDate || null)) patch.releaseDate = v.releaseDate;
