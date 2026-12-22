@@ -99,6 +99,8 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
   - With `rawgId`, RAWG supplies releaseDate, genres, description and the default cover.
   - An optional `igdbImageId` requires `rawgId` and configured IGDB credentials. The server downloads the selected cover before inserting the game and skips the RAWG image. A failed download returns 502 or 504 and creates no game. The IGDB pick limit applies only to requests with `igdbImageId`.
 - `PATCH /api/games/:id` partial update → `Game`
+  - Migration 8 adds optional `copyDetails`, `playthrough` and `favorite`. Each object replaces its own section. Omit a section to preserve it or send an empty object to clear it. Prices use integer euro cents, playtime uses minutes and dates use YYYY-MM-DD. These sections survive ownership changes and metadata refreshes.
+  - The server manages `backdropUrl` from RAWG and `photos` from local uploads. `POST /api/games/:id/photos/:slot` accepts the same multipart image as a cover. Slots are `front`, `back` and `contents`. `DELETE` on that path clears one slot. Both return the updated game. Deleting a game also removes all three photos.
 - `releaseDate` on `POST`/`PATCH` is `YYYY-MM-DD` and must be a real calendar date (`2026-02-31` → `400`); `null` clears it (B1)
 - `DELETE /api/games/:id` → `204` (also removes its cached cover)
 - `POST /api/games/:id/refresh-metadata` → re-fetch from RAWG → `Game`

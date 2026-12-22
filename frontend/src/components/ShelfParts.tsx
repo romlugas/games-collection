@@ -75,7 +75,7 @@ export interface MenuItem {
 }
 
 /** "⋯" button with a menu of actions (arrow keys, Home/End, Esc). Shared by game and console cards. */
-export function ActionMenu({ label, menuLabel, items }: { label: string; menuLabel: string; items: MenuItem[] }) {
+export function ActionMenu({ label, menuLabel, items, disabled = false }: { label: string; menuLabel: string; items: MenuItem[]; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -144,6 +144,7 @@ export function ActionMenu({ label, menuLabel, items }: { label: string; menuLab
     <div className="quick-wrap" ref={wrap} onKeyDown={onKeyDown}>
       <button
         ref={trigger}
+        disabled={disabled}
         type="button"
         className="icon-btn"
         aria-label={label}

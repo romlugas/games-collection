@@ -100,6 +100,7 @@ if (!EMPTY) {
     const game = games.get(id);
     covers.set(id+'.svg', { type:'image/svg+xml', data:landscape(scene) });
     game.coverUrl = '/covers/'+id+'.svg';
+    if (game.rawgId) game.backdropUrl = game.coverUrl;
     if (!game.coverSource) game.coverSource = 'upload';
   }
 }
@@ -402,7 +403,7 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const path = url.pathname;
-  const m = path.match(/^\/api\/games\/(\d+)(\/refresh-metadata|\/cover)?$/);
+  const m = path.match(/^\/api\/games\/(\d+)(\/refresh-metadata|\/cover|\/photos\/(front|back|contents))?$/);
   await delay(150);
 
   if (path === '/api/session') return send(res, 200, { authRequired: !!PASSWORD, authenticated: !PASSWORD || sessions.has(sessionOf(req)) });
@@ -575,6 +576,23 @@ const server = createServer(async (req, res) => {
   if (m) {
     const g = games.get(Number(m[1]));
     if (!g) return err(res, 404, 'Game not found');
+    if (m[3] && ['POST', 'DELETE'].includes(req.method)) {
+      const slot = m[3];
+      g.photos ??= {};
+      const old = g.photos[slot];
+      if (req.method === 'POST') {
+        const up = await readUpload(req);
+        if (up.error) return err(res, up.status, up.error);
+        const kind = sniff(up.data);
+        if (!kind) return err(res, 415, 'Choose a JPG, PNG or WebP image');
+        const name = `copy-${g.id}-${slot}-${Date.now()}.${kind.ext}`;
+        covers.set(name, { type: kind.type, data: up.data });
+        g.photos[slot] = '/covers/' + name;
+      } else delete g.photos[slot];
+      if (old) covers.delete(old.slice(8));
+      g.updatedAt = now();
+      return send(res, 200, g);
+    }
     if (m[2] === '/cover') {
       if (req.method === 'POST') {
         const up = await readUpload(req);
@@ -609,7 +627,7 @@ const server = createServer(async (req, res) => {
       const b = await readJson(req);
       const e = validate({ status: g.status, ...b }, true);
       if (e) return err(res, 400, e);
-      for (const k of ['title', 'platform', 'status', 'progress', 'rating', 'notes']) if (k in b) g[k] = b[k];
+      for (const k of ['title', 'platform', 'status', 'progress', 'rating', 'notes', 'copyDetails', 'playthrough', 'favorite']) if (k in b) g[k] = b[k];
       if (g.status === 'wishlist') g.progress = null;
       if ('releaseDate' in b) g.releaseDate = normDate(b.releaseDate);
       if ('genres' in b) g.genres = normGenres(b.genres);
@@ -618,6 +636,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'DELETE') {
       dropCover(g);
+      for (const url of Object.values(g.photos ?? {})) covers.delete(url.slice(8));
       games.delete(g.id);
       return send(res, 204);
     }

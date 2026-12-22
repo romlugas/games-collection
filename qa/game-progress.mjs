@@ -27,7 +27,9 @@ try {
     };
     const change = async (label, status, progress) => {
       const saved = p.waitForResponse(r => r.url() === origin + '/api/games/' + game.id && r.request().method() === 'PATCH');
-      await button(label).click();
+      if (label === 'Wishlist') await p.getByRole('combobox', { name: 'Collection' }).selectOption('wishlist');
+      else if (['100% Completed', 'Replaying'].includes(label)) await p.getByRole('combobox', { name: 'Status' }).selectOption(progress);
+      else await button(label).click();
       assert.equal((await saved).status(), 200);
       assert.equal(repo.get(game.id).status, status);
       assert.equal(repo.get(game.id).progress, progress);
@@ -39,17 +41,17 @@ try {
       el.getBoundingClientRect().right <= el.parentElement.getBoundingClientRect().right));
     await fits();
     await p.locator('.shelf-grid a[href="?game=' + game.id + '"]').click();
-    await p.locator('.progress-options').waitFor();
-    assert.equal(await p.locator('.progress-options button').count(), 8);
+    await p.locator('.game-choice select[aria-label="Status"]').waitFor();
+    assert.equal(await p.locator('.game-choice select[aria-label="Status"] option:not([value=""])').count(), 8);
     await change('100% Completed', 'owned', 'completed-100');
     await fits();
-    await p.locator('.detail-main').screenshot({ path: 'qa/out/progress/detail-' + width + '.png' });
+    await p.locator('.game-quick').screenshot({ path: 'qa/out/progress/detail-' + width + '.png' });
     await change('Wishlist', 'wishlist', null);
-    assert.equal(await p.locator('.progress-options').count(), 0);
-    await change('Owned', 'owned', null);
+    assert.equal(await p.locator('.game-choice select[aria-label="Status"]').count(), 0);
+    await change('Add to collection', 'owned', null);
     await change('Replaying', 'owned', 'replaying');
     await p.reload();
-    await p.locator('.progress-options [aria-pressed=true] .replaying').waitFor();
+    await p.locator('.game-quick .replaying').waitFor();
     await button('Edit').click();
     await p.locator('.game-form .backlog').click();
     await p.locator('.game-form .progress-options').screenshot({ path: 'qa/out/progress/edit-' + width + '.png' });

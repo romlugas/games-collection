@@ -20,6 +20,35 @@ describe('health', () => {
 });
 
 describe('CRUD', () => {
+  it('saves personal sections independently and preserves them across collection changes', async () => {
+    const game = await createGame(ctx.app, { title: 'Summit', platform: 'Switch', status: 'owned' });
+    const url = `/api/games/${game.id}`;
+    const patch = (payload: object) => ctx.app.inject({ method: 'PATCH', url, payload });
+    const copyDetails = { format: 'Physical', acquired: '2024-02-29', paid: 0, value: 5000, location: 'Shelf 2' };
+    const playthrough = { minutes: 425, percent: 0, completions: 1, started: '2024-02-29', lastPlayed: '2025-01-05' };
+    await patch({ copyDetails, photos: { front: '/covers/other.jpg' }, backdropUrl: 'https://example.com' });
+    await patch({ playthrough, favorite: true });
+    await patch({ status: 'wishlist' });
+    await patch({ status: 'owned' });
+    expect((await ctx.app.inject(url)).json()).toMatchObject({ copyDetails, playthrough, favorite: true, backdropUrl: null });
+    expect((await ctx.app.inject(url)).json().photos).toEqual({});
+    expect((await patch({ copyDetails: {} })).json().copyDetails).toEqual({});
+    expect((await ctx.app.inject(url)).json().playthrough).toEqual(playthrough);
+  });
+
+  it('rejects invalid personal data before changing the game', async () => {
+    const game = await createGame(ctx.app, { title: 'Summit', platform: 'Switch', status: 'owned' });
+    const url = `/api/games/${game.id}`;
+    for (const payload of [
+      { copyDetails: { paid: -1 } }, { copyDetails: { value: 1.99 } }, { copyDetails: { shop: 'javascript:1' } },
+      { copyDetails: { acquired: '2026-02-30' } }, { playthrough: { minutes: -1 } }, { playthrough: { percent: 101 } },
+      { playthrough: { started: '2026-11-02', finished: '2026-11-01' } }, { playthrough: { lastPlayed: 'wrong' } },
+    ]) {
+      expect((await ctx.app.inject({ method: 'PATCH', url, payload })).statusCode).toBe(400);
+    }
+    expect((await ctx.app.inject(url)).json()).toEqual(game);
+  });
+
   it('creates, reads, updates and deletes a game', async () => {
     const created = await createGame(ctx.app, {
       title: '  Hades ',
@@ -342,6 +371,7 @@ it('migrates the four legacy statuses and preserves ids, metadata and the high-w
   migrate(db);
   expect(db.prepare('SELECT * FROM games ORDER BY id').all()).toEqual(before.map(row => ({
     ...row,
+    copy_details: null, playthrough: null, favorite: 0, photos: null, backdrop_url: null,
     status: row.status === 'wishlist' ? 'wishlist' : 'owned',
     progress: ['playing', 'completed'].includes(row.status) ? row.status : null,
   })));

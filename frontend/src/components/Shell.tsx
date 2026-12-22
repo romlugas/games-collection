@@ -245,6 +245,7 @@ function MoreMenu({ version, badge, onDismissUpdate }: {
 export function Shell({
   path,
   detailOpen = false,
+  hideAdd = false,
   q,
   onSearch,
   onSubmitSearch,
@@ -262,6 +263,7 @@ export function Shell({
 }: {
   path: RoutePath | null;
   detailOpen?: boolean;
+  hideAdd?: boolean;
   q: string;
   onSearch: (q: string) => void;
   onSubmitSearch?: (q: string) => void;
@@ -339,7 +341,7 @@ export function Shell({
       </div>
       <Destinations path={path} onNavigate={onNavigate} mobile />
       {/* A new page starts with the menu closed. */}
-      <AddMenu key={path ?? ''} wishlist={path === '/wishlist'} onAdd={onAdd} />
+      {!hideAdd && <AddMenu key={path ?? ''} wishlist={path === '/wishlist'} onAdd={onAdd} />}
     </div>
   </NavigationContext.Provider>;
 }

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, deleteCover, deleteGame, getGame, pickGameCover, refreshMetadata, updateGame, uploadCover } from '../api';
+import { ApiError, deleteCover, deleteGame, getGame, setGamePhoto, pickGameCover, refreshMetadata, updateGame, uploadCover } from '../api';
 import { Icon } from '../icons';
 import { formatDate, plainText } from '../textFormat';
-import { OWNERSHIP, PROGRESS, STATUS_LABELS, type Game, type GameInput } from '../types';
+import { OWNERSHIP, PROGRESS, STATUS_LABELS, type Game, type GameInput, type PhotoSlot } from '../types';
 import { ConfirmDelete, DiscardChanges } from './ConfirmDelete';
 import { GameForm, type GameFormValues } from './GameForm';
 import { IgdbCoverPicker } from './IgdbPickers';
@@ -10,14 +10,15 @@ import { keptCover } from '../rawgLinkModel';
 import { EditHeading, Modal } from './Modal';
 import { RawgSearch } from './RawgSearch';
 import { RatingEditor } from './RatingEditor';
-import { ShelfCover, StatusChoice } from './ShelfParts';
+import { PersonalSection } from './GamePersonal';
+import { ActionMenu, ShelfCover, StatusChoice } from './ShelfParts';
 import { useToast } from './Toast';
 import { consoleName, modelOrder, playsOn } from '../consoleModel';
 import { isPcPlatform } from '../platformList';
 import { consoleHref } from './ConsoleParts';
 import { ConsoleMedia } from './ConsoleMedia';
 import { onLinkClick } from './ShelfParts';
-import { CONDITION_LABELS, type Console, type ModelPlatform } from '../types';
+import { type Console, type ModelPlatform } from '../types';
 
 export { formatDate, plainText };
 
@@ -36,7 +37,7 @@ function toFormValues(g: Game): GameFormValues {
   };
 }
 
-type Patch = Partial<Pick<GameInput, 'status' | 'progress' | 'rating' | 'notes'>>;
+type Patch = Partial<Pick<GameInput, 'status' | 'progress' | 'rating' | 'notes' | 'favorite'>>;
 
 /** The game detail screen: a page inside the app shell, opened from `?game=<id>`. */
 export function GameDetail({
@@ -94,7 +95,9 @@ export function GameDetail({
   const editButton = useRef<HTMLButtonElement>(null);
   const editDeleteButton = useRef<HTMLButtonElement>(null);
   const editBase = useRef<GameFormValues>(game ? toFormValues(game) : EMPTY_VALUES);
-  const deleteButton = useRef<HTMLButtonElement>(null);
+  const [zoom, setZoom] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [pending, setPending] = useState(false);
   const notesButton = useRef<HTMLButtonElement>(null);
 
   // A slow initial read must not undo changes made while it was in flight.
@@ -131,6 +134,7 @@ export function GameDetail({
   const flush = useCallback(async () => {
     if (saving.current) return;
     saving.current = true;
+    setPending(true);
     while (Object.keys(queued.current).length > 0) {
       const patch = queued.current;
       queued.current = {};
@@ -152,6 +156,7 @@ export function GameDetail({
       }
     }
     saving.current = false;
+    setPending(false);
   }, [id, onChanged, showToast]);
 
   const save = useCallback(
@@ -231,6 +236,21 @@ export function GameDetail({
     }
   };
 
+  const savePersonal = async (request: Promise<Game>) => {
+    revision.current++;
+    const next = await request;
+    server.current = next;
+    setGame(next);
+    onChanged(next);
+  };
+  const personal = {
+    game,
+    disabled: pending || busy !== null,
+    onSave: (patch: Pick<Game, 'copyDetails' | 'playthrough'>) => savePersonal(updateGame(game.id, patch)),
+    onPhoto: (slot: PhotoSlot, file: File | null) => savePersonal(setGamePhoto(game.id, slot, file)),
+  };
+  const backdrop = game.coverSource === 'rawg' && game.coverUrl ? game.coverUrl : game.backdropUrl ?? game.coverUrl;
+  const logo = consoles.find(c => c.platform === game.platform && c.imageUrl)?.imageUrl;
   const released = formatDate(game.releaseDate);
   const canRefresh = metadataEnabled && game.rawgId != null;
 
@@ -241,32 +261,48 @@ export function GameDetail({
           <Icon name="chevron-left" className="icon-sm" />
           {backLabel}
         </button>
-        <button ref={editButton} type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => {
-          editBase.current = toFormValues(game);
-          setEditing(true);
-        }}>
-          <Icon name="edit" className="icon-sm" />
-          Edit
-        </button>
+        <div className="game-tools">
+          <button ref={editButton} type="button" className="btn btn-primary" disabled={personal.disabled} onClick={() => {
+            editBase.current = toFormValues(game);
+            setEditing(true);
+          }}>
+            <Icon name="edit" className="icon-sm" />
+            Edit
+          </button>
+          <ActionMenu label="Manage game" menuLabel="Manage game" disabled={personal.disabled} items={[
+            ...(canRefresh ? [{ label: 'Refresh metadata', onClick: refresh }] : []),
+            ...(metadataEnabled ? [{ label: game.rawgId == null ? 'Link to RAWG' : 'Fix RAWG link', onClick: () => setLinking(true) }] : []),
+            { label: 'Delete', onClick: () => setConfirming(true) },
+          ]} />
+        </div>
       </div>
+      {busy === 'refresh' && <p role="status">Refreshing metadata…</p>}
       <article className="detail-page game-page" aria-labelledby="gd-title">
         <header className="game-hero">
-          {game.coverUrl && (
-            <img key={game.coverUrl} className="game-landscape" src={game.coverUrl} alt="" onError={e => { e.currentTarget.hidden = true; }} />
+          {backdrop && (
+            <img key={backdrop} className="game-landscape" src={backdrop} alt="" referrerPolicy="no-referrer"
+              onError={e => {
+                if (game.coverUrl && e.currentTarget.getAttribute('src') !== game.coverUrl) e.currentTarget.src = game.coverUrl;
+                else e.currentTarget.hidden = true;
+              }} />
           )}
           <div className="game-poster">
-            <ShelfCover game={game} />
-            {igdbEnabled && !game.coverUrl && (
-              <button type="button" className="btn ig-incover" onClick={() => setChoosingCover(true)}>
-                <Icon name="image" className="icon-sm" />
-                <span>Choose cover</span>
+            {game.coverUrl ? (
+              <button type="button" className="poster-zoom" aria-label="View full cover" onClick={() => setZoom(true)}>
+                <ShelfCover game={game} />
+              </button>
+            ) : <ShelfCover game={game} />}
+            {igdbEnabled && (
+              <button ref={coverButton} type="button" className="poster-change" aria-label="Choose cover (IGDB)"
+                title="Choose cover (IGDB)" disabled={personal.disabled} onClick={() => setChoosingCover(true)}>
+                <Icon name="image" className="icon-sm" /><span>Choose cover</span>
               </button>
             )}
           </div>
           <div className="game-heading">
             <div className="chips">
               <span className="chip chip-static">
-                <Icon name="gamepad" className="icon-sm" />
+                {logo ? <img className="game-platform-logo" src={logo} alt="" /> : <Icon name="gamepad" className="icon-sm" />}
                 {game.platform}
               </span>
               {released && (
@@ -291,97 +327,45 @@ export function GameDetail({
             )}
           </div>
         </header>
+        <div className="game-quick">
+          {game.status === 'owned' ? <>
+            <label className="game-choice">
+              <StatusChoice status={game.status} /><Icon name="chevron-down" className="icon-sm" />
+              <select aria-label="Collection" value={game.status} disabled={!!busy}
+                onChange={() => { save({ status: 'wishlist', progress: null }); setAnnounce('Moved to wishlist'); }}>
+                {OWNERSHIP.map(s => <option value={s} key={s}>{STATUS_LABELS[s]}</option>)}
+              </select>
+            </label>
+            <label className="game-choice">
+              {game.progress ? <StatusChoice status={game.progress} /> : <span className="status unset">Set status</span>}
+              <Icon name="chevron-down" className="icon-sm" />
+              <select aria-label="Status" value={game.progress ?? ''} disabled={!!busy} onChange={e => {
+                const progress = PROGRESS.find(s => s === e.target.value) ?? null;
+                save({ progress });
+                setAnnounce(progress ? STATUS_LABELS[progress] : 'Status cleared');
+              }}>
+                <option value="">{game.progress ? 'Clear status' : 'Not set'}</option>
+                {PROGRESS.map(s => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+              </select>
+            </label>
+            <RatingEditor value={game.rating} disabled={!!busy} onChange={rating => {
+              save({ rating });
+              setAnnounce(rating == null ? 'Rating cleared' : `Rating: ${rating} out of 10`);
+            }} />
+          </> : <>
+            <StatusChoice status="wishlist" />
+            <button type="button" className="btn btn-primary" disabled={!!busy} onClick={() => {
+              save({ status: 'owned', progress: null });
+              setAnnounce('Added to collection');
+            }}><Icon name="plus" className="icon-sm" /> Add to collection</button>
+          </>}
+          <button type="button" className="icon-btn game-favorite" aria-label="Favorite" aria-pressed={!!game.favorite}
+            title={game.favorite ? 'Remove from favorites' : 'Add to favorites'} disabled={!!busy}
+            onClick={() => save({ favorite: !game.favorite })}><Icon name="heart" /></button>
+        </div>
         <div className="game-content">
           <div className="detail-main">
-            <section className="detail-block" aria-labelledby="st-h">
-              <h2 id="st-h" className="block-h">Collection</h2>
-              <div className="segmented ownership" role="group" aria-labelledby="st-h">
-                {OWNERSHIP.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={game.status === s}
-                    onClick={() => {
-                      if (game.status === s) return;
-                      save({ status: s, progress: null });
-                      setAnnounce(`Collection: ${STATUS_LABELS[s]}`);
-                    }}
-                  >
-                    <StatusChoice status={s} />
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {game.status === 'owned' && (
-              <section className="detail-block" aria-labelledby="progress-h">
-                <div className="progress-heading">
-                  <h2 id="progress-h" className="block-h">Status</h2>
-                  {game.progress && (
-                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => {
-                      save({ progress: null });
-                      setAnnounce('Status cleared');
-                    }}>Clear status</button>
-                  )}
-                </div>
-                <div className="segmented progress-options" role="group" aria-labelledby="progress-h">
-                  {PROGRESS.map((s) => (
-                    <button key={s} type="button" aria-pressed={game.progress === s} onClick={() => {
-                      if (game.progress === s) return;
-                      save({ progress: s });
-                      setAnnounce(`Status: ${STATUS_LABELS[s]}`);
-                    }}>
-                      <StatusChoice status={s} />
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            <section className="detail-block" aria-labelledby="rt-h">
-              <h2 id="rt-h" className="block-h">Your rating</h2>
-              <RatingEditor
-                value={game.rating}
-                onChange={(rating) => {
-                  save({ rating });
-                  setAnnounce(rating == null ? 'Rating cleared' : `Rating: ${rating} out of 10`);
-                }}
-              />
-            </section>
-
-            {consolesLoaded && !isPcPlatform(game.platform) && (() => {
-              const mine = playsOn(consoles, game.platform, modelOrder(catalogue));
-              // A wished game with no matching console has nothing useful to say here.
-              if (mine.length === 0 && game.status === 'wishlist') return null;
-              return (
-                <section className="detail-block" aria-labelledby="po-h">
-                  <h2 id="po-h" className="block-h">Plays on your console</h2>
-                  <div className="runs-on">
-                    {mine.length > 0 ? (
-                      <ul aria-label={`Your ${game.platform} consoles`}>
-                        {mine.map((c) => (
-                          <li key={c.id}>
-                            <a className="rc" href={consoleHref(c.id, '/consoles')} onClick={(e) => onLinkClick(e, () => onOpenConsole?.(c))}>
-                              <ConsoleMedia console={c} size="sm" />
-                              <span>
-                                <b>{consoleName(c)}</b>
-                                {c.condition && <small>{CONDITION_LABELS[c.condition]}</small>}
-                              </span>
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="none">
-                        No {game.platform} console in your collection.{' '}
-                        <button type="button" className="link-btn" onClick={() => onAddConsole?.(game.platform)}>Add a console</button>
-                      </p>
-                    )}
-                  </div>
-                </section>
-              );
-            })()}
-
+            {game.status === 'owned' && <PersonalSection section="playthrough" {...personal} />}
             <section className="detail-block" aria-labelledby="nt-h">
               <h2 id="nt-h" className="block-h">
                 Notes
@@ -448,77 +432,92 @@ export function GameDetail({
                 <h2 id="ds-h" className="block-h">
                   About <span className="block-note">from RAWG</span>
                 </h2>
-                <p className="desc prewrap">{description}</p>
+                <p className="desc prewrap">{!expanded && description.length > 360 ? description.slice(0, 360).trimEnd() + '…' : description}</p>
+                {description.length > 360 && <button className="btn btn-ghost btn-sm read-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                  {expanded ? 'Show less' : 'Read more'}
+                </button>}
               </section>
             )}
 
-            <dl className="meta">
-              <div>
-                <dt>Added</dt>
-                <dd>{formatDate(game.createdAt)}</dd>
-              </div>
-              <div>
-                <dt>Last updated</dt>
-                <dd>{formatDate(game.updatedAt)}</dd>
-              </div>
-              <div>
-                <dt>Cover</dt>
-                <dd>
-                  {!game.coverUrl
-                    ? 'None yet'
-                    : game.coverSource === 'upload'
-                      ? 'Uploaded by you'
-                      : game.coverSource === 'igdb'
-                        ? 'From IGDB · kept when you refresh metadata'
-                        : 'From RAWG'}
-                </dd>
-              </div>
-              <div>
-                <dt>Metadata</dt>
-                <dd>
-                  {game.rawgId != null
-                    ? `RAWG #${game.rawgId}`
-                    : metadataEnabled
-                      ? 'Not linked to RAWG'
-                      : 'Not linked · RAWG search is off on this server'}
-                </dd>
-              </div>
-            </dl>
+            <details className="game-technical">
+              <summary>Technical details</summary>
+              <dl className="meta">
+                <div>
+                  <dt>Added</dt>
+                  <dd>{formatDate(game.createdAt)}</dd>
+                </div>
+                <div>
+                  <dt>Last updated</dt>
+                  <dd>{formatDate(game.updatedAt)}</dd>
+                </div>
+                <div>
+                  <dt>Cover</dt>
+                  <dd>
+                    {!game.coverUrl
+                      ? 'None yet'
+                      : game.coverSource === 'upload'
+                        ? 'Uploaded by you'
+                        : game.coverSource === 'igdb'
+                          ? 'From IGDB · kept when you refresh metadata'
+                          : 'From RAWG'}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Metadata</dt>
+                  <dd>
+                    {game.rawgId != null
+                      ? `RAWG #${game.rawgId}`
+                      : metadataEnabled
+                        ? 'Not linked to RAWG'
+                        : 'Not linked · RAWG search is off on this server'}
+                  </dd>
+                </div>
+              </dl>
+            </details>
           </div>
-          <div className="detail-actions" role="group" aria-label="Manage game">
-            <h2>Manage game</h2>
-            {canRefresh && (
-              <button type="button" className="btn" onClick={refresh} disabled={busy !== null}>
-                <Icon name="refresh" className="icon-sm" />
-                {busy === 'refresh' ? 'Refreshing…' : 'Refresh metadata'}
-              </button>
-            )}
-            {metadataEnabled && (
-              <button type="button" className="btn" onClick={() => setLinking(true)} disabled={busy !== null}>
-                <Icon name="link" className="icon-sm" />
-                {game.rawgId == null ? 'Link to RAWG' : 'Fix RAWG link'}
-              </button>
-            )}
-            {igdbEnabled && (
-              <button ref={coverButton} type="button" className="btn" onClick={() => setChoosingCover(true)} disabled={busy !== null}>
-                <Icon name="image" className="icon-sm" />
-                <span>Choose cover<span className="ig-suffix"> (IGDB)</span></span>
-              </button>
-            )}
-            <button
-              ref={deleteButton}
-              type="button"
-              className="btn btn-danger-outline"
-              onClick={() => setConfirming(true)}
-              disabled={busy !== null}
-            >
-              <Icon name="trash" className="icon-sm" />
-              Delete
-            </button>
+          <div className="game-aside">
+            <PersonalSection section="copyDetails" {...personal} />
+            {consolesLoaded && !isPcPlatform(game.platform) && (() => {
+              const mine = playsOn(consoles, game.platform, modelOrder(catalogue));
+              // A wished game with no matching console has nothing useful to say here.
+              if (mine.length === 0 && game.status === 'wishlist') return null;
+              return (
+                <section className="detail-block" aria-labelledby="po-h">
+                  <h2 id="po-h" className="block-h">Plays on your console</h2>
+                  <div className="runs-on">
+                    {mine.length > 0 ? (
+                      <ul aria-label={`Your ${game.platform} consoles`}>
+                        {mine.map((c) => (
+                          <li key={c.id}>
+                            <a className="rc" href={consoleHref(c.id, '/consoles')} onClick={(e) => onLinkClick(e, () => onOpenConsole?.(c))}>
+                              <ConsoleMedia console={c} size="sm" />
+                              <span>
+                                <b>{consoleName(c)}</b>
+                              </span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="none">
+                        No {game.platform} console in your collection.{' '}
+                        <button type="button" className="link-btn" onClick={() => onAddConsole?.(game.platform)}>Add a console</button>
+                      </p>
+                    )}
+                  </div>
+                </section>
+              );
+            })()}
           </div>
         </div>
       </article>
       <p className="sr-only" role="status" aria-live="polite">{announce}</p>
+
+      {zoom && game.coverUrl && (
+        <Modal title={game.title} className="cover-viewer" onClose={() => setZoom(false)}>
+          <img className="photo-preview" src={game.coverUrl} alt={game.title + ' cover'} />
+        </Modal>
+      )}
 
       {editing && (
         <Modal
@@ -663,7 +662,6 @@ export function GameDetail({
             onChanged(merged);
             setChoosingCover(false);
             showToast('Cover updated from IGDB');
-            // The button inside an empty cover is gone: leave focus on the one in the actions.
             requestAnimationFrame(() => {
               if (document.activeElement === document.body) coverButton.current?.focus();
             });

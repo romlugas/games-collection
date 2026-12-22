@@ -36,7 +36,7 @@ const library: ImageLibrary = { ready: true, games: [game()], consoles: [console
 describe('without IGDB every IGDB action is hidden (ADR-19)', () => {
   it('on the game sheet, also inside the empty cover', () => {
     expect(gameSheet(false)).not.toContain('IGDB');
-    expect(gameSheet(true).match(/Choose cover/g)).toHaveLength(2);
+    expect(gameSheet(true)).toContain('aria-label="Choose cover (IGDB)"');
   });
 
   it('on the console sheet, but a logo can still be removed', () => {

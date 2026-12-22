@@ -403,6 +403,7 @@ describe('RAWG never replaces an IGDB cover', () => {
       genres: ['Action'], releaseDate: '2017-02-24', description: 'd', coverSource: 'igdb',
     });
     expect(images.urls).toEqual([`${IMAGES}/t_cover_big_2x/co42.jpg`]);
+    expect(g.backdropUrl).toBe('https://media.rawg.io/media/resize/1280/-/games/a.jpg');
     keeps((await get(`/api/games/${g.id}`)).json(), g);
     keeps((await post(`/api/games/${g.id}/refresh-metadata`, {})).json(), g);
   });

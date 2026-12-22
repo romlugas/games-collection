@@ -27,6 +27,22 @@ export function registerCoverRoutes(app: FastifyInstance, { repo, consoles, cove
     url: game => game.coverUrl,
     set: (id, url) => repo.update(id, { coverUrl: url, coverSource: url ? 'upload' : null }),
   });
+  for (const slot of ['front', 'back', 'contents'] as const) {
+    registerUpload(app, covers, `/api/games/:id/photos/${slot}`, {
+      label: 'Game',
+      owner: id => `photo-${id}`,
+      get: id => repo.get(id),
+      url: game => game.photos[slot] ?? null,
+      set: (id, url) => {
+        const game = repo.get(id);
+        if (!game) return undefined;
+        const photos = { ...game.photos };
+        if (url) photos[slot] = url;
+        else delete photos[slot];
+        return repo.update(id, { photos });
+      },
+    });
+  }
   registerUpload(app, covers, '/api/consoles/:id/photo', {
     label: 'Console',
     owner: id => `photo-${id}`,
@@ -44,7 +60,7 @@ function registerUpload<T>(app: FastifyInstance, covers: CoverStore, path: strin
   set: (id: number, url: string | null) => T | undefined;
 }) {
   const missing = () => new HttpError(404, media.label + ' not found');
-  // Keep multipart parsing local to these two upload routes.
+  // Keep multipart parsing local to upload routes.
   app.register(async (scope) => {
     await scope.register(multipart, {
       limits: { fileSize: MAX_COVER_BYTES, files: 1, fields: 0, parts: 2 },
