@@ -41,8 +41,13 @@ function GameGrid({ games, onOpen, onStatus, virtual }: Props) {
           {g.progress && <StatusChip status={g.progress} />}
           <div className="card-body">
             <h3 className="card-title" title={g.title}>{g.title}</h3>
+            {virtual && (
+              <span className="steam-playtime">
+                <span className="steam-badge">Steam</span>
+                {duration(virtual.get(g.id) ?? null)}
+              </span>
+            )}
             <div className="card-meta">
-              {virtual && <span className="steam-badge">Steam</span>}
               <span className={hasLongWord(g.platform) ? 'long-word' : undefined}>{g.platform}</span>
               {g.releaseDate && (
                 <>
@@ -50,7 +55,6 @@ function GameGrid({ games, onOpen, onStatus, virtual }: Props) {
                   <span>{year(g.releaseDate)}</span>
                 </>
               )}
-              {virtual && <><span className="sep" aria-hidden="true">·</span><span>{duration(virtual.get(g.id) ?? null)}</span></>}
             </div>
             <div className="card-tools">
               <div><Rating rating={g.rating} /></div>
@@ -120,8 +124,10 @@ function GameTable({ games, sort, order, onSort, onOpen, onStatus, virtual }: Pr
                   <div className="thumb"><ShelfCover game={g} /></div>
                   <div className="title-info">
                     <a href={gameHref(g.id)} onClick={(e) => onLinkClick(e, () => onOpen(g))}>{g.title}</a>
-                    {virtual && <span className="steam-badge">Steam</span>}
-                    <span className="row-platform">{g.platform}<span className="row-status"> · {STATUS_LABELS[g.progress ?? 'unset']}</span></span>
+                    <span className="row-meta">
+                      <span className="row-platform">{g.platform}<span className="row-status"> · {STATUS_LABELS[g.progress ?? 'unset']}</span></span>
+                      {virtual && <span className="steam-badge">Steam</span>}
+                    </span>
                   </div>
                 </div>
               </td>
