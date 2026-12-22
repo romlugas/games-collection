@@ -8,6 +8,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   localStorage.clear();
   vi.useRealTimers();
 });
@@ -19,6 +20,16 @@ function setup() {
   const rendered = render(<Shell {...props} path="/" />);
   return { ...rendered, props, onSearch, onNavigate };
 }
+
+it('identifies the develop image by its short revision only in preview builds', () => {
+  vi.stubEnv('VITE_DEVELOP_SHA', '');
+  const { rerender, props } = setup();
+  expect(screen.queryByText(/^DEV ·/)).toBeNull();
+  const sha = 'f1586c84b83d38d7d31c14e5748ae34cf62c7b02';
+  vi.stubEnv('VITE_DEVELOP_SHA', sha);
+  rerender(<Shell {...props} path="/" />);
+  expect(screen.getByText('DEV · f1586c8').title).toBe(sha);
+});
 
 it.each([
   ['.nav','halo','ArrowDown','ArrowUp'], ['.bottom-nav','halo','ArrowRight','ArrowLeft'],

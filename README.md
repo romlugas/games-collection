@@ -318,6 +318,27 @@ Works with Portainer CE or BE on any Docker host, including a Synology NAS.
 
 **Updating:** **Stacks → games-collection → Editor**, click **Update the stack**, and turn on **Re-pull image and redeploy**. Your data in `DATA_PATH` is not touched. To change a setting, edit it under *Environment variables* on the same page and update the stack the same way.
 
+### Test develop on an iPad with Portainer
+
+After a push to `develop`, **Actions → Develop images** runs CI and publishes
+the app and OCR images to GHCR with the `:develop` tag for amd64 and arm64.
+Wait for **publish** to succeed before pulling both images. Deployment is manual.
+
+1. Configure access to the private GHCR packages as above. Create
+   `/volume1/docker/games-collection-dev/data` on the NAS and give the
+   stack's `PUID:PGID` write access. Keep this directory separate from production
+   so preview migrations and edits only affect test data.
+2. In Portainer, create a **new** stack named `games-collection-dev` and paste
+   [docker-compose.develop.yml](docker-compose.develop.yml) into the web editor.
+   The preview uses `DEV_DATA_PATH` and `DEV_HOST_PORT` (default `8081`).
+   Set a separate `APP_PASSWORD` and any optional RAWG or IGDB credentials
+   in the stack's environment variables. Deploy the stack.
+3. On the same LAN, open `http://<nas-ip>:8081` in Safari. The orange
+   `DEV · abc1234` badge in the top bar shows the first seven characters of
+   the Git commit built into the app. Compare it with the workflow run.
+4. For each new build, select **games-collection-dev → Editor → Update the stack**
+   with **Re-pull image and redeploy** enabled. Reload Safari and check the badge.
+
 ### With Container Manager (no build on the NAS)
 
 1. Create `docker/games-collection/data` as in [section 2, step 1](#step-1--create-the-project-folder).
@@ -427,7 +448,7 @@ It runs, in order: backend `npm ci`, typecheck and tests; frontend `npm ci`, typ
 
 The only requirement is Docker with buildx. The npm steps run in a `node:22-bookworm` container, so the host needs no Node.js and no C toolchain (`better-sqlite3` has no prebuilt binaries and is compiled during `npm ci`). `node_modules` and the npm cache live in named Docker volumes (`games-collection-check-*`), not in your working tree. The volume names (and the builder, if created) end with a hash of the checkout path, so two worktrees can run `scripts/check.sh` at the same time. If your default builder can't do multi-platform builds, the script creates a `games-collection-check-<hash>` builder, and stops it when it ends (its cache is kept). `scripts/check.sh --prune` removes the builders and volumes of checkouts that no longer exist (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-The same checks run on GitHub Actions (`.github/workflows/ci.yml`) on every push to `main` and `develop` and every pull request (see [CONTRIBUTING.md](CONTRIBUTING.md)). It uses Node 22 on the hosted runner and the same commands as `scripts/check.sh`, with the same multi-arch build (QEMU + buildx) and no `--push`/`--load`. It has read-only permissions, no secrets, no registry login and no deploy. Only the release workflow publishes, and only on `vX.Y.Z` tags; it reuses `ci.yml` as its first job. When you change a step in one of the two files, change it in the other.
+GitHub Actions runs the same checks with Node 22 and QEMU + buildx on pull requests and pushes to `main` and `develop`. Keep `.github/workflows/ci.yml` in sync with `scripts/check.sh`. Both `develop.yml` and `release.yml` reuse this read-only CI workflow before publishing. Pushes to `develop` publish [preview images](#test-develop-on-an-ipad-with-portainer) tagged `:develop`. The release workflow reserves version tags and `:latest` for validated `vX.Y.Z` releases.
 
 To run a single step by hand, for example the backend tests:
 
