@@ -1,3 +1,4 @@
+import { duration } from '../steam';
 import { useRef } from 'react';
 import { useFlipList } from '../useMotion';
 import type { Game, SortField, Order, Progress } from '../types';
@@ -7,6 +8,7 @@ import { gameHref, onLinkClick, QuickMenu, Rating, ShelfCover, StatusChip } from
 import { STATUS_LABELS } from '../types';
 
 interface Props {
+  virtual?: ReadonlyMap<number, number | null>;
   games: Game[];
   view: 'grid' | 'list';
   sort: SortField;
@@ -27,7 +29,7 @@ export function Collection(props: Props) {
   return props.view === 'list' ? <GameTable {...props} /> : <GameGrid {...props} />;
 }
 
-function GameGrid({ games, onOpen, onStatus }: Props) {
+function GameGrid({ games, onOpen, onStatus, virtual }: Props) {
   const box = useRef<HTMLElement>(null);
   useFlipList(box, games.map((g) => g.id).join(','));
   return (
@@ -47,10 +49,11 @@ function GameGrid({ games, onOpen, onStatus }: Props) {
                   <span>{year(g.releaseDate)}</span>
                 </>
               )}
+              {virtual && <><span className="sep" aria-hidden="true">·</span><span>{duration(virtual.get(g.id) ?? null)}</span></>}
             </div>
             <div className="card-tools">
               <div><Rating rating={g.rating} /></div>
-              <QuickMenu game={g} onStatus={onStatus} onOpen={onOpen} />
+              <QuickMenu virtual={!!virtual} game={g} onStatus={onStatus} onOpen={onOpen} />
             </div>
           </div>
         </article>
@@ -74,7 +77,7 @@ const SORT_NAMES: Partial<Record<SortField, string>> = {
   releaseDate: 'release date', createdAt: 'date added', updatedAt: 'last update',
 };
 
-function GameTable({ games, sort, order, onSort, onOpen, onStatus }: Props) {
+function GameTable({ games, sort, order, onSort, onOpen, onStatus, virtual }: Props) {
   const body = useRef<HTMLTableSectionElement>(null);
   useFlipList(body, games.map((g) => g.id).join(','), { ghosts: false });
   return (
@@ -120,13 +123,13 @@ function GameTable({ games, sort, order, onSort, onOpen, onStatus }: Props) {
                   </div>
                 </div>
               </td>
-              <td className="col-platform">{g.platform}</td>
+              <td className="col-platform">{g.platform}{virtual && <small className="muted"> · {duration(virtual.get(g.id) ?? null)}</small>}</td>
               <td className="col-status"><StatusChip status={g.progress ?? 'unset'} /></td>
               <td className="num col-rating"><Rating rating={g.rating} showNumber /></td>
               <td className="genres col-genres">{g.genres.join(', ')}</td>
               <td className="num col-released">{year(g.releaseDate)}</td>
               <td className="num col-added">{addedFmt(g.createdAt)}</td>
-              <td className="col-actions"><QuickMenu game={g} onStatus={onStatus} onOpen={onOpen} /></td>
+              <td className="col-actions"><QuickMenu virtual={!!virtual} game={g} onStatus={onStatus} onOpen={onOpen} /></td>
             </tr>
           ))}
         </tbody>

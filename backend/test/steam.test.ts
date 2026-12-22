@@ -91,7 +91,7 @@ it('isolates identical physical and Steam identifiers, photos, values and playti
   expect((await post('import', { token: p.token, include: [1], exclude: [] })).json().added).toBe(1);
   const url = '/api/steam/games/1';
   expect(
-    (await ctx.app.inject({ method: 'PATCH', url, payload: { rating: 9, notes: 'Steam', progress: 'playing' } }))
+    (await ctx.app.inject({ method: 'PATCH', url, payload: { rating: 9, notes: 'Steam', progress: 'playing', favorite: true } }))
       .statusCode,
   ).toBe(200);
   for (const minutes of [90, 100, null]) {
@@ -99,7 +99,7 @@ it('isolates identical physical and Steam identifiers, photos, values and playti
     const next = await preview(true);
     expect((await post('import', { token: next.token, include: [], exclude: [] })).json().updated).toBe(1);
   }
-  expect((await library()).games).toMatchObject([{ minutes: 100, notes: 'Steam', progress: 'playing', rating: 9 }]);
+  expect((await library()).games).toMatchObject([{ minutes: 100, notes: 'Steam', progress: 'playing', rating: 9, favorite: 1 }]);
   expect(rows()).toEqual(before);
   expect((await ctx.app.inject({ method: 'DELETE', url })).statusCode).toBe(200);
   expect((await library()).games).toHaveLength(0);

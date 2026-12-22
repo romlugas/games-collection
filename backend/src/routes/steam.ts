@@ -290,11 +290,12 @@ export function registerSteam(
     preview = undefined;
     return { ok: true };
   });
-  app.patch<{ Params: { id: string }; Body: { rating: number | null; progress: string | null; notes: string } }>(
+  app.patch<{ Params: { id: string }; Body: { rating: number | null; progress: string | null; notes: string; favorite?: boolean } }>(
     '/api/steam/games/:id',
     async ({ params, body }) => {
       if (
         !body ||
+        (body.favorite !== undefined && typeof body.favorite !== 'boolean') ||
         typeof body.notes !== 'string' ||
         body.notes.length > 5000 ||
         (body.rating !== null && (!Number.isInteger(body.rating) || body.rating < 1 || body.rating > 10)) ||
@@ -302,8 +303,8 @@ export function registerSteam(
       )
         throw new HttpError(400, 'Invalid personal details.');
       const result = db
-        .prepare("UPDATE virtual_games SET rating=?,progress=?,notes=? WHERE provider='Steam' AND appId=?")
-        .run(body.rating, body.progress, body.notes, params.id);
+        .prepare("UPDATE virtual_games SET rating=?,progress=?,notes=?,favorite=COALESCE(?,favorite) WHERE provider='Steam' AND appId=?")
+        .run(body.rating, body.progress, body.notes, body.favorite == null ? null : Number(body.favorite), params.id);
       if (!result.changes) throw new HttpError(404, 'Virtual game not found.');
       return { ok: true };
     },

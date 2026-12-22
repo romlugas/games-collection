@@ -691,14 +691,14 @@ Use **Virtual collection** (`/virtual`) for Steam titles. A physical box, a wish
 
 1. Set `STEAM_API_KEY` in the server environment or the stack's environment variables and recreate the app container. Obtain the key through [Steam Web API](https://steamcommunity.com/dev/apikey). Keep it out of the browser and repository. Use the existing app password when sharing access. Like the rest of the app, everyone with access shares this library.
 2. Open **Settings → Steam**, enter the 17-digit SteamID64 and select **Test and save**. No Steam password is needed. The test reads the game count without importing. If access fails, check the key, ID and visibility of Game details to that key. The server treats an incomplete response as an error. A linked library with games or exclusions cannot switch accounts.
-3. In **Virtual collection**, choose whether to include free games you have played. Select **Import from Steam** to review games, including those not installed locally. A new preview replaces the previous one and expires after 30 minutes. Use one tab at a time.
+3. In **Virtual collection**, choose whether to include free games you have played. After the first import, open **Steam** in the page header for import, sync, playtime totals and history. Select **Import from Steam** to review games, including those not installed locally. A new preview replaces the previous one and expires after 30 minutes. Use one tab at a time.
 4. Choose **Import**, **Skip once** or **Exclude**. Bulk actions affect every matching search result, including rows beyond the visible page. Cancelling leaves the library and exclusions unchanged. Confirm to import. **Sync history** shows the last 50 operations and lets you allow an excluded game again.
 
 ### Covers and personal details
 
-With [IGDB configured](#igdb-images), the server looks up [external games](https://api-docs.igdb.com/#external-game) by Steam AppID. A unique match is preselected. Check uncertain matches in the preview, search the PC catalogue by title or keep Steam data only. IGDB is optional. During outages you can import and add artwork later from the virtual detail dialog. Images load from IGDB when displayed. The app shows a generated title card if an image is unavailable.
+With [IGDB configured](#igdb-images), the server looks up [external games](https://api-docs.igdb.com/#external-game) by Steam AppID. A unique match is preselected. Check uncertain matches in the preview, search the PC catalogue by title or keep Steam data only. IGDB is optional. During outages you can import and add artwork later from the virtual game page. Images load from IGDB when displayed. Missing images use the same placeholder as the physical collection.
 
-Open a game to update its status, rating and notes. **Remove** deletes that virtual copy and its personal data after confirmation and excludes its AppID. Allowing import again restores eligibility only.
+Virtual games share the physical shelf, list and full game page. Open a game to zoom its cover, update its status, favorite, rating and notes, or follow its Steam link. The virtual copy has its own fields and no physical purchase, photo or wishlist actions. **Delete** removes that virtual copy and its personal data after confirmation and excludes its AppID. Allowing import again restores eligibility only.
 
 ### Synchronization
 

@@ -1,9 +1,10 @@
 import { request } from './api';
-import type { Progress } from './types';
+import type { Game as ShelfGame, GameInput, Progress, Filters, IgdbGameResult } from './types';
 
 export type Metadata = { igdbId: number; title: string; year: number | null; genres: string[]; cover: string | null };
 type Game = { appId: number; title: string; minutes: number | null };
 export type VirtualGame = Game & {
+  favorite?: number;
   progress: Progress | null;
   notes: string;
   rating: number | null;
@@ -57,4 +58,63 @@ export function summary(games: VirtualGame[]) {
     }),
     { minutes: 0, unplayed: 0, unknown: 0 },
   );
+}
+
+// Only the presentation model is shared. Never use an AppID as a physical repository ID.
+export function shelfGame(copy: VirtualGame): ShelfGame {
+  const { metadata } = copy;
+  const cover = metadata?.cover?.replace('/t_cover_big/', '/t_cover_big_2x/') ?? null;
+  return {
+    id: copy.appId,
+    title: copy.title,
+    platform: copy.platform,
+    status: 'owned',
+    progress: copy.progress,
+    rating: copy.rating,
+    notes: copy.notes || null,
+    favorite: !!copy.favorite,
+    genres: metadata?.genres ?? [],
+    releaseDate: metadata?.year?.toString() ?? null,
+    coverUrl: cover,
+    coverSource: cover ? 'igdb' : null,
+    description: null,
+    rawgId: null,
+    createdAt: new Date(copy.imported).toISOString(),
+    updatedAt: new Date(copy.synced).toISOString(),
+  };
+}
+
+export async function saveSteamGame(game: ShelfGame, patch: Partial<GameInput>) {
+  const { progress, rating, notes, favorite } = { ...game, ...patch };
+  await steam('games/' + game.id, { progress, rating, notes: notes ?? '', favorite: !!favorite }, 'PATCH');
+  return { ...game, progress, rating, notes, favorite };
+}
+
+export async function steamCovers(id: number, query: string): Promise<{ results: IgdbGameResult[] }> {
+  const rows = await steam<Metadata[]>('games/' + id + '/matches', { query });
+  return {
+    results: rows.flatMap((r) =>
+      r.cover ? [{ ...r, platforms: ['PC'], imageId: String(r.igdbId), previewUrl: r.cover }] : [],
+    ),
+  };
+}
+
+export function visibleSteamGames(games: ShelfGame[], times: Map<number, number | null>, filters: Filters) {
+  const { platform, genre, status, sort, order } = filters;
+  const q = filters.q.trim().toLowerCase();
+  const result = games.filter(
+    (g) =>
+      (!q || g.title.toLowerCase().includes(q)) &&
+      (!platform || g.platform === platform) &&
+      (!status.length || status.includes(g.progress ?? 'unset')) &&
+      (!genre.length || genre.some((name) => g.genres.some((v) => v.toLowerCase() === name.toLowerCase()))),
+  );
+  const value = (g: ShelfGame) => (sort === 'minutes' ? times.get(g.id) : sort === 'status' ? g.progress : g[sort]);
+  return result.sort((a, b) => {
+    const x = value(a),
+      y = value(b);
+    if ((x == null) !== (y == null)) return x == null ? 1 : -1;
+    const cmp = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
+    return (order === 'asc' ? cmp : -cmp) || a.title.localeCompare(b.title);
+  });
 }

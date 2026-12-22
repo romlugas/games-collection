@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { duration, saveSteamGame, shelfGame, steam, type Metadata, type VirtualGame } from '../steam';
 import { ApiError, deleteCover, deleteGame, getGame, setGamePhoto, pickGameCover, refreshMetadata, updateGame, uploadCover } from '../api';
 import { Icon } from '../icons';
 import { formatDate, plainText } from '../textFormat';
@@ -43,6 +44,7 @@ type Patch = Partial<Pick<GameInput, 'status' | 'progress' | 'rating' | 'notes' 
 export function GameDetail({
   id,
   initial,
+  virtual,
   backLabel = 'Back to collection',
   metadataEnabled,
   games = [],
@@ -58,6 +60,7 @@ export function GameDetail({
 }: {
   id: number;
   initial?: Game;
+  virtual?: { copy: VirtualGame; onMetadata: (match: Metadata) => void };
   backLabel?: string;
   metadataEnabled: boolean;
   /** The whole collection, for the "already in your collection" note of the RAWG link dialog. */
@@ -103,6 +106,7 @@ export function GameDetail({
   // A slow initial read must not undo changes made while it was in flight.
   const revision = useRef(0);
   const load = useCallback(() => {
+    if (virtual) return;
     const started = revision.current;
     setLoadError(null);
     let live = true;
@@ -117,7 +121,7 @@ export function GameDetail({
     return () => {
       live = false;
     };
-  }, [id]);
+  }, [id, virtual]);
   useEffect(load, [load]);
 
   // Move focus to the title when the screen opens, like a page change.
@@ -139,7 +143,7 @@ export function GameDetail({
       const patch = queued.current;
       queued.current = {};
       try {
-        const g = await updateGame(id, patch);
+        const g = virtual ? await saveSteamGame(server.current!, patch) : await updateGame(id, patch);
         server.current = g;
         // Keep unsent edits visible on top of the server copy.
         setGame({ ...g, ...queued.current });
@@ -157,7 +161,7 @@ export function GameDetail({
     }
     saving.current = false;
     setPending(false);
-  }, [id, onChanged, showToast]);
+  }, [id, onChanged, showToast, virtual]);
 
   const save = useCallback(
     (patch: Patch) => {
@@ -228,7 +232,8 @@ export function GameDetail({
     setBusy('delete');
     setDeleteError(null);
     try {
-      await deleteGame(game.id);
+      if (virtual) await steam('games/'+game.id, undefined, 'DELETE');
+      else await deleteGame(game.id);
       onDeleted(game);
     } catch (e) {
       setDeleteError(e instanceof Error ? e.message : 'Delete failed');
@@ -251,7 +256,7 @@ export function GameDetail({
   };
   const backdrop = game.coverSource === 'rawg' && game.coverUrl ? game.coverUrl : game.backdropUrl ?? game.coverUrl;
   const logo = consoles.find(c => c.platform === game.platform && c.imageUrl)?.imageUrl;
-  const released = formatDate(game.releaseDate);
+  const released = virtual ? game.releaseDate : formatDate(game.releaseDate);
   const canRefresh = metadataEnabled && game.rawgId != null;
 
   return (
@@ -329,13 +334,13 @@ export function GameDetail({
         </header>
         <div className="game-quick">
           {game.status === 'owned' ? <>
-            <label className="game-choice">
+            {virtual ? <span className="game-choice"><StatusChoice status="owned" /></span> : <label className="game-choice">
               <StatusChoice status={game.status} /><Icon name="chevron-down" className="icon-sm" />
               <select aria-label="Collection" value={game.status} disabled={!!busy}
                 onChange={() => { save({ status: 'wishlist', progress: null }); setAnnounce('Moved to wishlist'); }}>
                 {OWNERSHIP.map(s => <option value={s} key={s}>{STATUS_LABELS[s]}</option>)}
               </select>
-            </label>
+            </label>}
             <label className="game-choice">
               {game.progress ? <StatusChoice status={game.progress} /> : <span className="status unset">Set status</span>}
               <Icon name="chevron-down" className="icon-sm" />
@@ -365,7 +370,14 @@ export function GameDetail({
         </div>
         <div className="game-content">
           <div className="detail-main">
-            {game.status === 'owned' && <PersonalSection section="playthrough" {...personal} />}
+            {virtual ? (
+              <section className="detail-block personal" aria-label="My playthrough">
+                <h2 className="block-h"><Icon name="gamepad" />My playthrough</h2>
+                <dl className="play-metrics">
+                  <div><dt>Steam playtime</dt><dd>{duration(virtual.copy.minutes)}</dd></div>
+                </dl>
+              </section>
+            ) : game.status === 'owned' && <PersonalSection section="playthrough" {...personal} />}
             <section className="detail-block" aria-labelledby="nt-h">
               <h2 id="nt-h" className="block-h">
                 Notes
@@ -405,6 +417,7 @@ export function GameDetail({
                   <label className="sr-only" htmlFor="notes-ta">Notes</label>
                   <textarea
                     id="notes-ta"
+                    maxLength={virtual ? 5000 : undefined}
                     className="textarea"
                     value={notesDraft}
                     autoFocus
@@ -458,14 +471,14 @@ export function GameDetail({
                       : game.coverSource === 'upload'
                         ? 'Uploaded by you'
                         : game.coverSource === 'igdb'
-                          ? 'From IGDB · kept when you refresh metadata'
+                          ? virtual ? 'From IGDB' : 'From IGDB · kept when you refresh metadata'
                           : 'From RAWG'}
                   </dd>
                 </div>
                 <div>
                   <dt>Metadata</dt>
                   <dd>
-                    {game.rawgId != null
+                    {virtual ? (virtual.copy.metadata ? 'IGDB #' + virtual.copy.metadata.igdbId : 'Steam') : game.rawgId != null
                       ? `RAWG #${game.rawgId}`
                       : metadataEnabled
                         ? 'Not linked to RAWG'
@@ -476,7 +489,20 @@ export function GameDetail({
             </details>
           </div>
           <div className="game-aside">
-            <PersonalSection section="copyDetails" {...personal} />
+            {virtual ? (
+              <section className="detail-block personal" aria-label="My copy">
+                <h2 className="block-h"><Icon name="layers" />My copy</h2>
+                <dl className="personal-list">
+                  <div><dt>Format</dt><dd>Digital</dd></div>
+                  <div><dt>Store</dt><dd>Steam</dd></div>
+                  <div><dt>AppID</dt><dd>{game.id}</dd></div>
+                  <div><dt>Last synced</dt><dd>{new Date(virtual.copy.synced).toLocaleString()}</dd></div>
+                </dl>
+                <a className="btn btn-ghost btn-sm" href={'https://store.steampowered.com/app/'+game.id+'/'} target="_blank" rel="noreferrer">
+                  <Icon name="link" className="icon-sm" />View on Steam
+                </a>
+              </section>
+            ) : <PersonalSection section="copyDetails" {...personal} />}
             {consolesLoaded && !isPcPlatform(game.platform) && (() => {
               const mine = playsOn(consoles, game.platform, modelOrder(catalogue));
               // A wished game with no matching console has nothing useful to say here.
@@ -533,7 +559,8 @@ export function GameDetail({
           hideClose={submitting}
         >
           <GameForm
-            manual={game.rawgId == null}
+            steamCopy={!!virtual}
+            manual={!virtual && game.rawgId == null}
             editing
             blocked={busy !== null}
             onDirtyChange={setDirty}
@@ -602,9 +629,10 @@ export function GameDetail({
                 onChanged(next);
               };
               if (Object.keys(patch).length > 0) {
-                apply(await updateGame(game.id, patch));
+                apply(virtual ? await saveSteamGame(g, patch) : await updateGame(game.id, patch));
                 editBase.current = toFormValues(g);
               }
+              if (virtual) return closeEdit();
               try {
                 if (cover) apply(await uploadCover(game.id, cover));
                 else if (removeCover) apply(await deleteCover(game.id));
@@ -648,12 +676,26 @@ export function GameDetail({
 
       {choosingCover && (
         <IgdbCoverPicker
+          steamId={virtual?.copy.appId}
           title={game.title}
           platform={game.platform}
           uploadedCover={game.coverSource === 'upload' ? game.coverUrl : null}
           onClose={() => setChoosingCover(false)}
-          onApply={async (r) => {
+          onApply={async (r, query) => {
             revision.current++;
+            if (virtual) {
+              const matches = await steam<Metadata[]>('games/'+game.id+'/matches', {query, igdbId:r.igdbId});
+              const match = matches.find(m => m.igdbId === r.igdbId);
+              if (!match) throw new Error('Search again to confirm this match.');
+              const {coverUrl,coverSource,genres,releaseDate} = shelfGame({...virtual.copy, metadata:match});
+              const merged = {...(server.current ?? game),coverUrl,coverSource,genres,releaseDate};
+              server.current = merged;
+              setGame({...merged,...queued.current});
+              virtual.onMetadata(match);
+              setChoosingCover(false);
+              showToast('Steam cover and metadata updated');
+              return;
+            }
             const g = await pickGameCover(game.id, r.imageId);
             // Only the cover fields: a change still being saved stays on screen.
             const merged = { ...(server.current ?? game), coverUrl: g.coverUrl, coverSource: g.coverSource, updatedAt: g.updatedAt };
@@ -673,6 +715,7 @@ export function GameDetail({
       {confirming && (
         <ConfirmDelete
           title={game.title}
+          body={virtual ? 'Remove this virtual copy, its notes and rating, and exclude it from future Steam imports? Physical copies stay unchanged.' : undefined}
           busy={busy === 'delete'}
           error={deleteError}
           onCancel={() => {

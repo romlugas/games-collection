@@ -177,10 +177,12 @@ export function ActionMenu({ label, menuLabel, items, disabled = false }: { labe
 
 /** Quick actions: change status or open the game. Delete stays in the detail dialog, which asks for confirmation. */
 export function QuickMenu({
+  virtual,
   game,
   onStatus,
   onOpen,
 }: {
+  virtual?: boolean;
   game: Game;
   onStatus: (g: Game, s: Progress | 'wishlist') => void;
   onOpen: (g: Game) => void;
@@ -194,7 +196,7 @@ export function QuickMenu({
           label: `Mark as ${STATUS_LABELS[s].toLowerCase()}`,
           onClick: () => onStatus(game, s),
         })),
-        { label: 'Move to wishlist', onClick: () => onStatus(game, 'wishlist') },
+        ...(virtual ? [] : [{ label: 'Move to wishlist', onClick: () => onStatus(game, 'wishlist') }]),
         { label: 'Edit or delete…', onClick: () => onOpen(game) },
       ]}
     />
