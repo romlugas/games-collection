@@ -35,6 +35,7 @@ export interface RouteState {
   /** `null` when the path is not one of ROUTES (shows "Page not found"). */
   path: RoutePath | null;
   filters: Filters;
+  virtualStats?: boolean;
   gameId: number | null;
   /** ADR-16: `?console=<id>` opens the console sheet on /consoles and /wishlist. */
   consoleId: number | null;
@@ -44,17 +45,26 @@ function normalizePath(pathname: string): string {
   return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
 }
 
+export function statsUrl(store?: string) {
+  const params = new URLSearchParams({ collection: 'virtual' });
+  if (store) params.set('store', store);
+  return '/stats?' + params;
+}
+
 export function readUrl(): RouteState {
   const p = new URLSearchParams(window.location.search);
   const sort = p.get('sort');
   const id = Number(p.get('game'));
   const cid = Number(p.get('console'));
   const path = normalizePath(window.location.pathname);
+  const virtualStats = path === '/stats' && p.get('collection') === 'virtual';
+  const store = p.get('store');
   return {
     path: (ROUTES as readonly string[]).includes(path) ? (path as RoutePath) : null,
+    ...(virtualStats && { virtualStats: true }),
     filters: {
       q: p.get('q') ?? '',
-      ...(path === '/virtual' && p.get('store') === 'Steam' ? { store: 'Steam' } : {}),
+      ...(store && (virtualStats || (path === '/virtual' && store === 'Steam')) ? { store } : {}),
       platform: p.get('platform') ?? '',
       status: (p.get('status') ?? '')
         .split(',')

@@ -704,6 +704,16 @@ Both collections use the same shelf, list and game page design. Virtual games ca
 
 **Sync Steam** previews new games and refreshes playtime for existing ones on confirmation. The server reads [GetOwnedGames](https://partner.steamgames.com/doc/webapi/IPlayerService#GetOwnedGames) and replaces known totals in minutes. Hidden or missing time preserves the last value. Only a reported zero counts as never played. Missing games stay in the local library. Repeating an import skips existing AppIDs. The report lists duplicates, exclusions and errors. If an individual write fails, **Retry failed games** repeats only the failed operations with your original choices. **Finish** keeps successful changes. A retry expires with the original 30-minute preview or when the server restarts. If the connection drops, refresh the library and check **Sync history** before starting again. A new import skips previous successes. Invalid source rows require a fresh Steam read. A partial sync leaves the previous success date unchanged.
 
+### Virtual statistics
+
+**Statistics** opens the physical collection by default. Switch to **Virtual collection** or bookmark `/stats?collection=virtual`. The two views keep independent totals, statuses and playtimes. A store selector appears when multiple stores are present.
+
+The virtual view counts each imported license once per store and external ID. Total and average playtime use known durations, including zero. Unknown durations are shown separately. Completed includes Completed, 100% Completed and Replaying. Both completion and never-played percentages use all virtual games in scope. Only a recorded zero counts as never played.
+
+Successful imports and manual or scheduled syncs record each reported cumulative playtime at its UTC observation time. For existing games the first known reading after upgrade establishes the baseline. A missing duration preserves the last known total without creating a sample. Removing a virtual copy also removes its samples. These readings cannot reconstruct individual sessions.
+
+### Automatic sync
+
 Automatic sync starts **off**. In Settings choose every six hours, daily or weekly. The running server checks once a minute, deferring while a preview is active. Scheduled runs add all eligible titles, including games skipped once. Exclude games you never want added. **Pause automatic sync** works even if Steam is offline. With Steam unavailable, previously imported games stay readable and editable.
 
 See the [Steam QA results](docs/qa/steam-integration.md) and [criterion-by-criterion audit in French](docs/qa/steam-audit.md).
