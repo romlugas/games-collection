@@ -330,10 +330,10 @@ Wait for **publish** to succeed before pulling both images. Deployment is manual
    so preview migrations and edits only affect test data.
 2. In Portainer, create a **new** stack named `games-collection-dev` and paste
    [docker-compose.develop.yml](docker-compose.develop.yml) into the web editor.
-   The preview uses `DEV_DATA_PATH` and `DEV_HOST_PORT` (default `8081`).
+   The preview uses `DEV_DATA_PATH` and `DEV_HOST_PORT` (default `8090`).
    Set a separate `APP_PASSWORD` and any optional RAWG or IGDB credentials
    in the stack's environment variables. Deploy the stack.
-3. On the same LAN, open `http://<nas-ip>:8081` in Safari. The orange
+3. On the same LAN, open `http://<nas-ip>:8090` in Safari. The orange
    `DEV · abc1234` badge in the top bar shows the first seven characters of
    the Git commit built into the app. Compare it with the workflow run.
 4. For each new build, select **games-collection-dev → Editor → Update the stack**
