@@ -7,6 +7,7 @@ import { ConfirmDelete } from './components/ConfirmDelete';
 import { GameDetail } from './components/GameDetail';
 import { NowPlaying } from './components/NowPlaying';
 import { BootScreen, Login, type LoginNotice } from './components/Login';
+import { VirtualCollection } from './components/VirtualCollection';
 import { SettingsPage } from './components/Settings';
 import { Shell } from './components/Shell';
 import { Banner, EmptyState, ServerBanner, SkeletonGrid } from './components/States';
@@ -552,7 +553,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
       <Shell
         path={path}
         detailOpen={gameId != null || consoleId != null}
-        hideAdd={gameId != null}
+        hideAdd={gameId != null || path === '/virtual'}
         q={filters.q}
         theme={theme}
         onCycleTheme={cycleTheme}
@@ -978,6 +979,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
             </div>
           </div>
         )}
+        {path === '/virtual' && <VirtualCollection q={filters.q} clear={() => updateFilters({q:''})} />}
         {path === '/stats' && (
           <div className="statistics">
             <div className="page-head">

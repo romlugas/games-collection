@@ -18,7 +18,7 @@ export function storeView(view: Filters['view']): void {
   }
 }
 
-export const ROUTES = ['/', '/consoles', '/wishlist', '/stats', '/settings'] as const;
+export const ROUTES = ['/', '/virtual', '/consoles', '/wishlist', '/stats', '/settings'] as const;
 export type RoutePath = (typeof ROUTES)[number];
 
 export const DEFAULT_FILTERS: Filters = {
@@ -67,8 +67,8 @@ export function readUrl(): RouteState {
       order: p.get('order') === 'desc' ? 'desc' : 'asc',
       view: readStoredView(),
     },
-    gameId: Number.isInteger(id) && id > 0 ? id : null,
-    consoleId: Number.isInteger(cid) && cid > 0 ? cid : null,
+    gameId: path !== '/virtual' && Number.isInteger(id) && id > 0 ? id : null,
+    consoleId: path !== '/virtual' && Number.isInteger(cid) && cid > 0 ? cid : null,
   };
 }
 

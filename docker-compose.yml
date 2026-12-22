@@ -19,6 +19,8 @@ services:
     environment:
       PORT: "8080"
       DATA_DIR: /data
+      # Optional Steam Web API credential, server only.
+      STEAM_API_KEY: ${STEAM_API_KEY:-}
       # Optional IGDB images (README -> IGDB images). Used only when both are set;
       # credentials saved in the app's Settings win. The secret is a secret.
       IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}

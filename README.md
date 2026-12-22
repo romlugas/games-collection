@@ -2,6 +2,7 @@
 
 A self-hosted manager for your video game collection, built to run on a **Synology NAS** (DSM 7, Container Manager) or any Docker host.
 
+- Import and sync Steam games in a separate [Virtual collection](#17-steam-and-the-virtual-collection).
 - Keep each game in **Owned** or **Wishlist**. Owned games can have a separate status of **Unplayed**, **Backlog**, **Playing**, **On Hold**, **Completed**, **100% Completed**, **Dropped** or **Replaying**. You can also leave it unset, rate the game from 1 to 10 and add notes.
 - **Now playing** shows Playing and Replaying. The completion rate includes Completed, 100% Completed and Replaying. Moving a game to the wishlist clears its status and preserves the personal records below.
 - Open a game to change its status, rating or favorite mark. Select the cover to enlarge it. The **…** menu contains RAWG actions and deletion.
@@ -280,6 +281,7 @@ In prebuilt mode you configure these variables (see the [configuration reference
 | `OCR_IMAGE` | `ghcr.io/romlugas/games-collection-ocr:latest` | Image of the photo-import service. Pin `:X.Y.Z` to match `IMAGE` ([section 13](#13-add-games-from-a-photo-of-spines)) |
 | `OCR_URL` | `http://ocr:8000` | Empty = photo import off ([section 13](#13-add-games-from-a-photo-of-spines)) |
 | `RAWG_API_KEY` | | Optional, secret. Can also be set in the app's Settings, and a saved key wins. No key at all = metadata lookup disabled |
+| `STEAM_API_KEY` | *(empty)* | Optional server secret for the [Steam virtual collection](#17-steam-and-the-virtual-collection) |
 | `IGDB_CLIENT_ID` | | Optional. Twitch Client ID for [IGDB images](#igdb-images). Used only with the secret |
 | `IGDB_CLIENT_SECRET` | | Optional, secret. Its Client Secret. A pair saved in Settings wins |
 | `APP_PASSWORD` | | Optional, secret. Empty = no login. Set it if exposed beyond your LAN |
@@ -474,6 +476,7 @@ Set in `.env`:
 | Variable | Default | Purpose |
 |---|---|---|
 | `RAWG_API_KEY` | *(empty)* | Optional, secret. RAWG key; it can also be set in the app's Settings, and a saved key wins ([section 1](#1-get-a-rawg-api-key-optional)). No key at all = metadata lookup disabled, manual entry still works |
+| `STEAM_API_KEY` | *(empty)* | Optional server secret for the [Steam virtual collection](#17-steam-and-the-virtual-collection) |
 | `IGDB_CLIENT_ID` | *(empty)* | Optional. Twitch Client ID for IGDB covers and console logos. Used only when `IGDB_CLIENT_SECRET` is set too ([IGDB images](#igdb-images)) |
 | `IGDB_CLIENT_SECRET` | *(empty)* | Optional, secret. Twitch Client Secret. A pair saved in the app's Settings wins over both variables |
 | `APP_PASSWORD` | *(empty)* | Login password. Empty = no login. Set it if the app is reachable outside your LAN ([section 6](#6-reverse-proxy--https-optional)) |
@@ -679,3 +682,26 @@ Since 0.11.0 a console can have a **model** (for example PS3 Slim, Game Boy Adva
 - **No migration, no new variable.** Existing games and consoles are never rewritten.
 - **Existing Xbox entries.** Entries typed `Xbox`, `Xbox 360` or `Xbox One` become listed values automatically and link to consoles with the same platform. Other spellings (`Xbox Series X`, `Genesis`, ...) stay as typed (kept as a separate first option in the Platform list, marked "(current)" for consoles) until you pick the new label (for example `Xbox Series X|S` or `Mega Drive`) in **Edit**.
 - **Nothing to change on the NAS.** Same image, both compose files and `.env` unchanged. Backing up `data/` first is still a good habit ([section 5](#5-backing-up)).
+
+## 17. Steam and the virtual collection
+
+Use **Virtual collection** (`/virtual`) for Steam titles. A physical box, a wishlist entry and a Steam license for the same title can coexist. Each keeps its own rating, status and notes. Steam never contributes to physical collection counts, console counts, Now playing, physical exports or financial estimates. Upgrading keeps every existing entry in place, including games previously entered with a digital format.
+
+### Connect one account
+
+1. Set `STEAM_API_KEY` in the server environment or the stack's environment variables and recreate the app container. Obtain the key through [Steam Web API](https://steamcommunity.com/dev/apikey). Keep it out of the browser and repository. Use the existing app password when sharing access. Like the rest of the app, everyone with access shares this library.
+2. Open **Settings → Steam**, enter the 17-digit SteamID64 and select **Test and save**. No Steam password is needed. The test reads the game count without importing. If access fails, check the key, ID and visibility of Game details to that key. The server treats an incomplete response as an error. A linked library with games or exclusions cannot switch accounts.
+3. In **Virtual collection**, choose whether to include free games you have played. Select **Import from Steam** to review games, including those not installed locally. A new preview replaces the previous one and expires after 30 minutes. Use one tab at a time.
+4. Choose **Import**, **Skip once** or **Exclude**. Bulk actions affect every matching search result, including rows beyond the visible page. Cancelling leaves the library and exclusions unchanged. Confirm to import. **Sync history** shows the last 50 operations and lets you allow an excluded game again.
+
+### Covers and personal details
+
+With [IGDB configured](#igdb-images), the server looks up [external games](https://api-docs.igdb.com/#external-game) by Steam AppID. A unique match is preselected. Check uncertain matches in the preview, search the PC catalogue by title or keep Steam data only. IGDB is optional. During outages you can import and add artwork later from the virtual detail dialog. Images load from IGDB when displayed. The app shows a generated title card if an image is unavailable.
+
+Open a game to update its status, rating and notes. **Remove** deletes that virtual copy and its personal data after confirmation and excludes its AppID. Allowing import again restores eligibility only.
+
+### Synchronization
+
+**Sync Steam** previews new games and refreshes playtime for existing ones on confirmation. The server reads [GetOwnedGames](https://partner.steamgames.com/doc/webapi/IPlayerService#GetOwnedGames) and replaces known totals in minutes. Hidden or missing time preserves the last value. Only a reported zero counts as never played. Missing games stay in the local library. Repeating an import skips existing AppIDs. If a request fails, retry from the preview or reload the library. Successful entries are safe to import again.
+
+Automatic sync starts **off**. In Settings choose every six hours, daily or weekly. The running server checks once a minute, deferring while a preview is active. Scheduled runs add all eligible titles, including games skipped once. Exclude games you never want added. **Pause automatic sync** works even if Steam is offline. With Steam unavailable, previously imported games stay readable and editable.

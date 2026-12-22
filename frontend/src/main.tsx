@@ -25,6 +25,7 @@ import './access.css';
 import './library.css';
 import './game.css';
 import './hardware.css';
+import './virtual.css';
 import './a11y.css';
 
 createRoot(document.getElementById('root')!).render(

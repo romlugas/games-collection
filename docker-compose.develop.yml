@@ -14,6 +14,8 @@ services:
       TZ: ${TZ:-UTC}
       # Empty or unset = metadata/cover lookup disabled; manual entry still works.
       RAWG_API_KEY: ${RAWG_API_KEY:-}
+      # Optional Steam Web API credential, server only.
+      STEAM_API_KEY: ${STEAM_API_KEY:-}
       # Optional IGDB images (README -> IGDB images). Used only when both are set;
       # credentials saved in the app's Settings win. The secret is a secret.
       IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
