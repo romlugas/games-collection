@@ -39,7 +39,7 @@ export class SteamClient implements LibraryProvider {
     if (res.status === 429) throw new HttpError(429, 'Steam request limit reached. Try later.');
     if (!res.ok) throw new HttpError(502, 'Steam request failed.');
     const payload = (await res.json().catch(() => null))?.response;
-    const rows = payload?.games ?? (payload?.game_count === 0 ? [] : null);
+    const rows = payload?.game_count === 0 && payload.games === undefined ? [] : payload?.games;
     if (!Array.isArray(rows) || !Number.isInteger(payload.game_count) || payload.game_count !== rows.length) {
       throw new HttpError(422, 'Incomplete Steam response. Check your SteamID and Game details privacy.');
     }

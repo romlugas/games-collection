@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { duration, report, steam, type Preview, type Report, type Entry, type Metadata } from '../steam';
+import { duration, report, steam, type Preview, type ImportReport, type Entry, type Metadata } from '../steam';
 
 function Match({
   game,
@@ -21,7 +21,7 @@ function Match({
       <summary>
         {match
           ? match.title + (match.year ? ' · ' + match.year : '')
-          : game.matches.length > 1
+          : game.matches.length > 0 && !game.recommended
             ? 'Review IGDB matches'
             : 'Choose IGDB cover'}
       </summary>
@@ -72,6 +72,8 @@ export function SteamPreview({
   done: (message: string) => void;
   cancel: () => void;
 }) {
+  const [partial, setPartial] = useState<ImportReport>();
+  const [reviewOnly, setReviewOnly] = useState(false);
   const [games, setGames] = useState(preview.games);
   const [choices, setChoices] = useState<Record<number, string>>({});
   const [matches, setMatches] = useState<Record<number, number>>({});
@@ -80,7 +82,10 @@ export function SteamPreview({
   const [query, search] = useState('');
   const [limit, show] = useState(50);
   const available = games.filter((g) => !g.owned && !g.excluded);
-  const visible = available.filter((g) => g.title.toLowerCase().includes(query.toLowerCase()));
+  const needsReview = (g: Entry) => g.matches.length > 0 && !g.recommended && matches[g.appId] === undefined;
+  const visible = available.filter(
+    (g) => (!reviewOnly || needsReview(g)) && g.title.toLowerCase().includes(query.toLowerCase()),
+  );
   const include = available.filter((g) => !choices[g.appId] || choices[g.appId] === 'add').map((g) => g.appId);
   const exclude = available.filter((g) => choices[g.appId] === 'exclude').map((g) => g.appId);
   const owned = games.filter((g) => g.owned);
@@ -93,19 +98,57 @@ export function SteamPreview({
     wait(true);
     warn('');
     try {
-      const result = await steam<Report>('import', { token: preview.token, include, exclude, matches });
+      const result = partial
+        ? await steam<ImportReport>('retry', { token: partial.retryToken })
+        : await steam<ImportReport>('import', { token: preview.token, include, exclude, matches });
+      if (result.retryToken) {
+        setPartial(result);
+        wait(false);
+        return;
+      }
       done(report(result));
     } catch (e) {
       warn((e as Error).message);
       wait(false);
     }
   }
+  if (partial)
+    return (
+      <section className="set-card">
+        <h2>Steam import report</h2>
+        <p role="status">{report(partial)}</p>
+        <ul className="v-review">
+          {partial.failed.map((g) => (
+            <li key={g.appId}>
+              {g.title} · Steam {g.appId}
+            </li>
+          ))}
+        </ul>
+        {error && <p role="alert">{error}</p>}
+        {busy && <progress aria-label="Retrying failed games" />}
+        <div className="v-row">
+          <button className="btn btn-primary" disabled={busy} onClick={apply}>
+            Retry failed games ({partial.failed.length})
+          </button>
+          <button
+            className="btn"
+            disabled={busy}
+            onClick={() => {
+              void steam('preview/' + partial.retryToken, undefined, 'DELETE').catch(() => {});
+              done(report(partial));
+            }}
+          >
+            Finish
+          </button>
+        </div>
+      </section>
+    );
   return (
     <section className="set-card">
       <h2>{preview.sync ? 'Sync Steam' : 'Import from Steam'}</h2>
       <p>
         {available.length} new · {owned.length} in library · {games.filter((g) => g.excluded).length} excluded ·{' '}
-        {games.filter((g) => g.matches.length > 1).length} to review
+        {available.filter(needsReview).length} to review
       </p>
       {preview.sync && (
         <p>Refresh Steam time for {owned.length} games. Games missing from Steam will stay in your library.</p>
@@ -117,6 +160,12 @@ export function SteamPreview({
         </p>
       )}
       <div className="v-row">
+        {igdb && (
+          <label className="v-check">
+            <input type="checkbox" checked={reviewOnly} onChange={(e) => setReviewOnly(e.target.checked)} /> Needs
+            review
+          </label>
+        )}
         <input
           type="search"
           aria-label="Find new games"
@@ -134,7 +183,7 @@ export function SteamPreview({
       <div className="v-review">
         {visible.slice(0, limit).map((g) => {
           const id = g.appId;
-          const selected = matches[id] ?? (g.matches.length === 1 ? g.matches[0].igdbId : 0);
+          const selected = matches[id] ?? g.recommended;
           const cover = g.matches.find((m) => m.igdbId === selected)?.cover;
           return (
             <div key={id} className="v-entry">
@@ -163,7 +212,7 @@ export function SteamPreview({
                     const list = await steam<Metadata[]>('matches', { appId: id, query: q, token: preview.token });
                     if (!list.length) throw Error('No matches found.');
                     setGames((prev) => prev.map((x) => (x.appId === id ? { ...x, matches: list } : x)));
-                    setMatches((prev) => ({ ...prev, [id]: selected }));
+                    if (selected) setMatches((prev) => ({ ...prev, [id]: selected }));
                   }}
                 />
               )}
@@ -176,9 +225,21 @@ export function SteamPreview({
           </button>
         )}
       </div>
-      <p>Only Virtual collection will change. {exclude.length} exclusions will also apply to future syncs.</p>
+      <p>
+        Only Virtual collection will change.{' '}
+        {exclude.length > 0 && (
+          <>
+            {exclude.length} {exclude.length === 1 ? 'exclusion' : 'exclusions'} will also apply to future syncs.
+          </>
+        )}
+      </p>
       {error && <p role="alert">{error}</p>}
-      {busy && <progress aria-label="Saving selection" />}
+      {busy && (
+        <p role="status">
+          Saving {include.length + exclude.length + (preview.sync ? owned.length : 0)} choices…{' '}
+          <progress aria-label="Saving selection" />
+        </p>
+      )}
       <div className="v-row">
         <button
           className="btn btn-primary"

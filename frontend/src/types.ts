@@ -198,6 +198,7 @@ export interface VersionInfo {
 }
 
 export interface Filters {
+  store?: string;
   q: string;
   platform: string;
   status: CollectionStatus[];

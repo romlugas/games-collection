@@ -54,6 +54,7 @@ export function readUrl(): RouteState {
     path: (ROUTES as readonly string[]).includes(path) ? (path as RoutePath) : null,
     filters: {
       q: p.get('q') ?? '',
+      ...(path === '/virtual' && p.get('store') === 'Steam' ? { store: 'Steam' } : {}),
       platform: p.get('platform') ?? '',
       status: (p.get('status') ?? '')
         .split(',')
@@ -87,6 +88,7 @@ export function withoutRetiredParams(loc: { pathname: string; search: string; ha
 export function buildUrl(path: string, f: Filters, gameId: number | null, consoleId: number | null = null): string {
   const p = new URLSearchParams();
   if (f.q) p.set('q', f.q);
+  if (path === '/virtual' && f.store) p.set('store', f.store);
   if (f.platform) p.set('platform', f.platform);
   if (f.status.length) p.set('status', f.status.join(','));
   if (f.genre.length) p.set('genre', f.genre.join(','));

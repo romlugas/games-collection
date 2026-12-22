@@ -14,7 +14,15 @@ interface Settings {
   lastSuccess: number | null;
   nextRun: number | null;
 }
-type Entry = Candidate & { owned: boolean; excluded: boolean; matches: SteamMetadata[] };
+type Entry = Candidate & {
+  provider: 'Steam';
+  platform: 'PC';
+  format: 'Digital';
+  recommended: number;
+  owned: boolean;
+  excluded: boolean;
+  matches: SteamMetadata[];
+};
 interface Preview {
   token: string;
   expires: number;
@@ -24,12 +32,14 @@ interface Preview {
   free: boolean;
   sync: boolean;
   warning: boolean;
+  retry?: Selection;
+  incomplete?: boolean;
 }
 interface Selection {
   token: string;
   include: number[];
   exclude: number[];
-  matches: Record<string, number>;
+  matches?: Record<string, number>;
 }
 
 function validateList(ids: number[], p: Preview) {
@@ -48,6 +58,7 @@ export function registerSteam(
   const settings = () => db.prepare('SELECT * FROM steam_settings').get() as Settings;
   const config = { config: { rateLimit: rateLimitConfig(12) } };
   let preview: Preview | undefined;
+  let progress: { stage: 'AppID' | 'PC title'; checked: number; total: number } | null = null;
   let busy = false;
   let closed = false;
 
@@ -77,6 +88,10 @@ export function registerSteam(
     for (const game of games) {
       entries.set(game.appId, {
         ...game,
+        provider: 'Steam',
+        platform: 'PC',
+        format: 'Digital',
+        recommended: 0,
         owned: owned.has(game.appId),
         excluded: excluded.has(game.appId),
         matches: [],
@@ -93,12 +108,35 @@ export function registerSteam(
           break;
         }
         try {
+          progress = { stage: 'AppID', checked: i, total: pending.length };
           const batch = await client.steamMatches(pending.slice(i, i + 200).map((g) => g.appId));
-          for (const [id, matches] of batch) entries.get(id)!.matches = matches;
+          for (const [id, matches] of batch) {
+            const entry = entries.get(id)!;
+            entry.matches = matches;
+            if (matches.length === 1) entry.recommended = matches[0].igdbId;
+          }
         } catch {
           warning = true;
           break;
         } // Metadata is optional.
+      }
+      const unmatched = pending.filter((g) => !entries.get(g.appId)!.matches.length);
+      const fullTitle = (s: string) => s.normalize('NFC').trim().toLowerCase();
+      for (let i = 0; !warning && i < unmatched.length; i += 100) {
+        if (closed || Date.now() > deadline) {
+          warning = true;
+          break;
+        }
+        try {
+          progress = { stage: 'PC title', checked: i, total: unmatched.length };
+          const batch = unmatched.slice(i, i + 100);
+          const results = await client.steamTitles(batch.map((g) => g.title));
+          for (const g of batch) {
+            entries.get(g.appId)!.matches = results.filter((m) => fullTitle(m.title) === fullTitle(g.title));
+          }
+        } catch {
+          warning = true;
+        }
       }
     }
     return {
@@ -117,6 +155,22 @@ export function registerSteam(
   const apply = db.transaction((p: Preview, selection: Selection, scheduled = false) => {
     const include = validateList(selection.include, p);
     const exclude = validateList(selection.exclude, p);
+    if (
+      Object.keys(selection).some((key) => !['token', 'include', 'exclude', 'matches'].includes(key)) ||
+      (selection.matches !== undefined &&
+        (!selection.matches || typeof selection.matches !== 'object' || Array.isArray(selection.matches)))
+    )
+      throw new HttpError(400, 'Invalid Steam selection.');
+    for (const [id, choice] of Object.entries(selection.matches ?? {})) {
+      const entry = p.games.get(Number(id));
+      if (!entry || String(entry.appId) !== id || (choice !== 0 && !entry.matches.some((m) => m.igdbId === choice)))
+        throw new HttpError(400, 'Invalid IGDB match.');
+    }
+    for (const id of [...include, ...exclude]) {
+      const game = p.games.get(id)!;
+      if (game.owned || game.excluded || (include.has(id) && exclude.has(id)))
+        throw new HttpError(400, 'Selection contains an unavailable game.');
+    }
     const now = Date.now();
     const add = db.prepare(`INSERT INTO virtual_games(provider, appId, title, minutes, imported, synced, metadata)
       VALUES ('Steam',?,?,?,?,?,?) ON CONFLICT(provider,appId) DO NOTHING`);
@@ -126,33 +180,80 @@ export function registerSteam(
     let added = 0,
       updated = 0,
       skipped = p.duplicates,
-      review = 0;
+      duplicates = p.duplicates,
+      excluded = 0;
+    const review: string[] = [];
+    const failed: { appId: number; title: string }[] = [];
     for (const game of p.games.values()) {
-      const { appId, title, minutes, matches, owned, excluded } = game;
-      if (include.has(appId) && (exclude.has(appId) || excluded || owned))
-        throw new HttpError(400, 'Selection contains an unavailable game.');
-      if (exclude.has(appId) && !owned) ignore.run(appId, title);
-      if (owned && p.sync) {
-        updated += update.run(minutes, now, appId).changes;
-      } else if (include.has(appId)) {
-        const chosen = selection.matches?.[appId] ?? (matches.length === 1 ? matches[0].igdbId : 0);
-        const metadata = matches.find((m) => m.igdbId === chosen);
-        if (chosen && !metadata) throw new HttpError(400, 'Invalid IGDB match.');
-        if (!metadata && matches.length > 1) review++;
-        added += add.run(appId, title, minutes, now, now, metadata ? JSON.stringify(metadata) : null).changes;
-      } else skipped++;
+      const { appId, title, minutes, matches, owned } = game;
+      // Each operation is a single atomic statement. Unexpected storage errors roll back the batch.
+      try {
+        if (owned && p.sync) {
+          updated += update.run(minutes, now, appId).changes;
+        } else if (include.has(appId)) {
+          const chosen = selection.matches?.[appId] ?? game.recommended;
+          const metadata = matches.find((m) => m.igdbId === chosen);
+          if (add.run(appId, title, minutes, now, now, metadata ? JSON.stringify(metadata) : null).changes) {
+            added++;
+            if (!metadata && matches.length && selection.matches?.[appId] === undefined) review.push(title);
+          } else {
+            duplicates++;
+            skipped++;
+          }
+        } else {
+          if (exclude.has(appId)) ignore.run(appId, title);
+          if (exclude.has(appId) || game.excluded) excluded++;
+          if (owned) duplicates++;
+          skipped++;
+        }
+      } catch (error) {
+        if (
+          !db.inTransaction ||
+          !(error instanceof Error) ||
+          !('code' in error) ||
+          !String(error.code).startsWith('SQLITE_CONSTRAINT_')
+        )
+          throw error;
+        failed.push({ appId, title });
+      }
     }
+    const errors = p.invalid + failed.length;
     db.prepare('UPDATE steam_settings SET free=?, lastSuccess=CASE WHEN ? THEN ? ELSE lastSuccess END').run(
       Number(p.free),
-      Number(p.sync || !settings().lastSuccess),
+      Number(!errors && !p.incomplete && (p.sync || !settings().lastSuccess)),
       now,
     );
-    const message = [p.warning && 'IGDB partially unavailable.', review && review + ' matches need review.']
+    const message = [
+      duplicates + ' duplicates ignored.',
+      excluded + ' excluded.',
+      p.invalid && p.invalid + ' invalid rows. Reload Steam to check again.',
+      p.warning && 'IGDB partially unavailable.',
+      review.length && review.length + ' matches need review: ' + review.slice(0, 5).join(', '),
+      failed.length &&
+        'Failed AppIDs: ' +
+          failed
+            .slice(0, 10)
+            .map((g) => g.appId)
+            .join(', '),
+    ]
       .filter(Boolean)
       .join(' ');
-    return history(scheduled ? 'Scheduled' : p.sync ? 'Sync' : 'Import', added, updated, skipped, p.invalid, message);
+    return {
+      ...history(
+        scheduled ? 'Scheduled' : p.retry ? 'Retry' : p.sync ? 'Sync' : 'Import',
+        added,
+        updated,
+        skipped,
+        errors,
+        message,
+      ),
+      failed,
+      duplicates,
+      excluded,
+    };
   });
 
+  app.get('/api/steam/progress', async () => ({ progress }));
   app.get('/api/steam/settings', async () => ({ ...settings(), configured }));
   app.put<{ Body: { steamId: string; free: boolean; hours: number } }>(
     '/api/steam/settings',
@@ -176,6 +277,8 @@ export function registerSteam(
       busy = true;
       try {
         const result = await provider.library(body.steamId, body.free);
+        if (!result.games.length && result.invalid)
+          throw new HttpError(422, 'Steam returned no usable rows. Try again later.');
         db.prepare('UPDATE steam_settings SET steamId=?,free=?,hours=?,nextRun=?').run(
           body.steamId,
           Number(body.free),
@@ -220,6 +323,7 @@ export function registerSteam(
       history(body.sync ? 'Sync' : 'Import', 0, 0, 0, 1, e instanceof HttpError ? e.message : 'Steam unavailable.');
       throw e;
     } finally {
+      progress = null;
       busy = false;
     }
   });
@@ -238,6 +342,7 @@ export function registerSteam(
       igdbId: g.igdbId,
       title: g.title,
       year: g.year,
+      releaseDate: g.releaseDate ?? null,
       genres: g.genres ?? [],
       cover: imageUrl('cover', 'preview', g.imageId),
     }));
@@ -269,7 +374,7 @@ export function registerSteam(
     async ({ body }) => {
       const p = current(body?.token);
       const game = p.games.get(body.appId);
-      if (!game || game.owned) throw new HttpError(400, 'Invalid candidate.');
+      if (p.retry || !game || game.owned) throw new HttpError(400, 'Invalid candidate.');
       const matches = await searchPC(body.query);
       for (const g of matches) {
         if (!game.matches.some((m) => m.igdbId === g.igdbId)) game.matches.push(g);
@@ -277,12 +382,33 @@ export function registerSteam(
       return matches.length ? game.matches : [];
     },
   );
+  function importSelection(p: Preview, selection: Selection) {
+    const result = apply(p, selection);
+    preview = undefined;
+    if (!result.failed.length) return result;
+    // Keep only failed AppIDs and their original choices. A retry cannot replay successful writes.
+    const token = randomUUID();
+    const games = new Map(result.failed.map(({ appId }) => [appId, p.games.get(appId)!]));
+    const retry = {
+      token,
+      include: selection.include.filter((id) => games.has(id)),
+      exclude: selection.exclude.filter((id) => games.has(id)),
+      matches: Object.fromEntries(Object.entries(selection.matches ?? {}).filter(([id]) => games.has(Number(id)))),
+    };
+    preview = { ...p, token, games, retry, duplicates: 0, invalid: 0, incomplete: p.incomplete || !!p.invalid };
+    return { ...result, retryToken: token };
+  }
   app.post<{ Body: Selection }>('/api/steam/import', async ({ body }) => {
     checkIdle();
     const p = current(body?.token);
-    const result = apply(p, body);
-    preview = undefined;
-    return result;
+    if (p.retry) throw new HttpError(409, 'Use retry for failed games.');
+    return importSelection(p, body);
+  });
+  app.post<{ Body: { token: string } }>('/api/steam/retry', async ({ body }) => {
+    checkIdle();
+    const p = current(body?.token);
+    if (!p.retry) throw new HttpError(409, 'No failed games.');
+    return importSelection(p, p.retry);
   });
   app.delete<{ Params: { id: string } }>('/api/steam/exclusions/:id', async ({ params }) => {
     checkIdle();
@@ -290,25 +416,27 @@ export function registerSteam(
     preview = undefined;
     return { ok: true };
   });
-  app.patch<{ Params: { id: string }; Body: { rating: number | null; progress: string | null; notes: string; favorite?: boolean } }>(
-    '/api/steam/games/:id',
-    async ({ params, body }) => {
-      if (
-        !body ||
-        (body.favorite !== undefined && typeof body.favorite !== 'boolean') ||
-        typeof body.notes !== 'string' ||
-        body.notes.length > 5000 ||
-        (body.rating !== null && (!Number.isInteger(body.rating) || body.rating < 1 || body.rating > 10)) ||
-        (body.progress !== null && !PROGRESS.some((x) => x === body.progress))
+  app.patch<{
+    Params: { id: string };
+    Body: { rating: number | null; progress: string | null; notes: string; favorite?: boolean };
+  }>('/api/steam/games/:id', async ({ params, body }) => {
+    if (
+      !body ||
+      (body.favorite !== undefined && typeof body.favorite !== 'boolean') ||
+      typeof body.notes !== 'string' ||
+      body.notes.length > 5000 ||
+      (body.rating !== null && (!Number.isInteger(body.rating) || body.rating < 1 || body.rating > 10)) ||
+      (body.progress !== null && !PROGRESS.some((x) => x === body.progress))
+    )
+      throw new HttpError(400, 'Invalid personal details.');
+    const result = db
+      .prepare(
+        "UPDATE virtual_games SET rating=?,progress=?,notes=?,favorite=COALESCE(?,favorite) WHERE provider='Steam' AND appId=?",
       )
-        throw new HttpError(400, 'Invalid personal details.');
-      const result = db
-        .prepare("UPDATE virtual_games SET rating=?,progress=?,notes=?,favorite=COALESCE(?,favorite) WHERE provider='Steam' AND appId=?")
-        .run(body.rating, body.progress, body.notes, body.favorite == null ? null : Number(body.favorite), params.id);
-      if (!result.changes) throw new HttpError(404, 'Virtual game not found.');
-      return { ok: true };
-    },
-  );
+      .run(body.rating, body.progress, body.notes, body.favorite == null ? null : Number(body.favorite), params.id);
+    if (!result.changes) throw new HttpError(404, 'Virtual game not found.');
+    return { ok: true };
+  });
   app.delete<{ Params: { id: string } }>('/api/steam/games/:id', async ({ params }) => {
     checkIdle();
     db.transaction(() => {
@@ -337,6 +465,7 @@ export function registerSteam(
     } catch (e) {
       if (!closed) history('Scheduled', 0, 0, 0, 1, e instanceof HttpError ? e.message : 'Sync failed.');
     } finally {
+      progress = null;
       busy = false;
     }
   }

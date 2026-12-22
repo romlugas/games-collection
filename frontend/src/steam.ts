@@ -1,7 +1,14 @@
 import { request } from './api';
 import type { Game as ShelfGame, GameInput, Progress, Filters, IgdbGameResult } from './types';
 
-export type Metadata = { igdbId: number; title: string; year: number | null; genres: string[]; cover: string | null };
+export type Metadata = {
+  releaseDate?: string | null;
+  igdbId: number;
+  title: string;
+  year: number | null;
+  genres: string[];
+  cover: string | null;
+};
 type Game = { appId: number; title: string; minutes: number | null };
 export type VirtualGame = Game & {
   favorite?: number;
@@ -14,7 +21,7 @@ export type VirtualGame = Game & {
   platform: string;
   provider: string;
 };
-export type Entry = Game & { owned: boolean; excluded: boolean; matches: Metadata[] };
+export type Entry = Game & { recommended: number; owned: boolean; excluded: boolean; matches: Metadata[] };
 export type Preview = {
   games: Entry[];
   token: string;
@@ -31,6 +38,7 @@ export type Settings = {
   lastSuccess: number | null;
 };
 export type Report = { added: number; updated: number; skipped: number; errors: number; message: string };
+export type ImportReport = Report & { failed: { appId: number; title: string }[]; retryToken?: string };
 export type Library = Settings & {
   games: VirtualGame[];
   igdb: boolean;
@@ -61,11 +69,13 @@ export function summary(games: VirtualGame[]) {
 }
 
 // Only the presentation model is shared. Never use an AppID as a physical repository ID.
-export function shelfGame(copy: VirtualGame): ShelfGame {
+type VirtualShelfGame = ShelfGame & { store: string };
+export function shelfGame(copy: VirtualGame): VirtualShelfGame {
   const { metadata } = copy;
   const cover = metadata?.cover?.replace('/t_cover_big/', '/t_cover_big_2x/') ?? null;
   return {
     id: copy.appId,
+    store: copy.provider,
     title: copy.title,
     platform: copy.platform,
     status: 'owned',
@@ -74,7 +84,7 @@ export function shelfGame(copy: VirtualGame): ShelfGame {
     notes: copy.notes || null,
     favorite: !!copy.favorite,
     genres: metadata?.genres ?? [],
-    releaseDate: metadata?.year?.toString() ?? null,
+    releaseDate: metadata?.releaseDate ?? metadata?.year?.toString() ?? null,
     coverUrl: cover,
     coverSource: cover ? 'igdb' : null,
     description: null,
@@ -99,12 +109,13 @@ export async function steamCovers(id: number, query: string): Promise<{ results:
   };
 }
 
-export function visibleSteamGames(games: ShelfGame[], times: Map<number, number | null>, filters: Filters) {
+export function visibleSteamGames(games: VirtualShelfGame[], times: Map<number, number | null>, filters: Filters) {
   const { platform, genre, status, sort, order } = filters;
   const q = filters.q.trim().toLowerCase();
   const result = games.filter(
     (g) =>
       (!q || g.title.toLowerCase().includes(q)) &&
+      (!filters.store || filters.store === g.store) &&
       (!platform || g.platform === platform) &&
       (!status.length || status.includes(g.progress ?? 'unset')) &&
       (!genre.length || genre.some((name) => g.genres.some((v) => v.toLowerCase() === name.toLowerCase()))),

@@ -131,6 +131,7 @@ export interface IgdbClientOptions {
 }
 
 export interface SteamMetadata {
+  releaseDate: string | null;
   igdbId: number;
   title: string;
   genres: string[];
@@ -139,6 +140,7 @@ export interface SteamMetadata {
 }
 
 export interface IgdbGame {
+  releaseDate?: string | null;
   igdbId: number;
   title: string;
   year: number | null;
@@ -183,6 +185,21 @@ const validImageId = (image: RawImage | undefined): string | undefined =>
 /** Text placed between double quotes in a query: nothing that could end the string. */
 function quotable(text: string): string {
   return text.replace(/["\\\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function releaseDate(game: RawGame) {
+  const d = new Date((game.first_release_date ?? NaN) * 1000);
+  return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : null;
+}
+
+function steamMetadata(game: RawGame): SteamMetadata {
+  const image = validImageId(game.cover);
+  const date = releaseDate(game);
+  return {
+    igdbId: game.id, title: game.name!, genres: game.genres?.map(g => g.name) ?? [],
+    cover: image ? imageUrl('cover', 'preview', image) : null,
+    releaseDate: date, year: date ? Number(date.slice(0, 4)) : null,
+  };
 }
 
 function toGame(raw: RawGame): IgdbGame | undefined {
@@ -264,7 +281,11 @@ export class IgdbClient {
         `where ${where}; limit ${SEARCH_LIMIT};`,
     );
     return rows
-      .map(toGame)
+      .map(raw => {
+        const game = toGame(raw);
+        if (game && includeGenres) game.releaseDate = releaseDate(raw);
+        return game;
+      })
       .filter((g): g is IgdbGame => !!g)
       .slice(0, SEARCH_LIMIT);
   }
@@ -284,13 +305,20 @@ export class IgdbClient {
       if (!game?.id || !game.name || !ids.includes(appId)) continue;
       const list = matches.get(appId) ?? [];
       if (list.some(g => g.igdbId === game.id)) continue;
-      const image = validImageId(game.cover);
-      list.push({ igdbId: game.id, title: game.name, genres: game.genres?.map(g => g.name) ?? [],
-        cover: image ? imageUrl('cover','preview',image) : null,
-        year: game.first_release_date ? new Date(game.first_release_date * 1000).getUTCFullYear() : null });
+      list.push(steamMetadata(game));
       matches.set(appId, list);
     }
     return matches;
+  }
+
+  /** Keep edition qualifiers intact. Title-only results always require confirmation. */
+  async steamTitles(titles: string[]) {
+    const names = [...new Set(titles.map(quotable).filter(t => t && t.length <= 180))];
+    if (!names.length) return [];
+    const rows = await this.query<RawGame>('games',
+      'fields name,first_release_date,cover.image_id,genres.name; ' +
+      `where platforms = (6) & name = (${names.map(n => '"' + n + '"').join(',')}); limit 500;`);
+    return rows.filter(g => g.id && g.name).map(steamMetadata);
   }
 
   async platformLogos(platformId: number): Promise<IgdbLogo[]> {

@@ -1,7 +1,10 @@
 import Database from 'better-sqlite3';
-import { migrate } from '../src/db.js';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildApp } from '../src/app.js';
+import { migrate, openDatabase } from '../src/db.js';
 import { afterEach, expect, it, vi } from 'vitest';
-import { setup, createGame, type TestContext } from './helpers.js';
+import { setup, PNG_1PX, createGame, type TestContext } from './helpers.js';
 import { SteamClient } from '../src/steam.js';
 
 let ctx: TestContext;
@@ -36,6 +39,7 @@ it('normalizes Steam IDs, unknown times and duplicates without losing a zero', a
   ];
   const client = new SteamClient('secret', async (url) => {
     const params = new URL(String(url)).searchParams;
+    expect(params.get('include_appinfo')).toBe('1');
     expect(params.get('steamid')).toBe(steamId);
     expect(params.get('include_played_free_games')).toBe('1');
     return Response.json({ response: { game_count: 4, games } });
@@ -81,28 +85,70 @@ it('isolates identical physical and Steam identifiers, photos, values and playti
     url: '/api/games/' + physical.id,
     payload: { copyDetails: { value: 4500 }, playthrough: { minutes: 60 } },
   });
-  ctx.db.prepare('UPDATE games SET photos=? WHERE id=?').run('{"front":"box.jpg"}', physical.id);
+  const covers = join(ctx.dataDir, 'covers');
+  mkdirSync(covers, { recursive: true });
+  const photo = join(covers, 'box.png');
+  writeFileSync(photo, PNG_1PX);
+  ctx.db.prepare('UPDATE games SET photos=? WHERE id=?').run('{"front":"/covers/box.png"}', physical.id);
   const rows = () => ctx.db.prepare('SELECT * FROM games').all();
   const before = rows();
+  const consoleResponse = await ctx.app.inject({
+    method: 'POST',
+    url: '/api/consoles',
+    payload: { platform: 'Switch', status: 'owned' },
+  });
+  expect(consoleResponse.statusCode).toBe(201);
+  const snapshot = async () => {
+    expect(readFileSync(photo)).toEqual(PNG_1PX);
+    return Promise.all(
+      ['/api/games', '/api/games/1', '/api/games?status=wishlist', '/api/consoles', '/api/platforms'].map(
+        async (url) => {
+          const response = await ctx.app.inject(url);
+          expect(response.statusCode).toBe(200);
+          return response.json();
+        },
+      ),
+    );
+  };
+  const original = await snapshot();
   const p = await preview();
+  expect(p.games[0]).toMatchObject({ provider: 'Steam', platform: 'PC', format: 'Digital' });
   expect(p.games[0].owned).toBe(false);
   expect((await library()).games).toHaveLength(0);
   expect((await post('import', { token: p.token, include: [1, 999], exclude: [] })).statusCode).toBe(400);
   expect((await post('import', { token: p.token, include: [1], exclude: [] })).json().added).toBe(1);
+  expect(await snapshot()).toEqual(original);
+  const again = await preview();
+  expect((await post('import', { token: again.token, include: [], exclude: [] })).json()).toMatchObject({
+    added: 0,
+    duplicates: 1,
+  });
+  expect(await snapshot()).toEqual(original);
   const url = '/api/steam/games/1';
   expect(
-    (await ctx.app.inject({ method: 'PATCH', url, payload: { rating: 9, notes: 'Steam', progress: 'playing', favorite: true } }))
-      .statusCode,
+    (
+      await ctx.app.inject({
+        method: 'PATCH',
+        url,
+        payload: { rating: 9, notes: 'Steam', progress: 'playing', favorite: true },
+      })
+    ).statusCode,
   ).toBe(200);
-  for (const minutes of [90, 100, null]) {
+  expect(await snapshot()).toEqual(original);
+  for (const minutes of [90, 90, 0, 100, null]) {
     provider.library.mockResolvedValueOnce({ games: [{ ...game, minutes }], invalid: 0, duplicates: 0 });
     const next = await preview(true);
     expect((await post('import', { token: next.token, include: [], exclude: [] })).json().updated).toBe(1);
+    expect((await library()).games[0].minutes).toBe(minutes ?? 100);
+    expect(await snapshot()).toEqual(original);
   }
-  expect((await library()).games).toMatchObject([{ minutes: 100, notes: 'Steam', progress: 'playing', rating: 9, favorite: 1 }]);
+  expect((await library()).games).toMatchObject([
+    { minutes: 100, notes: 'Steam', progress: 'playing', rating: 9, favorite: 1 },
+  ]);
   expect(rows()).toEqual(before);
   expect((await ctx.app.inject({ method: 'DELETE', url })).statusCode).toBe(200);
   expect((await library()).games).toHaveLength(0);
+  expect(await snapshot()).toEqual(original);
   expect((await preview()).games[0].excluded).toBe(true);
   expect(rows()).toEqual(before);
 });
@@ -143,7 +189,15 @@ it('handles large selections and repeats without duplicating', async () => {
 });
 
 it('imports server-verified IGDB matches and can change a cover without touching personal notes', async () => {
-  const results = [{ id: 21, name: 'Summit', genres: [{ name: 'Adventure' }], cover: { image_id: 'co21' } }];
+  const results = [
+    {
+      first_release_date: 1577836800,
+      id: 21,
+      name: 'Summit',
+      genres: [{ name: 'Adventure' }],
+      cover: { image_id: 'co21' },
+    },
+  ];
   const fetchFn: typeof fetch = async (url) => {
     if (String(url).includes('oauth2')) return Response.json({ access_token: 'test', expires_in: 3600 });
     if (String(url).endsWith('/external_games')) return Response.json([{ uid: '1', game: results[0] }]);
@@ -155,6 +209,8 @@ it('imports server-verified IGDB matches and can change a cover without touching
   });
   await ctx.app.inject({ method: 'PUT', url: '/api/steam/settings', payload: settings });
   const p = await preview();
+  expect(p.games[0].matches[0].releaseDate).toBe('2020-01-01');
+  expect(p.games[0].recommended).toBe(21);
   expect(p.games[0].matches[0].genres).toEqual(['Adventure']);
   const selection = { token: p.token, include: [1], exclude: [] };
   expect((await post('import', { ...selection, matches: { 1: 99 } })).statusCode).toBe(400);
@@ -165,7 +221,13 @@ it('imports server-verified IGDB matches and can change a cover without touching
     url: '/api/steam/games/1',
     payload: { notes: 'Personal', progress: null, rating: null },
   });
-  results[0] = { id: 23, name: 'Summit II', genres: [{ name: 'RPG' }], cover: { image_id: 'co23' } };
+  results[0] = {
+    first_release_date: 1577836800,
+    id: 23,
+    name: 'Summit II',
+    genres: [{ name: 'RPG' }],
+    cover: { image_id: 'co23' },
+  };
   expect((await post('games/1/matches', { query: 'Summit II', igdbId: 23 })).statusCode).toBe(200);
   expect((await library()).games[0]).toMatchObject({ notes: 'Personal', metadata: { igdbId: 23, genres: ['RPG'] } });
 });
@@ -214,4 +276,164 @@ it('migrates schema 8 twice without reclassifying previous copies or wishes', ()
   } finally {
     db.close();
   }
+});
+it('bounds timeouts and rejects malformed, truncated or ambiguous Steam responses', async () => {
+  const timeout = vi.fn(async () => {
+    throw new DOMException('secret', 'TimeoutError');
+  });
+  await expect(new SteamClient('secret', timeout).library(steamId, false)).rejects.toThrow('timed out');
+  expect(timeout).toHaveBeenCalledTimes(1);
+  for (const response of [
+    new Response('<html>secret'),
+    Response.json({ response: { game_count: 1, games: [] } }),
+    Response.json({ response: { game_count: 0, games: null } }),
+  ]) {
+    await expect(new SteamClient('secret', async () => response).library(steamId, false)).rejects.toThrow(
+      'Incomplete Steam response',
+    );
+  }
+});
+it('validates the entire selection then retries only the failed Steam writes once', async () => {
+  const provider = await start([game, { ...game, appId: 2 }, { ...game, appId: 3 }]);
+  const { token } = await preview();
+  const selection = { token, include: [1, 2], exclude: [3] };
+  for (const bogus of [
+    { destination: 'physical' },
+    { gameId: 1 },
+    { provider: 'local' },
+    { exclude: [2] },
+    { matches: { 2: 11 } },
+    { matches: { 5: 0 } },
+    { matches: [] },
+  ]) {
+    expect((await post('import', { ...selection, ...bogus })).statusCode).toBe(400);
+  }
+  expect((await library()).games).toEqual([]);
+  ctx.db.exec(
+    "CREATE TRIGGER broken BEFORE INSERT ON virtual_games WHEN NEW.appId=2 BEGIN SELECT RAISE(ABORT,'secret'); END;",
+  );
+  const first = (await post('import', selection)).json();
+  expect(first).toMatchObject({ added: 1, errors: 1, excluded: 1, failed: [{ appId: 2, title: 'Summit' }] });
+  expect(JSON.stringify(first)).not.toContain('secret');
+  expect((await library()).lastSuccess).toBeNull();
+  expect((await post('import', selection)).statusCode).toBe(409);
+  ctx.db.exec('DROP TRIGGER broken');
+  const retry = { token: first.retryToken };
+  expect((await post('retry', retry)).json()).toMatchObject({ added: 1, updated: 0, skipped: 0, errors: 0 });
+  expect((await post('retry', retry)).statusCode).toBe(409);
+  expect(provider.library).toHaveBeenCalledTimes(2);
+  const result = await library();
+  expect(result.games.map((g: { appId: number }) => g.appId).sort()).toEqual([1, 2]);
+  expect(result.exclusions).toMatchObject([{ appId: 3 }]);
+  expect(result.history[0].triggerType).toBe('Retry');
+});
+it('keeps preferences, exclusions and copies across restart without a Steam key', async () => {
+  await start([game, { ...game, appId: 2 }], 24);
+  await post('import', { token: (await preview()).token, include: [1], exclude: [2] });
+  const file = join(ctx.dataDir, 'restart.sqlite');
+  await ctx.db.backup(file);
+  await ctx.app.close();
+  const db = openDatabase(file);
+  try {
+    const app = await buildApp({ db, dataDir: ctx.dataDir, steam: { key: '' } });
+    try {
+      expect((await app.inject('/api/steam/library')).json()).toMatchObject({
+        configured: false,
+        steamId,
+        hours: 24,
+        free: 1,
+        nextRun: expect.any(Number),
+        games: [{ appId: 1 }],
+        exclusions: [{ appId: 2 }],
+      });
+      expect((await app.inject('/api/games')).statusCode).toBe(200);
+      expect(
+        (await app.inject({ method: 'POST', url: '/api/steam/preview', payload: { free: true, sync: true } }))
+          .statusCode,
+      ).toBe(400);
+    } finally {
+      await app.close();
+    }
+  } finally {
+    db.close();
+  }
+});
+it('keeps success and physical copies unchanged on a scheduled failure', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+  const provider = await start([game], 6);
+  await createGame(ctx.app, { platform: 'PC', title: game.title, status: 'owned' });
+  const before = ctx.db.prepare('SELECT * FROM games').all();
+  await post('import', { token: (await preview()).token, include: [1], exclude: [] });
+  const original = await library();
+  provider.library.mockRejectedValueOnce(Error('secret'));
+  await vi.advanceTimersByTimeAsync(6 * 3600000);
+  const next = await library();
+  expect(next.lastSuccess).toBe(original.lastSuccess);
+  expect(next.games).toEqual(original.games);
+  expect(next.history[0]).toMatchObject({ triggerType: 'Scheduled', errors: 1 });
+  expect(JSON.stringify(next)).not.toContain('secret');
+  expect(ctx.db.prepare('SELECT * FROM games').all()).toEqual(before);
+});
+it.each([200, 429])('only suggests complete PC edition names and tolerates missing IGDB (%i)', async (status) => {
+  const games = [{ ...game, title: 'Summit Deluxe' }];
+  const queries: string[] = [];
+  const fetchFn: typeof fetch = async (url, init) => {
+    if (String(url).includes('oauth2')) return Response.json({ access_token: 'test', expires_in: 3600 });
+    if (String(url).endsWith('/external_games')) return Response.json([]);
+    queries.push(String(init?.body));
+    return Response.json(
+      [
+        { id: 1, name: 'Summit' },
+        { id: 2, name: 'Summit Deluxe' },
+        { id: 3, name: 'Summit Deluxe' },
+      ],
+      { status },
+    );
+  };
+  ctx = await setup({
+    steam: { provider: { library: async () => ({ games, invalid: 0, duplicates: 0 }) } },
+    igdb: { envClientId: 'a'.repeat(30), envClientSecret: 'b'.repeat(30), client: { fetchFn } },
+  });
+  await ctx.app.inject({ method: 'PUT', url: '/api/steam/settings', payload: settings });
+  const p = await preview();
+  expect(queries[0]).toContain('platforms = (6)');
+  expect(p.games[0].recommended).toBe(0);
+  expect(p.games[0].matches.map((m: { igdbId: number }) => m.igdbId)).toEqual(status === 200 ? [2, 3] : []);
+  const report = (await post('import', { token: p.token, include: [1], exclude: [] })).json();
+  expect(report.message).toContain(status === 200 ? 'need review' : 'unavailable');
+  expect((await library()).games[0]).toMatchObject({ title: 'Summit Deluxe', metadata: null });
+});
+it('does not save unusable settings or advance last success on invalid Steam rows', async () => {
+  const provider = {
+    library: vi
+      .fn()
+      .mockResolvedValueOnce({ games: [], invalid: 2, duplicates: 0 })
+      .mockResolvedValue({ games: [game], invalid: 1, duplicates: 1 }),
+  };
+  ctx = await setup({ steam: { provider } });
+  const save = () => ctx.app.inject({ method: 'PUT', url: '/api/steam/settings', payload: settings });
+  expect((await save()).statusCode).toBe(422);
+  expect((await library()).steamId).toBe('');
+  expect((await save()).statusCode).toBe(200);
+  expect((await library()).games).toEqual([]);
+  const p = await preview();
+  const result = await post('import', { token: p.token, include: [1], exclude: [] });
+  expect(result.json()).toMatchObject({ added: 1, errors: 1, duplicates: 1 });
+  expect((await library()).lastSuccess).toBeNull();
+});
+it('expires a preview and rejects a forged edit of a physical-only identifier', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  await start();
+  const physical = await createGame(ctx.app, { platform: 'Switch', title: game.title, status: 'owned' });
+  const edit = await ctx.app.inject({
+    method: 'PATCH',
+    url: '/api/steam/games/' + physical.id,
+    payload: { notes: 'wrong', progress: null, rating: null },
+  });
+  expect(edit.statusCode).toBe(404);
+  const p = await preview();
+  vi.setSystemTime(Date.now() + 31 * 60_000);
+  expect((await post('import', { token: p.token, include: [1], exclude: [] })).statusCode).toBe(409);
+  expect((await library()).games).toEqual([]);
+  expect((await ctx.app.inject('/api/games/' + physical.id)).json()).toEqual(physical);
 });
