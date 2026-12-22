@@ -1,3 +1,4 @@
+import { registerVirtualStats } from './routes/virtualStats.js';
 import { registerSteam } from './routes/steam.js';
 import type { LibraryProvider } from './steam.js';
 import fs from 'node:fs';
@@ -117,6 +118,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   });
 
   registerSteam(app, opts.db, igdb.client, opts.steam);
+  registerVirtualStats(app, opts.db);
   registerGameRoutes(app, { repo, covers, metadata, igdb: igdb.client });
   const consoles = new ConsoleRepository(opts.db);
   registerCoverRoutes(app, { repo, consoles, covers });

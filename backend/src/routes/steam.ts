@@ -25,6 +25,8 @@ type Entry = Candidate & {
 };
 interface Preview {
   token: string;
+  observationId: string;
+  observedAt: number;
   expires: number;
   games: Map<number, Entry>;
   invalid: number;
@@ -80,6 +82,8 @@ export function registerSteam(
 
   async function prepare(free: boolean, sync: boolean) {
     const { games, invalid, duplicates } = await provider.library(settings().steamId, free);
+    // Measure at source read, before optional IGDB work and user confirmation.
+    const observedAt = Date.now();
     const ids = (sql: string) => new Set(db.prepare(sql).pluck().all());
     const owned = ids("SELECT appId FROM virtual_games WHERE provider='Steam'");
     const excluded = ids('SELECT appId FROM steam_exclusions');
@@ -141,6 +145,8 @@ export function registerSteam(
     }
     return {
       token: randomUUID(),
+      observationId: randomUUID(),
+      observedAt,
       games: entries,
       invalid,
       duplicates,
@@ -176,6 +182,8 @@ export function registerSteam(
       VALUES ('Steam',?,?,?,?,?,?) ON CONFLICT(provider,appId) DO NOTHING`);
     const update = db.prepare(`UPDATE virtual_games SET minutes=COALESCE(?,minutes), synced=?
       WHERE provider='Steam' AND appId=?`);
+    const record = db.prepare(`INSERT INTO virtual_playtime_samples(provider, appId, observationId, observedAt, minutes)
+      VALUES ('Steam',?,?,?,?) ON CONFLICT(provider,appId,observationId) DO NOTHING`);
     const ignore = db.prepare('INSERT OR IGNORE INTO steam_exclusions VALUES (?,?)');
     let added = 0,
       updated = 0,
@@ -186,14 +194,16 @@ export function registerSteam(
     const failed: { appId: number; title: string }[] = [];
     for (const game of p.games.values()) {
       const { appId, title, minutes, matches, owned } = game;
-      // Each operation is a single atomic statement. Unexpected storage errors roll back the batch.
+      let written = false;
       try {
         if (owned && p.sync) {
-          updated += update.run(minutes, now, appId).changes;
+          written = update.run(minutes, now, appId).changes === 1;
+          if (written) updated++;
         } else if (include.has(appId)) {
           const chosen = selection.matches?.[appId] ?? game.recommended;
           const metadata = matches.find((m) => m.igdbId === chosen);
           if (add.run(appId, title, minutes, now, now, metadata ? JSON.stringify(metadata) : null).changes) {
+            written = true;
             added++;
             if (!metadata && matches.length && selection.matches?.[appId] === undefined) review.push(title);
           } else {
@@ -216,6 +226,8 @@ export function registerSteam(
           throw error;
         failed.push({ appId, title });
       }
+      // A failed sample must roll back the copy too. Never sample COALESCE's old value.
+      if (written && minutes != null) record.run(appId, p.observationId, p.observedAt, minutes);
     }
     const errors = p.invalid + failed.length;
     db.prepare('UPDATE steam_settings SET free=?, lastSuccess=CASE WHEN ? THEN ? ELSE lastSuccess END').run(
@@ -318,7 +330,8 @@ export function registerSteam(
     busy = true;
     try {
       const p = (preview = await prepare(body.free, body.sync));
-      return { ...p, games: [...p.games.values()] };
+      const { token, expires, games, invalid, duplicates, free, sync, warning } = p;
+      return { token, expires, games: [...games.values()], invalid, duplicates, free, sync, warning };
     } catch (e) {
       history(body.sync ? 'Sync' : 'Import', 0, 0, 0, 1, e instanceof HttpError ? e.message : 'Steam unavailable.');
       throw e;

@@ -153,6 +153,14 @@ const migrations: string[] = [
   `,
   // 10: favorites belong to the virtual copy, independently of physical games.
   `ALTER TABLE virtual_games ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1));`,
+  // 11: snapshots are independent of the last 50 Steam reports. No historical backfill.
+  `CREATE TABLE virtual_playtime_samples (
+    provider TEXT NOT NULL, appId INTEGER NOT NULL, observationId TEXT NOT NULL,
+    observedAt INTEGER NOT NULL, minutes INTEGER NOT NULL CHECK(minutes >= 0),
+    PRIMARY KEY(provider, appId, observationId),
+    FOREIGN KEY(provider, appId) REFERENCES virtual_games(provider, appId) ON DELETE CASCADE
+  ) WITHOUT ROWID;
+  CREATE INDEX virtual_playtime_by_date ON virtual_playtime_samples(provider, appId, observedAt);`,
 ];
 
 /** Applies the pending migrations. `target` stops earlier (tests build old databases with it). */

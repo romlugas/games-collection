@@ -30,6 +30,42 @@ afterEach(async () => {
   if (ctx?.db.open) await ctx.close();
 });
 
+const samples = () => ctx.db.prepare('SELECT * FROM virtual_playtime_samples ORDER BY appId, observedAt').all();
+
+it('upgrades a v10 library without turning its last saved time into a measurement', () => {
+  const db = new Database(':memory:');
+  try {
+    migrate(db, 10);
+    db.exec("INSERT INTO virtual_games(provider,appId,title,minutes,imported,synced) VALUES('Steam',1,'Summit',40,1,2)");
+    migrate(db);
+    migrate(db);
+    expect(db.prepare('SELECT minutes FROM virtual_games').pluck().get()).toBe(40);
+    expect(db.prepare('SELECT * FROM virtual_playtime_samples').all()).toEqual([]);
+    expect(() => db.exec("INSERT INTO virtual_playtime_samples VALUES('Other',1,'x',123,0)")).toThrow(/FOREIGN KEY/);
+  } finally {
+    db.close();
+  }
+});
+
+it('records the actual read time, ignores missing times and rolls back a failed observation', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const provider = await start([game, { ...game, appId: 2, minutes: null }]);
+  const { token } = await preview();
+  const observedAt = Date.now();
+  vi.setSystemTime(observedAt + 50000);
+  const selection = { token, include: [1, 2], exclude: [] };
+  expect(samples()).toEqual([]);
+  expect((await post('import', selection)).statusCode).toBe(200);
+  expect((await post('import', selection)).statusCode).toBe(409);
+  expect(samples()).toEqual([{ provider: 'Steam', appId: 1, minutes: 90, observedAt, observationId: expect.any(String) }]);
+  provider.library.mockResolvedValueOnce({ games: [{ ...game, minutes: 190 }], invalid: 0, duplicates: 0 });
+  ctx.db.exec("CREATE TRIGGER broken BEFORE INSERT ON virtual_playtime_samples BEGIN SELECT RAISE(ABORT,'fail'); END");
+  const sync = { token: (await preview(true)).token, include: [], exclude: [] };
+  expect((await post('import', sync)).statusCode).toBe(500);
+  expect(samples()).toHaveLength(1);
+  expect(ctx.db.prepare('SELECT minutes FROM virtual_games WHERE appId=1').pluck().get()).toBe(90);
+});
+
 it('normalizes Steam IDs, unknown times and duplicates without losing a zero', async () => {
   const games = [
     { appid: 2, name: ' A ', playtime_forever: 0 },
@@ -67,7 +103,7 @@ it('distinguishes confirmed empty libraries from private profiles', async () => 
 });
 it('gates Steam data behind the app login', async () => {
   ctx = await setup({ appPassword: 'password', steam: { key: 'secret' } });
-  for (const url of ['/api/steam/settings', '/api/steam/library'])
+  for (const url of ['/api/steam/settings', '/api/steam/library', '/api/virtual/stats'])
     expect((await ctx.app.inject(url)).statusCode).toBe(401);
 });
 it('isolates identical physical and Steam identifiers, photos, values and playtime', async () => {
@@ -146,7 +182,10 @@ it('isolates identical physical and Steam identifiers, photos, values and playti
     { minutes: 100, notes: 'Steam', progress: 'playing', rating: 9, favorite: 1 },
   ]);
   expect(rows()).toEqual(before);
+  expect(samples()).toHaveLength(5);
+  expect(ctx.db.prepare('SELECT minutes FROM virtual_playtime_samples ORDER BY minutes').pluck().all()).toEqual([0, 90, 90, 90, 100]);
   expect((await ctx.app.inject({ method: 'DELETE', url })).statusCode).toBe(200);
+  expect(samples()).toEqual([]);
   expect((await library()).games).toHaveLength(0);
   expect(await snapshot()).toEqual(original);
   expect((await preview()).games[0].excluded).toBe(true);
@@ -172,11 +211,52 @@ it('schedules only when enabled and honors pause and exclusions', async () => {
   await vi.advanceTimersByTimeAsync(6 * 3600000);
   expect((await library()).games).toMatchObject([{ appId: 1 }]);
   expect((await library()).history[0].triggerType).toBe('Scheduled');
+  expect(samples()).toMatchObject([{ appId: 1, minutes: 90 }]);
   await post('pause', {});
   provider.library.mockClear();
   await vi.advanceTimersByTimeAsync(7 * 3600000);
   expect(provider.library).not.toHaveBeenCalled();
 });
+it('scopes stats by provider and appId, including fresh imports, edits and syncs', async () => {
+  const provider = await start([game, { ...game, appId: 2 }]);
+  const physical = await createGame(ctx.app, { title: game.title, platform: 'PC', status: 'owned', progress: 'completed' });
+  await createGame(ctx.app, { title: game.title, platform: 'PC', status: 'wishlist' });
+  const stats = async (store = '') => {
+    const response = await ctx.app.inject('/api/virtual/stats' + (store && '?store=' + encodeURIComponent(store)));
+    expect(response.headers['cache-control']).toBe('no-store');
+    return response.json();
+  };
+  const { token } = await preview();
+  expect((await stats()).totals).toEqual({ owned: 0, known: 0, minutes: null, unplayed: 0, completed: 0 });
+  await post('import', { token, include: [1], exclude: [2] });
+  ctx.db.prepare(`INSERT INTO virtual_games(provider, appId, title, minutes, imported, synced, metadata, progress)
+    VALUES('Test Store',1,'Summit',0,1,1,?, 'replaying')`).run(JSON.stringify({ cover: '/test.png' }));
+  expect(await stats()).toEqual({
+    stores: ['Steam', 'Test Store'],
+    totals: { owned: 2, known: 2, minutes: 90, unplayed: 1, completed: 1 },
+    covers: [{ title: 'Summit', coverUrl: '/test.png' }],
+  });
+  expect(await stats('Steam')).toMatchObject({ totals: { owned: 1, minutes: 90, completed: 0 }, covers: [] });
+  expect((await stats('Test Store')).totals).toEqual({ owned: 1, minutes: 0, known: 1, unplayed: 1, completed: 1 });
+  expect((await stats('missing')).totals.owned).toBe(0);
+  await ctx.app.inject({ method: 'PATCH', url: '/api/steam/games/1', payload: { rating: 7, notes: '', progress: 'completed-100' } });
+  provider.library.mockResolvedValueOnce({ games: [{ ...game, minutes: 120 }], invalid: 0, duplicates: 0 });
+  await post('import', { token: (await preview(true)).token, include: [], exclude: [] });
+  expect((await stats('Steam')).totals).toMatchObject({ completed: 1, minutes: 120 });
+  expect((await ctx.app.inject('/api/games/' + physical.id)).json()).toMatchObject({ progress: 'completed' });
+  expect(samples()).toMatchObject([{ provider: 'Steam' }, { provider: 'Steam' }]);
+});
+
+it('keeps an unknown playtime distinct from zero across the full virtual library', async () => {
+  await start([0, 30, 90, null].map((minutes, i) => ({ ...game, appId: i + 1, minutes })));
+  await post('import', { token: (await preview()).token, include: [1, 2, 3, 4], exclude: [] });
+  ctx.db.exec("UPDATE virtual_games SET progress='completed' WHERE appId IN (2,4)");
+  const stats = async () => (await ctx.app.inject('/api/virtual/stats')).json().totals;
+  expect(await stats()).toEqual({ owned: 4, minutes: 120, known: 3, completed: 2, unplayed: 1 });
+  ctx.db.exec('UPDATE virtual_games SET minutes=NULL');
+  expect(await stats()).toEqual({ owned: 4, minutes: null, known: 0, completed: 2, unplayed: 0 });
+});
+
 it('handles large selections and repeats without duplicating', async () => {
   await start(Array.from({ length: 5000 }, (_, i) => ({ ...game, appId: i + 1 })));
   const p = await preview();
@@ -186,6 +266,8 @@ it('handles large selections and repeats without duplicating', async () => {
   ).toBe(5000);
   const second = await preview();
   expect(second.games.every((g: { owned: boolean }) => g.owned)).toBe(true);
+  expect((await ctx.app.inject('/api/virtual/stats')).json().totals.owned).toBe(5000);
+  expect(samples()).toHaveLength(5000);
 });
 
 it('imports server-verified IGDB matches and can change a cover without touching personal notes', async () => {
@@ -326,6 +408,8 @@ it('validates the entire selection then retries only the failed Steam writes onc
   expect(result.games.map((g: { appId: number }) => g.appId).sort()).toEqual([1, 2]);
   expect(result.exclusions).toMatchObject([{ appId: 3 }]);
   expect(result.history[0].triggerType).toBe('Retry');
+  expect(samples()).toMatchObject([{ appId: 1 }, { appId: 2 }]);
+  expect(ctx.db.prepare('SELECT COUNT(DISTINCT observationId) FROM virtual_playtime_samples').pluck().get()).toBe(1);
 });
 it('keeps preferences, exclusions and copies across restart without a Steam key', async () => {
   await start([game, { ...game, appId: 2 }], 24);
@@ -337,6 +421,7 @@ it('keeps preferences, exclusions and copies across restart without a Steam key'
   try {
     const app = await buildApp({ db, dataDir: ctx.dataDir, steam: { key: '' } });
     try {
+      expect(db.prepare('SELECT * FROM virtual_playtime_samples').all()).toEqual(samples());
       expect((await app.inject('/api/steam/library')).json()).toMatchObject({
         configured: false,
         steamId,
@@ -369,6 +454,7 @@ it('keeps success and physical copies unchanged on a scheduled failure', async (
   await vi.advanceTimersByTimeAsync(6 * 3600000);
   const next = await library();
   expect(next.lastSuccess).toBe(original.lastSuccess);
+  expect(samples()).toHaveLength(1);
   expect(next.games).toEqual(original.games);
   expect(next.history[0]).toMatchObject({ triggerType: 'Scheduled', errors: 1 });
   expect(JSON.stringify(next)).not.toContain('secret');

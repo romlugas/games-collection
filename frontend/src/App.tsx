@@ -13,6 +13,7 @@ import { SettingsPage } from './components/Settings';
 import { Shell } from './components/Shell';
 import { Banner, EmptyState, ServerBanner, SkeletonGrid } from './components/States';
 import { Statistics } from './components/Statistics';
+import { StatisticsPage } from './components/StatisticsPage';
 import { Wishlist, WishlistConsoles, WishlistTabs } from './components/Wishlist';
 import { ConsoleDetail } from './components/ConsoleDetail';
 import { ConsoleDialog, type ConsoleDialogProps } from './components/ConsoleDialog';
@@ -129,7 +130,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
   appearance: ReturnType<typeof useTheme>;
 }) {
   const showToast = useToast();
-  const [{ path, filters, gameId, consoleId }, setRoute] = useState(readUrl);
+  const [{ path, filters, gameId, consoleId, virtualStats = false }, setRoute] = useState(readUrl);
   const { mode: theme, set: setTheme, cycle: cycleTheme } = appearance;
   const { mode: motion, set: setMotion } = useMotionSetting();
   // Keep the last Steam shelf across section changes, scoped to this signed-in session.
@@ -556,13 +557,13 @@ function AppContent({ onSignOut, leaving, appearance }: {
       <Shell
         path={path}
         detailOpen={gameId != null || consoleId != null}
-        hideAdd={gameId != null || path === '/virtual'}
+        hideAdd={gameId != null || path === '/virtual' || virtualStats}
         q={filters.q}
         theme={theme}
         onCycleTheme={cycleTheme}
         onSearch={(q) => updateFilters({ q })}
         onSubmitSearch={path === '/stats' || path === '/settings' || gameId != null || consoleId != null || path == null
-          ? (q) => goTo(buildUrl(path === '/virtual' ? '/virtual' : '/', { ...DEFAULT_FILTERS, q }, null))
+          ? (q) => goTo(buildUrl(path === '/virtual' || virtualStats ? '/virtual' : '/', { ...DEFAULT_FILTERS, q, store: filters.store }, null))
           : undefined}
         onNavigate={navigate}
         onAdd={(kind) => (kind === 'game' ? openAdd() : setConsoleDialog(path === '/wishlist' ? { status: 'wishlist' } : {}))}
@@ -986,13 +987,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
           filters={filters} onChange={updateFilters} gameId={gameId}
           onOpen={openGame} onForget={forgetGame} />}
         {path === '/stats' && (
-          <div className="statistics">
-            <div className="page-head">
-              <div>
-                <h1 id="st-h" tabIndex={-1}>Statistics</h1>
-                <p className="sub">Your collection at a glance · updated live</p>
-              </div>
-            </div>
+          <StatisticsPage virtual={virtualStats} store={filters.store} navigate={goTo}>
             {!allLoaded && !allError && <SkeletonGrid label="Loading your statistics" count={4} />}
             {!allLoaded && allError &&
               (offline ? (
@@ -1006,7 +1001,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
                 </Banner>
               ))}
             {allLoaded && <Statistics games={allGames} consoles={consoles} onGoCollection={() => navigate('/')} onGoConsoles={() => navigate('/consoles')} />}
-          </div>
+          </StatisticsPage>
         )}
         {path === '/settings' && (
           <SettingsPage

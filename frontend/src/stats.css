@@ -2,6 +2,23 @@
 .statistics { container: report / inline-size; min-width: 0; }
 .statistics .page-head { margin-bottom: var(--ss-md); }
 .statistics .page-head .sub { margin-top: 6px; font-size: 14px; }
+.stats-switch { margin-left: auto; }
+.statistics .stats-switch button { min-height: 44px; }
+.statistics .stats-switch [aria-pressed="true"] { color: var(--accent-text); }
+.statistics .stats-store { margin-bottom: var(--ss-md); width: auto; max-width: 100%; }
+.virtual-stats .stat-total { container-type: inline-size; padding-left: 0; }
+.virtual-stats .hero-num { font-size: min(30cqi, 100px); }
+.virtual-stats .stat-covers { width: 100%; max-width: 260px; justify-self: center; padding-bottom: 14px; }
+@container report (min-width: 640px) {
+  .stats.virtual-stats .span-6 { grid-column: span 6; }
+}
+.stats.virtual-stats .playtime { justify-content: center; gap: 12px; }
+.stats.virtual-stats .playtime .val { font-size: clamp(30px, 4.5cqw, 56px); }
+.stats.virtual-stats .tile:last-child .meter > span { background: var(--accent); }
+@container report (max-width: 720px) {
+  .stats-switch { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats-switch button { justify-content: center; white-space: normal; padding-inline: 5px; }
+}
 .statistics .empty { border: 1px dashed var(--border-strong); border-radius: var(--ss-radius-panel); margin-bottom: 20px; }
 .stats { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: var(--ss-md); }
 .stats > * { min-width: 0; overflow-wrap: anywhere; }
