@@ -1,0 +1,67 @@
+# Portainer preview stack games-collection-dev. See README section 7.
+# Create a separate writable DEV_DATA_PATH before deployment.
+services:
+  app:
+    image: ghcr.io/romlugas/games-collection:develop
+    container_name: games-collection-dev
+    restart: unless-stopped
+    user: "${PUID:-1026}:${PGID:-100}"
+    ports:
+      - "${DEV_HOST_PORT:-8090}:8080"
+    environment:
+      PORT: "8080"
+      DATA_DIR: /data
+      TZ: ${TZ:-UTC}
+      # Empty or unset = metadata/cover lookup disabled; manual entry still works.
+      RAWG_API_KEY: ${RAWG_API_KEY:-}
+      # Optional IGDB images (README -> IGDB images). Used only when both are set;
+      # credentials saved in the app's Settings win. The secret is a secret.
+      IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
+      IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
+      # Empty or unset = no login. Set it before exposing the app outside the LAN.
+      APP_PASSWORD: ${APP_PASSWORD:-}
+      # true only behind a reverse proxy that sends X-Forwarded-For (see README).
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      UPDATE_CHECK: "false"
+      # Photo import: URL of the ocr service. Unset = default below. Set it EMPTY
+      # (OCR_URL=) to turn the feature off. No ":-" on purpose: ":-" would turn empty back into the default.
+      OCR_URL: ${OCR_URL-http://ocr:8000}
+    volumes:
+      # games.db + covers/ live here.
+      - ${DEV_DATA_PATH:-/volume1/docker/games-collection-dev/data}:/data
+    networks:
+      - default
+      - ocr-net
+
+  # Photo import (ADR-15): reads game spines in a photo, 100 percent local. Optional:
+  # remove this service block (or set OCR_URL= empty) and the app works without it.
+  # Keep the `networks:` section at the end: `app` still refers to ocr-net.
+  ocr:
+    image: ghcr.io/romlugas/games-collection-ocr:develop
+    container_name: games-collection-ocr-dev
+    restart: unless-stopped
+    # No published port, no volume. Reachable from `app` only (internal network).
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # Caps so an analysis cannot starve the app or the NAS (2-core DS218+).
+    mem_limit: 4g
+    cpus: 1
+    environment:
+      OCR_THREADS: "1"
+    networks:
+      - ocr-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  # internal: no route to the internet or the LAN. Shared by app and ocr only.
+  ocr-net:
+    internal: true

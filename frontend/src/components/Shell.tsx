@@ -322,6 +322,11 @@ export function Shell({
             value={onSubmitSearch ? '' : q} onChange={onSearch} onSubmit={onSubmitSearch}
             noun={onSubmitSearch ? 'games' : searchNoun} />
           <span className="spacer" />
+          {import.meta.env.VITE_DEVELOP_SHA && (
+            <span className="develop-badge" title={import.meta.env.VITE_DEVELOP_SHA}>
+              DEV · {import.meta.env.VITE_DEVELOP_SHA.slice(0, 7)}
+            </span>
+          )}
           {theme && onCycleTheme && (
             <button type="button" className="icon-btn theme-cycle" onClick={onCycleTheme}
               title={`Theme: ${theme}. Activate to change.`} aria-label={`Theme: ${theme}. Activate to change.`}>
