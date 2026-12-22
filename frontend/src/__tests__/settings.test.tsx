@@ -20,8 +20,8 @@ function api(replies: Partial<Record<'GET' | 'PUT' | 'DELETE', Reply>>) {
     const r = replies[(init?.method ?? 'GET') as 'GET' | 'PUT' | 'DELETE']!;
     return new Response(JSON.stringify(r.body), { status: r.status ?? 200 });
   });
-  // The page also holds the IGDB card (ADR-19). Its read stays pending here, so `fetch` counts RAWG calls only.
-  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === '/api/settings/igdb' ? new Promise<Response>(() => {}) : fetch(url, init)));
+  // The page also holds the IGDB and Steam cards. Their reads stay pending here, so `fetch` counts RAWG calls only.
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === '/api/settings/igdb' || url === '/api/steam/settings' ? new Promise<Response>(() => {}) : fetch(url, init)));
   return fetch;
 }
 

@@ -8,6 +8,7 @@ export interface Config {
   host: string;
   dataDir: string;
   staticDir: string;
+  steamApiKey: string | undefined;
   rawgApiKey: string | undefined;
   /** Twitch application for IGDB images (ADR-19); used only when both are set. Never log the secret. */
   igdbClientId: string | undefined;
@@ -33,6 +34,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dataDir: path.resolve(env.DATA_DIR || '/data'),
     // src/ or dist/ -> backend/ -> repo root -> frontend/dist
     staticDir: path.resolve(env.STATIC_DIR || path.join(here, '..', '..', 'frontend', 'dist')),
+    steamApiKey: env.STEAM_API_KEY?.trim() || undefined,
     rawgApiKey: env.RAWG_API_KEY?.trim() || undefined,
     igdbClientId: env.IGDB_CLIENT_ID?.trim() || undefined,
     igdbClientSecret: env.IGDB_CLIENT_SECRET?.trim() || undefined,

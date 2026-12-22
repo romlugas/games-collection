@@ -44,7 +44,7 @@ export class FakeMetadata implements MetadataProvider {
 }
 
 export async function setup(
-  opts: { metadata?: MetadataProvider; staticDir?: string; fetchFn?: typeof fetch; appPassword?: string; trustProxy?: boolean; version?: string; updateCheck?: AppOptions['updateCheck']; logger?: AppOptions['logger']; ocr?: AppOptions['ocr']; igdb?: AppOptions['igdb'] } = {},
+  opts: { steam?: AppOptions['steam']; metadata?: MetadataProvider; staticDir?: string; fetchFn?: typeof fetch; appPassword?: string; trustProxy?: boolean; version?: string; updateCheck?: AppOptions['updateCheck']; logger?: AppOptions['logger']; ocr?: AppOptions['ocr']; igdb?: AppOptions['igdb'] } = {},
 ): Promise<TestContext> {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'games-test-'));
   const db = openDatabase(':memory:');
@@ -52,6 +52,7 @@ export async function setup(
     db,
     dataDir,
     staticDir: opts.staticDir,
+    steam: opts.steam,
     metadata: opts.metadata,
     appPassword: opts.appPassword,
     trustProxy: opts.trustProxy,

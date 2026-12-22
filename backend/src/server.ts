@@ -11,6 +11,7 @@ const app = await buildApp({
   db,
   dataDir: config.dataDir,
   staticDir: config.staticDir,
+  steam: { key: config.steamApiKey },
   rawg: { envKey: config.rawgApiKey },
   igdb: { envClientId: config.igdbClientId, envClientSecret: config.igdbClientSecret },
   covers: new CoverStore(config.dataDir),

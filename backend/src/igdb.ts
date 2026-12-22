@@ -130,10 +130,19 @@ export interface IgdbClientOptions {
   retryDelayMs?: number;
 }
 
+export interface SteamMetadata {
+  igdbId: number;
+  title: string;
+  genres: string[];
+  cover: string | null;
+  year: number | null;
+}
+
 export interface IgdbGame {
   igdbId: number;
   title: string;
   year: number | null;
+  genres?: string[];
   /** Abbreviations, for display only. */
   platforms: string[];
   platformIds: number[];
@@ -153,6 +162,7 @@ interface RawImage {
 }
 
 interface RawGame {
+  genres?: {name:string}[];
   id: number;
   name?: string;
   first_release_date?: number;
@@ -184,6 +194,7 @@ function toGame(raw: RawGame): IgdbGame | undefined {
   return {
     igdbId: raw.id,
     title: raw.name,
+    ...(raw.genres ? {genres:raw.genres.map(g=>g.name)} : {}),
     year: year !== undefined && Number.isFinite(year) ? year : null,
     platforms: platforms.map((p) => p.abbreviation || p.name).filter((n): n is string => !!n),
     platformIds: platforms.map((p) => p.id).filter((id): id is number => typeof id === 'number'),
@@ -243,19 +254,43 @@ export class IgdbClient {
     }
   }
 
-  async searchGames(query: string, platformId?: number): Promise<IgdbGame[]> {
+  async searchGames(query: string, platformId?: number, includeGenres = false): Promise<IgdbGame[]> {
     const text = quotable(query);
     if (!text) return [];
     const where = platformId === undefined ? 'cover != null' : `cover != null & platforms = (${platformId})`;
     const rows = await this.query<RawGame>(
       'games',
-      `search "${text}"; fields name, first_release_date, platforms.abbreviation, platforms.name, cover.image_id; ` +
+      `search "${text}"; fields name, first_release_date, platforms.abbreviation, platforms.name, cover.image_id${includeGenres ? ", genres.name" : ""}; ` +
         `where ${where}; limit ${SEARCH_LIMIT};`,
     );
     return rows
       .map(toGame)
       .filter((g): g is IgdbGame => !!g)
       .slice(0, SEARCH_LIMIT);
+  }
+
+  /** Resolve PC releases by Steam AppID in batches; never infer ownership from a title. */
+  async steamMatches(ids: number[]) {
+    const matches = new Map<number, SteamMetadata[]>();
+    const uids = ids.filter(Number.isSafeInteger).map(id => '"' + id + '"').join(',');
+    if (!uids) return matches;
+    const rows = await this.query<{uid: string; game?: RawGame}>(
+      'external_games',
+      'fields uid,game.name,game.first_release_date,game.cover.image_id,game.genres.name; ' +
+      `where external_game_source.name ~ "Steam" & uid = (${uids}); limit 500;`,
+    );
+    for (const {uid,game} of rows) {
+      const appId = Number(uid);
+      if (!game?.id || !game.name || !ids.includes(appId)) continue;
+      const list = matches.get(appId) ?? [];
+      if (list.some(g => g.igdbId === game.id)) continue;
+      const image = validImageId(game.cover);
+      list.push({ igdbId: game.id, title: game.name, genres: game.genres?.map(g => g.name) ?? [],
+        cover: image ? imageUrl('cover','preview',image) : null,
+        year: game.first_release_date ? new Date(game.first_release_date * 1000).getUTCFullYear() : null });
+      matches.set(appId, list);
+    }
+    return matches;
   }
 
   async platformLogos(platformId: number): Promise<IgdbLogo[]> {

@@ -11,6 +11,7 @@ import { useCardHalo } from '../useCardHalo';
 
 const NAV: { path: RoutePath; label: string; short: string; icon: IconName }[] = [
   { path: '/', label: 'Collection', short: 'Collection', icon: 'library' },
+  { path: '/virtual', label: 'Virtual collection', short: 'Virtual', icon: 'monitor' },
   { path: '/consoles', label: 'Consoles', short: 'Consoles', icon: 'console' },
   { path: '/wishlist', label: 'Wishlist', short: 'Wishlist', icon: 'favorite' },
   { path: '/stats', label: 'Statistics', short: 'Stats', icon: 'chart' },

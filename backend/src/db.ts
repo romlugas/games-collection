@@ -129,6 +129,28 @@ const migrations: string[] = [
   ALTER TABLE games ADD COLUMN photos TEXT;
   ALTER TABLE games ADD COLUMN backdrop_url TEXT;
   `,
+  // 9: Steam ownership is deliberately independent of games, including wishlist entries.
+  `
+  CREATE TABLE virtual_games (
+    provider TEXT NOT NULL, appId INTEGER NOT NULL, title TEXT NOT NULL,
+    platform TEXT NOT NULL DEFAULT 'PC', format TEXT NOT NULL DEFAULT 'Digital',
+    minutes INTEGER, imported INTEGER NOT NULL, synced INTEGER NOT NULL,
+    metadata TEXT, progress TEXT, rating INTEGER, notes TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY(provider, appId)
+  );
+  CREATE TABLE steam_settings (
+    id INTEGER PRIMARY KEY CHECK(id=1), steamId TEXT NOT NULL DEFAULT '',
+    free INTEGER NOT NULL DEFAULT 0, hours INTEGER NOT NULL DEFAULT 0,
+    lastSuccess INTEGER, nextRun INTEGER
+  );
+  INSERT INTO steam_settings(id) VALUES(1);
+  CREATE TABLE steam_exclusions (appId INTEGER PRIMARY KEY, title TEXT NOT NULL);
+  CREATE TABLE steam_history (
+    id INTEGER PRIMARY KEY, at INTEGER NOT NULL, triggerType TEXT NOT NULL,
+    added INTEGER NOT NULL, updated INTEGER NOT NULL, skipped INTEGER NOT NULL,
+    errors INTEGER NOT NULL, message TEXT NOT NULL
+  );
+  `,
 ];
 
 /** Applies the pending migrations. `target` stops earlier (tests build old databases with it). */
