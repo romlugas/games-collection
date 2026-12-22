@@ -5,14 +5,11 @@
   border-radius: var(--ss-radius-poster);
   box-shadow: 0 12px 24px #08071180, 0 0 0 1px #ffffff38;
 }
-main[data-unfold] { position: relative; z-index: 2; }
+/* Anchoring to the moving shelf can trigger a scroll and cancel the transition. */
+main[data-unfold] { position: relative; z-index: 2; overflow-anchor: none; }
 :is(main[data-unfold], .game-transition) .game-hero { z-index: 1; }
 .game-transition .cover-in { animation: none; }
 .unfold-hidden { opacity: 0; }
-@media (hover: hover) and (pointer: fine) {
-  /* A portrait cover across a wide banner can be several screens tall. */
-  :is(main[data-unfold], .game-transition) .game-landscape { min-height: 100%; max-height: 100vh; }
-}
 /* Suppress even a fading halo during the transition, including on hybrid devices. */
 :is(main[data-unfold], .game-transition) :is(.card-link, .thumb)::before,
 :is(main[data-unfold], .game-transition) :is(.card-link, .thumb)::after { content: none; }
@@ -20,9 +17,6 @@ main[data-unfold] { position: relative; z-index: 2; }
   transform-origin: 0 0;
 }
 :is(main[data-unfold], .game-transition) :is(.game-heading, .console-hero > div:last-child) { transform-origin: left center; }
-:is(main[data-unfold], .game-transition) .game-landscape {
-  height: auto; aspect-ratio: 3 / 4; top: 43%; transform-origin: right 43%;
-}
 .game-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .game-toolbar .detail-back { padding-inline: 4px; white-space: normal; }
 .game-toolbar .btn-primary { min-width: 104px; }
@@ -45,12 +39,14 @@ main[data-unfold] { position: relative; z-index: 2; }
 }
 .game-landscape {
   position: absolute;
+  top: 0;
   z-index: -2;
   width: 75%;
   height: 100%;
   right: 0;
   object-fit: cover;
   object-position: center 43%;
+  transform-origin: right 43%;
 }
 .game-hero::before {
   content: "";
