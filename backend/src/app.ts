@@ -113,7 +113,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     return updates.info();
   });
 
-  registerGameRoutes(app, { repo, covers, metadata });
+  registerGameRoutes(app, { repo, covers, metadata, igdb: igdb.client });
   const consoles = new ConsoleRepository(opts.db);
   registerCoverRoutes(app, { repo, consoles, covers });
   registerConsoleRoutes(app, { repo: consoles, covers });

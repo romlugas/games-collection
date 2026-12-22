@@ -50,9 +50,10 @@ export default async function crud() {
     await equals('edit saves the title', async () => (await api(APP, `/api/games/${id}`)).data.title, 'Renamed By Hand');
     await go(p, `${APP}/?game=${id}`);
     const before = (await api(APP, `/api/games/${id}`)).data.progress;
-    await p.locator('.progress-options button[aria-pressed=false]').filter({ visible: true }).first().click();
-    await expect('a status button changes the status', async () => (await api(APP, `/api/games/${id}`)).data.progress, (s) => s !== before);
-    await p.getByRole('button', { name: /^delete/i }).filter({ visible: true }).first().click();
+    await p.getByRole('combobox', { name: 'Status' }).selectOption('playing');
+    await expect('the status selector changes the status', async () => (await api(APP, `/api/games/${id}`)).data.progress, (s) => s !== before);
+    await p.getByRole('button', { name: 'Manage game' }).click();
+    await p.getByRole('menuitem', { name: 'Delete' }).click();
     await p.locator('[role=alertdialog],[role=dialog]').last().locator('.btn-danger').click();
     await equals('delete after confirmation removes the game', async () => (await api(APP, '/api/games')).data.total, 0);
   });

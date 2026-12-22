@@ -1,4 +1,4 @@
-import type { Console, ConsoleInput, ConsoleList, Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, RawgGamePreview, RawgKeyStatus, Session, VersionInfo, IgdbGameResult, IgdbLogoResult, IgdbStatus, IgdbSuggestion, ModelPlatform, ModelSuggestion } from './types';
+import type { Console, ConsoleInput, ConsoleList, Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, RawgGamePreview, RawgKeyStatus, Session, VersionInfo, IgdbGameResult, IgdbLogoResult, IgdbStatus, IgdbSuggestion, ModelPlatform, ModelSuggestion, PhotoSlot } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -76,7 +76,7 @@ export const getVersion = () => request<VersionInfo>('/api/version');
 export const getPlatforms = () => request<string[]>('/api/platforms');
 export const getGame = (id: number) => request<Game>(`/api/games/${id}`);
 
-export const createGame = (input: GameInput) =>
+export const createGame = (input: GameInput & { igdbImageId?: string }) =>
   request<Game>('/api/games', { method: 'POST', body: JSON.stringify(input) });
 
 export const updateGame = (id: number, patch: Partial<GameInput>) =>
@@ -91,6 +91,14 @@ export const uploadCover = (id: number, file: File) => {
 };
 
 export const deleteCover = (id: number) => request<Game>(`/api/games/${id}/cover`, { method: 'DELETE' });
+
+export function setGamePhoto(id: number, slot: PhotoSlot, file: File | null) {
+  const path = `/api/games/${id}/photos/${slot}`;
+  if (!file) return request<Game>(path, { method: 'DELETE' });
+  const body = new FormData();
+  body.append('file', file);
+  return request<Game>(path, { method: 'POST', body });
+}
 
 export const refreshMetadata = (id: number) =>
   request<Game>(`/api/games/${id}/refresh-metadata`, { method: 'POST' });

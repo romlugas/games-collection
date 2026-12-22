@@ -143,12 +143,14 @@ function Option({ name, checked, label, title, detail, badge, onChange, children
 export function IgdbCoverPicker({
   title,
   platform,
+  draft = false,
   uploadedCover,
   onApply,
   onClose,
 }: {
   title: string;
   platform: string;
+  draft?: boolean;
   /** The current cover when the user uploaded it: a second step asks before it is replaced (ADR-19). */
   uploadedCover?: string | null;
   onApply: (r: IgdbGameResult) => void | Promise<void>;
@@ -251,7 +253,9 @@ export function IgdbCoverPicker({
     <Modal title="Choose cover (IGDB)" className="rs-dialog ig-dialog" exitOnClose={!saving.busy} hideClose={saving.busy} onClose={close}>
       <div className="ig">
         <Note>
-          Covers for <b>{title}</b>. Only the cover changes; nothing is saved until you choose “Use this cover”.
+          Covers for <b>{title}</b>. {draft
+            ? 'Your choice is saved when you add the game. The game details come from RAWG.'
+            : 'Only the cover changes when you choose “Use this cover”.'}
         </Note>
         <form className="ig-form" role="search" onSubmit={submit}>
           <div className="ig-fld">

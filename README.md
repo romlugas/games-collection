@@ -3,7 +3,10 @@
 A self-hosted manager for your video game collection, built to run on a **Synology NAS** (DSM 7, Container Manager) or any Docker host.
 
 - Keep each game in **Owned** or **Wishlist**. Owned games can have a separate status of **Unplayed**, **Backlog**, **Playing**, **On Hold**, **Completed**, **100% Completed**, **Dropped** or **Replaying**. You can also leave it unset, rate the game from 1 to 10 and add notes.
-- **Now playing** shows Playing and Replaying. The completion rate includes Completed, 100% Completed and Replaying. Moving a game to the wishlist clears its progress.
+- **Now playing** shows Playing and Replaying. The completion rate includes Completed, 100% Completed and Replaying. Moving a game to the wishlist clears its status and preserves the personal records below.
+- Open a game to change its status, rating or favorite mark. Select the cover to enlarge it. The **…** menu contains RAWG actions and deletion.
+- **My copy** records the edition, format, region, condition, contents, storage location, purchase details and estimated value in euros. Add separate front, back and contents photos (JPG, PNG or WebP up to 5 MiB each). Choosing a file saves or replaces that photo immediately.
+- **My playthrough** records time played, progress percentage, completions and dates manually. **Wishlist details** lets you record the edition, format, region, priority, target price and store link. Switching collections hides fields that no longer apply and keeps their values.
 - On upgrade, Playing and Completed games keep their progress and become Owned. Existing Owned games have no progress set. Use the **Not set** filter to review them.
 - Track your consoles too, owned or wished: model, condition, accessories, price paid and estimated value, with the serial number hidden until you choose to show it. Each console shows how many of your games share its platform.
 - **Platforms** for games and consoles: Sony PlayStation, Nintendo, **Xbox** (Xbox, Xbox 360, Xbox One, Xbox Series X|S) and **Sega** (Master System, Mega Drive, Mega-CD, 32X, Saturn, Dreamcast, Game Gear), with console models for each ([section 16](#16-console-models-and-editions)).
@@ -578,7 +581,9 @@ Take a photo of a shelf of games and the app suggests the titles it reads on the
 
 ## 14. Link or fix the RAWG link of a game
 
-Open a game's sheet and use **Link to RAWG** (the game has no RAWG link, for example it was added by hand) or **Fix RAWG link** (it is linked to the wrong game). Both open the same RAWG search: type a title, press **Search**, pick a game, then check the before/after list and confirm. The game currently linked is tagged "Linked now" and can't be picked. If the picked RAWG game is already in your collection (for example on another platform), you get a note, but it is allowed.
+Open the **…** menu on a game's sheet. Choose **Link to RAWG** for a game added by hand or **Fix RAWG link** to correct an existing match. Search for a title, pick a game, then check the before/after list and confirm. The current match is tagged "Linked now" and can't be picked. You can still select a game already in your collection, for example on another platform.
+
+For games with a personal or IGDB cover, the banner loads the separate RAWG illustration from media.rawg.io when available. Choose **… → Refresh metadata** once to populate it for older entries. The saved cover remains available offline.
 
 - **What is replaced:** the RAWG link, release date, genres, description, the cover and, unless you choose to keep it, the title. Developer and publisher are not stored by the app, so they are not affected.
 - **What is never touched:** platform, status, rating, notes, the date you added the game, and the console link (it follows the platform).
@@ -594,7 +599,7 @@ Open a game's sheet and use **Link to RAWG** (the game has no RAWG link, for exa
 
 Optional. [IGDB](https://www.igdb.com/) is used for **images only: game covers and console logos**. RAWG stays the source of search, game details (title, release date, genres, description) and RAWG links: IGDB never changes them. It works with or without a RAWG key.
 
-- **Game covers:** open a game's sheet and use **Choose cover (IGDB)**.
+- When adding a game from **Search RAWG**, select a result and click **Choose cover (IGDB)**. Pick an image and click **Use this cover** to preview it. You can switch back to **Use RAWG cover** before adding the game. You can also choose a cover from an existing game's sheet.
 - Open a console's sheet and use **Choose logo (IGDB)** to add a secondary logo. Changing the logo preserves the hardware photo.
 - **Fill the gaps:** **Settings → IGDB images → Find missing images…** searches for games without a cover and consoles without a logo. You review the matches, and nothing is saved before you confirm.
 - **Your covers are safe:** the batch never replaces an existing image, refreshing or relinking with RAWG keeps an IGDB cover, and replacing a photo you uploaded asks for confirmation.

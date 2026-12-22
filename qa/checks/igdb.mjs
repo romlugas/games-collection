@@ -132,7 +132,7 @@ async function coverPicker() {
     await reset(APP);
     const g = await add(APP, { title: 'Sure Quest', platform: 'Switch', status: 'owned', rating: 8, notes: 'fake note' });
     const p = await page({ url: `/?game=${g.id}` });
-    const open = p.locator('.detail-actions').getByRole('button', { name: /choose cover/i });
+    const open = p.locator('.game-poster').getByRole('button', { name: /choose cover/i });
     await open.click();
     const d = p.getByRole('dialog', { name: 'Choose cover (IGDB)' });
     await expect('dialog is prefilled with title and platform, search field focused', async () => [await d.getByLabel('Title').inputValue(), await d.getByLabel('Platform').inputValue(), await isFocused(d.getByLabel('Title'))], (v) => v.join() === 'Sure Quest,Switch,true');
@@ -149,6 +149,7 @@ async function coverPicker() {
     const saved = await game(g.id);
     await equals('only the cover changed', async () => [saved.title, saved.platform, saved.status, saved.rating, saved.notes], ['Sure Quest', 'Switch', 'owned', 8, 'fake note']);
     await equals('the cover is a local .jpg, served as JPEG', async () => { const f = await file(saved.coverUrl); return [/^\/covers\/.+\.jpg$/.test(saved.coverUrl), f.status, f.type]; }, [true, 200, 'image/jpeg']);
+    await p.locator('.game-technical summary').click();
     await expect('the sheet shows it and says it comes from IGDB', async () => (await p.locator('.game-poster img.shelf-cover').first().getAttribute('src')) === saved.coverUrl && (await p.getByText('From IGDB · kept when you refresh metadata').isVisible()));
     await go(p, APP);
     await expect('the collection card shows it', () => p.locator('.shelf-grid img').first().getAttribute('src'), (v) => v === saved.coverUrl);
@@ -158,7 +159,7 @@ async function coverPicker() {
     const g = await add(APP, { title: 'Sure Upload', platform: 'Switch', status: 'owned' });
     const up = (await upload(g.id)).data;
     const p = await page({ url: `/?game=${g.id}`, w: 390, h: 844 });
-    await p.locator('.detail-actions').getByRole('button', { name: /choose cover/i }).click();
+    await p.locator('.game-poster').getByRole('button', { name: /choose cover/i }).click();
     await p.locator('.ig-opt').first().click();
     await equals('390: no sideways scroll in the cover picker', async () => (await overflow(p)) <= 0, true);
     await p.getByRole('button', { name: 'Use this cover' }).click();
@@ -167,7 +168,7 @@ async function coverPicker() {
     await ask.getByRole('button', { name: 'Cancel' }).click();
     await expect('Cancel keeps the upload', async () => (await ask.count()) === 0 && (await game(g.id)).coverUrl === up.coverUrl);
     await equals('onlyIfEmpty never replaces an upload (409)', async () => [(await pickCover(g.id, 'cofake', { onlyIfEmpty: true })).status, (await game(g.id)).coverUrl], [409, up.coverUrl]);
-    await p.locator('.detail-actions').getByRole('button', { name: /choose cover/i }).click();
+    await p.locator('.game-poster').getByRole('button', { name: /choose cover/i }).click();
     await p.locator('.ig-opt').first().click();
     await p.getByRole('button', { name: 'Use this cover' }).click();
     await ask.getByRole('button', { name: 'Replace cover' }).click();
@@ -178,7 +179,7 @@ async function coverPicker() {
     await reset(APP);
     const g = await add(APP, { title: 'Brokenimg Game', platform: 'Switch', status: 'owned' });
     const p = await page({ url: `/?game=${g.id}` });
-    await p.locator('.detail-actions').getByRole('button', { name: /choose cover/i }).click();
+    await p.locator('.game-poster').getByRole('button', { name: /choose cover/i }).click();
     const d = p.getByRole('dialog', { name: 'Choose cover (IGDB)' });
     await d.locator('.ig-opt').first().click();
     await d.getByRole('button', { name: 'Use this cover' }).click();
@@ -201,7 +202,8 @@ async function coverPicker() {
     record('Refresh metadata keeps the IGDB cover (API)', r.status === 200 && r.data.coverSource === 'igdb' && r.data.coverUrl === picked.coverUrl, r.data);
     const p = await page({ url: `/?game=${g.id}` });
     const done = p.waitForResponse((x) => x.url().endsWith('/refresh-metadata'));
-    await p.locator('.detail-actions').getByRole('button', { name: 'Refresh metadata' }).click();
+    await p.getByRole('button', { name: 'Manage game' }).click();
+    await p.getByRole('menuitem', { name: 'Refresh metadata' }).click();
     await equals('Refresh metadata button answers 200', async () => (await done).status(), 200);
     await expect('the sheet still shows the IGDB cover', () => p.locator('.game-poster img.shelf-cover').first().getAttribute('src'), (v) => v === picked.coverUrl);
     const link = await api(APP, `/api/games/${g.id}/rawg-link`, { method: 'POST', body: { rawgId: 104 } });

@@ -151,20 +151,21 @@ function renderDetail(g = game({ id: 5, title: 'Zelda Collector', rawgId: null }
       <GameDetail id={5} initial={g} metadataEnabled={over.metadataEnabled ?? true} games={over.games ?? [g]} onClose={vi.fn()} onChanged={onChanged} onDeleted={vi.fn()} />
     </ToastProvider>,
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Manage game' }));
   return { onChanged };
 }
 
 describe('Link / Fix RAWG link on the game sheet', () => {
   it('is labelled by rawgId and hidden without a key (with the Metadata line)', () => {
     renderDetail();
-    expect(screen.getByRole('button', { name: 'Link to RAWG' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Link to RAWG' })).toBeTruthy();
     expect(screen.getByText('Not linked to RAWG')).toBeTruthy();
     cleanup();
     renderDetail(game({ id: 5, rawgId: 3 }));
-    expect(screen.getByRole('button', { name: 'Fix RAWG link' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Fix RAWG link' })).toBeTruthy();
     cleanup();
     renderDetail(game({ id: 5, rawgId: null }), { metadataEnabled: false });
-    expect(screen.queryByRole('button', { name: /Link to RAWG|Fix RAWG link/ })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: /Link to RAWG|Fix RAWG link/ })).toBeNull();
     expect(screen.getByText('Not linked · RAWG search is off on this server')).toBeTruthy();
   });
 
@@ -174,7 +175,7 @@ describe('Link / Fix RAWG link on the game sheet', () => {
     renderDetail(mine, { games: [mine, other] });
     routes['/api/metadata/search'] = { body: { results: [r(1, 'Persona 5', '2016'), r(2, 'Persona 5 Royal', '2019')] } };
     routes['/api/metadata/games/2'] = { body: preview() };
-    fireEvent.click(screen.getByRole('button', { name: 'Fix RAWG link' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Fix RAWG link' }));
     const dialog = await screen.findByRole('dialog', { name: 'Fix RAWG link' });
     expect((within(dialog).getByLabelText('Search RAWG') as HTMLInputElement).value).toBe('Persona 5');
     const now = await within(dialog).findByRole('button', { name: /Persona 5, 2016.*linked now/ });
@@ -195,7 +196,7 @@ describe('Link / Fix RAWG link on the game sheet', () => {
     routes['/api/metadata/search'] = { body: { results: [r(2, 'Persona 5 Royal', '2019')] } };
     routes['/api/metadata/games/2'] = { body: preview() };
     routes['/api/games/5/rawg-link'] = { body: { ...g, rawgId: 2, title: 'Zelda Collector', releaseDate: '2019-10-31' } };
-    fireEvent.click(screen.getByRole('button', { name: 'Link to RAWG' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Link to RAWG' }));
     fireEvent.click(await screen.findByRole('button', { name: /Persona 5 Royal/ }));
     const confirm = await screen.findByRole('dialog', { name: 'Link to RAWG: replace the game data?' });
     await within(confirm).findByRole('table');
@@ -215,7 +216,7 @@ describe('Link / Fix RAWG link on the game sheet', () => {
     renderDetail();
     routes['/api/metadata/search'] = { body: { results: [r(2, 'Persona 5 Royal', '2019')] } };
     routes['/api/metadata/games/2'] = { status: 504, body: { error: 'slow' } };
-    fireEvent.click(screen.getByRole('button', { name: 'Link to RAWG' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Link to RAWG' }));
     fireEvent.change(await screen.findByLabelText('Search RAWG'), { target: { value: 'persona' } });
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     fireEvent.click(await screen.findByRole('button', { name: /Persona 5 Royal/ }));

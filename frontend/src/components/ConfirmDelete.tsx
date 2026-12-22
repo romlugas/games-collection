@@ -90,7 +90,7 @@ export function ConfirmDelete({
         <p id="cd-d">
           {body ?? (
             <>
-              This removes the game, its notes and rating and any uploaded cover from your collection. It can’t be undone.
+              This removes the game, its personal details, notes, rating, cover and photos from your collection. It can’t be undone.
             </>
           )}
         </p>

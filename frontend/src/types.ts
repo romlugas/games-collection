@@ -47,7 +47,41 @@ export const SORT_LABELS: Record<SortField, string> = {
 
 export type Order = 'asc' | 'desc';
 
-export interface Game {
+export type PhotoSlot = 'front' | 'back' | 'contents';
+export interface CopyDetails {
+  format?: string;
+  edition?: string;
+  condition?: string;
+  completeness?: string;
+  region?: string;
+  acquired?: string;
+  paid?: number;
+  value?: number;
+  source?: string;
+  location?: string;
+  priority?: string;
+  target?: number;
+  shop?: string;
+}
+
+export interface Playthrough {
+  minutes?: number;
+  started?: string;
+  finished?: string;
+  lastPlayed?: string;
+  percent?: number;
+  completions?: number;
+}
+
+export interface PersonalDetails {
+  copyDetails?: CopyDetails;
+  playthrough?: Playthrough;
+  favorite?: boolean;
+}
+
+export interface Game extends PersonalDetails {
+  backdropUrl?: string | null;
+  photos?: Partial<Record<PhotoSlot, string>>;
   id: number;
   title: string;
   platform: string;
@@ -70,7 +104,7 @@ export interface GameList {
   total: number;
 }
 
-export interface GameInput {
+export interface GameInput extends PersonalDetails {
   title: string;
   platform: string;
   status: Ownership;

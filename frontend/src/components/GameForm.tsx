@@ -25,6 +25,8 @@ export function GameForm({
   editing = false,
   blocked = false,
   currentCover = null,
+  renderSummary,
+  draftCoverId,
   extra,
   footerStart,
   onDirtyChange,
@@ -42,6 +44,9 @@ export function GameForm({
   blocked?: boolean;
   /** Manual edit: the uploaded cover already stored, which can be removed. */
   currentCover?: string | null;
+  /** The RAWG summary can open a cover search using the current title and platform. */
+  renderSummary?: (values: GameFormValues) => ReactNode;
+  draftCoverId?: string;
   /** Rendered above the buttons (e.g. the RAWG link box). */
   extra?: ReactNode;
   /** Rendered at the left of the buttons (e.g. Delete game). */
@@ -65,14 +70,15 @@ export function GameForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const errorMessage = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { setError(null); }, [draftCoverId]);
   useEffect(() => {
-    if (editing && error) errorMessage.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [editing, error]);
+    if (error) errorMessage.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [error]);
   const [platformError, setPlatformError] = useState<string | null>(null);
 
   const norm = (x: GameFormValues) =>
     JSON.stringify([x.title.trim(), x.platform.trim(), x.status, x.status === 'owned' ? x.progress : null, x.rating, x.notes.trim(), x.releaseDate || '', x.genres ?? []]);
-  const dirty = norm(v) !== norm(base.current) || cover != null || removeCover;
+  const dirty = norm(v) !== norm(base.current) || cover != null || removeCover || !!draftCoverId;
 
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => { onSavingChange?.(saving); }, [saving, onSavingChange]);
@@ -122,8 +128,11 @@ export function GameForm({
 
   // A stored value outside the list stays selectable so saving never changes it silently.
   const legacy = initial.platform.trim() && !isListedPlatform(initial.platform) ? initial.platform : null;
+  const errorAlert = error && <p ref={errorMessage} className="form-error" role="alert">{error}</p>;
   const fields = (
     <>
+      {renderSummary?.(v)}
+      {renderSummary && errorAlert}
       <label className="field form-title">
         <span>Title</span>
         <input
@@ -238,7 +247,7 @@ export function GameForm({
         <textarea value={v.notes} onChange={(e) => set('notes', e.target.value)} rows={editing ? 2 : 3} />
       </label>
       {extra}
-      {error && <p ref={errorMessage} className="form-error" role="alert">{error}</p>}
+      {!renderSummary && errorAlert}
     </>
   );
 

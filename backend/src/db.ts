@@ -121,6 +121,14 @@ const migrations: string[] = [
   CREATE INDEX idx_games_platform ON games (platform);
   CREATE INDEX idx_games_status ON games (status);
   `,
+  // 8: optional personal records, separate from metadata and the game's main cover.
+  `
+  ALTER TABLE games ADD COLUMN copy_details TEXT;
+  ALTER TABLE games ADD COLUMN playthrough TEXT;
+  ALTER TABLE games ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1));
+  ALTER TABLE games ADD COLUMN photos TEXT;
+  ALTER TABLE games ADD COLUMN backdrop_url TEXT;
+  `,
 ];
 
 /** Applies the pending migrations. `target` stops earlier (tests build old databases with it). */
