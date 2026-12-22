@@ -149,7 +149,7 @@ export function VirtualCollection({ library, setLibrary, filters, onChange, game
 
   const { games = [], exclusions = [], history = [] } = library ?? {};
   if (library && gameId != null) {
-    const copy = games.find((g) => g.appId === gameId);
+    const copy = games.find((g) => g.appId === gameId && (!filters.store || g.provider === filters.store));
     if (!copy)
       return (
         <div className="detail-state" role="alert">

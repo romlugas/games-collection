@@ -64,7 +64,7 @@ export function readUrl(): RouteState {
     ...(virtualStats && { virtualStats: true }),
     filters: {
       q: p.get('q') ?? '',
-      ...(store && (virtualStats || (path === '/virtual' && store === 'Steam')) ? { store } : {}),
+      ...(store && (virtualStats || path === '/virtual') ? { store } : {}),
       platform: p.get('platform') ?? '',
       status: (p.get('status') ?? '')
         .split(',')

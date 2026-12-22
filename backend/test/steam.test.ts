@@ -231,13 +231,25 @@ it('scopes stats by provider and appId, including fresh imports, edits and syncs
   await post('import', { token, include: [1], exclude: [2] });
   ctx.db.prepare(`INSERT INTO virtual_games(provider, appId, title, minutes, imported, synced, metadata, progress)
     VALUES('Test Store',1,'Summit',0,1,1,?, 'replaying')`).run(JSON.stringify({ cover: '/test.png' }));
-  expect(await stats()).toEqual({
+  expect(await stats()).toMatchObject({
     stores: ['Steam', 'Test Store'],
     totals: { owned: 2, known: 2, minutes: 90, unplayed: 1, completed: 1 },
     covers: [{ title: 'Summit', coverUrl: '/test.png' }],
   });
   expect(await stats('Steam')).toMatchObject({ totals: { owned: 1, minutes: 90, completed: 0 }, covers: [] });
-  expect((await stats('Test Store')).totals).toEqual({ owned: 1, minutes: 0, known: 1, unplayed: 1, completed: 1 });
+  expect(await stats('Test Store')).toEqual({
+    stores: ['Steam', 'Test Store'],
+    totals: { owned: 1, minutes: 0, known: 1, unplayed: 1, completed: 1 },
+    covers: [{ title: 'Summit', coverUrl: '/test.png' }],
+    byStatus: [{ status: 'replaying', count: 1 }],
+    byPlaytime: [{ bucket: 'zero', count: 1 }],
+    mostPlayed: [],
+  });
+  expect(await stats('Steam')).toMatchObject({
+    byStatus: [{ status: 'unset', count: 1 }],
+    byPlaytime: [{ bucket: 'from1', count: 1 }],
+    mostPlayed: [{ provider: 'Steam', appId: 1, title: 'Summit', minutes: 90, coverUrl: null }],
+  });
   expect((await stats('missing')).totals.owned).toBe(0);
   await ctx.app.inject({ method: 'PATCH', url: '/api/steam/games/1', payload: { rating: 7, notes: '', progress: 'completed-100' } });
   provider.library.mockResolvedValueOnce({ games: [{ ...game, minutes: 120 }], invalid: 0, duplicates: 0 });
@@ -255,6 +267,45 @@ it('keeps an unknown playtime distinct from zero across the full virtual library
   expect(await stats()).toEqual({ owned: 4, minutes: 120, known: 3, completed: 2, unplayed: 1 });
   ctx.db.exec('UPDATE virtual_games SET minutes=NULL');
   expect(await stats()).toEqual({ owned: 4, minutes: null, known: 0, completed: 2, unplayed: 0 });
+});
+
+it('partitions every duration exactly once and never borrows a physical playthrough or status', async () => {
+  const values = [0, 1, 59, 60, 599, 600, 2999, 3000, 6000, 6001, null];
+  await start(values.map((minutes, i) => ({ ...game, appId: i + 1, minutes })));
+  const copy = await createGame(ctx.app, { title: game.title, platform: 'PC', status: 'owned', progress: 'completed' });
+  const patch = await ctx.app.inject({
+    method: 'PATCH', url: '/api/games/' + copy.id, payload: { playthrough: { minutes: 9000 } },
+  });
+  expect(patch.statusCode).toBe(200);
+  await post('import', { token: (await preview()).token, include: values.map((_, i) => i + 1), exclude: [] });
+  ctx.db.exec("UPDATE virtual_games SET progress='playing' WHERE appId=1");
+  ctx.db.exec("UPDATE virtual_games SET progress='backlog' WHERE appId=2");
+  const { totals, byStatus, byPlaytime, mostPlayed } = (await ctx.app.inject('/api/virtual/stats')).json();
+  expect(totals.owned).toBe(values.length);
+  expect(byStatus).toEqual([
+    { status: 'backlog', count: 1 }, { status: 'playing', count: 1 }, { status: 'unset', count: 9 },
+  ]);
+  expect(Object.fromEntries(byPlaytime.map((r: { bucket: string; count: number }) => [r.bucket, r.count]))).toEqual({
+    zero: 1, under1: 2, from1: 2, from10: 2, from50: 2, over100: 1, unknown: 1,
+  });
+  for (const rows of [byStatus, byPlaytime])
+    expect(rows.reduce((sum: number, row: { count: number }) => sum + row.count, 0)).toBe(totals.owned);
+  expect(mostPlayed.map((g: { minutes: number }) => g.minutes)).toEqual([6001, 6000, 3000, 2999, 600, 599, 60, 59, 1]);
+  expect((await ctx.app.inject('/api/games/' + copy.id)).json()).toMatchObject({
+    progress: 'completed', playthrough: { minutes: 9000 },
+  });
+});
+
+it('limits the leaderboard to twenty positive times ordered by duration, title and ID', async () => {
+  await start(Array.from({ length: 25 }, (_, i) => ({
+    ...game, appId: 25 - i, title: i === 0 ? 'alpha' : 'Summit', minutes: i === 1 ? 120 : 90,
+  })));
+  await post('import', { token: (await preview()).token, include: Array.from({ length: 25 }, (_, i) => i + 1), exclude: [] });
+  ctx.db.prepare('UPDATE virtual_games SET metadata=? WHERE appId=24').run(JSON.stringify({ cover: '/cover.jpg' }));
+  const { mostPlayed } = (await ctx.app.inject('/api/virtual/stats?store=Steam')).json();
+  expect(mostPlayed).toHaveLength(20);
+  expect(mostPlayed[0]).toMatchObject({ provider: 'Steam', appId: 24, coverUrl: '/cover.jpg', minutes: 120 });
+  expect(mostPlayed.map((g: { appId: number }) => g.appId)).toEqual([24, 25, ...Array.from({ length: 18 }, (_, i) => i + 1)]);
 });
 
 it('handles large selections and repeats without duplicating', async () => {

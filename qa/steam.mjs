@@ -329,16 +329,43 @@ try {
     assert.equal(await p.locator('#global-search').inputValue(), 'Aurora');
     assert.equal(db.prepare('SELECT notes FROM virtual_games WHERE appId=1').pluck().get(), 'Only here ' + width);
     assert.ok(await p.locator('a[href="/virtual"][aria-current="page"]').count());
+    // Mix all statuses, unknown durations and a top five with and without artwork.
+    db.exec(`UPDATE virtual_games SET progress = CASE
+      WHEN appId = 1 THEN NULL
+      WHEN appId <= 50 THEN 'playing'
+      WHEN appId <= 450 THEN 'backlog'
+      WHEN appId <= 600 THEN 'replaying'
+      WHEN appId <= 900 THEN 'on-hold'
+      WHEN appId <= 1600 THEN 'completed-100'
+      WHEN appId <= 3300 THEN 'completed'
+      WHEN appId <= 3900 THEN 'dropped'
+      ELSE 'unplayed' END;
+      UPDATE virtual_games SET minutes = CASE
+        WHEN appId = 1 THEN NULL WHEN appId = 6 THEN 15 ELSE 9900 - appId * 900 END
+        WHERE appId <= 6`);
     await p.goto(origin + '/stats');
     await p.getByText('Stats need a few more games').waitFor();
     await button('Virtual collection').click();
     await p.locator('.virtual-stats .hero-num').waitFor();
     assert.equal(new URL(p.url()).search, '?collection=virtual');
     assert.equal(await p.locator('.virtual-stats .hero-num').textContent(), '5000');
-    assert.equal(await p.locator('.virtual-stats .panel').count(), 4);
+    assert.equal(await p.locator('.virtual-stats .panel').count(), 7);
     assert.equal(await p.getByLabel('Store', { exact: true }).count(), 0);
     assert.equal(await p.getByText('Stats need a few more games').count(), 0);
     await capture('virtual-statistics');
+    assert.equal(await p.locator('.time-buckets li:last-child .muted').textContent(), '<0.1%');
+    await p.locator('.status-breakdown').evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await capture('charts');
+    await p.locator('.most-played').evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await capture('ranking');
+    const art = p.locator('.most-played img.shelf-cover');
+    assert.equal(await art.count(), 4);
+    assert.ok(await art.evaluateAll(images => images.every(img => img.naturalWidth > 0)));
+    const rank = p.locator('.most-played li a');
+    assert.equal(await rank.count(), 5);
+    assert.equal(await p.locator('.time-buckets li').count(), 7);
+    assert.equal(await p.locator('.status-breakdown .legend a').count(), 9);
+    assert.equal(await rank.first().getAttribute('href'), '/virtual?store=Steam&game=2');
     const lines = await p.locator('.virtual-stats .hero-num').evaluate(el =>
       Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
     assert.equal(lines, 1, 'Owned count should fit on a single line at ' + width);
@@ -348,11 +375,34 @@ try {
     await p.getByText('Stats need a few more games').waitFor();
     await p.goForward();
     await p.locator('.virtual-stats').waitFor();
+    const unset = p.locator('.status-breakdown a[href$="status=unset"]');
+    if (width < 1000) await unset.tap();
+    else await unset.press('Enter');
+    await p.locator('.virtual-shelf .shelf-grid .card-link').first().waitFor();
+    assert.equal(new URL(p.url()).pathname, '/virtual');
+    assert.equal(await p.locator('.virtual-shelf .shelf-grid .card-link').count(), 1);
+    assert.equal(await p.locator('.virtual-shelf .page-head .sub b').textContent(), '1');
+    await p.goBack();
+    await button('Top 10').click();
+    assert.equal(await rank.count(), 10);
+    await button('Top 20').click();
+    assert.equal(await rank.count(), 20);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    if (width < 1000) await rank.first().tap();
+    else await rank.first().press('Enter');
+    await p.locator('.game-page .game-heading').getByText('Beyond the Horizon', { exact: true }).waitFor();
+    assert.equal(new URL(p.url()).search, '?store=Steam&game=2');
+    await p.goBack();
+    await rank.first().waitFor();
+    assert.equal(await rank.count(), 20);
     await button('Physical collection').click();
     await p.getByText('Stats need a few more games').waitFor();
     assert.equal(new URL(p.url()).search, '');
     assert.equal(await p.locator('.virtual-stats').count(), 0);
     await unchanged();
+    db.exec('UPDATE virtual_games SET progress=NULL');
+    for (const { appId, minutes } of games.slice(0, 6))
+      db.prepare('UPDATE virtual_games SET minutes=? WHERE appId=?').run(minutes, appId);
     assert.deepEqual(errors, []);
     await p.close();
     console.log(width, 'ok');
