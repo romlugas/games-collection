@@ -30,7 +30,8 @@ try {
     'Lighthouse',
   ];
   for (const [i, title] of titles.entries()) {
-    const progress = ['playing', 'completed', 'backlog'][i] ?? null;
+    // The physical row includes a two-line title off screen. Both Steam titles fit one line.
+    const progress = ['playing', 'completed', 'backlog', 'playing'][i] ?? null;
     const date = '2024-01-02';
     const rating = i % 2 ? null : 8;
     const cover =
@@ -42,7 +43,7 @@ try {
           ).toString('base64');
     db.prepare(
       `INSERT INTO games(title,platform,status,progress,rating,created_at,updated_at,release_date,cover_url) VALUES (?,'PC','owned',?,?,?,?,?,?)`,
-    ).run(title, progress, rating, date, date, date, cover);
+    ).run(title, [5, 9].includes(i) ? 'playing' : progress, rating, date, date, date, cover);
     db.prepare(
       `INSERT INTO virtual_games(provider,appId,title,progress,rating,imported,synced,minutes,metadata) VALUES ('Steam',?,?,?,?,?,?,?,?)`,
     ).run(
@@ -56,7 +57,7 @@ try {
       JSON.stringify({ title, releaseDate: date, genres: [], cover }),
     );
   }
-  for (const width of [1440, 1024, 820, 768, 600, 390, 320]) {
+  for (const width of [1366, 1440, 1280, 1024, 820, 768, 600, 390, 320]) {
     const p = await browser.newPage({
       viewport: { width, height: 1000 },
       colorScheme: width === 820 ? 'light' : 'dark',
@@ -67,6 +68,10 @@ try {
     for (const route of ['/', '/virtual']) {
       await p.goto(origin + route);
       const views = [];
+      if (route === '/virtual') {
+        await p.locator('.page-head .steam-access:enabled').waitFor();
+        assert.equal(await p.locator('.fab').count(), 0);
+      }
       for (const list of [false, true]) {
         if (list) await p.locator('.view-switch button').last().click();
         await p
@@ -77,7 +82,13 @@ try {
         await p.evaluate(async () => {
           await document.fonts.ready;
           await Promise.all(
-            [...document.images].filter((el) => el.getBoundingClientRect().top < innerHeight).map((el) => el.decode()),
+            // Off-screen carousel covers can stay lazy until the user scrolls.
+            [...document.images]
+              .filter((el) => {
+                const rect = el.getBoundingClientRect();
+                return rect.top < innerHeight && rect.left < innerWidth && rect.right > 0 && rect.bottom > 0;
+              })
+              .map((el) => el.decode()),
           );
           await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           await Promise.allSettled(
@@ -87,11 +98,22 @@ try {
               .map((a) => a.finished),
           );
         });
+        const cards = await p.locator('.np-card').evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const { width, height } = node.getBoundingClientRect();
+            return [width, height];
+          }),
+        );
+        assert.equal(cards.length, route === '/' ? 4 : 2);
+        for (const size of cards) assert.deepEqual(size, cards[0]);
         const metrics = await p.evaluate((list) => {
+          const header = document.querySelector('#main .page-head').getBoundingClientRect();
+          // On phones Steam shares a second header line with the game count.
+          const narrow = header.width <= 500;
+          const origin = narrow ? header.bottom : 0;
           const selectors = [
-            '.page-head',
+            ...(narrow ? [] : ['.page-head', '.page-head .sub']),
             'h1',
-            '.page-head .sub',
             '.np-head h2',
             '.np-card',
             '.np-card .card-title',
@@ -110,7 +132,7 @@ try {
               return [
                 selector,
                 [
-                  b.y,
+                  selector === 'h1' ? b.y : b.y - origin,
                   b.height,
                   s.fontFamily,
                   s.fontSize,
@@ -123,12 +145,12 @@ try {
               ];
             }),
           );
-          const fab = document.querySelector('.fab').getBoundingClientRect();
+          const banner = document.querySelector('.np-card').getBoundingClientRect();
           const thumb = document.querySelector(list ? '.thumb' : '.card .shelf-cover').getBoundingClientRect();
           return {
             styles,
-            button: [fab.x, fab.y, fab.width, fab.height],
-            cover: [thumb.x, thumb.y, thumb.width, thumb.height],
+            banner: [banner.x, banner.width, banner.height],
+            cover: [thumb.x, thumb.y - origin, thumb.width, thumb.height],
             heights: [...document.querySelectorAll(list ? 'table.games tbody tr' : '.shelf-grid .card')].map(
               (el) => el.getBoundingClientRect().height,
             ),
@@ -136,7 +158,7 @@ try {
           };
         }, list);
         views.push(metrics);
-        if ([1440, 820, 390, 320].includes(width))
+        if ([1366, 1440, 820, 390, 320].includes(width))
           await p.screenshot({
             path:
               out +
@@ -156,7 +178,7 @@ try {
       const label = width + ' px ' + (i ? 'list' : 'grid');
       assert.equal(a.overflow, 0, label + ' overflow');
       assert.deepEqual(b, a, label + ' should use matching typography, vertical spacing, artwork and row sizes');
-      console.log(label, 'OK');
+      console.log(label, 'OK, Now playing', b.banner[1], 'x', b.banner[2]);
     }
     await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
     await p.getByRole('button', { name: 'Steam', exact: true }).click();
