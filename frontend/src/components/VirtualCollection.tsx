@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { request } from '../api';
 import { Icon } from '../icons';
 import {
   duration,
@@ -66,6 +67,8 @@ function SteamAnalysis() {
 }
 
 type Props = {
+  library: Library | undefined;
+  setLibrary: Dispatch<SetStateAction<Library | undefined>>;
   filters: Filters;
   onChange: (patch: Partial<Filters>) => void;
   gameId: number | null;
@@ -73,36 +76,41 @@ type Props = {
   onForget: () => void;
 };
 
-export function VirtualCollection({ filters, onChange, gameId, onOpen, onForget }: Props) {
+export function VirtualCollection({ library, setLibrary, filters, onChange, gameId, onOpen, onForget }: Props) {
   const toast = useToast();
   const [tools, showTools] = useState(false);
   const [sheet, showSheet] = useState(false);
   const [limit, show] = useState(60);
-  const [library, set] = useState<Library>();
+  const [loadError, setLoadError] = useState('');
   const [preview, review] = useState<Preview>();
   const [error, warn] = useState('');
   const [message, tell] = useState('');
-  const [free, include] = useState(false);
+  const [freeOverride, include] = useState<boolean>();
+  const free = freeOverride ?? !!library?.free;
+  const [refreshing, setRefreshing] = useState(true);
+  const edits = useRef(0);
   const [busy, wait] = useState(false);
   const [revision, reload] = useState(0);
   const refresh = () => reload((r) => r + 1);
   useEffect(() => {
-    let live = true;
+    const controller = new AbortController();
+    const started = edits.current;
+    setRefreshing(true);
+    setLoadError('');
     warn('');
-    steam<Library>('library')
+    request<Library>('/api/steam/library', { signal: controller.signal })
       .then((data) => {
-        if (live) {
-          set(data);
-          include(!!data.free);
-        }
+        // A cached copy can be edited before the background read finishes.
+        if (!controller.signal.aborted && started === edits.current) setLibrary(data);
       })
       .catch((e) => {
-        if (live) warn(e.message);
+        if (!controller.signal.aborted) setLoadError(e.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setRefreshing(false);
       });
-    return () => {
-      live = false;
-    };
-  }, [revision]);
+    return () => controller.abort();
+  }, [revision, setLibrary]);
   async function start(sync: boolean) {
     wait(true);
     warn('');
@@ -123,7 +131,8 @@ export function VirtualCollection({ filters, onChange, gameId, onOpen, onForget 
   const results = useMemo(() => visibleSteamGames(shelf, times, filters), [shelf, times, filters]);
 
   function updateCopy(id: number, patch: Partial<VirtualGame>) {
-    set((prev) => prev && { ...prev, games: prev.games.map((g) => (g.appId === id ? { ...g, ...patch } : g)) });
+    edits.current++;
+    setLibrary((prev) => prev && { ...prev, games: prev.games.map((g) => (g.appId === id ? { ...g, ...patch } : g)) });
   }
   function changed(g: Game) {
     updateCopy(g.id, { progress: g.progress, rating: g.rating, notes: g.notes ?? '', favorite: Number(g.favorite) });
@@ -138,20 +147,8 @@ export function VirtualCollection({ filters, onChange, gameId, onOpen, onForget 
     }
   }
 
-  if (!library)
-    return error ? (
-      <div role="alert">
-        {error}{' '}
-        <button className="btn" onClick={refresh}>
-          Retry
-        </button>
-      </div>
-    ) : (
-      <SkeletonGrid label="Loading virtual collection" view={filters.view} />
-    );
-
-  const { games, exclusions, history } = library;
-  if (gameId != null) {
+  const { games = [], exclusions = [], history = [] } = library ?? {};
+  if (library && gameId != null) {
     const copy = games.find((g) => g.appId === gameId);
     if (!copy)
       return (
@@ -174,8 +171,9 @@ export function VirtualCollection({ filters, onChange, gameId, onOpen, onForget 
         onClose={() => onOpen(null)}
         onChanged={changed}
         onDeleted={(g) => {
+          edits.current++;
           onForget();
-          set((prev) => prev && { ...prev, games: prev.games.filter((x) => x.appId !== g.id) });
+          setLibrary((prev) => prev && { ...prev, games: prev.games.filter((x) => x.appId !== g.id) });
           onOpen(null);
           refresh();
           toast('Removed “' + g.title + '” from Virtual collection');
@@ -183,7 +181,7 @@ export function VirtualCollection({ filters, onChange, gameId, onOpen, onForget 
       />
     );
   }
-  if (preview)
+  if (library && preview)
     return (
       <div className="virtual">
         <SteamPreview
@@ -203,9 +201,9 @@ export function VirtualCollection({ filters, onChange, gameId, onOpen, onForget 
     );
 
   const stats = summary(games);
-  const connected = library.configured && !!library.steamId;
+  const connected = library?.configured && !!library.steamId;
   const filtered = isFiltered(filters);
-  const controls = (
+  const controls = library && (
     <div className="virtual steam-controls">
       <section className={games.length ? 'v-tools' : 'set-card v-empty'}>
         {!!games.length && (
@@ -283,12 +281,14 @@ export function VirtualCollection({ filters, onChange, gameId, onOpen, onForget 
     </div>
   );
   return (
-    <div className="library">
+    <div className="library virtual-shelf" aria-busy={refreshing}>
       <div className="page-head">
         <div>
           <h1>Virtual collection</h1>
           <p className="sub" aria-live="polite" aria-atomic="true">
-            {filtered ? (
+            {!library ? (
+              '…'
+            ) : filtered ? (
               <>
                 <b className="tnum">{results.length}</b> of {games.length}{' '}
                 {games.length === 1 ? 'game matches' : 'games match'}
@@ -300,19 +300,32 @@ export function VirtualCollection({ filters, onChange, gameId, onOpen, onForget 
             )}
           </p>
         </div>
-        {!!games.length && (
-          <button className="btn btn-sm steam-access" aria-haspopup="dialog" onClick={() => showTools(true)}>
+        {(!library || !!games.length) && (
+          <button
+            disabled={!library}
+            className="btn btn-sm steam-access"
+            aria-haspopup="dialog"
+            onClick={() => showTools(true)}
+          >
             <Icon name="monitor" className="icon-sm" />
             Steam
           </button>
         )}
       </div>
+      {loadError && (
+        <div role="alert">
+          {loadError}{' '}
+          <button className="btn" onClick={refresh}>
+            Retry
+          </button>
+        </div>
+      )}
       {message && (
         <p role="status" className="sub">
           {message}
         </p>
       )}
-      {!games.length ? (
+      {library && !games.length ? (
         controls
       ) : (
         <>
@@ -346,7 +359,9 @@ export function VirtualCollection({ filters, onChange, gameId, onOpen, onForget 
             onOpenSheet={() => showSheet(true)}
           />
           <ActiveFilters filters={filters} onChange={onChange} />
-          {!results.length ? (
+          {!library ? (
+            !loadError && <SkeletonGrid label="Loading virtual collection" view={filters.view} />
+          ) : !results.length ? (
             <EmptyState
               art="search"
               title="No games match these filters"
