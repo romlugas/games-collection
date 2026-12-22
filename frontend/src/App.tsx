@@ -7,6 +7,7 @@ import { ConfirmDelete } from './components/ConfirmDelete';
 import { GameDetail } from './components/GameDetail';
 import { NowPlaying } from './components/NowPlaying';
 import { BootScreen, Login, type LoginNotice } from './components/Login';
+import type { Library as SteamLibrary } from './steam';
 import { VirtualCollection } from './components/VirtualCollection';
 import { SettingsPage } from './components/Settings';
 import { Shell } from './components/Shell';
@@ -131,6 +132,8 @@ function AppContent({ onSignOut, leaving, appearance }: {
   const [{ path, filters, gameId, consoleId }, setRoute] = useState(readUrl);
   const { mode: theme, set: setTheme, cycle: cycleTheme } = appearance;
   const { mode: motion, set: setMotion } = useMotionSetting();
+  // Keep the last Steam shelf across section changes, scoped to this signed-in session.
+  const [steamLibrary, setSteamLibrary] = useState<SteamLibrary>();
   const [list, setList] = useState<ListState>({ kind: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const [metadataEnabled, setMetadataEnabled] = useState(false);
@@ -979,7 +982,8 @@ function AppContent({ onSignOut, leaving, appearance }: {
             </div>
           </div>
         )}
-        {path === '/virtual' && <VirtualCollection filters={filters} onChange={updateFilters} gameId={gameId}
+        {path === '/virtual' && <VirtualCollection library={steamLibrary} setLibrary={setSteamLibrary}
+          filters={filters} onChange={updateFilters} gameId={gameId}
           onOpen={openGame} onForget={forgetGame} />}
         {path === '/stats' && (
           <div className="statistics">

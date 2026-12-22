@@ -177,6 +177,54 @@ try {
     await p.locator('.shelf-grid .card-link').first().waitFor();
     assert.ok(await p.locator('a[href="/virtual"][aria-current="page"]').count());
     assert.equal(await p.locator('.shelf-grid .steam-badge').first().textContent(), 'Steam');
+    // Hold the library response to inspect the actual frame on a slow connection.
+    const transition = async (cold, list = false) => {
+      if (cold) await p.goto(origin + '/');
+      else await p.locator('a[href="/"]:visible').last().click();
+      await p.locator('#main .shelf-grid .card').first().waitFor();
+      const release = Promise.withResolvers();
+      await p.route(
+        '**/api/steam/library',
+        async (route) => {
+          await release.promise;
+          await route.continue();
+        },
+        { times: 1 },
+      );
+      const requested = p.waitForRequest('**/api/steam/library');
+      await p.locator('a[href="/virtual"]:visible').last().click();
+      await requested;
+      const frame = () =>
+        p.evaluate(() => {
+          const top = (selector) => document.querySelector(selector)?.getBoundingClientRect().top;
+          return {
+            heading: top('#main h1'),
+            filters: top('#main .fbar'),
+            shelf: top('#main .shelf-grid, #main table.games'),
+            cards: document.querySelectorAll('#main .steam-badge').length,
+            skeleton: !!document.querySelector('#main .skel-grid'),
+          };
+        });
+      const before = await frame();
+      release.resolve();
+      await p.locator('#main .library[aria-busy="false"]').waitFor();
+      await p
+        .locator(list ? 'table.games .steam-badge' : '.shelf-grid .steam-badge')
+        .first()
+        .waitFor();
+      const after = await frame();
+      console.log(width, cold ? 'first visit' : list ? 'return to list' : 'return to grid', before.shelf, after.shelf);
+      assert.equal(before.heading, after.heading);
+      assert.equal(before.filters, after.filters);
+      assert.equal(before.shelf, after.shelf);
+      if (!cold) assert.deepEqual(before, after);
+    };
+    await transition(true);
+    await transition(false);
+    await p.locator('.view-switch button').last().click();
+    await p.locator('table.games .steam-badge').first().waitFor();
+    await transition(false, true);
+    await p.locator('.view-switch button').first().click();
     await capture('grid');
     if (width === 390) {
       await button('Filters & sort').tap();

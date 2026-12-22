@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { SteamPreview } from '../components/SteamPreview';
 import { buildUrl, DEFAULT_FILTERS, readUrl, storeView } from '../url';
 import { VirtualCollection } from '../components/VirtualCollection';
-import { duration, summary, shelfGame, visibleSteamGames, type VirtualGame } from '../steam';
+import type { Filters } from '../types';
+import { type Library, duration, summary, shelfGame, visibleSteamGames, type VirtualGame } from '../steam';
 
 afterEach(() => {
   cleanup();
@@ -49,6 +51,75 @@ it('distinguishes exclusions, skip once and games already in the virtual collect
     matches: {},
   });
 });
+function LibrarySession({
+  filters,
+  onChange,
+  active = true,
+}: {
+  filters: Filters;
+  onChange: (patch: Partial<Filters>) => void;
+  active?: boolean;
+}) {
+  const [library, setLibrary] = useState<Library>();
+  return active ? (
+    <VirtualCollection
+      filters={filters}
+      onChange={onChange}
+      library={library}
+      setLibrary={setLibrary}
+      gameId={null}
+      onOpen={() => {}}
+      onForget={() => {}}
+    />
+  ) : null;
+}
+
+it('shows the previous shelf while refreshing within the same session only', async () => {
+  const data = (title: string) =>
+    Response.json({
+      games: [{ ...game, title, imported: 1, synced: 1, platform: 'PC', provider: 'Steam', progress: null }],
+      exclusions: [],
+      history: [],
+      configured: false,
+    });
+  let resolveRead!: (value: Response) => void;
+  const delayed = new Promise<Response>((resolve) => {
+    resolveRead = resolve;
+  });
+  const fetchLibrary = vi
+    .fn()
+    .mockResolvedValueOnce(data('Summit'))
+    .mockReturnValueOnce(delayed)
+    .mockResolvedValueOnce(Response.json({ ok: true }))
+    .mockImplementation(() => new Promise(() => {}));
+  vi.stubGlobal('fetch', fetchLibrary);
+  const props = { filters: DEFAULT_FILTERS, onChange: vi.fn() };
+  const view = render(<LibrarySession {...props} />);
+  const heading = screen.getByRole('heading', { name: 'Virtual collection' });
+  const filters = screen.getByRole('group', { name: 'Filter and sort games' });
+  expect(screen.getByLabelText('Loading virtual collection').closest('.library')).toBeTruthy();
+  await screen.findByRole('link', { name: /Summit/ });
+  expect(screen.getByRole('heading', { name: 'Virtual collection' })).toBe(heading);
+  expect(screen.getByRole('group', { name: 'Filter and sort games' })).toBe(filters);
+  view.rerender(<LibrarySession {...props} active={false} />);
+  view.rerender(<LibrarySession {...props} />);
+  expect(screen.queryByLabelText('Loading virtual collection')).toBeNull();
+  expect(screen.getByRole('link', { name: /Summit/ })).toBeTruthy();
+  expect(fetchLibrary).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByLabelText('Quick actions for Summit'));
+  fireEvent.click(screen.getByText('Mark as backlog'));
+  await screen.findByRole('link', { name: /Summit.*Backlog/ });
+  await act(async () => resolveRead(data('Summit')));
+  expect(screen.getByRole('link', { name: /Summit.*Backlog/ })).toBeTruthy();
+  view.rerender(<LibrarySession {...props} active={false} />);
+  view.rerender(<LibrarySession {...props} />);
+  view.unmount();
+  expect(fetchLibrary.mock.calls[3][1].signal.aborted).toBe(true);
+  render(<LibrarySession {...props} />);
+  expect(screen.queryByRole('link', { name: /Summit/ })).toBeNull();
+  expect(screen.getByLabelText('Loading virtual collection')).toBeTruthy();
+});
+
 it('filters virtual games without calling the physical API', async () => {
   const request = vi.fn(async (_url: string) =>
     Response.json({
@@ -60,11 +131,11 @@ it('filters virtual games without calling the physical API', async () => {
   );
   vi.stubGlobal('fetch', request);
   const clear = vi.fn();
-  const props = { gameId: null, onOpen: vi.fn(), onForget: vi.fn(), onChange: clear };
-  const { rerender } = render(<VirtualCollection {...props} filters={{ ...DEFAULT_FILTERS, q: 'unrelated' }} />);
+  const props = { onChange: clear };
+  const { rerender } = render(<LibrarySession {...props} filters={{ ...DEFAULT_FILTERS, q: 'unrelated' }} />);
   fireEvent.click(await screen.findByText('Clear filters'));
   expect(clear).toHaveBeenCalled();
-  rerender(<VirtualCollection {...props} filters={{ ...DEFAULT_FILTERS, q: 'summ' }} />);
+  rerender(<LibrarySession {...props} filters={{ ...DEFAULT_FILTERS, q: 'summ' }} />);
   expect(screen.getByRole('link', { name: /Summit/ })).toBeTruthy();
   expect(request.mock.calls.map((c) => c[0])).toEqual(['/api/steam/library']);
 });
