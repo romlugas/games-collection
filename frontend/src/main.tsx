@@ -10,6 +10,7 @@ import './filters.css';
 import './detail.css';
 import './wishlist.css';
 import './stats.css';
+import './activity.css';
 import './consoles.css';
 import './models.css';
 import './states.css';

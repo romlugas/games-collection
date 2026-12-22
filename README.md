@@ -720,6 +720,14 @@ Select a status in the ring or legend to open the corresponding virtual games. *
 
 Successful imports and manual or scheduled syncs record each reported cumulative playtime at its UTC observation time. For existing games the first known reading after upgrade establishes the baseline. A missing duration preserves the last known total without creating a sample. Removing a virtual copy also removes its samples. These readings cannot reconstruct individual sessions.
 
+### Virtual activity
+
+In **Statistics → Virtual collection**, Activity opens on the current month. Weeks start on Monday. Weeks, months and years use the browser's local time zone. The calendar and the top five use the same store filter and the same changes in cumulative playtime for currently owned virtual games. A first reading or a decrease sets a new baseline. Equal readings measure zero. A day without comparable readings has no measured duration.
+
+The full increase is assigned to the date of the **ending reading**, even across a week, month or year boundary. The report flags intervals starting before the period. Select a day by touch or with the arrow keys to see both timestamps. Minutes are never spread across days or interpreted as exact play sessions.
+
+Library size starts with a per-store inventory at upgrade (migration 12). Only actual additions to the collection, removals and reimports change it. These dates do not indicate purchases. Removing a game preserves the aggregate inventory history. The chart and table show daily counts for weeks and months, monthly counts for years and the latest available count for the current day or month. Physical copies and manually entered physical playtime are excluded throughout.
+
 ### Automatic sync
 
 Automatic sync starts **off**. In Settings choose every six hours, daily or weekly. The running server checks once a minute, deferring while a preview is active. Scheduled runs add all eligible titles, including games skipped once. Exclude games you never want added. **Pause automatic sync** works even if Steam is offline. With Steam unavailable, previously imported games stay readable and editable.

@@ -88,9 +88,27 @@ it('keeps stores separate and refreshes the selected scope on focus', async () =
   expect(screen.queryByText(/Average per game/)).toBeNull();
   fireEvent.focus(window);
   await within(screen.getByLabelText('Playtime')).findByText('3 h');
-  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
-    '/api/virtual/stats', '/api/virtual/stats?store=Test+Store', '/api/virtual/stats?store=Test+Store',
-  ]);
+  const urls = fetcher.mock.calls.map(([url]) => new URL(url, location.origin));
+  expect(urls.map(url => url.searchParams.get('store'))).toEqual([null, 'Test Store', 'Test Store']);
+  expect(urls.every(url => url.pathname === '/api/virtual/stats' && url.searchParams.has('from') && url.searchParams.has('to'))).toBe(true);
+});
+
+it('keeps an explicit activity period when switching stores, including after the last removal', async () => {
+  const anchor = new Date(2025, 0, 1).getTime();
+  history.replaceState(null, '', statsUrl('Steam') + '&period=year&anchor=' + anchor);
+  const data = {
+    ...report, stores: ['Steam', 'Test Store'], totals: { ...totals, owned: 0 },
+    activity: {
+      from: anchor, to: new Date(2026, 0, 1).getTime(), firstReading: null, intervals: [], ranking: [],
+      library: { since: anchor, points: [{ at: anchor, size: 0, added: 0, removed: 1 }] },
+    },
+  };
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(data)));
+  render(page(true, 'Steam'));
+  expect(await screen.findByText(/0 games ·/)).toBeTruthy();
+  expect(screen.queryByLabelText('Games owned')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Store'), { target: { value: 'Test Store' } });
+  expect(navigate).toHaveBeenCalledWith(statsUrl('Test Store') + '&period=year&anchor=' + anchor);
 });
 
 it('distinguishes very small shares from empty and full categories', () => {

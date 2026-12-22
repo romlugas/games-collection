@@ -1,10 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '../db.js';
+import { activityReader } from '../virtualActivity.js';
 import { HttpError } from '../errors.js';
 
 export function registerVirtualStats(app: FastifyInstance, db: DB) {
   // virtual_games has exactly one row per (provider, appId), including across pages.
-  const stores = db.prepare('SELECT DISTINCT provider FROM virtual_games ORDER BY provider').pluck();
+  const activity = activityReader(db);
+  const stores = db.prepare(`SELECT provider FROM virtual_games UNION
+    SELECT provider FROM virtual_library_changes WHERE initial > 0 OR added > 0 ORDER BY provider`).pluck();
   const scope = 'FROM virtual_games WHERE (@store IS NULL OR provider = @store)';
   const totals = db.prepare(`SELECT COUNT(*) AS owned, SUM(minutes) AS minutes,
     COUNT(minutes) AS known, COUNT(*) FILTER (WHERE minutes = 0) AS unplayed,
@@ -44,12 +47,13 @@ export function registerVirtualStats(app: FastifyInstance, db: DB) {
     ${scope} AND rating BETWEEN 1 AND 10
     ORDER BY rating DESC, title COLLATE NOCASE, appId, provider LIMIT 1`);
 
-  app.get<{ Querystring: { store?: string } }>('/api/virtual/stats', async ({ query }, reply) => {
+  app.get<{ Querystring: { store?: string; from?: string; to?: string } }>('/api/virtual/stats', async ({ query }, reply) => {
     const store = query.store ?? null;
     if (store !== null && typeof store !== 'string') throw new HttpError(400, 'Invalid store.');
     reply.header('Cache-Control', 'no-store');
     const params = { store };
     return {
+      activity: activity(store, query.from, query.to),
       stores: stores.all(),
       totals: totals.get(params),
       covers: covers.all(params),
