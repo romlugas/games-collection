@@ -6,8 +6,8 @@ Run `npm run build` and `npm test` in both backend and frontend. With the QA dep
 
 ## Results
 
-- The fixture loads 5,000 Steam games, including a title already owned physically. One desktop run took 76 ms from click to preview and 79 ms from confirmation to the first visible game. These are local observations with simulated Steam data and IGDB disabled. They exclude third-party latency.
-- Chrome at 1440, 820, 390 and 320 px passed the grid, search, list, keyboard opening, notes, sync and back-navigation checks. The browser test compares physical rows before and after sync and checks that the original collection still displays one game.
+- The fixture loads 5,000 Steam games, including a title already owned physically. With simulated Steam and IGDB data, one desktop run took 6.45 seconds from click to preview and 102 ms from confirmation to the first visible game. The preview includes 25 batches through the IGDB request queue. Both times exclude third-party network latency.
+- Chrome at 1440, 820, 390 and 320 px passed the grid, search, list, keyboard opening, cover zoom, edit dialog, favorites, notes, sync and back-navigation checks. At 320 px the test also applies a different IGDB cover and checks the updated metadata. The browser test compares physical rows before and after sync and checks that the original collection still displays one game.
 - The API suite covers hidden libraries, key rejection, rate limiting, malformed data, duplicate AppIDs, account access, IGDB selection and correction, exclusions, cancellation, simultaneous reads, scheduled sync and pause. UI tests distinguish an unknown duration from zero and verify selection and filtered results.
 
 ## Live validation remaining

@@ -250,7 +250,7 @@ describe('migration 2 (cover_source) on an existing database', () => {
       { title: 'With', cover_source: 'rawg' },
       { title: 'Without', cover_source: null },
     ]);
-    expect(db.pragma('user_version', { simple: true })).toBe(9);
+    expect(db.pragma('user_version', { simple: true })).toBe(10);
     expect(() => db.prepare("UPDATE games SET cover_source = 'bogus'").run()).toThrow();
     migrate(db); // idempotent
     db.close();

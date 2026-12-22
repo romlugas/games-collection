@@ -6,9 +6,9 @@ import { gameHref, onLinkClick, ShelfCover, timeAgo } from './ShelfParts';
 
 const HIDE_KEY = 'gc.nowPlaying.hidden';
 
-function readHidden(): boolean {
+function readHidden(key: string): boolean {
   try {
-    return window.localStorage.getItem(HIDE_KEY) === '1';
+    return window.localStorage.getItem(key) === '1';
   } catch {
     return false;
   }
@@ -16,15 +16,18 @@ function readHidden(): boolean {
 
 /** "Now playing" row (ADR-1): games with progress playing or replaying, most recently updated first. */
 export function NowPlaying({
+  virtual = false,
   games,
   onOpen,
   onDone,
 }: {
+  virtual?: boolean;
   games: Game[];
   onOpen: (g: Game) => void;
   onDone: (g: Game) => void;
 }) {
-  const [hidden, setHidden] = useState(readHidden);
+  const key = virtual ? 'gc.virtual.nowPlaying.hidden' : HIDE_KEY;
+  const [hidden, setHidden] = useState(() => readHidden(key));
   const row = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ previous: false, next: false });
   useLayoutEffect(() => {
@@ -58,7 +61,7 @@ export function NowPlaying({
     const next = !hidden;
     setHidden(next);
     try {
-      window.localStorage.setItem(HIDE_KEY, next ? '1' : '0');
+      window.localStorage.setItem(key, next ? '1' : '0');
     } catch {
       // Remembering is best effort.
     }

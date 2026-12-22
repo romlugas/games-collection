@@ -2,8 +2,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { SteamPreview } from '../components/SteamPreview';
+import { DEFAULT_FILTERS, readUrl, storeView } from '../url';
 import { VirtualCollection } from '../components/VirtualCollection';
-import { duration, summary, type VirtualGame } from '../steam';
+import { duration, summary, shelfGame, visibleSteamGames, type VirtualGame } from '../steam';
 
 afterEach(() => {
   cleanup();
@@ -50,14 +51,68 @@ it('distinguishes exclusions, skip once and games already in the virtual collect
 });
 it('filters virtual games without calling the physical API', async () => {
   const request = vi.fn(async (_url: string) =>
-    Response.json({ games: [game], exclusions: [], history: [], configured: false }),
+    Response.json({
+      games: [{ ...game, imported: 1, synced: 1, genres: [], platform: 'PC', progress: null }],
+      exclusions: [],
+      history: [],
+      configured: false,
+    }),
   );
   vi.stubGlobal('fetch', request);
   const clear = vi.fn();
-  const { rerender } = render(<VirtualCollection q="unrelated" clear={clear} />);
+  const props = { gameId: null, onOpen: vi.fn(), onForget: vi.fn(), onChange: clear };
+  const { rerender } = render(<VirtualCollection {...props} filters={{ ...DEFAULT_FILTERS, q: 'unrelated' }} />);
   fireEvent.click(await screen.findByText('Clear filters'));
   expect(clear).toHaveBeenCalled();
-  rerender(<VirtualCollection q="summ" clear={clear} />);
-  expect(screen.getByRole('button', { name: /Summit/ })).toBeTruthy();
+  rerender(<VirtualCollection {...props} filters={{ ...DEFAULT_FILTERS, q: 'summ' }} />);
+  expect(screen.getByRole('link', { name: /Summit/ })).toBeTruthy();
   expect(request.mock.calls.map((c) => c[0])).toEqual(['/api/steam/library']);
+});
+
+it('keeps AppID links, playtime sorting and the chosen view on the virtual route only', () => {
+  try {
+    storeView('list', true);
+    window.history.replaceState(null, '', '/virtual?game=17&sort=minutes');
+    expect(readUrl()).toMatchObject({ gameId: 17, filters: { view: 'list', sort: 'minutes' } });
+    window.history.replaceState(null, '', '/?sort=minutes');
+    expect(readUrl()).toMatchObject({ gameId: null, filters: { view: 'grid', sort: 'title' } });
+  } finally {
+    localStorage.clear();
+    window.history.replaceState(null, '', '/');
+  }
+});
+
+it('uses the shared shelf and keeps unknown times last in either direction', () => {
+  const games = [null, 0, 90].map((minutes, i) =>
+    shelfGame({
+      ...game,
+      minutes,
+      appId: i + 1,
+      platform: 'PC',
+      provider: 'Steam',
+      imported: 1,
+      synced: 1,
+      progress: null,
+      rating: null,
+      notes: '',
+      favorite: 1,
+      metadata: {
+        igdbId: 20,
+        title: 'Summit',
+        year: 2024,
+        genres: ['RPG'],
+        cover: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co1.jpg',
+      },
+    }),
+  );
+  expect(games[0]).toMatchObject({ coverSource: 'igdb', favorite: true, releaseDate: '2024', status: 'owned' });
+  const times = new Map([
+    [1, null],
+    [2, 0],
+    [3, 90],
+  ]);
+  for (const order of ['asc', 'desc'] as const) {
+    const results = visibleSteamGames(games, times, { ...DEFAULT_FILTERS, genre: ['rpg'], sort: 'minutes', order });
+    expect(results.map((g) => g.id)).toEqual(order === 'asc' ? [2, 3, 1] : [3, 2, 1]);
+  }
 });

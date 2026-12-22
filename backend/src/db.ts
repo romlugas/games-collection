@@ -151,6 +151,8 @@ const migrations: string[] = [
     errors INTEGER NOT NULL, message TEXT NOT NULL
   );
   `,
+  // 10: favorites belong to the virtual copy, independently of physical games.
+  `ALTER TABLE virtual_games ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1));`,
 ];
 
 /** Applies the pending migrations. `target` stops earlier (tests build old databases with it). */

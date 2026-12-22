@@ -33,7 +33,7 @@ export const SORT_FIELDS = [
   'createdAt',
   'updatedAt',
 ] as const;
-export type SortField = (typeof SORT_FIELDS)[number];
+export type SortField = (typeof SORT_FIELDS)[number] | 'minutes';
 
 export const SORT_LABELS: Record<SortField, string> = {
   title: 'Title',
@@ -43,6 +43,7 @@ export const SORT_LABELS: Record<SortField, string> = {
   releaseDate: 'Release date',
   createdAt: 'Date added',
   updatedAt: 'Last updated',
+  minutes: 'Time played',
 };
 
 export type Order = 'asc' | 'desc';

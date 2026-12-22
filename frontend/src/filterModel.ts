@@ -13,15 +13,18 @@ export const SORT_MENU: { field: SortField; label: string }[] = [
   { field: 'updatedAt', label: 'Last updated' },
 ];
 
-const DESC_FIRST: SortField[] = ['rating', 'releaseDate', 'createdAt', 'updatedAt'];
+export const VIRTUAL_SORT_MENU = [...SORT_MENU, {field: 'minutes' as const, label: 'Time played'}];
+
+const DESC_FIRST: SortField[] = ['minutes', 'rating', 'releaseDate', 'createdAt', 'updatedAt'];
 
 /** The order a field starts in when picked from the menu: newest/highest first, text A-Z. */
 export const defaultOrder = (field: SortField): Order => (DESC_FIRST.includes(field) ? 'desc' : 'asc');
 
-const SORT_LABEL = Object.fromEntries(SORT_MENU.map((o) => [o.field, o.label])) as Record<SortField, string>;
+const SORT_LABEL = Object.fromEntries(VIRTUAL_SORT_MENU.map((o) => [o.field, o.label])) as Record<SortField, string>;
 
 const HIGH_LOW: Partial<Record<SortField, [string, string]>> = {
   title: ['A–Z', 'Z–A'],
+  minutes: ['low to high', 'high to low'],
   rating: ['low to high', 'high to low'],
   releaseDate: ['oldest', 'newest'],
   createdAt: ['oldest', 'newest'],

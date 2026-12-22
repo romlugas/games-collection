@@ -195,14 +195,14 @@ function AppContent({ onSignOut, leaving, appearance }: {
   }, [path, gameId, consoleId, prepareGame, prepareConsole]);
 
   const updateFilters = useCallback((patch: Partial<Filters>) => {
-    if (patch.view) storeView(patch.view);
+    if (patch.view) storeView(patch.view, path === '/virtual');
     setRoute((r) => {
       const next = { ...r, filters: { ...r.filters, ...patch } };
       if (next.filters.q === r.filters.q && Object.keys(patch).length === 1 && 'q' in patch) return r;
       window.history.replaceState(null, '', buildUrl(window.location.pathname, next.filters, next.gameId, next.consoleId) + window.location.hash);
       return next;
     });
-  }, []);
+  }, [path]);
 
   const openGame = (id: number | null, playing = false) => {
     prepareGame(id, playing);
@@ -559,7 +559,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
         onCycleTheme={cycleTheme}
         onSearch={(q) => updateFilters({ q })}
         onSubmitSearch={path === '/stats' || path === '/settings' || gameId != null || consoleId != null || path == null
-          ? (q) => goTo(buildUrl('/', { ...DEFAULT_FILTERS, q }, null))
+          ? (q) => goTo(buildUrl(path === '/virtual' ? '/virtual' : '/', { ...DEFAULT_FILTERS, q }, null))
           : undefined}
         onNavigate={navigate}
         onAdd={(kind) => (kind === 'game' ? openAdd() : setConsoleDialog(path === '/wishlist' ? { status: 'wishlist' } : {}))}
@@ -979,7 +979,8 @@ function AppContent({ onSignOut, leaving, appearance }: {
             </div>
           </div>
         )}
-        {path === '/virtual' && <VirtualCollection q={filters.q} clear={() => updateFilters({q:''})} />}
+        {path === '/virtual' && <VirtualCollection filters={filters} onChange={updateFilters} gameId={gameId}
+          onOpen={openGame} onForget={forgetGame} />}
         {path === '/stats' && (
           <div className="statistics">
             <div className="page-head">

@@ -2,17 +2,17 @@ import { COLLECTION_STATUSES, SORT_FIELDS, type Filters, type SortField, type Co
 
 const VIEW_KEY = 'gc.view';
 
-export function readStoredView(): Filters['view'] {
+export function readStoredView(virtual = false): Filters['view'] {
   try {
-    return window.localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid';
+    return window.localStorage.getItem(virtual ? 'gc.virtual.view' : VIEW_KEY) === 'list' ? 'list' : 'grid';
   } catch {
     return 'grid';
   }
 }
 
-export function storeView(view: Filters['view']): void {
+export function storeView(view: Filters['view'], virtual = false): void {
   try {
-    window.localStorage.setItem(VIEW_KEY, view);
+    window.localStorage.setItem(virtual ? 'gc.virtual.view' : VIEW_KEY, view);
   } catch {
     // Storage can be blocked (private mode); the view then lasts for this page load only.
   }
@@ -63,11 +63,11 @@ export function readUrl(): RouteState {
         .split(',')
         .map((g) => g.trim())
         .filter(Boolean),
-      sort: (SORT_FIELDS as readonly string[]).includes(sort ?? '') ? (sort as SortField) : 'title',
+      sort: path === '/virtual' && sort === 'minutes' ? 'minutes' : (SORT_FIELDS as readonly string[]).includes(sort ?? '') ? (sort as SortField) : 'title',
       order: p.get('order') === 'desc' ? 'desc' : 'asc',
-      view: readStoredView(),
+      view: readStoredView(path === '/virtual'),
     },
-    gameId: path !== '/virtual' && Number.isInteger(id) && id > 0 ? id : null,
+    gameId: Number.isInteger(id) && id > 0 ? id : null,
     consoleId: path !== '/virtual' && Number.isInteger(cid) && cid > 0 ? cid : null,
   };
 }
