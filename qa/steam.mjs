@@ -5,7 +5,8 @@ import { mkdtemp, rm, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { buildApp } from '../backend/dist/app.js';
-import { openDatabase } from '../backend/dist/db.js';
+import { createRequire } from 'node:module';
+import { migrate } from '../backend/dist/db.js';
 
 const out = 'qa/out/steam';
 await mkdir(out, { recursive: true });
@@ -16,7 +17,15 @@ const games = Array.from({ length: 5000 }, (_, i) => ({
   title: ['Aurora', 'Beyond the Horizon', 'City of Glass', 'Drift', 'Echo', 'Freefall'][i] ?? 'Game ' + i,
   minutes: i % 5 === 0 ? 0 : 60 + i,
 }));
-const db = openDatabase(':memory:');
+const Database = createRequire(new URL('../backend/package.json', import.meta.url))('better-sqlite3');
+const db = new Database(':memory:');
+migrate(db, 8);
+db.exec(`INSERT INTO games(title,platform,status,progress,notes,rating,created_at,updated_at,copy_details,playthrough,photos,cover_source,cover_url)
+ VALUES ('Aurora','Switch','owned','playing','Physical only',7,'2026-01-02','2026-01-02','{"format":"Physical","value":4500}','{"minutes":120}','{"front":"box.jpg"}','upload','/covers/box.jpg');
+ INSERT INTO games(title,platform,status,created_at,updated_at) VALUES ('Aurora','PC','wishlist','2026-01-03','2026-01-03');`);
+const baseline = db.prepare('SELECT * FROM games').all();
+migrate(db);
+assert.deepEqual(db.prepare('SELECT * FROM games').all(), baseline);
 const app = await buildApp({
   db,
   dataDir,
@@ -25,9 +34,14 @@ const app = await buildApp({
     envClientId: 'a'.repeat(30),
     envClientSecret: 'b'.repeat(30),
     client: {
-      fetchFn: async (url) => {
+      fetchFn: async (url, init) => {
         if (String(url).includes('oauth2')) return Response.json({ access_token: 'fixture', expires_in: 3600 });
-        if (String(url).endsWith('/external_games')) return Response.json([]);
+        if (String(url).endsWith('/external_games')) {
+          const ids = [...String(init.body).matchAll(/"(\d+)"/g)].map((m) => Number(m[1]));
+          return Response.json(
+            ids.filter((id) => id > 100).map((id) => ({ uid: String(id), game: { id, name: games[id - 1].title } })),
+          );
+        }
         return Response.json([{ id: 88, name: 'Aurora', genres: [{ name: 'Puzzle' }], cover: { image_id: 'co88' } }]);
       },
     },
@@ -36,16 +50,40 @@ const app = await buildApp({
 });
 try {
   const origin = await app.listen({ host: '127.0.0.1', port: 0 });
-  const physical = await app.inject({
-    method: 'POST',
-    url: '/api/games',
-    payload: { title: 'Aurora', platform: 'Switch', status: 'owned', notes: 'Physical only', rating: 7 },
-  });
-  assert.equal(physical.statusCode, 201);
-  const baseline = db.prepare('SELECT * FROM games').all();
+  assert.equal(
+    (await app.inject({ method: 'POST', url: '/api/consoles', payload: { platform: 'Switch', status: 'owned' } }))
+      .statusCode,
+    201,
+  );
+  const snapshot = async () => {
+    const read = async (url) => {
+      const response = await app.inject(url);
+      assert.equal(response.statusCode, 200);
+      return response.json();
+    };
+    const physical = await read('/api/games');
+    const owned = physical.items.filter((g) => g.status === 'owned');
+    return {
+      physical,
+      wishlist: await read('/api/games?status=wishlist'),
+      playing: await read('/api/games?progress=playing'),
+      consoles: await read('/api/consoles'),
+      value: owned.reduce((sum, g) => sum + g.copyDetails.value, 0),
+    };
+  };
+  const expected = await snapshot();
+  assert.equal(expected.value, 4500);
+  assert.equal(expected.wishlist.total, 1);
+  assert.equal(expected.playing.total, 1);
+  assert.equal(expected.consoles.items[0].gameCount, 1);
+  const unchanged = async () => {
+    assert.deepEqual(db.prepare('SELECT * FROM games').all(), baseline);
+    assert.deepEqual(await snapshot(), expected);
+  };
   for (const width of [1440, 390, 820, 320]) {
     const p = await browser.newPage({
       viewport: { width, height: 900 },
+      hasTouch: width < 1000,
       colorScheme: width === 820 ? 'light' : 'dark',
     });
     p.setDefaultTimeout(5000);
@@ -88,20 +126,38 @@ try {
       await button('Test and save').click();
       await p.getByText(/5000 games available/).waitFor();
     }
+    if (width === 1440)
+      await p.route('**/api/steam/library', (r) => r.fulfill({ status: 503, json: { message: 'Offline' } }), {
+        times: 1,
+      });
     await p.goto(origin + '/virtual');
+    if (width === 1440) await button('Retry').click();
     if (width === 1440) {
       await button('Import from Steam').waitFor();
       await capture('empty');
       const start = Date.now();
-      await button('Import from Steam').click();
-      // 25 batches of 200 games share the four requests per second IGDB queue.
+      await button('Import from Steam').press('Enter');
+      await p.getByText(/Checking IGDB by AppID/).waitFor();
+      // 25 AppID batches plus a PC title query for 100 unmatched games.
       await button('Import into Virtual collection (5000)').waitFor({ timeout: 20000 });
       const ready = Date.now();
       await capture('preview');
+      await p.getByLabel('Needs review').check();
+      assert.equal(await p.locator('.v-entry').count(), 1);
+      await p.getByLabel('Needs review').uncheck();
       const save = Date.now();
       await button('Import into Virtual collection (5000)').click();
       await p.locator('.shelf-grid .card-link').first().waitFor();
       console.log('5000 games, preview (ms)', ready - start, 'import and render (ms)', Date.now() - save);
+      await unchanged();
+      const request = async (name, payload) => {
+        const response = await app.inject({ method: 'POST', url: '/api/steam/' + name, payload });
+        assert.equal(response.statusCode, 200);
+        return response.json();
+      };
+      const { token } = await request('preview', { sync: false, free: false });
+      assert.equal((await request('import', { token, include: [], exclude: [] })).duplicates, 5000);
+      await unchanged();
       for (const g of games.slice(0, 6)) {
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
           <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="hsl(${g.appId * 51},44%,19%)"/>
@@ -119,13 +175,51 @@ try {
       await p.reload();
     }
     await p.locator('.shelf-grid .card-link').first().waitFor();
+    assert.ok(await p.locator('a[href="/virtual"][aria-current="page"]').count());
+    assert.equal(await p.locator('.shelf-grid .steam-badge').first().textContent(), 'Steam');
     await capture('grid');
+    if (width === 390) {
+      await button('Filters & sort').tap();
+      await button('Steam').and(p.locator('.sheet button')).tap();
+      await p.getByRole('button', { name: /Show 5000 games/ }).tap();
+      await p.waitForURL(/store=Steam/);
+      await p.locator('.sheet').waitFor({ state: 'detached' });
+      await button('Clear all').tap();
+      await p.waitForURL(origin + '/virtual');
+      games.push({ appId: 5001, title: 'New acquisition', minutes: null });
+      await button('Steam').tap();
+      await button('Import from Steam').tap();
+      await p.getByLabel('Action for New acquisition').selectOption('exclude');
+      await capture('preview');
+      await button('Cancel').tap();
+      games.pop();
+      assert.equal(db.prepare('SELECT COUNT(*) FROM steam_exclusions').pluck().get(), 0);
+      assert.equal(db.prepare('SELECT COUNT(*) FROM virtual_games').pluck().get(), 5000);
+    }
+    if (width === 1440) {
+      const card = p.locator('.shelf-grid .card-link').nth(30);
+      await card.scrollIntoViewIfNeeded();
+      const top = await p.evaluate(() => scrollY);
+      assert.ok(top > 0);
+      await card.press('Enter');
+      await p.locator('.game-page').waitFor();
+      await p.waitForSelector('.game-transition, .game-flying-cover, main[data-unfold]', { state: 'detached' });
+      await p.locator('.detail-back').click();
+      await p.waitForFunction((y) => Math.abs(scrollY - y) < 2, top, { timeout: 4000 });
+      await button('Store').click();
+      await p.getByRole('option', { name: /Steam/ }).click();
+      await p.waitForURL(/store=Steam/);
+    }
+    const searchStart = Date.now();
     await p.locator('#global-search').fill('Aurora');
     await p.locator('.shelf-grid .card-link').nth(1).waitFor({ state: 'hidden' });
     assert.equal(await p.locator('.shelf-grid .card-link').count(), 1);
+    console.log(width, 'search (ms)', Date.now() - searchStart);
     const settle = () =>
       p.waitForSelector('.game-transition, .game-flying-cover, main[data-unfold]', { state: 'detached' });
-    await p.locator('.shelf-grid .card-link').first().press('Enter');
+    const first = p.locator('.shelf-grid .card-link').first();
+    if (width < 1000) await first.tap();
+    else await first.press('Enter');
     await p.locator('.game-page .game-poster img').waitFor();
     await settle();
     assert.match(p.url(), /[?&]game=1/);
@@ -156,7 +250,11 @@ try {
     await p.locator('.game-tools .btn-primary:enabled').waitFor();
     await p.locator('.detail-back').click();
     await settle();
+    await unchanged();
+    const listStart = Date.now();
     await p.locator('.view-switch button').last().click();
+    await p.locator('table.games .steam-badge').first().waitFor();
+    console.log(width, 'list (ms)', Date.now() - listStart);
     await p.locator('table.games .title-info a').first().press('Enter');
     await p.locator('.game-page').waitFor();
     await settle();
@@ -173,7 +271,7 @@ try {
       .getByText(/5000 updated/)
       .first()
       .waitFor();
-    assert.deepEqual(db.prepare('SELECT * FROM games').all(), baseline);
+    await unchanged();
     assert.equal(db.prepare('SELECT favorite FROM virtual_games WHERE appId=1').pluck().get(), 1 - before);
     await p.locator('a[href="/"]:visible').last().click();
     await p.locator('#main .card').first().waitFor();
@@ -182,10 +280,14 @@ try {
     await p.locator('.shelf-grid .card-link').first().waitFor();
     assert.equal(await p.locator('#global-search').inputValue(), 'Aurora');
     assert.equal(db.prepare('SELECT notes FROM virtual_games WHERE appId=1').pluck().get(), 'Only here ' + width);
+    assert.ok(await p.locator('a[href="/virtual"][aria-current="page"]').count());
     assert.deepEqual(errors, []);
     await p.close();
     console.log(width, 'ok');
   }
+  assert.equal((await app.inject({ method: 'DELETE', url: '/api/steam/games/1' })).statusCode, 200);
+  assert.equal(db.prepare('SELECT COUNT(*) FROM virtual_games').pluck().get(), 4999);
+  await unchanged();
 } finally {
   await browser.close();
   await app.close();

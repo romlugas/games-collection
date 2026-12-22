@@ -205,6 +205,17 @@ export function FilterBar({
         ]}
         onPick={(platform) => onChange({ platform })}
       />
+      {virtual && (
+        <FilterMenu
+          name="Store"
+          selected={filters.store ? [filters.store] : []}
+          options={[
+            { key: '', label: 'All stores', count: total, selected: !filters.store },
+            { key: 'Steam', label: 'Steam', count: total, selected: filters.store === 'Steam' },
+          ]}
+          onPick={(store) => onChange({ store })}
+        />
+      )}
       <GenreMenu filters={filters} facets={facets} onChange={onChange} />
       <span className="fb-spacer" />
       <SortMenu virtual={virtual} sort={filters.sort} order={filters.order} onChange={onChange} />

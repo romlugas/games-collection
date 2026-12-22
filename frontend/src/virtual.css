@@ -22,6 +22,7 @@
 .v-history { max-height:260px; overflow:auto; font-size:14px; }
 .v-history p, .v-history .v-row { padding-block:8px; border-bottom:1px solid var(--border); }
 .v-review { max-height:48dvh; overflow:auto; }
+.steam-badge { display:inline-block; width:fit-content; color:var(--accent-text); background:var(--ss-rail); border:1px solid var(--border); border-radius:5px; padding:1px 5px; font-size:12px; font-weight:600; }
 .v-entry { display:flex; align-items:center; flex-wrap:wrap; padding:12px 6px; gap:10px; border-top:1px solid var(--border); }
 .v-entry > div { flex:1; overflow-wrap:anywhere; }
 .v-entry > select { max-width:100%; }

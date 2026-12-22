@@ -13,7 +13,7 @@ import {
   type VirtualGame,
 } from '../steam';
 import type { Filters, Game, Progress } from '../types';
-import { activeFilterCount, CLEAR_ALL, computeFacets, defaultOrder, isFiltered } from '../filterModel';
+import { activeFilterCount, clearFilters, computeFacets, defaultOrder, isFiltered } from '../filterModel';
 import { selectNowPlaying } from '../nowPlaying';
 import { Collection } from './Collection';
 import { GameDetail } from './GameDetail';
@@ -27,6 +27,43 @@ import { useToast } from './Toast';
 import { SteamPreview } from './SteamPreview';
 
 const date = (n: number) => new Date(n).toLocaleString();
+
+type Analysis = { stage: string; checked: number; total: number };
+function SteamAnalysis() {
+  const [progress, setProgress] = useState<Analysis | null>(null);
+  useEffect(() => {
+    let live = true;
+    let timer: number;
+    async function poll() {
+      try {
+        const data = await steam<{ progress: Analysis | null }>('progress');
+        if (live) setProgress(data.progress);
+      } catch {
+        /* The preview request reports failures independently. */
+      }
+      if (live) timer = window.setTimeout(poll, 750);
+    }
+    timer = window.setTimeout(poll, 750);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, []);
+  return (
+    <p role="status">
+      {progress ? (
+        <>
+          Checking IGDB by {progress.stage} · {progress.checked} of {progress.total}{' '}
+          <progress value={progress.checked} max={progress.total} />
+        </>
+      ) : (
+        <>
+          Reading Steam library… <progress />
+        </>
+      )}
+    </p>
+  );
+}
 
 type Props = {
   filters: Filters;
@@ -171,9 +208,12 @@ export function VirtualCollection({ filters, onChange, gameId, onOpen, onForget 
   const controls = (
     <div className="virtual steam-controls">
       <section className={games.length ? 'v-tools' : 'set-card v-empty'}>
-        {!!games.length && <p className="steam-totals">
-          {stats.unknown === games.length ? 'Time unknown' : duration(stats.minutes)+' played'} · {stats.unplayed.toLocaleString()} never played
-        </p>}
+        {!!games.length && (
+          <p className="steam-totals">
+            {stats.unknown === games.length ? 'Time unknown' : duration(stats.minutes) + ' played'} ·{' '}
+            {stats.unplayed.toLocaleString()} never played
+          </p>
+        )}
         {!games.length && (
           <>
             <Icon name="monitor" />
@@ -204,11 +244,7 @@ export function VirtualCollection({ filters, onChange, gameId, onOpen, onForget 
           )}
           {library.lastSuccess && <small>Last synced {date(library.lastSuccess)}</small>}
         </div>
-        {busy && (
-          <p role="status">
-            Reading games and matching covers… <progress />
-          </p>
-        )}
+        {busy && <SteamAnalysis />}
 
         {error && (
           <p role="alert">
@@ -315,7 +351,7 @@ export function VirtualCollection({ filters, onChange, gameId, onOpen, onForget 
               art="search"
               title="No games match these filters"
               actions={
-                <button className="btn" onClick={() => onChange(CLEAR_ALL)}>
+                <button className="btn" onClick={() => onChange(clearFilters(filters))}>
                   Clear filters
                 </button>
               }
@@ -355,7 +391,7 @@ export function VirtualCollection({ filters, onChange, gameId, onOpen, onForget 
               allTotal={games.length}
               matching={results.length}
               onChange={onChange}
-              onReset={() => onChange(CLEAR_ALL)}
+              onReset={() => onChange(clearFilters(filters))}
               onClose={() => showSheet(false)}
             />
           )}

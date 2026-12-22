@@ -42,6 +42,7 @@ function GameGrid({ games, onOpen, onStatus, virtual }: Props) {
           <div className="card-body">
             <h3 className="card-title" title={g.title}>{g.title}</h3>
             <div className="card-meta">
+              {virtual && <span className="steam-badge">Steam</span>}
               <span className={hasLongWord(g.platform) ? 'long-word' : undefined}>{g.platform}</span>
               {g.releaseDate && (
                 <>
@@ -119,6 +120,7 @@ function GameTable({ games, sort, order, onSort, onOpen, onStatus, virtual }: Pr
                   <div className="thumb"><ShelfCover game={g} /></div>
                   <div className="title-info">
                     <a href={gameHref(g.id)} onClick={(e) => onLinkClick(e, () => onOpen(g))}>{g.title}</a>
+                    {virtual && <span className="steam-badge">Steam</span>}
                     <span className="row-platform">{g.platform}<span className="row-status"> · {STATUS_LABELS[g.progress ?? 'unset']}</span></span>
                   </div>
                 </div>

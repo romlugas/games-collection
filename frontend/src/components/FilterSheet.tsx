@@ -106,6 +106,15 @@ export function FilterSheet({
             </button>
           </div>
         </div>
+        {virtual && (
+          <div className="grp" role="group" aria-label="Store">
+            <span aria-hidden="true">Store</span>
+            <div className="chips">
+              <button type="button" className="chip" aria-pressed={filters.store === 'Steam'}
+                onClick={() => onChange({ store: filters.store ? '' : 'Steam' })}>Steam</button>
+            </div>
+          </div>
+        )}
         <SheetFilters filters={filters} facets={facets} total={allTotal} onChange={onChange} />
         <div className="foot">
           <button type="button" className="btn" onClick={onReset}>

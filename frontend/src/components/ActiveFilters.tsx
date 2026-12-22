@@ -1,5 +1,5 @@
 import { Icon } from '../icons';
-import { CLEAR_ALL, activeChips } from '../filterModel';
+import { clearFilters, activeChips } from '../filterModel';
 import { STATUS_LABELS, type Filters } from '../types';
 
 export function ActiveFilters({ filters, onChange }: { filters: Filters; onChange: (patch: Partial<Filters>) => void }) {
@@ -19,7 +19,7 @@ export function ActiveFilters({ filters, onChange }: { filters: Filters; onChang
         </button>
       ))}
       <button type="button" className="btn btn-ghost btn-sm" onClick={() => {
-          onChange(CLEAR_ALL);
+          onChange(clearFilters(filters));
           document.getElementById('main')?.focus({ preventScroll: true });
         }}>
         Clear all

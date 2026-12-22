@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { SteamPreview } from '../components/SteamPreview';
-import { DEFAULT_FILTERS, readUrl, storeView } from '../url';
+import { buildUrl, DEFAULT_FILTERS, readUrl, storeView } from '../url';
 import { VirtualCollection } from '../components/VirtualCollection';
 import { duration, summary, shelfGame, visibleSteamGames, type VirtualGame } from '../steam';
 
@@ -10,7 +10,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
-const game = { appId: 1, title: 'Summit', minutes: 90, owned: false, excluded: false, matches: [] };
+const game = { recommended: 0, appId: 1, title: 'Summit', minutes: 90, owned: false, excluded: false, matches: [] };
 it('keeps unknown playtime separate from zero', () => {
   const games = [null, 0, 90].map((minutes) => ({ minutes }) as VirtualGame);
   expect(summary(games)).toEqual({ minutes: 90, unplayed: 1, unknown: 1 });
@@ -115,4 +115,63 @@ it('uses the shared shelf and keeps unknown times last in either direction', () 
     const results = visibleSteamGames(games, times, { ...DEFAULT_FILTERS, genre: ['rpg'], sort: 'minutes', order });
     expect(results.map((g) => g.id)).toEqual(order === 'asc' ? [2, 3, 1] : [3, 2, 1]);
   }
+});
+it('combines storefront with title, platform, genre and progress on virtual URLs only', () => {
+  const filters = {
+    ...DEFAULT_FILTERS,
+    store: 'Steam',
+    q: 'summ',
+    platform: 'PC',
+    genre: ['adventure'],
+    status: ['playing' as const],
+  };
+  expect(buildUrl('/virtual', filters, null)).toContain('store=Steam');
+  expect(buildUrl('/', filters, null)).not.toContain('store=');
+  const copy = shelfGame({
+    ...game,
+    provider: 'Steam',
+    platform: 'PC',
+    notes: '',
+    rating: null,
+    progress: 'playing',
+    imported: 1,
+    synced: 1,
+    metadata: {
+      igdbId: 1,
+      title: game.title,
+      genres: ['Adventure'],
+      year: 2020,
+      releaseDate: '2020-04-15',
+      cover: null,
+    },
+  });
+  expect(copy.releaseDate).toBe('2020-04-15');
+  expect(visibleSteamGames([copy], new Map(), filters)).toEqual([copy]);
+  expect(visibleSteamGames([copy], new Map(), { ...filters, store: 'Other' })).toEqual([]);
+});
+it('retries failed writes with the server token only', async () => {
+  const request = vi.fn(async (url: string, _init: RequestInit) =>
+    Response.json({
+      added: 1,
+      updated: 0,
+      skipped: 0,
+      errors: 0,
+      message: '',
+      ...(url.endsWith('import') ? { errors: 1, retryToken: 'failed', failed: [game] } : {}),
+    }),
+  );
+  vi.stubGlobal('fetch', request);
+  const done = vi.fn();
+  render(
+    <SteamPreview
+      igdb={false}
+      preview={{ games: [game], token: 'token', invalid: 0, duplicates: 0, warning: false, sync: false }}
+      done={done}
+      cancel={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByText('Import into Virtual collection (1)'));
+  fireEvent.click(await screen.findByText('Retry failed games (1)'));
+  expect(request.mock.calls[1][0]).toBe('/api/steam/retry');
+  expect(JSON.parse(String(request.mock.calls[1][1].body))).toEqual({ token: 'failed' });
 });
