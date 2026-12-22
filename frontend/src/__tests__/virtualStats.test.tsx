@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { StatisticsPage } from '../components/StatisticsPage';
+import { Statistics } from '../components/Statistics';
+import { game } from './helpers';
 import { readUrl, statsUrl } from '../url';
 import { formatVirtualShare } from '../statsModel';
 
@@ -11,6 +13,9 @@ const report = {
   byStatus: [{ status: 'unset', count: 1 }, { status: 'playing', count: 1 }, { status: 'completed', count: 2 }],
   byPlaytime: ['zero', 'under1', 'from1', 'unknown'].map(bucket => ({ bucket, count: 1 })),
   mostPlayed: [],
+  byGenre: [{ genre: null, count: 4, minutes: 120, known: 3 }],
+  byRating: [],
+  bestRated: null,
 };
 const navigate = vi.fn();
 const page = (virtual = true, store?: string) => (
@@ -82,7 +87,7 @@ it('keeps stores separate and refreshes the selected scope on focus', async () =
   expect((await screen.findByLabelText('Playtime')).textContent).toContain('Unknown');
   expect(screen.queryByText(/Average per game/)).toBeNull();
   fireEvent.focus(window);
-  await screen.findByText('3 h');
+  await within(screen.getByLabelText('Playtime')).findByText('3 h');
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
     '/api/virtual/stats', '/api/virtual/stats?store=Test+Store', '/api/virtual/stats?store=Test+Store',
   ]);
@@ -123,7 +128,8 @@ it('limits the leaderboard locally, scales durations and keeps the selected stor
   vi.stubGlobal('fetch', fetcher);
   const { container, unmount } = render(page(true, 'Steam'));
   const rows = () => container.querySelectorAll('.most-played li');
-  const first = await screen.findByRole('link', { name: /Summit 0/ });
+  await screen.findByText('Top 5');
+  const first = rows()[0].querySelector('a')!;
   expect(rows()).toHaveLength(5);
   expect(first.querySelector('img')?.getAttribute('src')).toBe('/cover.png');
   expect(rows()[1].querySelector('.shelf-cover.missing')).toBeTruthy();
@@ -141,6 +147,101 @@ it('limits the leaderboard locally, scales durations and keeps the selected stor
   expect((await screen.findByText('Top 20')).getAttribute('aria-pressed')).toBe('true');
   fireEvent.click(screen.getByText('Top 5'));
   expect(location.search).toBe('?collection=virtual&store=Steam');
+});
+
+it('ranks genres separately, shows coverage and keeps missing time distinct from zero', async () => {
+  const byGenre = [
+    { genre: 'RPG', count: 2, minutes: 30, known: 1 },
+    { genre: 'Action', count: 1, minutes: 90, known: 1 },
+    { genre: 'Simulation', count: 1, minutes: 0, known: 1 },
+    { genre: 'Puzzle', count: 1, minutes: null, known: 0 },
+    { genre: null, count: 1, minutes: 0, known: 1 },
+  ];
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ...report, byGenre })));
+  render(page());
+  await screen.findByText('3 of 4 games tagged · 75% · 1 without a genre');
+  const games = within(screen.getByRole('list', { name: 'Games by genre' })).getAllByRole('listitem');
+  const times = within(screen.getByRole('list', { name: 'Playtime by genre' })).getAllByRole('listitem');
+  expect(games[0].textContent).toBe('RPG2');
+  expect(times.map(row => row.textContent)).toEqual([
+    'Action1 h 30 min', 'RPG30 minTime available for 1 of 2 games', 'Simulation0 min', 'PuzzleUnknown',
+  ]);
+});
+
+it('computes rating coverage and average on personal scores, links to the best virtual copy', async () => {
+  const byRating = [{ rating: 6, count: 1 }, { rating: 8, count: 1 }];
+  const bestRated = { provider: 'Test Store', appId: 7, title: 'Aurora', rating: 8, coverUrl: null };
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+    ...report, totals: { ...totals, owned: 3 }, byGenre: [], byRating, bestRated,
+  })));
+  render(page(true, 'Test Store'));
+  await screen.findByText('2 of 3 games rated · 66.7%');
+  const ratings = within(screen.getByRole('region', { name: 'Rating distribution' }));
+  expect(ratings.getByText('7.0')).toBeTruthy();
+  const rows = ratings.getByLabelText('Games by Rating').querySelectorAll('tbody tr');
+  expect(rows).toHaveLength(10);
+  expect(rows[5].textContent).toBe('61');
+  expect(rows[7].textContent).toBe('81');
+  const link = screen.getByRole('link', { name: /Highest rated.*Aurora/ });
+  fireEvent.click(link);
+  expect(navigate).toHaveBeenLastCalledWith('/virtual?store=Test+Store&game=7');
+});
+
+it('derives highlights from virtual statuses and measured durations only', async () => {
+  const byStatus = [{ status: 'backlog', count: 1 }, { status: 'completed-100', count: 2 }, { status: 'unset', count: 1 }];
+  const mostPlayed = [{ provider: 'Steam', appId: 7, title: 'Aurora', minutes: 90, coverUrl: null }];
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ...report, byStatus, mostPlayed })));
+  render(page());
+  const highlights = within(await screen.findByRole('region', { name: 'Collection highlights' }));
+  expect(highlights.getByText('Backlog').nextElementSibling?.textContent).toBe('1');
+  expect(highlights.getByText('100% Completed').nextElementSibling?.textContent).toBe('2');
+  expect(highlights.getByText('50%')).toBeTruthy();
+  expect(highlights.getByText('2 of 4 games · 1 unknown')).toBeTruthy();
+  expect(highlights.getByText('No ratings yet')).toBeTruthy();
+  expect(screen.getByText(/No genre information/)).toBeTruthy();
+  expect(screen.queryByLabelText('Games by Rating')).toBeNull();
+  fireEvent.click(highlights.getByRole('link', { name: /Most played game.*Aurora/ }));
+  expect(navigate).toHaveBeenLastCalledWith('/virtual?store=Steam&game=7');
+});
+
+it('shows days with remaining time and makes tied ratings explicit', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+    ...report, totals: { ...totals, minutes: 3065 },
+    byRating: [{ rating: 9, count: 2 }],
+    bestRated: { provider: 'Steam', appId: 1, title: 'A', rating: 9, coverUrl: null },
+  })));
+  render(page());
+  await screen.findByText('2 days 3 h 5 min');
+  expect(screen.getByText('9 / 10 · 2 tied')).toBeTruthy();
+});
+
+it('keeps homonymous physical ratings and genre counts unchanged when a virtual score changes', async () => {
+  const games = [
+    game({ id: 1, title: 'Aurora', rating: 10, genres: ['Physical only'] }),
+    game({ id: 2, rating: 8 }), game({ id: 3, rating: null }),
+  ];
+  const renderPage = (virtual: boolean) => (
+    <StatisticsPage virtual={virtual} navigate={navigate}>
+      <Statistics games={games} onGoCollection={navigate} />
+    </StatisticsPage>
+  );
+  let score = 6;
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+    ...report, byRating: [{ rating: score, count: 1 }],
+    bestRated: { title: 'Aurora', provider: 'Steam', appId: 1, rating: score, coverUrl: null },
+  })));
+  const view = render(renderPage(false));
+  const baseline = screen.getByLabelText('Average rating').textContent;
+  expect(baseline).toContain('9.0');
+  for (score of [6, 8]) {
+    view.rerender(renderPage(true));
+    await screen.findByText(score.toFixed(1));
+    expect(screen.queryByText('Physical only')).toBeNull();
+    view.rerender(renderPage(false));
+    expect(screen.getByLabelText('Average rating').textContent).toBe(baseline);
+    expect(screen.getAllByText('Physical only').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Collection highlights')).toBeNull();
+  }
 });
 
 it('offers a retry and shows an empty virtual library without physical placeholders', async () => {

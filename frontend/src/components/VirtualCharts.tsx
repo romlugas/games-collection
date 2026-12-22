@@ -16,7 +16,13 @@ const buckets = [
   ['unknown', 'Unknown'],
 ] as const;
 
-type RankedGame = { provider: string; appId: number; title: string; minutes: number; coverUrl: string | null };
+export type GameSummary = { provider: string; appId: number; title: string; coverUrl: string | null };
+type RankedGame = GameSummary & { minutes: number };
+
+export function virtualGameUrl(game: GameSummary) {
+  return buildUrl('/virtual', { ...DEFAULT_FILTERS, store: game.provider }, game.appId);
+}
+
 export type VirtualChartsData = {
   byStatus: { status: CollectionStatus; count: number }[];
   byPlaytime: { bucket: typeof buckets[number][0]; count: number }[];
@@ -95,7 +101,7 @@ function MostPlayed({ games, navigate }: { games: RankedGame[]; navigate: (url: 
       {!games.length ? <p className="muted">No games with recorded playtime yet.</p> : (
         <ol>
           {games.slice(0, limit).map((game, i) => {
-            const href = buildUrl('/virtual', { ...DEFAULT_FILTERS, store: game.provider }, game.appId);
+            const href = virtualGameUrl(game);
             return (
               <li key={game.provider + ':' + game.appId}>
                 <a href={href} onClick={e => onLinkClick(e, () => navigate(href))}>

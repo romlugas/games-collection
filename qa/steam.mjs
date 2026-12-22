@@ -329,6 +329,15 @@ try {
     assert.equal(await p.locator('#global-search').inputValue(), 'Aurora');
     assert.equal(db.prepare('SELECT notes FROM virtual_games WHERE appId=1').pluck().get(), 'Only here ' + width);
     assert.ok(await p.locator('a[href="/virtual"][aria-current="page"]').count());
+    // Keep the original Steam data for the next viewport's import and edit checks.
+    db.exec(`CREATE TEMP TABLE before_stats AS SELECT provider, appId, progress, minutes, rating, metadata FROM virtual_games;
+      UPDATE virtual_games SET rating=CASE WHEN appId=3 THEN 10 WHEN appId<2500 THEN 1 + appId % 9 END;
+      UPDATE virtual_games SET metadata=json_set(COALESCE(metadata,'{}'),'$.genres',
+        json_array(CASE WHEN appId <= 1100 THEN 'Adventure'
+          WHEN appId <= 2000 THEN 'Role-playing (RPG)' WHEN appId <= 2700 THEN 'Strategy'
+          WHEN appId <= 3300 THEN 'Platform' WHEN appId <= 3700 THEN 'Simulator'
+          WHEN appId <= 4000 THEN 'Puzzle' ELSE 'Racing' END))
+        WHERE appId BETWEEN 7 AND 4200;`);
     // Mix all statuses, unknown durations and a top five with and without artwork.
     db.exec(`UPDATE virtual_games SET progress = CASE
       WHEN appId = 1 THEN NULL
@@ -349,7 +358,7 @@ try {
     await p.locator('.virtual-stats .hero-num').waitFor();
     assert.equal(new URL(p.url()).search, '?collection=virtual');
     assert.equal(await p.locator('.virtual-stats .hero-num').textContent(), '5000');
-    assert.equal(await p.locator('.virtual-stats .panel').count(), 7);
+    assert.equal(await p.locator('.virtual-stats .panel').count(), 10);
     assert.equal(await p.getByLabel('Store', { exact: true }).count(), 0);
     assert.equal(await p.getByText('Stats need a few more games').count(), 0);
     await capture('virtual-statistics');
@@ -366,6 +375,34 @@ try {
     assert.equal(await p.locator('.time-buckets li').count(), 7);
     assert.equal(await p.locator('.status-breakdown .legend a').count(), 9);
     assert.equal(await rank.first().getAttribute('href'), '/virtual?store=Steam&game=2');
+    await p.locator('.virtual-genres').evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await capture('genres');
+    assert.equal(await p.locator('.genre-row').count(), 12);
+    await p.getByRole('button', { name: /Show all .* genres/ }).click();
+    assert.ok(await p.locator('.genre-row').count() > 12);
+    await button('Show top 6').click();
+    assert.equal(await p.locator('.virtual-ratings .col').count(), 10);
+    await p.locator('.virtual-ratings').evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await capture('ratings');
+    const readable = await p.locator('.virtual-ratings').evaluate(panel => {
+      const bottom = panel.querySelector('.rating-average').getBoundingClientRect().bottom;
+      return [...panel.querySelectorAll('.col-val')].every(label => {
+        const rect = label.getBoundingClientRect();
+        const col = label.closest('.col').getBoundingClientRect();
+        return rect.top >= bottom && rect.width <= col.width && rect.height <= parseFloat(getComputedStyle(label).fontSize) * 1.6;
+      });
+    });
+    assert.ok(readable, 'Rating counts fit above each column at ' + width);
+    await p.locator('.virtual-highlights').evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await capture('highlights');
+    const best = p.locator('.record-link').filter({ hasText: 'Highest rated' });
+    assert.equal(await best.getAttribute('href'), '/virtual?store=Steam&game=3');
+    assert.equal(await p.locator('.record-link').first().getAttribute('href'), await rank.first().getAttribute('href'));
+    if (width < 1000) await best.tap();
+    else await best.press('Enter');
+    await p.locator('.game-page .game-heading').getByText('City of Glass', { exact: true }).waitFor();
+    await p.goBack();
+    await p.locator('.virtual-stats .hero-num').waitFor();
     const lines = await p.locator('.virtual-stats .hero-num').evaluate(el =>
       Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
     assert.equal(lines, 1, 'Owned count should fit on a single line at ' + width);
@@ -400,9 +437,9 @@ try {
     assert.equal(new URL(p.url()).search, '');
     assert.equal(await p.locator('.virtual-stats').count(), 0);
     await unchanged();
-    db.exec('UPDATE virtual_games SET progress=NULL');
-    for (const { appId, minutes } of games.slice(0, 6))
-      db.prepare('UPDATE virtual_games SET minutes=? WHERE appId=?').run(minutes, appId);
+    db.exec(`UPDATE virtual_games AS g SET progress=b.progress, minutes=b.minutes, rating=b.rating, metadata=b.metadata
+      FROM before_stats AS b WHERE g.provider=b.provider AND g.appId=b.appId;
+      DROP TABLE before_stats;`);
     assert.deepEqual(errors, []);
     await p.close();
     console.log(width, 'ok');

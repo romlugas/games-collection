@@ -6,13 +6,8 @@ import { formatVirtualShare } from '../statsModel';
 import { statsUrl } from '../url';
 import { ShelfCover } from './ShelfParts';
 import { Banner, EmptyState, SkeletonGrid } from './States';
-import { VirtualCharts, type VirtualChartsData } from './VirtualCharts';
-
-type Snapshot = VirtualChartsData & {
-  stores: string[];
-  totals: { owned: number; minutes: number | null; known: number; completed: number; unplayed: number };
-  covers: { title: string; coverUrl: string }[];
-};
+import { VirtualCharts } from './VirtualCharts';
+import { VirtualInsights, type VirtualStats } from './VirtualInsights';
 
 export function StatisticsPage({ virtual, store, navigate, children }: {
   virtual: boolean;
@@ -42,7 +37,7 @@ export function StatisticsPage({ virtual, store, navigate, children }: {
 }
 
 function VirtualStatistics({ store, navigate }: { store?: string; navigate: (url: string) => void }) {
-  const [snapshot, setSnapshot] = useState<Snapshot>();
+  const [snapshot, setSnapshot] = useState<VirtualStats>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -54,7 +49,7 @@ function VirtualStatistics({ store, navigate }: { store?: string; navigate: (url
       controller = new AbortController();
       const { signal } = controller;
       try {
-        const data = await request<Snapshot>(url, { signal });
+        const data = await request<VirtualStats>(url, { signal });
         if (signal.aborted) return;
         setSnapshot(data);
         setFailed(false);
@@ -126,6 +121,7 @@ function VirtualStatistics({ store, navigate }: { store?: string; navigate: (url
         <Share label="Completed" count={completed} owned={owned} note="Includes 100% Completed and Replaying" />
         <Share label="Never played" count={unplayed} owned={owned} note="Only games with zero minutes recorded" />
         <VirtualCharts data={snapshot} owned={owned} store={store} navigate={navigate} />
+        <VirtualInsights data={snapshot} navigate={navigate} />
       </div>
     </>
   );

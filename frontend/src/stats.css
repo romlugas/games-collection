@@ -197,6 +197,62 @@
   .virtual-stats .status-breakdown { grid-template-columns: 1fr; }
   .virtual-stats .status-ring { max-width: 120px; }
 }
+/* Virtual genres, personal ratings and records. */
+.genre-charts, .record-pair, .highlight-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+}
+.genre-charts { gap: clamp(24px, 4cqw, 56px); }
+.genre-charts h3 { font-size: 16px; }
+.genre-charts ol { list-style: none; padding: 0; margin: 18px 0 0; }
+.genre-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; font-size: 14px; }
+.genre-row .tnum { font-weight: 600; }
+.genre-row :is(.hb-rail,small) { grid-column: 1 / -1; }
+.genre-row small { font-size: 13px; }
+.genre-row :is(.hb-rail,.hb-bar) { height: 9px; }
+.virtual-genres .btn { align-self: center; margin-top: 16px; min-height: 44px; }
+.virtual-genres .note { border-top: 1px solid var(--border); padding-top: 14px; margin: 18px 0 0; }
+.rating-average { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.virtual-ratings .col-val { width: max-content; white-space: nowrap; }
+.virtual-ratings .ratings-empty {
+  flex: 1; display: grid; justify-items: center; align-content: center; gap: 12px;
+  max-width: 32ch; text-align: center; margin: 20px auto;
+}
+.ratings-empty .icon { width: 40px; height: 40px; color: var(--accent-text); }
+.virtual-ratings .cols-chart { flex: 1; min-height: 180px; margin-bottom: 8px; }
+.virtual-highlights { gap: 16px; }
+.record-link, .record-empty, .highlight-grid > div {
+  padding: 14px; border-radius: var(--ss-radius-machine); background: var(--surface-2);
+}
+.record-link {
+  display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 12px; align-items: center;
+  text-decoration: none; color: inherit;
+}
+.record-link:is(:hover,:focus-visible) strong { color: var(--accent-text); text-decoration: underline; }
+.record-link .record-arrow { transform: rotate(-90deg); }
+.record-link .shelf-cover { width: 44px; height: 60px; border-radius: 6px; }
+.record-link .cover-none { display: none; }
+.record-link .shelf-cover.missing .missing-symbol { width: 22px; height: 22px; }
+.record-detail, .record-empty { display: grid; gap: 4px; font-size: 15px; }
+.record-detail .tnum, .record-link > .icon { color: var(--accent-text); }
+.record-empty { align-content: center; }
+.highlight-grid { margin: 0; }
+.highlight-grid dt { font-weight: 600; color: var(--muted); font-size: 14px; }
+.highlight-grid dd { text-wrap: balance; margin: 6px 0 0; font: 700 clamp(20px,2.1cqw,26px)/1.2 var(--ss-font); font-variant-numeric: tabular-nums; }
+.highlight-grid .note { display: block; margin-top: 5px; }
+@container report (max-width: 1120px) and (min-width: 921px) {
+  .record-pair { grid-template-columns: 1fr; }
+}
+@container report (max-width: 639px) {
+  .genre-charts, .record-pair { grid-template-columns: minmax(0,1fr); }
+  .highlight-grid { gap: 8px; }
+  .highlight-grid > div { padding: 10px; }
+  .virtual-ratings .col-val { font-size: clamp(10px, 3cqw, 13px); }
+}
+@container report (max-width: 360px) {
+  .highlight-grid { grid-template-columns: 1fr; }
+  .highlight-grid > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+  .highlight-grid dd { margin: 0; font-size: 18px; }
+}
 @media (forced-colors: active) {
   .hb-bar, .col-bar, .stats .meter > span, .vb-bar.est { forced-color-adjust: none; background: Highlight; }
   .vb-bar.paid { background: GrayText; forced-color-adjust: none; }
