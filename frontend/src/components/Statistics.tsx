@@ -67,7 +67,7 @@ function HBars({ rows, head }: { rows: (Count & { sub?: string })[]; head: strin
   );
 }
 
-function Columns({ rows, head, tip }: { rows: Count[]; head: string; tip: (r: Count) => string }) {
+export function Columns({ rows, head, tip }: { rows: Count[]; head: string; tip: (r: Count) => string }) {
   const max = Math.max(1, ...rows.map((r) => r.count));
   return (
     <>

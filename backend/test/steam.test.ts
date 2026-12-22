@@ -244,6 +244,9 @@ it('scopes stats by provider and appId, including fresh imports, edits and syncs
     byStatus: [{ status: 'replaying', count: 1 }],
     byPlaytime: [{ bucket: 'zero', count: 1 }],
     mostPlayed: [],
+    byGenre: [{ genre: null, count: 1, known: 1, minutes: 0 }],
+    byRating: [],
+    bestRated: null,
   });
   expect(await stats('Steam')).toMatchObject({
     byStatus: [{ status: 'unset', count: 1 }],
@@ -306,6 +309,71 @@ it('limits the leaderboard to twenty positive times ordered by duration, title a
   expect(mostPlayed).toHaveLength(20);
   expect(mostPlayed[0]).toMatchObject({ provider: 'Steam', appId: 24, coverUrl: '/cover.jpg', minutes: 120 });
   expect(mostPlayed.map((g: { appId: number }) => g.appId)).toEqual([24, 25, ...Array.from({ length: 18 }, (_, i) => i + 1)]);
+});
+
+it('counts distinct genres per virtual license and distinguishes unknown time, zero and missing genres', async () => {
+  await start([90, null, 0, null, 30].map((minutes, i) => ({ ...game, appId: i + 1, minutes })));
+  await createGame(ctx.app, { title: game.title, platform: 'PC', status: 'owned', genres: ['RPG', 'Physical'] });
+  const stats = async () => (await ctx.app.inject('/api/virtual/stats?store=Steam')).json();
+  await post('import', { token: (await preview()).token, include: [1], exclude: [] });
+  const tag = ctx.db.prepare("UPDATE virtual_games SET metadata=? WHERE provider='Steam' AND appId=?");
+  tag.run(JSON.stringify({ genres: ['RPG', 'Adventure', 'RPG', ' rpg ', ''] }), 1);
+  expect(await stats()).toMatchObject({
+    totals: { owned: 1, minutes: 90 },
+    byGenre: [
+      { genre: 'Adventure', count: 1, minutes: 90, known: 1 },
+      { genre: 'RPG', count: 1, minutes: 90, known: 1 },
+    ],
+  });
+  await post('import', { token: (await preview()).token, include: [2, 3, 4, 5], exclude: [] });
+  tag.run(JSON.stringify({ genres: ['RPG', 'Puzzle'] }), 2);
+  tag.run(JSON.stringify({ genres: ['Action'] }), 3);
+  tag.run(JSON.stringify({ genres: [] }), 4);
+  expect((await stats()).byGenre).toEqual([
+    { genre: null, count: 2, minutes: 30, known: 1 },
+    { genre: 'RPG', count: 2, minutes: 90, known: 1 },
+    { genre: 'Action', count: 1, minutes: 0, known: 1 },
+    { genre: 'Adventure', count: 1, minutes: 90, known: 1 },
+    { genre: 'Puzzle', count: 1, minutes: null, known: 0 },
+  ]);
+});
+
+it('isolates personal ratings, record holders and genre totals by store after edits', async () => {
+  await start([game, { ...game, appId: 2, title: 'Aurora' }, { ...game, appId: 3 }]);
+  const physical = await createGame(ctx.app, { title: game.title, platform: 'PC', status: 'owned', rating: 10 });
+  await post('import', { token: (await preview()).token, include: [1, 2, 3], exclude: [] });
+  ctx.db.prepare(`INSERT INTO virtual_games(provider,appId,title,minutes,imported,synced,metadata,rating)
+    VALUES ('Other',1,'Summit',8000,1,1,?,9)`).run(JSON.stringify({ genres: ['Other genre'] }));
+  const steamStats = async () => (await ctx.app.inject('/api/virtual/stats?store=Steam')).json();
+  const rate = async (id: number, rating: number) => {
+    const reply = await ctx.app.inject({
+      method: 'PATCH', url: '/api/steam/games/' + id, payload: { rating, progress: null, notes: '' },
+    });
+    expect(reply.statusCode).toBe(200);
+  };
+  expect(await steamStats()).toMatchObject({ byRating: [], bestRated: null });
+  await rate(1, 6);
+  await rate(2, 8);
+  expect(await steamStats()).toMatchObject({
+    totals: { owned: 3 },
+    byGenre: [{ genre: null, count: 3, minutes: 270 }],
+    byRating: [{ rating: 6, count: 1 }, { rating: 8, count: 1 }],
+    bestRated: { title: 'Aurora', appId: 2, provider: 'Steam', rating: 8 },
+  });
+  const all = (await ctx.app.inject('/api/virtual/stats')).json();
+  expect(all.bestRated).toMatchObject({ provider: 'Other', rating: 9 });
+  expect(all.mostPlayed[0]).toMatchObject({ provider: 'Other', minutes: 8000 });
+  await rate(1, 8);
+  expect((await steamStats()).bestRated.appId).toBe(2);
+  await rate(1, 9);
+  await rate(3, 9);
+  const updated = await steamStats();
+  expect(updated.bestRated.appId).toBe(1);
+  expect(updated.mostPlayed[0].minutes).toBe(90);
+  expect((await ctx.app.inject('/api/games/' + physical.id)).json().rating).toBe(10);
+  const edit = await ctx.app.inject({ method: 'PATCH', url: '/api/games/' + physical.id, payload: { rating: 2 } });
+  expect(edit.statusCode).toBe(200);
+  expect(await steamStats()).toEqual(updated);
 });
 
 it('handles large selections and repeats without duplicating', async () => {
