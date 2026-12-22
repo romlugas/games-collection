@@ -3,9 +3,15 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest';
 import { StatisticsPage } from '../components/StatisticsPage';
 import { readUrl, statsUrl } from '../url';
+import { formatVirtualShare } from '../statsModel';
 
 const totals = { owned: 4, known: 3, minutes: 120, completed: 2, unplayed: 1 };
-const report = { stores: ['Steam'], totals, covers: [] };
+const report = {
+  stores: ['Steam'], totals, covers: [],
+  byStatus: [{ status: 'unset', count: 1 }, { status: 'playing', count: 1 }, { status: 'completed', count: 2 }],
+  byPlaytime: ['zero', 'under1', 'from1', 'unknown'].map(bucket => ({ bucket, count: 1 })),
+  mostPlayed: [],
+};
 const navigate = vi.fn();
 const page = (virtual = true, store?: string) => (
   <StatisticsPage virtual={virtual} store={store} navigate={navigate}>
@@ -80,6 +86,61 @@ it('keeps stores separate and refreshes the selected scope on focus', async () =
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
     '/api/virtual/stats', '/api/virtual/stats?store=Test+Store', '/api/virtual/stats?store=Test+Store',
   ]);
+});
+
+it('distinguishes very small shares from empty and full categories', () => {
+  expect([0, 1, 5, 4999, 5000].map(n => formatVirtualShare(n / 5000))).toEqual(['0%', '<0.1%', '0.1%', '>99.9%', '100%']);
+});
+
+it('opens virtual statuses including unset in the selected store, without deriving them from zero minutes', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(report)));
+  const { container } = render(page(true, 'Steam'));
+  const unset = await screen.findByRole('link', { name: /Not set/ });
+  expect(unset.textContent).toContain('25%');
+  expect(unset.getAttribute('href')).toBe('/virtual?store=Steam&status=unset');
+  expect(screen.queryByRole('link', { name: /Unplayed/ })).toBeNull();
+  expect(container.querySelectorAll('.status-breakdown li')).toHaveLength(9);
+  expect(container.querySelectorAll('.status-ring circle')).toHaveLength(3);
+  fireEvent.click(unset);
+  expect(navigate).toHaveBeenLastCalledWith('/virtual?store=Steam&status=unset');
+  fireEvent.click(container.querySelector('.status-ring circle')!);
+  expect(navigate).toHaveBeenLastCalledWith('/virtual?store=Steam&status=playing');
+  const buckets = container.querySelectorAll('.time-buckets li');
+  expect(buckets).toHaveLength(7);
+  expect(buckets[0].textContent).toBe('Never played125%');
+  expect(buckets[6].textContent).toBe('Unknown125%');
+  expect(screen.getByText('No games with recorded playtime yet.')).toBeTruthy();
+  expect(screen.queryByRole('group', { name: 'Ranking size' })).toBeNull();
+});
+
+it('limits the leaderboard locally, scales durations and keeps the selected store and top on return', async () => {
+  history.replaceState(null, '', statsUrl('Steam'));
+  const mostPlayed = Array.from({ length: 14 }, (_, i) => ({
+    provider: 'Steam', appId: i + 1, title: 'Summit ' + i,
+    coverUrl: i ? null : '/cover.png', minutes: i ? 60 : 120,
+  }));
+  const fetcher = vi.fn(async () => Response.json({ ...report, mostPlayed }));
+  vi.stubGlobal('fetch', fetcher);
+  const { container, unmount } = render(page(true, 'Steam'));
+  const rows = () => container.querySelectorAll('.most-played li');
+  const first = await screen.findByRole('link', { name: /Summit 0/ });
+  expect(rows()).toHaveLength(5);
+  expect(first.querySelector('img')?.getAttribute('src')).toBe('/cover.png');
+  expect(rows()[1].querySelector('.shelf-cover.missing')).toBeTruthy();
+  expect(rows()[1].querySelector<HTMLElement>('.hb-bar')?.style.width).toBe('50%');
+  fireEvent.click(screen.getByText('Top 10'));
+  expect(rows()).toHaveLength(10);
+  fireEvent.click(screen.getByText('Top 20'));
+  expect(rows()).toHaveLength(14);
+  expect(fetcher).toHaveBeenCalledOnce();
+  fireEvent.click(first);
+  expect(navigate).toHaveBeenCalledWith('/virtual?store=Steam&game=1');
+  expect(location.search).toBe('?collection=virtual&store=Steam&top=20');
+  unmount();
+  render(page(true, readUrl().filters.store));
+  expect((await screen.findByText('Top 20')).getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(screen.getByText('Top 5'));
+  expect(location.search).toBe('?collection=virtual&store=Steam');
 });
 
 it('offers a retry and shows an empty virtual library without physical placeholders', async () => {

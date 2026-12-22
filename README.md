@@ -710,6 +710,10 @@ Both collections use the same shelf, list and game page design. Virtual games ca
 
 The virtual view counts each imported license once per store and external ID. Total and average playtime use known durations, including zero. Unknown durations are shown separately. Completed includes Completed, 100% Completed and Replaying. Both completion and never-played percentages use all virtual games in scope. Only a recorded zero counts as never played.
 
+Select a status in the ring or legend to open the corresponding virtual games. **Not set** means no progress has been chosen. It is independent of playtime. **Most played** offers the top 5, 10 or 20 games with a positive duration. Select a game to open its virtual details. Browser Back restores the store and ranking size.
+
+**Playtime distribution** groups games by zero minutes, under one hour, 1 to under 10 hours, 10 to under 50 hours, 50 through 100 hours, and over 100 hours. Unknown times have a separate row. Percentages include all games in the selected store or across all virtual stores.
+
 Successful imports and manual or scheduled syncs record each reported cumulative playtime at its UTC observation time. For existing games the first known reading after upgrade establishes the baseline. A missing duration preserves the last known total without creating a sample. Removing a virtual copy also removes its samples. These readings cannot reconstruct individual sessions.
 
 ### Automatic sync

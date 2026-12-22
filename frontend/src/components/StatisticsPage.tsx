@@ -2,11 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { request } from '../api';
 import { Icon } from '../icons';
 import { duration } from '../steam';
+import { formatVirtualShare } from '../statsModel';
 import { statsUrl } from '../url';
 import { ShelfCover } from './ShelfParts';
 import { Banner, EmptyState, SkeletonGrid } from './States';
+import { VirtualCharts, type VirtualChartsData } from './VirtualCharts';
 
-type Snapshot = {
+type Snapshot = VirtualChartsData & {
   stores: string[];
   totals: { owned: number; minutes: number | null; known: number; completed: number; unplayed: number };
   covers: { title: string; coverUrl: string }[];
@@ -123,20 +125,19 @@ function VirtualStatistics({ store, navigate }: { store?: string; navigate: (url
         </section>
         <Share label="Completed" count={completed} owned={owned} note="Includes 100% Completed and Replaying" />
         <Share label="Never played" count={unplayed} owned={owned} note="Only games with zero minutes recorded" />
+        <VirtualCharts data={snapshot} owned={owned} store={store} navigate={navigate} />
       </div>
     </>
   );
 }
 
-const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
-
 function Share({ label, count, owned, note }: { label: string; count: number; owned: number; note: string }) {
-  const value = percent.format(count / owned);
+  const ratio = count / owned;
   return (
     <section className="panel tile span-6" aria-label={label}>
       <span className="lbl">{label}</span>
-      <span className="val tnum">{count} <small>{value}</small></span>
-      <div className="meter" aria-hidden="true"><span style={{ width: value }} /></div>
+      <span className="val tnum">{count} <small>{formatVirtualShare(ratio)}</small></span>
+      <div className="meter" aria-hidden="true"><span style={{ width: `${ratio * 100}%` }} /></div>
       <span className="note">{note}</span>
     </section>
   );

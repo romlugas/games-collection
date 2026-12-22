@@ -13,10 +13,34 @@ export function registerVirtualStats(app: FastifyInstance, db: DB) {
   const covers = db.prepare(`SELECT title, json_extract(metadata, '$.cover') AS coverUrl
     ${scope} AND coverUrl IS NOT NULL ORDER BY imported DESC, provider, appId LIMIT 3`);
 
+  const byStatus = db.prepare(`SELECT COALESCE(progress, 'unset') AS status, COUNT(*) AS count
+    ${scope} GROUP BY COALESCE(progress, 'unset')`);
+  const byPlaytime = db.prepare(`SELECT CASE
+      WHEN minutes IS NULL THEN 'unknown'
+      WHEN minutes = 0 THEN 'zero'
+      WHEN minutes < 60 THEN 'under1'
+      WHEN minutes < 600 THEN 'from1'
+      WHEN minutes < 3000 THEN 'from10'
+      WHEN minutes <= 6000 THEN 'from50'
+      ELSE 'over100'
+    END AS bucket, COUNT(*) AS count
+    ${scope} GROUP BY bucket`);
+  const mostPlayed = db.prepare(`SELECT provider, appId, title, minutes, json_extract(metadata, '$.cover') AS coverUrl
+    ${scope} AND minutes > 0
+    ORDER BY minutes DESC, title COLLATE NOCASE, appId, provider LIMIT 20`);
+
   app.get<{ Querystring: { store?: string } }>('/api/virtual/stats', async ({ query }, reply) => {
     const store = query.store ?? null;
     if (store !== null && typeof store !== 'string') throw new HttpError(400, 'Invalid store.');
     reply.header('Cache-Control', 'no-store');
-    return { stores: stores.all(), totals: totals.get({ store }), covers: covers.all({ store }) };
+    const params = { store };
+    return {
+      stores: stores.all(),
+      totals: totals.get(params),
+      covers: covers.all(params),
+      byStatus: byStatus.all(params),
+      byPlaytime: byPlaytime.all(params),
+      mostPlayed: mostPlayed.all(params),
+    };
   });
 }
