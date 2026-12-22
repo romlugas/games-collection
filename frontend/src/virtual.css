@@ -47,10 +47,17 @@
 .v-match .v-row { margin-top:10px; }
 
 .steam-controls { padding:var(--ss-md); }
-.steam-access { align-content:center; gap:2px; font:600 12px var(--ss-body); }
+/* Center the 44px touch target without making the desktop heading taller. */
+.steam-access { margin-inline-start:auto; align-self:center; margin-block:-5px; }
+@container library (max-width:500px) {
+  .virtual-shelf .page-head:has(.steam-access) { display:grid; grid-template-columns:1fr auto; gap:6px; align-items:center; }
+  .virtual-shelf .page-head:has(.steam-access) > div { display:contents; }
+  .virtual-shelf .page-head:has(.steam-access) h1 { grid-column:1/-1; }
+  .virtual-shelf .page-head:has(.steam-access) .sub { justify-self:start; }
+  .steam-access { margin-block:0; }
+}
 @container library (max-width:350px) {
   .row-meta .steam-badge { margin-inline-start:4px; padding:0; background:none; box-shadow:none; }
-  .steam-count-unit { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 }
 .steam-totals { margin:0 0 16px; }
 /* Keep the first frame aligned with the shelf. Fast reads never flash placeholders. */
