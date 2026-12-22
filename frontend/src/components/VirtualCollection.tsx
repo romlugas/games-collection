@@ -295,23 +295,21 @@ export function VirtualCollection({ library, setLibrary, filters, onChange, game
               </>
             ) : (
               <>
-                {games.length} {games.length === 1 ? 'game' : 'games'}
+                {games.length}
+                <span className="steam-count-unit"> {games.length === 1 ? 'game' : 'games'}</span>
               </>
             )}
           </p>
         </div>
-        {(!library || !!games.length) && (
-          <button
-            disabled={!library}
-            className="btn btn-sm steam-access"
-            aria-haspopup="dialog"
-            onClick={() => showTools(true)}
-          >
-            <Icon name="monitor" className="icon-sm" />
+      </div>
+      {!!games.length && (
+        <div className="fab-wrap">
+          <button type="button" className="fab steam-access" aria-haspopup="dialog" onClick={() => showTools(true)}>
+            <Icon name="monitor" />
             Steam
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {loadError && (
         <div role="alert">
           {loadError}{' '}
