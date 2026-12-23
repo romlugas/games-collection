@@ -4,6 +4,23 @@ Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z`
 
 ## Unreleased
 
+## 0.18.0
+
+### Added
+
+- Import and sync a Steam library in **Virtual collection**. Review matches, choose covers with IGDB, exclude games or schedule updates. Steam games keep their own ratings, notes and progress, separate from physical copies and wishlist entries (#182–#187).
+- Explore Steam playtime, genres, ratings and progress in **Statistics → Virtual collection**. Open a chart to see the matching games. The activity calendar shows changes measured between syncs, and the library chart tracks additions and removals (#205–#210).
+- Record purchase details, condition, photos and estimated value in **My copy**. Track playthroughs and wishlist preferences, enlarge covers and choose an IGDB cover when adding a game from RAWG (#163).
+
+### Fixed
+
+- Game backdrops keep their framing during transitions. **Choose cover** appears when the opening animation finishes and disappears before the return animation starts (#166, #211, #212).
+
+### Upgrade
+
+- Back up the data volume before updating both the app and OCR images to `0.18.0`. SQLite migrations 8 through 12 run automatically on startup. Existing games stay in their current collection. Restore the backup if rolling back to `0.17.1`.
+- Steam is optional. To connect a library, set `STEAM_API_KEY` on the server and enter your SteamID64 in **Settings → Steam**. Automatic sync starts off. Playtime history starts with the first recorded reading.
+
 ## 0.17.1
 
 ### Fixed
