@@ -10,6 +10,7 @@ main[data-unfold] { position: relative; z-index: 2; overflow-anchor: none; }
 main:is([data-unfold="open"], [data-detail-fade]) .poster-change { visibility: hidden; }
 :is(main[data-unfold], .game-transition) .game-hero { z-index: 1; }
 .game-transition .cover-in { animation: none; }
+.game-transition .poster-change { visibility: hidden; }
 .unfold-hidden { opacity: 0; }
 /* Suppress even a fading halo during the transition, including on hybrid devices. */
 :is(main[data-unfold], .game-transition) :is(.card-link, .thumb)::before,

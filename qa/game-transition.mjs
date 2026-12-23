@@ -26,7 +26,10 @@ try {
       const duration = direction === 'open' ? 450 : 333;
       const info = await p.evaluate(ms => {
         const animations = document.getAnimations().filter(a => a.id === 'gc-game');
-        for (const a of animations) { a.pause(); a.currentTime = ms * .36; }
+        const outgoingCover = document.querySelector('.game-transition .poster-change');
+        for (const a of animations) { a.pause(); a.currentTime = 0; }
+        const initialVisibility = outgoingCover && getComputedStyle(outgoingCover).visibility;
+        for (const a of animations) a.currentTime = ms * .36;
         const shelf = animations.find(a => a.effect.target.matches('.library, .wishes'));
         const panel = animations.find(a => a.effect.target.matches('.game-page'));
         return {
@@ -34,12 +37,14 @@ try {
           movesShelf: shelf.effect.getKeyframes().some(frame => 'transform' in frame),
           fadesPanel: panel.effect.getKeyframes().some(frame => 'opacity' in frame),
           flying: !!document.querySelector('.game-flying-cover'),
+          coverVisibility: outgoingCover && [initialVisibility, getComputedStyle(outgoingCover).visibility],
           inert: document.querySelector('.game-transition').inert,
           overflow: document.documentElement.scrollWidth - innerWidth,
         };
       }, duration);
       assert.deepEqual(info, {
         duration, movesShelf: hasTouch, fadesPanel: hasTouch || banner, flying: !banner, inert: true, overflow: 0,
+        coverVisibility: direction === 'back' ? ['hidden', 'hidden'] : null,
       });
       if (direction === 'open') assert.equal(await changeCover.isVisible(), false);
       if (capture) await p.screenshot({path:'qa/out/' + (banner ? 'banner-' : 'unfold-') + width + '-' + direction + '.png'});
