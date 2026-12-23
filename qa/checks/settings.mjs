@@ -13,7 +13,7 @@ const savedText = (key) => `Saved in the app, ends with ${key.slice(-4)}.`;
 const path = (p) => new URL(p.url()).pathname;
 const title = (p) => p.locator('main h1').textContent();
 const root = (p, name) => p.evaluate((a) => document.documentElement.getAttribute(a), name);
-const cardColor = (p) => p.evaluate(() => getComputedStyle(document.querySelector('.set-card')).backgroundColor);
+const cardColor = (p) => p.locator('.set-card.appearance').evaluate((card) => getComputedStyle(card).backgroundColor);
 const radio = (p, group, name) => p.getByRole('group', { name: group }).getByRole('radio', { name, exact: true });
 const pick = (p, group, name) => p.getByRole('group', { name: group }).getByText(name, { exact: true }).click();
 const rawg = (p) => p.locator('section[aria-labelledby=set-rawg]'); // the IGDB card below has the same classes
@@ -57,8 +57,17 @@ async function navigation() {
     const link = p.locator('.bottom-nav').getByRole('link', { name: 'Settings' });
     await link.press('Enter');
     await expect(`${w}: dock opens Settings`, async () => path(p) === '/settings');
+    const uncovered = (control) => control.evaluate((e) => {
+      const b = e.getBoundingClientRect();
+      return e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+    });
+    const lastAction = p.getByRole('button', { name: 'Pause automatic sync' });
+    await lastAction.waitFor();
+    const igdb = p.getByRole('link', { name: /^IGDB\.com/ });
+    await igdb.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await expect(`${w}: the IGDB link is reachable`, () => uncovered(igdb));
     await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-    await expect(`${w}: the last link is not covered at the end of the page`, () => p.getByRole('link', { name: /^IGDB\.com/ }).evaluate((e) => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }));
+    await expect(`${w}: the last Steam action is not covered at the end of the page`, () => uncovered(lastAction));
   });
 }
 

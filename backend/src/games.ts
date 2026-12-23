@@ -29,7 +29,21 @@ export function isPickedCover(source: CoverSource | null): boolean {
   return source === 'upload' || source === 'igdb';
 }
 
-export interface Game {
+interface PersonalFields {
+  copyDetails: {
+    format?: string; edition?: string; condition?: string; completeness?: string; region?: string;
+    acquired?: string; paid?: number; value?: number; source?: string; location?: string;
+    priority?: string; target?: number; shop?: string;
+  };
+  playthrough: {
+    minutes?: number; started?: string; finished?: string; lastPlayed?: string; percent?: number; completions?: number;
+  };
+  favorite: boolean;
+  photos: Partial<Record<'front' | 'back' | 'contents', string>>;
+  backdropUrl: string | null;
+}
+
+export interface Game extends PersonalFields {
   id: number;
   title: string;
   platform: string;
@@ -48,7 +62,7 @@ export interface Game {
 }
 
 /** Fields that can be written through create/update. */
-export interface GameFields {
+export interface GameFields extends PersonalFields {
   title: string;
   platform: string;
   status: Status;
@@ -75,6 +89,11 @@ export interface ListQuery {
 }
 
 interface Row {
+  copy_details: string | null;
+  playthrough: string | null;
+  favorite: number;
+  photos: string | null;
+  backdrop_url: string | null;
   id: number;
   title: string;
   platform: string;
@@ -93,6 +112,11 @@ interface Row {
 }
 
 const COLUMNS: Record<keyof GameFields, string> = {
+  copyDetails: 'copy_details',
+  playthrough: 'playthrough',
+  favorite: 'favorite',
+  photos: 'photos',
+  backdropUrl: 'backdrop_url',
   title: 'title',
   platform: 'platform',
   status: 'status',
@@ -128,6 +152,11 @@ function toGame(row: Row): Game {
   }
   return {
     id: row.id,
+    copyDetails: JSON.parse(row.copy_details ?? '{}'),
+    playthrough: JSON.parse(row.playthrough ?? '{}'),
+    favorite: !!row.favorite,
+    photos: JSON.parse(row.photos ?? '{}'),
+    backdropUrl: row.backdrop_url,
     title: row.title,
     platform: row.platform,
     status: row.status,
@@ -146,6 +175,8 @@ function toGame(row: Row): Game {
 }
 
 function toDbValue(key: keyof GameFields, value: unknown): unknown {
+  if (key === 'favorite') return value ? 1 : 0;
+  if (key === 'copyDetails' || key === 'playthrough' || key === 'photos') return JSON.stringify(value ?? {});
   if (key === 'genres') return JSON.stringify(value ?? []);
   return value ?? null;
 }

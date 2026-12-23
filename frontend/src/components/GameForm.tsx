@@ -21,10 +21,13 @@ export interface GameFormValues {
 export function GameForm({
   initial,
   submitLabel,
+  steamCopy = false,
   manual = false,
   editing = false,
   blocked = false,
   currentCover = null,
+  renderSummary,
+  draftCoverId,
   extra,
   footerStart,
   onDirtyChange,
@@ -36,12 +39,16 @@ export function GameForm({
   initial: GameFormValues;
   submitLabel?: string;
   /** Manual entry: adds release date, genres and a cover picker. */
+  steamCopy?: boolean;
   manual?: boolean;
   /** Edit mode: Save stays disabled until a value differs from `initial`. */
   editing?: boolean;
   blocked?: boolean;
   /** Manual edit: the uploaded cover already stored, which can be removed. */
   currentCover?: string | null;
+  /** The RAWG summary can open a cover search using the current title and platform. */
+  renderSummary?: (values: GameFormValues) => ReactNode;
+  draftCoverId?: string;
   /** Rendered above the buttons (e.g. the RAWG link box). */
   extra?: ReactNode;
   /** Rendered at the left of the buttons (e.g. Delete game). */
@@ -65,14 +72,15 @@ export function GameForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const errorMessage = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { setError(null); }, [draftCoverId]);
   useEffect(() => {
-    if (editing && error) errorMessage.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [editing, error]);
+    if (error) errorMessage.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [error]);
   const [platformError, setPlatformError] = useState<string | null>(null);
 
   const norm = (x: GameFormValues) =>
     JSON.stringify([x.title.trim(), x.platform.trim(), x.status, x.status === 'owned' ? x.progress : null, x.rating, x.notes.trim(), x.releaseDate || '', x.genres ?? []]);
-  const dirty = norm(v) !== norm(base.current) || cover != null || removeCover;
+  const dirty = norm(v) !== norm(base.current) || cover != null || removeCover || !!draftCoverId;
 
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => { onSavingChange?.(saving); }, [saving, onSavingChange]);
@@ -122,11 +130,15 @@ export function GameForm({
 
   // A stored value outside the list stays selectable so saving never changes it silently.
   const legacy = initial.platform.trim() && !isListedPlatform(initial.platform) ? initial.platform : null;
+  const errorAlert = error && <p ref={errorMessage} className="form-error" role="alert">{error}</p>;
   const fields = (
     <>
+      {renderSummary?.(v)}
+      {renderSummary && errorAlert}
       <label className="field form-title">
         <span>Title</span>
         <input
+          readOnly={steamCopy}
           value={v.title}
           onChange={(e) => set('title', e.target.value)}
           required
@@ -136,6 +148,7 @@ export function GameForm({
       <div className="field form-platform">
         <label htmlFor={platformId}>Platform</label>
         <select
+          disabled={steamCopy}
           id={platformId}
           className="select"
           value={v.platform}
@@ -165,7 +178,7 @@ export function GameForm({
           </p>
         )}
       </div>
-      <fieldset className="field">
+      {!steamCopy && <fieldset className="field">
         <legend>Collection</legend>
         <div className="segmented ownership">
           {OWNERSHIP.map((s) => (
@@ -181,7 +194,7 @@ export function GameForm({
             </label>
           ))}
         </div>
-      </fieldset>
+      </fieldset>}
       {v.status === 'owned' && (
         <fieldset className="field">
           <legend>Status</legend>
@@ -235,10 +248,10 @@ export function GameForm({
       )}
       <label className="field">
         <span>Notes</span>
-        <textarea value={v.notes} onChange={(e) => set('notes', e.target.value)} rows={editing ? 2 : 3} />
+        <textarea maxLength={steamCopy ? 5000 : undefined} value={v.notes} onChange={(e) => set('notes', e.target.value)} rows={editing ? 2 : 3} />
       </label>
       {extra}
-      {error && <p ref={errorMessage} className="form-error" role="alert">{error}</p>}
+      {!renderSummary && errorAlert}
     </>
   );
 

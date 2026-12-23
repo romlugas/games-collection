@@ -40,6 +40,27 @@ describe('cover upload and delete', () => {
   });
   afterEach(async () => ctx.close());
 
+  it('keeps copy photos separate from the cover and cleans up on replacement, removal and game deletion', async () => {
+    const url = `/api/games/${gameId}`;
+    const photo = (slot: string, data = PNG_1PX) => ctx.app.inject({
+      method: 'POST', url: url + '/photos/' + slot, ...multipart([{ name: 'file', filename: 'copy.png', data }]),
+    });
+    const { coverUrl } = (await upload(gameId, JPEG)).json();
+    const first = (await photo('front')).json().photos.front;
+    expect((await photo('front', Buffer.from('broken'))).statusCode).toBe(415);
+    expect((await photo('back')).json().photos.front).toBe(first);
+    const next = (await photo('front')).json();
+    expect(next.photos.front).not.toBe(first);
+    expect((await ctx.app.inject(first)).statusCode).toBe(404);
+    expect((await photo('contents')).json().coverUrl).toBe(coverUrl);
+    expect(files()).toHaveLength(4);
+    const removed = await ctx.app.inject({ method: 'DELETE', url: url + '/photos/back' });
+    expect(removed.json().photos.back).toBeUndefined();
+    expect(files()).toHaveLength(3);
+    await ctx.app.inject({ method: 'DELETE', url });
+    expect(files()).toEqual([]);
+  });
+
   it('stores photos per console, preserves logos and removes replaced or deleted files', async () => {
     const url = '/api/consoles';
     const create = (copyImageFrom?: number) => ctx.app.inject({
@@ -229,7 +250,7 @@ describe('migration 2 (cover_source) on an existing database', () => {
       { title: 'With', cover_source: 'rawg' },
       { title: 'Without', cover_source: null },
     ]);
-    expect(db.pragma('user_version', { simple: true })).toBe(7);
+    expect(db.pragma('user_version', { simple: true })).toBe(12);
     expect(() => db.prepare("UPDATE games SET cover_source = 'bogus'").run()).toThrow();
     migrate(db); // idempotent
     db.close();

@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { level, play, DUR } from './motion';
-import type { RoutePath } from './url';
+import { gameHref, type RoutePath } from './url';
 import { unfoldDetail } from './unfoldDetail';
 
 type Kind = 'game' | 'console';
@@ -11,7 +11,7 @@ function findLink({ kind, path, id, playing }: Origin) {
     const href = '?console=' + id + (path === '/wishlist' ? '#consoles' : '');
     return document.querySelector<HTMLElement>('#main a.card-link[href="' + href + '"]');
   }
-  const href = 'a[href="?game=' + id + '"]';
+  const href = 'a[href="' + gameHref(id, path === '/virtual' ? 'Steam' : undefined) + '"]';
   const area = playing ? '.np-row:not([hidden])' : ':is(.shelf-grid, table.games, .w-grid)';
   return document.querySelector<HTMLElement>('#main ' + area + ' ' + href)
     ?? document.querySelector<HTMLElement>('#main ' + href);
@@ -92,8 +92,16 @@ export function useDetailTransition(kind: Kind, path: RoutePath | null, currentI
       return () => { stop.current?.(); stop.current = undefined; };
     }
     const main = document.getElementById('main');
-    void play(main, [{ opacity: 0 }, { opacity: 1 }], DUR.exit);
-    return () => main?.getAnimations?.().forEach(a => { if (a.id === 'gc-motion') a.cancel(); });
+    if (opening && kind === 'game') main?.setAttribute('data-detail-fade', '');
+    let active = true;
+    void play(main, [{ opacity: 0 }, { opacity: 1 }], DUR.exit).then(() => {
+      if (active) main?.removeAttribute('data-detail-fade');
+    });
+    return () => {
+      active = false;
+      main?.removeAttribute('data-detail-fade');
+      main?.getAnimations?.().forEach(a => { if (a.id === 'gc-motion') a.cancel(); });
+    };
   }, [kind, currentId, path]);
 
   return { prepare, forget: () => { origin.current = null; } };

@@ -90,6 +90,56 @@ it('ignores a stale initial response after the rating was updated', async () => 
   expect(screen.getByRole('slider').getAttribute('aria-valuenow')).toBe('10');
 });
 
+it('keeps a failed playthrough draft, validates dates and records exact minutes and zeroes', async () => {
+  const item = game({ playthrough: { minutes: 120, percent: 5 } });
+  const request = vi.fn(async (_url: string, init?: RequestInit) =>
+    init?.method === 'PATCH' ? json({ ...item, ...JSON.parse(String(init.body)) }) : json(item));
+  vi.stubGlobal('fetch', request);
+  await act(async () => { detail(); });
+  fireEvent.click(button('Edit my playthrough'));
+  change(screen.getByLabelText('Minutes played'), '13');
+  change(screen.getByLabelText('Progress (%)'), '0');
+  change(screen.getByLabelText('Started'), '2026-03-01');
+  change(screen.getByLabelText('Finished'), '2026-02-01');
+  fireEvent.click(button('Save changes'));
+  expect(screen.getByRole('alert').textContent).toContain('Finish date');
+  expect(request).toHaveBeenCalledOnce();
+  change(screen.getByLabelText('Finished'), '');
+  request.mockResolvedValueOnce(json({ error: 'Offline' }, 503));
+  fireEvent.click(button('Save changes'));
+  await screen.findByText('Offline');
+  expect(screen.getByDisplayValue('13')).toBeTruthy();
+  fireEvent.click(button('Save changes'));
+  expect(await screen.findByText('2h 13m')).toBeTruthy();
+  expect(screen.getByText('0%')).toBeTruthy();
+  expect(JSON.parse(String(request.mock.calls[2][1]?.body))).toEqual({ playthrough: { minutes: 133, percent: 0, started: '2026-03-01' } });
+});
+
+it('edits a copy separately from playtime and hides owned fields on the wishlist', async () => {
+  let item = game({ playthrough: { minutes: 90 }, copyDetails: { target: 2000, paid: 0 } });
+  const request = vi.fn(async (_url: string, init?: RequestInit) => {
+    if (init?.method === 'PATCH') item = { ...item, ...JSON.parse(String(init.body)) };
+    return json(item);
+  });
+  vi.stubGlobal('fetch', request);
+  await act(async () => { detail(); });
+  fireEvent.click(button('Edit my copy'));
+  change(screen.getByLabelText('Edition'), 'Collector');
+  change(screen.getByLabelText('Purchase price (€)'), '19,95');
+  fireEvent.click(button('Save changes'));
+  await screen.findByText('Collector');
+  expect(item.copyDetails).toEqual({ target: 2000, edition: 'Collector', paid: 1995 });
+  await act(async () => { fireEvent.click(button('Favorite')); });
+  expect(item.favorite).toBe(true);
+  await act(async () => { change(screen.getByLabelText('Collection'), 'wishlist'); });
+  expect(screen.queryByText('1h 30m')).toBeNull();
+  expect(screen.queryByText('Purchase price')).toBeNull();
+  expect(screen.getByText('Target price')).toBeTruthy();
+  await act(async () => { fireEvent.click(button('Add to collection')); });
+  expect(screen.getByText('1h 30m')).toBeTruthy();
+  expect(screen.getByText('Collector')).toBeTruthy();
+});
+
 it('keeps a legacy PC label without asking for a matching console', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => json(game({platform:'PC'}))));
   await act(async () => { detail('PC'); });
@@ -105,7 +155,7 @@ it('keeps the game identity and status choices consistent in Edit without saving
     render(<GameDetail id={1} initial={item} consolesLoaded metadataEnabled
       onChanged={vi.fn()} onClose={vi.fn()} onDeleted={vi.fn()} />);
   });
-  const order = Array.from(document.querySelectorAll('.detail-block .segmented button'), el => el.textContent);
+  const order = Array.from(document.querySelectorAll('.game-quick select option:not([value=""])'), el => el.textContent);
   fireEvent.click(button('Edit'));
   const dialog = within(screen.getByRole('dialog', { name: 'Edit — Summit' }));
   expect(dialog.getByRole('heading', { name: 'Summit' })).toBeTruthy();

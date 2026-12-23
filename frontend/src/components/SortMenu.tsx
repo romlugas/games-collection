@@ -1,26 +1,29 @@
 import { Icon } from '../icons';
-import { defaultOrder, SORT_MENU, sortSummary } from '../filterModel';
+import { VIRTUAL_SORT_MENU, defaultOrder, SORT_MENU, sortSummary } from '../filterModel';
 import type { Order, SortField } from '../types';
 import { useListbox } from './useListbox';
 
 export function SortMenu({
+  virtual = false,
   sort,
   order,
   onChange,
 }: {
+  virtual?: boolean;
   sort: SortField;
   order: Order;
   onChange: (patch: { sort?: SortField; order?: Order }) => void;
 }) {
+  const choices = virtual ? VIRTUAL_SORT_MENU : SORT_MENU;
   const pick = (i: number) => {
-    const { field } = SORT_MENU[i];
+    const { field } = choices[i];
     if (field !== sort) onChange({ sort: field, order: defaultOrder(field) });
     menu.close(true);
   };
   // The Asc / Desc buttons follow the list, so Tab moves on to them instead of closing.
   const menu = useListbox({
-    count: SORT_MENU.length,
-    initial: () => SORT_MENU.findIndex((o) => o.field === sort),
+    count: choices.length,
+    initial: () => choices.findIndex((o) => o.field === sort),
     onPick: pick,
     tabLeaves: false,
   });
@@ -45,7 +48,7 @@ export function SortMenu({
         }}
       >
         <ul {...menu.listProps} id={menu.menuId} aria-label="Sort by">
-          {SORT_MENU.map((o, i) => (
+          {choices.map((o, i) => (
             <li
               key={o.field}
               id={menu.optionId(i)}

@@ -90,6 +90,14 @@ export function computeStats(games: Game[], now = new Date()): Stats {
   };
 }
 
+const percentage = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
+
+export function formatVirtualShare(ratio: number): string {
+  if (ratio > 0 && ratio < 0.001) return '<0.1%';
+  if (ratio < 1 && ratio > 0.999) return '>99.9%';
+  return percentage.format(ratio);
+}
+
 export function pct(part: number, total: number): number {
   return total ? Math.round((part / total) * 100) : 0;
 }

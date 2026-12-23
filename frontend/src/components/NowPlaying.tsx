@@ -1,3 +1,4 @@
+import { shelfKey, type DisplayGame } from '../steam';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useFlipList } from '../useMotion';
 import { STATUS_LABELS, type Game } from '../types';
@@ -6,9 +7,9 @@ import { gameHref, onLinkClick, ShelfCover, timeAgo } from './ShelfParts';
 
 const HIDE_KEY = 'gc.nowPlaying.hidden';
 
-function readHidden(): boolean {
+function readHidden(key: string): boolean {
   try {
-    return window.localStorage.getItem(HIDE_KEY) === '1';
+    return window.localStorage.getItem(key) === '1';
   } catch {
     return false;
   }
@@ -16,15 +17,18 @@ function readHidden(): boolean {
 
 /** "Now playing" row (ADR-1): games with progress playing or replaying, most recently updated first. */
 export function NowPlaying({
+  virtual = false,
   games,
   onOpen,
   onDone,
 }: {
-  games: Game[];
+  virtual?: boolean;
+  games: DisplayGame[];
   onOpen: (g: Game) => void;
   onDone: (g: Game) => void;
 }) {
-  const [hidden, setHidden] = useState(readHidden);
+  const key = virtual ? 'gc.virtual.nowPlaying.hidden' : HIDE_KEY;
+  const [hidden, setHidden] = useState(() => readHidden(key));
   const row = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ previous: false, next: false });
   useLayoutEffect(() => {
@@ -51,14 +55,14 @@ export function NowPlaying({
     if (!list || !card) return;
     list.scrollBy({ left: direction * (card.clientWidth + parseFloat(getComputedStyle(list).columnGap)) });
   };
-  useFlipList(row, games.map((g) => g.id).join(','));
+  useFlipList(row, games.map(shelfKey).join(','));
   if (games.length === 0) return null;
 
   const toggle = () => {
     const next = !hidden;
     setHidden(next);
     try {
-      window.localStorage.setItem(HIDE_KEY, next ? '1' : '0');
+      window.localStorage.setItem(key, next ? '1' : '0');
     } catch {
       // Remembering is best effort.
     }
@@ -93,10 +97,10 @@ export function NowPlaying({
         aria-label="Games you are playing, scroll sideways"
       >
         {games.map((g) => (
-          <div className="np-card" role="listitem" key={g.id} data-flip={g.id}>
+          <div className="np-card" role="listitem" key={shelfKey(g)} data-flip={shelfKey(g)}>
             <a
               className="card-link"
-              href={gameHref(g.id)}
+              href={gameHref(g.id, virtual ? g.store : undefined)}
               aria-label={`${g.title}, ${g.platform}, ${STATUS_LABELS[g.progress ?? 'unset']}`}
               onClick={(e) => onLinkClick(e, () => onOpen(g))}
             />
@@ -107,10 +111,10 @@ export function NowPlaying({
                 <h3 className="card-title" title={g.title}>{g.title}</h3>
                 <span className="np-progress">{g.progress === 'replaying' ? 'Replaying · ' : ''}Updated {timeAgo(g.updatedAt)}</span>
               </div>
-              <button type="button" className="btn btn-sm" aria-label={`Done · Mark ${g.title} as completed`} onClick={() => onDone(g)}>
+              {(!virtual || g.store === 'Steam') && <button type="button" className="btn btn-sm" aria-label={`Done · Mark ${g.title} as completed`} onClick={() => onDone(g)}>
                 <Icon name="check" className="icon-sm" />
                 <span className="btn-text">Done</span>
-              </button>
+              </button>}
             </div>
           </div>
         ))}

@@ -19,6 +19,7 @@ COPY frontend/package*.json ./
 COPY frontend/vendor/ ./vendor/
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
+ARG VITE_DEVELOP_SHA=""
 RUN npm run build
 
 # ---------- 2. Backend: compile TypeScript -> /src/backend/dist ----------

@@ -29,7 +29,8 @@
 :root:not([data-motion]) .library .np-row { scroll-behavior: smooth; }
 .library .np-card {
   min-width: 0;
-  min-height: 176px;
+  /* Allow two title lines in both collections, including when every title is short. */
+  min-height: 222px;
   color: #fffaf0;
   background: #191926;
   border-radius: var(--ss-radius-panel);
@@ -166,6 +167,7 @@
   .library .np-head h2 { font-size: 16px; }
   .library .np-head .btn { padding-inline: 6px; }
   .library .np-row { grid-auto-columns: 94%; }
+  .library .np-card { min-height: 184px; }
   .library .np-meta { padding: 16px; }
   .library .np-card .np-meta > div { max-width: 85%; }
   .library .np-card .card-title { font-size: 20px; }

@@ -1,6 +1,7 @@
 // ADR-19: "Choose cover (IGDB)" and "Choose logo (IGDB)" (design/igdb-cover.html, igdb-logos.html). One shell:
 // desktop dialog, phone bottom sheet. A click selects; "Use this …" applies. Searches run on open and on Search.
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { steamCovers } from '../steam';
 import { searchIgdbGames, searchIgdbLogos } from '../api';
 import { consoleName } from '../consoleModel';
 import { Icon } from '../icons';
@@ -141,17 +142,21 @@ function Option({ name, checked, label, title, detail, badge, onChange, children
 }
 
 export function IgdbCoverPicker({
+  steamId,
   title,
   platform,
+  draft = false,
   uploadedCover,
   onApply,
   onClose,
 }: {
   title: string;
   platform: string;
+  draft?: boolean;
   /** The current cover when the user uploaded it: a second step asks before it is replaced (ADR-19). */
   uploadedCover?: string | null;
-  onApply: (r: IgdbGameResult) => void | Promise<void>;
+  steamId?: number;
+  onApply: (r: IgdbGameResult, query?: string) => void | Promise<void>;
   onClose: () => void;
 }) {
   const id = useId();
@@ -163,8 +168,10 @@ export function IgdbCoverPicker({
   const [confirming, setConfirming] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
-  const { results, loading, problem, run } = useSearch<IgdbGameResult>((s) => searchIgdbGames(initial, platform, s));
-  const saving = useApply(onApply);
+  const lookup = (q: string, p: string, s: AbortSignal) =>
+    steamId ? steamCovers(steamId, q) : searchIgdbGames(q, p, s);
+  const { results, loading, problem, run } = useSearch<IgdbGameResult>((s) => lookup(initial, platform, s));
+  const saving = useApply<IgdbGameResult>(r => steamId ? onApply(r, searched.q) : onApply(r));
 
   // After the Modal has taken focus (parents' effects run later).
   useEffect(() => {
@@ -181,7 +188,7 @@ export function IgdbCoverPicker({
     setSelected(null);
     saving.clear();
     setSearched({ q: text, platform: p });
-    run((s) => searchIgdbGames(text, p, s));
+    run((s) => lookup(text, p, s));
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -251,7 +258,9 @@ export function IgdbCoverPicker({
     <Modal title="Choose cover (IGDB)" className="rs-dialog ig-dialog" exitOnClose={!saving.busy} hideClose={saving.busy} onClose={close}>
       <div className="ig">
         <Note>
-          Covers for <b>{title}</b>. Only the cover changes; nothing is saved until you choose “Use this cover”.
+          Covers for <b>{title}</b>. {steamId ? 'Updates the Steam cover, release year and genres.' : draft
+            ? 'Your choice is saved when you add the game. The game details come from RAWG.'
+            : 'Only the cover changes when you choose “Use this cover”.'}
         </Note>
         <form className="ig-form" role="search" onSubmit={submit}>
           <div className="ig-fld">
@@ -263,14 +272,14 @@ export function IgdbCoverPicker({
           </div>
           <div className="ig-fld pl">
             <label htmlFor={`${id}-p`}>Platform</label>
-            <select id={`${id}-p`} className="select" value={plat} onChange={(e) => setPlat(e.target.value)}>
+            <select disabled={!!steamId} id={`${id}-p`} className="select" value={plat} onChange={(e) => setPlat(e.target.value)}>
               <option value="">Any platform</option>
               {IGDB_PLATFORM_OPTIONS.map((p) => (
                 <option key={p} value={p}>
                   {p}
                 </option>
               ))}
-              {platform && !hasIgdbPlatform(platform) && <option value={platform}>{platform} (no IGDB platform)</option>}
+              {platform && !hasIgdbPlatform(platform) && <option value={platform}>{platform}{!steamId && ' (no IGDB platform)'}</option>}
             </select>
           </div>
           <button type="submit" className="btn" aria-label="Search IGDB" aria-disabled={loading || !query.trim()}>
@@ -288,7 +297,7 @@ export function IgdbCoverPicker({
             <Icon name="image" className="icon-lg" />
             <h3>No cover found for “{searched.q}”</h3>
             <p>
-              {unmapped
+              {steamId ? 'Try the original PC title or fewer words.' : unmapped
                 ? `“${searched.platform}” has no IGDB platform, so every platform was searched. Try the original title, or fewer words.`
                 : 'Try fewer words, the original title, or “Any platform”.'}
             </p>

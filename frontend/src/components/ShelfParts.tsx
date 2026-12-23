@@ -75,7 +75,7 @@ export interface MenuItem {
 }
 
 /** "⋯" button with a menu of actions (arrow keys, Home/End, Esc). Shared by game and console cards. */
-export function ActionMenu({ label, menuLabel, items }: { label: string; menuLabel: string; items: MenuItem[] }) {
+export function ActionMenu({ label, menuLabel, items, disabled = false }: { label: string; menuLabel: string; items: MenuItem[]; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -144,6 +144,7 @@ export function ActionMenu({ label, menuLabel, items }: { label: string; menuLab
     <div className="quick-wrap" ref={wrap} onKeyDown={onKeyDown}>
       <button
         ref={trigger}
+        disabled={disabled}
         type="button"
         className="icon-btn"
         aria-label={label}
@@ -176,10 +177,12 @@ export function ActionMenu({ label, menuLabel, items }: { label: string; menuLab
 
 /** Quick actions: change status or open the game. Delete stays in the detail dialog, which asks for confirmation. */
 export function QuickMenu({
+  virtual,
   game,
   onStatus,
   onOpen,
 }: {
+  virtual?: boolean;
   game: Game;
   onStatus: (g: Game, s: Progress | 'wishlist') => void;
   onOpen: (g: Game) => void;
@@ -193,16 +196,14 @@ export function QuickMenu({
           label: `Mark as ${STATUS_LABELS[s].toLowerCase()}`,
           onClick: () => onStatus(game, s),
         })),
-        { label: 'Move to wishlist', onClick: () => onStatus(game, 'wishlist') },
+        ...(virtual ? [] : [{ label: 'Move to wishlist', onClick: () => onStatus(game, 'wishlist') }]),
         { label: 'Edit or delete…', onClick: () => onOpen(game) },
       ]}
     />
   );
 }
 
-export function gameHref(id: number): string {
-  return `?game=${id}`;
-}
+export { gameHref } from '../url';
 
 /** Plain left-click opens the dialog in place; modified clicks keep the browser's link behaviour. */
 export function onLinkClick(e: React.MouseEvent, open: () => void) {

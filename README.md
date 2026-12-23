@@ -2,8 +2,12 @@
 
 A self-hosted manager for your video game collection, built to run on a **Synology NAS** (DSM 7, Container Manager) or any Docker host.
 
+- Import and sync Steam games in a separate [Virtual collection](#17-steam-and-the-virtual-collection).
 - Keep each game in **Owned** or **Wishlist**. Owned games can have a separate status of **Unplayed**, **Backlog**, **Playing**, **On Hold**, **Completed**, **100% Completed**, **Dropped** or **Replaying**. You can also leave it unset, rate the game from 1 to 10 and add notes.
-- **Now playing** shows Playing and Replaying. The completion rate includes Completed, 100% Completed and Replaying. Moving a game to the wishlist clears its progress.
+- **Now playing** shows Playing and Replaying. The completion rate includes Completed, 100% Completed and Replaying. Moving a game to the wishlist clears its status and preserves the personal records below.
+- Open a game to change its status, rating or favorite mark. Select the cover to enlarge it. The **…** menu contains RAWG actions and deletion.
+- **My copy** records the edition, format, region, condition, contents, storage location, purchase details and estimated value in euros. Add separate front, back and contents photos (JPG, PNG or WebP up to 5 MiB each). Choosing a file saves or replaces that photo immediately.
+- **My playthrough** records time played, progress percentage, completions and dates manually. **Wishlist details** lets you record the edition, format, region, priority, target price and store link. Switching collections hides fields that no longer apply and keeps their values.
 - On upgrade, Playing and Completed games keep their progress and become Owned. Existing Owned games have no progress set. Use the **Not set** filter to review them.
 - Track your consoles too, owned or wished: model, condition, accessories, price paid and estimated value, with the serial number hidden until you choose to show it. Each console shows how many of your games share its platform.
 - **Platforms** for games and consoles: Sony PlayStation, Nintendo, **Xbox** (Xbox, Xbox 360, Xbox One, Xbox Series X|S) and **Sega** (Master System, Mega Drive, Mega-CD, 32X, Saturn, Dreamcast, Game Gear), with console models for each ([section 16](#16-console-models-and-editions)).
@@ -277,6 +281,7 @@ In prebuilt mode you configure these variables (see the [configuration reference
 | `OCR_IMAGE` | `ghcr.io/romlugas/games-collection-ocr:latest` | Image of the photo-import service. Pin `:X.Y.Z` to match `IMAGE` ([section 13](#13-add-games-from-a-photo-of-spines)) |
 | `OCR_URL` | `http://ocr:8000` | Empty = photo import off ([section 13](#13-add-games-from-a-photo-of-spines)) |
 | `RAWG_API_KEY` | | Optional, secret. Can also be set in the app's Settings, and a saved key wins. No key at all = metadata lookup disabled |
+| `STEAM_API_KEY` | *(empty)* | Optional server secret for the [Steam virtual collection](#17-steam-and-the-virtual-collection) |
 | `IGDB_CLIENT_ID` | | Optional. Twitch Client ID for [IGDB images](#igdb-images). Used only with the secret |
 | `IGDB_CLIENT_SECRET` | | Optional, secret. Its Client Secret. A pair saved in Settings wins |
 | `APP_PASSWORD` | | Optional, secret. Empty = no login. Set it if exposed beyond your LAN |
@@ -314,6 +319,27 @@ Works with Portainer CE or BE on any Docker host, including a Synology NAS.
 6. Open **Containers → games-collection**. After about 20 seconds it should show as *healthy*. Then browse to `http://<nas-ip>:<HOST_PORT>`.
 
 **Updating:** **Stacks → games-collection → Editor**, click **Update the stack**, and turn on **Re-pull image and redeploy**. Your data in `DATA_PATH` is not touched. To change a setting, edit it under *Environment variables* on the same page and update the stack the same way.
+
+### Test develop on an iPad with Portainer
+
+After a push to `develop`, **Actions → Develop images** runs CI and publishes
+the app and OCR images to GHCR with the `:develop` tag for amd64 and arm64.
+Wait for **publish** to succeed before pulling both images. Deployment is manual.
+
+1. Configure access to the private GHCR packages as above. Create
+   `/volume1/docker/games-collection-dev/data` on the NAS and give the
+   stack's `PUID:PGID` write access. Keep this directory separate from production
+   so preview migrations and edits only affect test data.
+2. In Portainer, create a **new** stack named `games-collection-dev` and paste
+   [docker-compose.develop.yml](docker-compose.develop.yml) into the web editor.
+   The preview uses `DEV_DATA_PATH` and `DEV_HOST_PORT` (default `8090`).
+   Set a separate `APP_PASSWORD` and any optional RAWG or IGDB credentials
+   in the stack's environment variables. Deploy the stack.
+3. On the same LAN, open `http://<nas-ip>:8090` in Safari. The orange
+   `DEV · abc1234` badge in the top bar shows the first seven characters of
+   the Git commit built into the app. Compare it with the workflow run.
+4. For each new build, select **games-collection-dev → Editor → Update the stack**
+   with **Re-pull image and redeploy** enabled. Reload Safari and check the badge.
 
 ### With Container Manager (no build on the NAS)
 
@@ -424,7 +450,7 @@ It runs, in order: backend `npm ci`, typecheck and tests; frontend `npm ci`, typ
 
 The only requirement is Docker with buildx. The npm steps run in a `node:22-bookworm` container, so the host needs no Node.js and no C toolchain (`better-sqlite3` has no prebuilt binaries and is compiled during `npm ci`). `node_modules` and the npm cache live in named Docker volumes (`games-collection-check-*`), not in your working tree. The volume names (and the builder, if created) end with a hash of the checkout path, so two worktrees can run `scripts/check.sh` at the same time. If your default builder can't do multi-platform builds, the script creates a `games-collection-check-<hash>` builder, and stops it when it ends (its cache is kept). `scripts/check.sh --prune` removes the builders and volumes of checkouts that no longer exist (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-The same checks run on GitHub Actions (`.github/workflows/ci.yml`) on every push to `main` and `develop` and every pull request (see [CONTRIBUTING.md](CONTRIBUTING.md)). It uses Node 22 on the hosted runner and the same commands as `scripts/check.sh`, with the same multi-arch build (QEMU + buildx) and no `--push`/`--load`. It has read-only permissions, no secrets, no registry login and no deploy. Only the release workflow publishes, and only on `vX.Y.Z` tags; it reuses `ci.yml` as its first job. When you change a step in one of the two files, change it in the other.
+GitHub Actions runs the same checks with Node 22 and QEMU + buildx on pull requests and pushes to `main` and `develop`. Keep `.github/workflows/ci.yml` in sync with `scripts/check.sh`. Both `develop.yml` and `release.yml` reuse this read-only CI workflow before publishing. Pushes to `develop` publish [preview images](#test-develop-on-an-ipad-with-portainer) tagged `:develop`. The release workflow reserves version tags and `:latest` for validated `vX.Y.Z` releases.
 
 To run a single step by hand, for example the backend tests:
 
@@ -450,6 +476,7 @@ Set in `.env`:
 | Variable | Default | Purpose |
 |---|---|---|
 | `RAWG_API_KEY` | *(empty)* | Optional, secret. RAWG key; it can also be set in the app's Settings, and a saved key wins ([section 1](#1-get-a-rawg-api-key-optional)). No key at all = metadata lookup disabled, manual entry still works |
+| `STEAM_API_KEY` | *(empty)* | Optional server secret for the [Steam virtual collection](#17-steam-and-the-virtual-collection) |
 | `IGDB_CLIENT_ID` | *(empty)* | Optional. Twitch Client ID for IGDB covers and console logos. Used only when `IGDB_CLIENT_SECRET` is set too ([IGDB images](#igdb-images)) |
 | `IGDB_CLIENT_SECRET` | *(empty)* | Optional, secret. Twitch Client Secret. A pair saved in the app's Settings wins over both variables |
 | `APP_PASSWORD` | *(empty)* | Login password. Empty = no login. Set it if the app is reachable outside your LAN ([section 6](#6-reverse-proxy--https-optional)) |
@@ -578,7 +605,9 @@ Take a photo of a shelf of games and the app suggests the titles it reads on the
 
 ## 14. Link or fix the RAWG link of a game
 
-Open a game's sheet and use **Link to RAWG** (the game has no RAWG link, for example it was added by hand) or **Fix RAWG link** (it is linked to the wrong game). Both open the same RAWG search: type a title, press **Search**, pick a game, then check the before/after list and confirm. The game currently linked is tagged "Linked now" and can't be picked. If the picked RAWG game is already in your collection (for example on another platform), you get a note, but it is allowed.
+Open the **…** menu on a game's sheet. Choose **Link to RAWG** for a game added by hand or **Fix RAWG link** to correct an existing match. Search for a title, pick a game, then check the before/after list and confirm. The current match is tagged "Linked now" and can't be picked. You can still select a game already in your collection, for example on another platform.
+
+For games with a personal or IGDB cover, the banner loads the separate RAWG illustration from media.rawg.io when available. Choose **… → Refresh metadata** once to populate it for older entries. The saved cover remains available offline.
 
 - **What is replaced:** the RAWG link, release date, genres, description, the cover and, unless you choose to keep it, the title. Developer and publisher are not stored by the app, so they are not affected.
 - **What is never touched:** platform, status, rating, notes, the date you added the game, and the console link (it follows the platform).
@@ -594,7 +623,7 @@ Open a game's sheet and use **Link to RAWG** (the game has no RAWG link, for exa
 
 Optional. [IGDB](https://www.igdb.com/) is used for **images only: game covers and console logos**. RAWG stays the source of search, game details (title, release date, genres, description) and RAWG links: IGDB never changes them. It works with or without a RAWG key.
 
-- **Game covers:** open a game's sheet and use **Choose cover (IGDB)**.
+- When adding a game from **Search RAWG**, select a result and click **Choose cover (IGDB)**. Pick an image and click **Use this cover** to preview it. You can switch back to **Use RAWG cover** before adding the game. You can also choose a cover from an existing game's sheet.
 - Open a console's sheet and use **Choose logo (IGDB)** to add a secondary logo. Changing the logo preserves the hardware photo.
 - **Fill the gaps:** **Settings → IGDB images → Find missing images…** searches for games without a cover and consoles without a logo. You review the matches, and nothing is saved before you confirm.
 - **Your covers are safe:** the batch never replaces an existing image, refreshing or relinking with RAWG keeps an IGDB cover, and replacing a photo you uploaded asks for confirmation.
@@ -653,3 +682,58 @@ Since 0.11.0 a console can have a **model** (for example PS3 Slim, Game Boy Adva
 - **No migration, no new variable.** Existing games and consoles are never rewritten.
 - **Existing Xbox entries.** Entries typed `Xbox`, `Xbox 360` or `Xbox One` become listed values automatically and link to consoles with the same platform. Other spellings (`Xbox Series X`, `Genesis`, ...) stay as typed (kept as a separate first option in the Platform list, marked "(current)" for consoles) until you pick the new label (for example `Xbox Series X|S` or `Mega Drive`) in **Edit**.
 - **Nothing to change on the NAS.** Same image, both compose files and `.env` unchanged. Backing up `data/` first is still a good habit ([section 5](#5-backing-up)).
+
+## 17. Steam and the virtual collection
+
+Use **Virtual collection** (`/virtual`) for Steam titles. A physical box, a wishlist entry and a Steam license for the same title can coexist. Each keeps its own rating, status and notes. Steam never contributes to physical collection counts, console counts, Now playing, physical exports or financial estimates. Upgrading keeps every existing entry in place, including games previously entered with a digital format.
+
+### Connect one account
+
+1. Set `STEAM_API_KEY` in the server environment or the stack's environment variables and recreate the app container. Obtain the key through [Steam Web API](https://steamcommunity.com/dev/apikey). Keep it out of the browser and repository. Use the existing app password when sharing access. Like the rest of the app, everyone with access shares this library.
+2. Open **Settings → Steam**, enter the 17-digit SteamID64 and select **Test and save**. No Steam password is needed. The test reads the game count without importing. If access fails, check the key, ID and visibility of Game details to that key. The server treats an incomplete response as an error. A linked library with games or exclusions cannot switch accounts.
+3. In **Virtual collection**, choose whether to include free games you have played. After the first import, open **Steam** in the page header for import, sync, playtime totals and history. Select **Import from Steam** to review games, including those not installed locally. A new preview replaces the previous one and expires after 30 minutes. Use one tab at a time.
+4. Choose **Import**, **Skip once** or **Exclude**. Bulk actions affect every matching search result, including rows beyond the visible page. Cancelling leaves the library and exclusions unchanged. Confirm to import. **Sync history** shows the last 50 operations and lets you allow an excluded game again.
+
+### Covers and personal details
+
+With [IGDB configured](#igdb-images), the server looks up [external games](https://api-docs.igdb.com/#external-game) by Steam AppID. A unique AppID match is preselected. For missing AppIDs, the server searches for the full PC title including edition names. Select **Needs review** to check suggestions. Choose a match, search the PC catalogue manually or select **Steam only**. The progress bar shows how many games have been checked in each pass. IGDB is optional. During outages you can import and add artwork later from the virtual game page. Images load from IGDB when displayed. Missing images use the same placeholder as the physical collection.
+
+Both collections use the same shelf, list and game page design. Virtual games carry a Steam badge. Combine **Store** with title, platform, genre and status. You can sort by Steam playtime or date imported. Open a game to zoom its cover, update its status, favorite, rating and notes, or follow its Steam link. The virtual copy has its own fields and no physical purchase, photo or wishlist actions. **Delete** removes that virtual copy and its personal data after confirmation and excludes its AppID. Allowing import again restores eligibility only.
+
+### Synchronization
+
+**Sync Steam** previews new games and refreshes playtime for existing ones on confirmation. The server reads [GetOwnedGames](https://partner.steamgames.com/doc/webapi/IPlayerService#GetOwnedGames) and replaces known totals in minutes. Hidden or missing time preserves the last value. Only a reported zero counts as never played. Missing games stay in the local library. Repeating an import skips existing AppIDs. The report lists duplicates, exclusions and errors. If an individual write fails, **Retry failed games** repeats only the failed operations with your original choices. **Finish** keeps successful changes. A retry expires with the original 30-minute preview or when the server restarts. If the connection drops, refresh the library and check **Sync history** before starting again. A new import skips previous successes. Invalid source rows require a fresh Steam read. A partial sync leaves the previous success date unchanged.
+
+### Virtual statistics
+
+**Statistics** opens the physical collection by default. Switch to **Virtual collection** or bookmark `/stats?collection=virtual`. The two views keep independent totals, statuses, ratings and playtimes. A store selector appears when multiple stores are present. An identical title or ID in the physical collection has no effect on a virtual chart. There is no combined total.
+
+The virtual view counts each imported license once per store and external ID. Total and average playtime use known durations, including zero. Unknown durations are shown separately. Completed includes Completed, 100% Completed and Replaying. Both completion and never-played percentages use all virtual games in scope. Only a recorded zero counts as never played.
+
+Select a status in the ring, legend or table, a playtime range, a genre in either chart, or a rating in the chart or table to open the matching games in **Virtual collection**. Non-empty rows have keyboard links. Use Tab and Enter, click or tap. Remove individual filters using their chips or choose **Clear all**. **Not set** means no progress has been chosen, independent of playtime.
+
+**Most played** offers the top 5, 10 or 20 games with a positive duration. Rankings and highlights link to the virtual copy by store and external ID. **Back to statistics** and browser Back restore the store, period, ranking size, expanded genres, open tables and scroll position. A bookmark to a filtered list such as `/virtual?store=Steam&rating=8` also works after reloading. The physical collection ignores the virtual rating, playtime and untagged parameters.
+
+**Playtime distribution** groups games by zero minutes, under one hour, 1 to under 10 hours, 10 to under 50 hours, 50 through 100 hours, and over 100 hours. Unknown times have a separate row. Percentages include all games in the selected store or across all virtual stores.
+
+**Genres** ranks tagged games by count and by cumulative playtime. Expand either ranking with **Show all genres**. Each license counts once in each distinct genre. A multi-genre game can contribute to several bars, so adding them can exceed the library total. The report and the shelf ignore leading and trailing spaces, case and differences in Unicode composition when grouping tags. Choose **View games without a genre** to inspect missing tags in the selected store. The link appears only when there are matches. Selecting a genre removes the missing-genre filter. No metadata lookup is triggered.
+
+**Rating distribution** uses personal virtual scores from 1 to 10. The average is the sum of scores divided by the number of rated copies. Rating coverage divides that count by all copies in scope. **Collection highlights** links to the most played and highest rated virtual games. Ties are resolved by title, external ID and store. Backlog and 100% completion use explicit statuses. Library played is the share of all virtual games with positive recorded playtime, including games with unknown time in the denominator.
+
+Successful imports and manual or scheduled syncs record each reported cumulative playtime at its UTC observation time. For existing games the first known reading after upgrade establishes the baseline. A missing duration preserves the last known total without creating a sample. Removing a virtual copy also removes its samples. These readings cannot reconstruct individual sessions.
+
+### Virtual activity
+
+In **Statistics → Virtual collection**, Activity opens on the current month. Weeks start on Monday. Weeks, months and years use the browser's local time zone. The calendar and the top five use the same store filter and the same changes in cumulative playtime for currently owned virtual games. A first reading or a decrease sets a new baseline. Equal readings measure zero. A day without comparable readings has no measured duration. The period total sums nonnegative differences between consecutive samples for each game. For example, 120 → 165 → 165 → 30 → 50 minutes adds 45, then zero, skips the correction and adds 20, for 65 minutes in total.
+
+The full increase is assigned to the date of the **ending reading**, even across a week, month or year boundary. The report flags intervals starting before the period. Select a day by touch or with the arrow keys to see both timestamps. Minutes are never spread across days or interpreted as exact play sessions.
+
+Library size starts with a per-store inventory at upgrade (migration 12). Only actual additions to the collection, removals and reimports change it. These dates do not indicate purchases. Removing a game preserves the aggregate inventory history. The chart and table show daily counts for weeks and months, monthly counts for years and the latest available count for the current day or month. Physical copies and manually entered physical playtime are excluded throughout.
+
+The [virtual statistics test report](qa/virtual-stats.md) describes the simulated tablet checks, performance measurements and steps to reproduce them. The [acceptance audit for epic #188](qa/audit-188.md) maps all 67 criteria to the corresponding checks.
+
+### Automatic sync
+
+Automatic sync starts **off**. In Settings choose every six hours, daily or weekly. The running server checks once a minute, deferring while a preview is active. Scheduled runs add all eligible titles, including games skipped once. Exclude games you never want added. **Pause automatic sync** works even if Steam is offline. With Steam unavailable, previously imported games stay readable and editable.
+
+See the [Steam QA results](docs/qa/steam-integration.md) and [criterion-by-criterion audit in French](docs/qa/steam-audit.md).

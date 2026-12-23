@@ -121,6 +121,68 @@ const migrations: string[] = [
   CREATE INDEX idx_games_platform ON games (platform);
   CREATE INDEX idx_games_status ON games (status);
   `,
+  // 8: optional personal records, separate from metadata and the game's main cover.
+  `
+  ALTER TABLE games ADD COLUMN copy_details TEXT;
+  ALTER TABLE games ADD COLUMN playthrough TEXT;
+  ALTER TABLE games ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1));
+  ALTER TABLE games ADD COLUMN photos TEXT;
+  ALTER TABLE games ADD COLUMN backdrop_url TEXT;
+  `,
+  // 9: Steam ownership is deliberately independent of games, including wishlist entries.
+  `
+  CREATE TABLE virtual_games (
+    provider TEXT NOT NULL, appId INTEGER NOT NULL, title TEXT NOT NULL,
+    platform TEXT NOT NULL DEFAULT 'PC', format TEXT NOT NULL DEFAULT 'Digital',
+    minutes INTEGER, imported INTEGER NOT NULL, synced INTEGER NOT NULL,
+    metadata TEXT, progress TEXT, rating INTEGER, notes TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY(provider, appId)
+  );
+  CREATE TABLE steam_settings (
+    id INTEGER PRIMARY KEY CHECK(id=1), steamId TEXT NOT NULL DEFAULT '',
+    free INTEGER NOT NULL DEFAULT 0, hours INTEGER NOT NULL DEFAULT 0,
+    lastSuccess INTEGER, nextRun INTEGER
+  );
+  INSERT INTO steam_settings(id) VALUES(1);
+  CREATE TABLE steam_exclusions (appId INTEGER PRIMARY KEY, title TEXT NOT NULL);
+  CREATE TABLE steam_history (
+    id INTEGER PRIMARY KEY, at INTEGER NOT NULL, triggerType TEXT NOT NULL,
+    added INTEGER NOT NULL, updated INTEGER NOT NULL, skipped INTEGER NOT NULL,
+    errors INTEGER NOT NULL, message TEXT NOT NULL
+  );
+  `,
+  // 10: favorites belong to the virtual copy, independently of physical games.
+  `ALTER TABLE virtual_games ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1));`,
+  // 11: snapshots are independent of the last 50 Steam reports. No historical backfill.
+  `CREATE TABLE virtual_playtime_samples (
+    provider TEXT NOT NULL, appId INTEGER NOT NULL, observationId TEXT NOT NULL,
+    observedAt INTEGER NOT NULL, minutes INTEGER NOT NULL CHECK(minutes >= 0),
+    PRIMARY KEY(provider, appId, observationId),
+    FOREIGN KEY(provider, appId) REFERENCES virtual_games(provider, appId) ON DELETE CASCADE
+  ) WITHOUT ROWID;
+  CREATE INDEX virtual_playtime_by_date ON virtual_playtime_samples(provider, appId, observedAt);`,
+  // 12: keep aggregate ownership changes even after a virtual copy is removed.
+  `CREATE TABLE virtual_library_changes (
+    provider TEXT NOT NULL, at INTEGER NOT NULL,
+    initial INTEGER NOT NULL DEFAULT 0, added INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(provider, at)
+  ) WITHOUT ROWID;
+  INSERT INTO virtual_library_changes(provider, at, initial)
+    SELECT provider, round(unixepoch('subsec') * 1000), COUNT(*) FROM virtual_games GROUP BY provider;
+  INSERT INTO virtual_library_changes(provider, at)
+    SELECT 'Steam', round(unixepoch('subsec') * 1000)
+    WHERE NOT EXISTS (SELECT 1 FROM virtual_library_changes WHERE provider='Steam');
+
+  CREATE TRIGGER virtual_library_add AFTER INSERT ON virtual_games BEGIN
+    INSERT INTO virtual_library_changes(provider, at, added)
+      VALUES (NEW.provider, round(unixepoch('subsec') * 1000), 1)
+      ON CONFLICT(provider, at) DO UPDATE SET added=added+1;
+  END;
+  CREATE TRIGGER virtual_library_remove AFTER DELETE ON virtual_games BEGIN
+    INSERT INTO virtual_library_changes(provider, at, removed)
+      VALUES (OLD.provider, round(unixepoch('subsec') * 1000), 1)
+      ON CONFLICT(provider, at) DO UPDATE SET removed=removed+1;
+  END;`,
 ];
 
 /** Applies the pending migrations. `target` stops earlier (tests build old databases with it). */

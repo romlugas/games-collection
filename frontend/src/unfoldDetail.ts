@@ -45,8 +45,7 @@ export function unfoldDetail(
   const heading = hero.querySelector(hardware ? ':scope > div:last-child' : '.game-heading');
   const content = panel.node.querySelector(hardware ? '.cdetail-grid' : '.game-content');
   const landscape = hero.querySelector<HTMLElement>('.game-landscape');
-  const artWidth = landscape?.offsetWidth || banner.width;
-  const artHeight = landscape?.offsetHeight || banner.height;
+  const artWidth = landscape?.getBoundingClientRect().width || banner.width;
   const duration = opening ? 450 : 333;
   let artwork: HTMLElement | SVGSVGElement | undefined;
   const animations: Animation[] = [];
@@ -164,9 +163,11 @@ export function unfoldDetail(
     }));
     // Counter-scale the artwork and text so the changing panel never stretches them.
     animate(landscape, ({ sx, bannerScale, settle }) => {
-      const zoom = Math.max(sx * mix(banner.width / artWidth, 1, settle), bannerScale * banner.height / artHeight)
+      // Keep object-fit on its final box. Cancel both parent scales around the
+      // image's focal point, ending at identity before the animations are removed.
+      const zoom = Math.max(sx * mix(banner.width / artWidth, 1, settle), bannerScale)
         * (1 + .24 * (1 - settle));
-      return { transform: 'translateY(-43%) scale(' + zoom / sx + ',' + zoom / bannerScale + ')' };
+      return { transform: transform(0, 0, zoom / sx, zoom / bannerScale) };
     });
     animate(heading, ({ p, sx, bannerScale }) => {
       const scaleX = hardware ? 1 : 1 / sx;
