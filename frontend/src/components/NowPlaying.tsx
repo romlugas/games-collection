@@ -1,3 +1,4 @@
+import { useReadOnly } from '../offline/device';
 import { shelfKey, type DisplayGame } from '../steam';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useFlipList } from '../useMotion';
@@ -27,6 +28,7 @@ export function NowPlaying({
   onOpen: (g: Game) => void;
   onDone: (g: Game) => void;
 }) {
+  const readOnly = useReadOnly();
   const key = virtual ? 'gc.virtual.nowPlaying.hidden' : HIDE_KEY;
   const [hidden, setHidden] = useState(() => readHidden(key));
   const row = useRef<HTMLDivElement>(null);
@@ -111,7 +113,7 @@ export function NowPlaying({
                 <h3 className="card-title" title={g.title}>{g.title}</h3>
                 <span className="np-progress">{g.progress === 'replaying' ? 'Replaying · ' : ''}Updated {timeAgo(g.updatedAt)}</span>
               </div>
-              {(!virtual || g.store === 'Steam') && <button type="button" className="btn btn-sm" aria-label={`Done · Mark ${g.title} as completed`} onClick={() => onDone(g)}>
+              {!readOnly && (!virtual || g.store === 'Steam') && <button type="button" className="btn btn-sm" aria-label={`Done · Mark ${g.title} as completed`} onClick={() => onDone(g)}>
                 <Icon name="check" className="icon-sm" />
                 <span className="btn-text">Done</span>
               </button>}

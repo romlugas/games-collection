@@ -1,3 +1,4 @@
+import { useLocalCopy } from '../offline/device';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { request } from '../api';
 import { readPeriod, selectPeriod, type Activity } from '../activityModel';
@@ -44,13 +45,17 @@ export default function VirtualStatistics({ store, navigate: goTo }: { store?: s
     rememberReport();
     goTo(url);
   }
-  const [period, setPeriod] = useState(readPeriod);
+  const copy = useLocalCopy();
+  const [period, setPeriod] = useState(() => copy?.period ?? readPeriod());
   const { from, to } = period;
-  const [snapshot, setSnapshot] = useState<VirtualStats & { activity?: Activity }>();
+  const [snapshot, setSnapshot] = useState<(VirtualStats & { activity?: Activity }) | undefined>(
+    () => copy?.reports.find(report => report.store === store)?.stats,
+  );
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (copy) return;
     const params = new URLSearchParams({ from: String(from), to: String(to) });
     if (store) params.set('store', store);
     const url = '/api/virtual/stats?' + params;
@@ -75,12 +80,14 @@ export default function VirtualStatistics({ store, navigate: goTo }: { store?: s
     // Refresh on return and pick up scheduled syncs while this view stays open.
     const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 60_000);
     window.addEventListener('focus', refresh);
+    window.addEventListener('atlas:refresh', refresh);
     return () => {
       controller?.abort();
       window.clearInterval(timer);
       window.removeEventListener('focus', refresh);
+      window.removeEventListener('atlas:refresh', refresh);
     };
-  }, [store, attempt, from, to]);
+  }, [store, attempt, from, to, copy]);
 
   const ready = !!snapshot;
   useLayoutEffect(() => {
@@ -97,6 +104,7 @@ export default function VirtualStatistics({ store, navigate: goTo }: { store?: s
       }}>Try again</button>
     </Banner>
   );
+  if (copy && !snapshot) return <p>No saved report for this store. <button className="btn" onClick={() => navigate(statsUrl())}>Show all stores</button></p>;
   if (!snapshot) return <SkeletonGrid label="Loading virtual statistics" count={4} />;
 
   const { stores, totals, covers } = snapshot;
@@ -151,7 +159,7 @@ export default function VirtualStatistics({ store, navigate: goTo }: { store?: s
           <Share label="Completed" count={completed} owned={owned} note="Includes 100% Completed and Replaying" />
           <Share label="Never played" count={unplayed} owned={owned} note="Only games with zero minutes recorded" />
         </>}
-        <ActivityPanel period={period} data={snapshot.activity} navigate={navigate}
+        <ActivityPanel readOnly={!!copy} period={period} data={snapshot.activity} navigate={navigate}
           onChange={next => { selectPeriod(next); setPeriod(next); }} />
         {owned > 0 ? <>
           <VirtualCharts data={snapshot} owned={owned} store={store} navigate={navigate} />

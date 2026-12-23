@@ -30,17 +30,11 @@
 .login-cover {
   background: #18182b url('./dusk.svg') center bottom / 100% auto no-repeat;
   min-height: 468px;
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 16px;
   padding: clamp(32px, 4vw, 42px);
-  color: #fffaf0;
-  font: 700 clamp(42px, 5vw, 54px)/.99 var(--ss-font);
-  letter-spacing: -.05em;
+  color: #f5f7fb;
 }
-.login-cover span { max-width: 9ch; }
-.login-cover .product-mark { color: #faf6f0; --ss-gold: #edc47a; }
+.login-brand { display: flex; align-items: center; gap: 9px; }
+.login-brand .product-mark { color: inherit; }
 .login-card {
   display: grid;
   align-content: center;
@@ -77,7 +71,6 @@
 .login-hint p { color: var(--muted); overflow-wrap: anywhere; }
 .login-hint code { color: var(--text); font-size: 13px; }
 .boot-main { display: grid; justify-items: center; text-align: center; gap: 20px; max-width: 400px; }
-.boot-main h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.1; }
 .boot-status, .boot-error p { color: var(--muted); }
 .boot-error { display: grid; gap: 22px; background: var(--surface); padding: 24px; border: 1px solid var(--border); border-radius: var(--ss-radius-panel); }
 .boot-error h2 { font-size: 20px; margin-bottom: 8px; }
@@ -93,23 +86,22 @@
     height: clamp(120px, 38vw, 172px);
     padding: 20px;
     background-position: center 72%;
-    background-image: linear-gradient(90deg, #17162deb, transparent 80%), url('./dusk.svg');
+    background-image: linear-gradient(90deg, #17162deb, #17162da6 165px, transparent 82%), url('./dusk.svg');
     background-size: cover, 100% auto;
-    font-size: clamp(22px, 6.8vw, 30px);
-    justify-content: center;
-    gap: 10px;
+    display: flex;
+    align-items: center;
   }
-  .login-cover .product-mark { height: 38px; width: 38px; }
+  .login-brand { gap: 6px; }
+  .login-brand .product-mark { height: 48px; width: 48px; }
+  .login-brand .atlas-wordmark { height: 16px; }
   .login-card { padding: 24px clamp(18px, 6vw, 32px) 16px; gap: 18px; }
   .login-h { font-size: 29px; }
   .login-sub { font-size: 14px; }
 }
 @media (max-height: 500px) and (max-width: 760px) {
-  .login-cover { flex-direction: row; align-items: center; font-size: 21px; height: 60px; padding: 10px; background-position: center 62%; }
-  .login-cover span { max-width: none; }
+  .login-cover { height: 60px; padding: 6px 10px; background-position: center 62%; }
 }
 @media (forced-colors: active) {
   .login-cover { background: Canvas; color: CanvasText; }
-  .login-cover .product-mark { color: CanvasText; --ss-gold: CanvasText; }
   .login-main, .login .ss-btn { border: 1px solid ButtonText; }
 }

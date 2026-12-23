@@ -1,4 +1,4 @@
-# Games Collection — Architecture & Task Breakdown
+# Atlas — Architecture & Task Breakdown
 
 Self-hosted video game collection manager running on a Synology NAS (DSM 7, Container Manager) via Docker Compose. Runs on x86_64 and ARM64.
 
@@ -422,6 +422,14 @@ Board request [ROM-179](/ROM/issues/ROM-179) (Dec 9, 2026), target release 0.12.
 - **Existing data:** nothing is rewritten, no migration. Stored `Xbox`, `Xbox 360`, `Xbox One` become listed values and link to consoles of the same label (ADR-16). Other spellings (`Xbox Series X` from the old prefill, `Genesis`, ...) stay free values shown as "<value> (current)" until the user picks a label.
 - **Deployment:** same image, volume and env variables.
 - **Work:** BE [ROM-180](/ROM/issues/ROM-180) and FE [ROM-181](/ROM/issues/ROM-181) in parallel (different folders) → DO README [ROM-182](/ROM/issues/ROM-182) and QA `qa/` checks [ROM-183](/ROM/issues/ROM-183) → CTO cut `release/0.12.0` → QA regression pass → board yes on ROM-179.
+
+### ADR-22 — Installable Atlas with a trusted-device read-only copy
+
+The production Vite build generates a manifest and a Workbox service worker. It precaches public build files including the lazy statistics module, fonts and the console catalogue artwork. Navigation fallback is restricted to the SPA routes. No API responses, credentials or protected cover requests enter the service worker cache. Updates wait for a reload prompt or for existing clients to close.
+
+The NAS remains authoritative. After the ADR-5 session check, the user can opt in per browser profile. Dexie commits the lists and reports together to IndexedDB, then stores resized thumbnails in small batches keyed by the immutable source URL. The size estimate covers the serialized records and image bytes. Device consent is a revocable local preference, never an authentication token. Clearing or signing out removes it before clearing IndexedDB so a late download cannot restore the copy.
+
+Only a transport failure, timeout or unavailable gateway permits fallback. A denied session invalidates the copy. During offline browsing the API client allows only the session probe. The physical query runs against the saved data, virtual filters use the existing shelf model, and editing controls are unavailable. Startup, foreground, connectivity changes, successful mutations and manual sync refresh the device. While offline and visible, a periodic probe also detects the return of a NAS on an otherwise working network. There is no write queue or schema change on the server.
 
 ## Work plan (from [ROM-27](/ROM/issues/ROM-27))
 

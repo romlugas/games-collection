@@ -1,3 +1,4 @@
+import { OfflineStatus } from './OfflineSettings';
 import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { NavigationContext, useNavigationSetting } from '../navigation';
 import type { ThemeMode } from '../theme';
@@ -5,7 +6,7 @@ import { Icon, type IconName } from '../icons';
 import { AddMenu, type AddKind } from './AddMenu';
 import type { RoutePath } from '../url';
 import type { UpdateBadge as Badge } from '../updateModel';
-import { ProductMark } from './ProductMark';
+import { AppMark, AtlasWordmark } from './Brand';
 import { UpdateBadge } from './UpdateBadge';
 import { useCardHalo } from '../useCardHalo';
 
@@ -232,8 +233,8 @@ function MoreMenu({ version, badge, onDismissUpdate }: {
             <>
               {badge && <hr />}
               <p className="app-version" tabIndex={-1}>
-                <ProductMark size={28} />
-                <span><span className="sr-only">App version </span>Games Collection v{version}</span>
+                <AppMark size={28} />
+                <span><span className="sr-only">App version </span><AtlasWordmark height={10} /> v{version}</span>
               </p>
             </>
           )}
@@ -304,8 +305,8 @@ export function Shell({
       <aside className="sidebar" aria-label="Navigation"
         onPointerOver={trackSidebarPointer} onPointerMove={trackSidebarPointer}>
         <NavLink path="/" current={null} onNavigate={onNavigate} className="brand">
-          <ProductMark size={38} />
-          <span className="brand-title nav-label">Games Collection</span>
+          <AppMark size={38} />
+          <span className="brand-title nav-label"><AtlasWordmark height={13} /></span>
         </NavLink>
         <Destinations path={path} onNavigate={onNavigate} counts={counts} />
         <div className="sidebar-foot vfoot">
@@ -323,6 +324,10 @@ export function Shell({
             value={onSubmitSearch ? '' : q} onChange={onSearch} onSubmit={onSubmitSearch}
             noun={onSubmitSearch ? 'games' : searchNoun} />
           <span className="spacer" />
+          <OfflineStatus onOpen={() => {
+            if (path !== '/settings') onNavigate('/settings');
+            requestAnimationFrame(() => document.getElementById('offline-heading')?.focus());
+          }} />
           {import.meta.env.VITE_DEVELOP_SHA && (
             <span className="develop-badge" title={import.meta.env.VITE_DEVELOP_SHA}>
               DEV · {import.meta.env.VITE_DEVELOP_SHA.slice(0, 7)}

@@ -136,17 +136,14 @@ it('searches from settings on submit and respects a modal focus trap', () => {
   expect(document.activeElement).toBe(close);
 });
 
-it('keeps the Games Collection link named and the two Saturne masks independent', () => {
+it('names the home link and mobile version after Atlas and keeps both marks decorative', () => {
   const { props, rerender } = setup();
   rerender(<Shell {...props} path="/" version="0.12.0" />);
-  const home = screen.getByRole('link', {name:'Games Collection'});
+  const home = screen.getByRole('link', {name:'Atlas'});
   fireEvent.click(screen.getByRole('button', {name:'More'}));
-  const rail = home.querySelector('svg.product-mark')!;
-  const menu = document.querySelector('#more-panel svg.product-mark')!;
-  for (const mark of [rail,menu]) {
-    expect(mark.getAttribute('aria-hidden')).toBe('true');
-    const id = mark.querySelector('mask')!.id;
-    expect(mark.querySelector('g[mask]')!.getAttribute('mask')).toBe(`url(#${id})`);
-  }
-  expect(rail.querySelector('mask')!.id).not.toBe(menu.querySelector('mask')!.id);
+  const menu = document.querySelector('#more-panel')!;
+  expect(menu.textContent).toContain('Atlas v0.12.0');
+  const mark = 'svg.product-mark[aria-hidden="true"]';
+  expect(home.querySelector(mark)).toBeTruthy();
+  expect(menu.querySelector(mark)).toBeTruthy();
 });

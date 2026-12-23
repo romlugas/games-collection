@@ -1,3 +1,4 @@
+import { useReadOnly } from '../offline/device';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { duration, saveSteamGame, shelfGame, steam, type Metadata, type VirtualGame } from '../steam';
 import { ApiError, deleteCover, deleteGame, getGame, setGamePhoto, pickGameCover, refreshMetadata, updateGame, uploadCover } from '../api';
@@ -12,7 +13,7 @@ import { EditHeading, Modal } from './Modal';
 import { RawgSearch } from './RawgSearch';
 import { RatingEditor } from './RatingEditor';
 import { PersonalSection } from './GamePersonal';
-import { ActionMenu, ShelfCover, StatusChoice } from './ShelfParts';
+import { ActionMenu, Rating, ShelfCover, StatusChoice } from './ShelfParts';
 import { useToast } from './Toast';
 import { consoleName, modelOrder, playsOn } from '../consoleModel';
 import { isPcPlatform } from '../platformList';
@@ -78,6 +79,7 @@ export function GameDetail({
   /** ADR-19: IGDB credentials are in force. */
   igdbEnabled?: boolean;
 }) {
+  const readOnly = useReadOnly();
   const showToast = useToast();
   const [game, setGame] = useState<Game | null>(initial ?? null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -106,7 +108,7 @@ export function GameDetail({
   // A slow initial read must not undo changes made while it was in flight.
   const revision = useRef(0);
   const load = useCallback(() => {
-    if (virtual) return;
+    if (virtual || readOnly) return;
     const started = revision.current;
     setLoadError(null);
     let live = true;
@@ -121,7 +123,7 @@ export function GameDetail({
     return () => {
       live = false;
     };
-  }, [id, virtual]);
+  }, [id, virtual, readOnly]);
   useEffect(load, [load]);
 
   // Move focus to the title when the screen opens, like a page change.
@@ -183,7 +185,7 @@ export function GameDetail({
           <Icon name="chevron-left" className="icon-sm" />
           {backLabel}
         </button>
-        {loadError ? (
+        {readOnly ? <p>This game isn’t in your offline copy.</p> : loadError ? (
           <>
             <p className="form-error">Couldn’t load this game: {loadError}</p>
             <button type="button" className="btn" onClick={load}>
@@ -266,7 +268,7 @@ export function GameDetail({
           <Icon name="chevron-left" className="icon-sm" />
           {backLabel}
         </button>
-        <div className="game-tools">
+        {!readOnly && <div className="game-tools">
           <button ref={editButton} type="button" className="btn btn-primary" disabled={personal.disabled} onClick={() => {
             editBase.current = toFormValues(game);
             setEditing(true);
@@ -279,7 +281,7 @@ export function GameDetail({
             ...(metadataEnabled ? [{ label: game.rawgId == null ? 'Link to RAWG' : 'Fix RAWG link', onClick: () => setLinking(true) }] : []),
             { label: 'Delete', onClick: () => setConfirming(true) },
           ]} />
-        </div>
+        </div>}
       </div>
       {busy === 'refresh' && <p role="status">Refreshing metadata…</p>}
       <article className="detail-page game-page" aria-labelledby="gd-title">
@@ -297,7 +299,7 @@ export function GameDetail({
                 <ShelfCover game={game} />
               </button>
             ) : <ShelfCover game={game} />}
-            {igdbEnabled && (
+            {!readOnly && igdbEnabled && (
               <button ref={coverButton} type="button" className="poster-change" aria-label="Choose cover (IGDB)"
                 title="Choose cover (IGDB)" disabled={personal.disabled} onClick={() => setChoosingCover(true)}>
                 <Icon name="image" className="icon-sm" /><span>Choose cover</span>
@@ -333,7 +335,12 @@ export function GameDetail({
           </div>
         </header>
         <div className="game-quick">
-          {game.status === 'owned' ? <>
+          {readOnly ? <>
+            <StatusChoice status={game.status} />
+            {game.progress && <StatusChoice status={game.progress} />}
+            <Rating rating={game.rating} showNumber />
+            {game.favorite && <span className="chip chip-static"><Icon name="heart" />Favorite</span>}
+          </> : game.status === 'owned' ? <>
             {virtual ? <span className="game-choice"><StatusChoice status="owned" /></span> : <label className="game-choice">
               <StatusChoice status={game.status} /><Icon name="chevron-down" className="icon-sm" />
               <select aria-label="Collection" value={game.status} disabled={!!busy}
@@ -364,9 +371,9 @@ export function GameDetail({
               setAnnounce('Added to collection');
             }}><Icon name="plus" className="icon-sm" /> Add to collection</button>
           </>}
-          <button type="button" className="icon-btn game-favorite" aria-label="Favorite" aria-pressed={!!game.favorite}
+          {!readOnly && <button type="button" className="icon-btn game-favorite" aria-label="Favorite" aria-pressed={!!game.favorite}
             title={game.favorite ? 'Remove from favorites' : 'Add to favorites'} disabled={!!busy}
-            onClick={() => save({ favorite: !game.favorite })}><Icon name="heart" /></button>
+            onClick={() => save({ favorite: !game.favorite })}><Icon name="heart" /></button>}
         </div>
         <div className="game-content">
           <div className="detail-main">
@@ -381,7 +388,7 @@ export function GameDetail({
             <section className="detail-block" aria-labelledby="nt-h">
               <h2 id="nt-h" className="block-h">
                 Notes
-                {!editingNotes && (
+                {!readOnly && !editingNotes && (
                   <button
                     ref={notesButton}
                     type="button"
@@ -498,9 +505,9 @@ export function GameDetail({
                   <div><dt>AppID</dt><dd>{game.id}</dd></div>
                   <div><dt>Last synced</dt><dd>{new Date(virtual.copy.synced).toLocaleString()}</dd></div>
                 </dl>
-                <a className="btn btn-ghost btn-sm" href={'https://store.steampowered.com/app/'+game.id+'/'} target="_blank" rel="noreferrer">
+                {!readOnly && <a className="btn btn-ghost btn-sm" href={'https://store.steampowered.com/app/'+game.id+'/'} target="_blank" rel="noreferrer">
                   <Icon name="link" className="icon-sm" />View on Steam
-                </a>
+                </a>}
               </section>
             ) : <PersonalSection section="copyDetails" {...personal} />}
             {consolesLoaded && !isPcPlatform(game.platform) && (() => {
@@ -527,7 +534,7 @@ export function GameDetail({
                     ) : (
                       <p className="none">
                         No {game.platform} console in your collection.{' '}
-                        <button type="button" className="link-btn" onClick={() => onAddConsole?.(game.platform)}>Add a console</button>
+                        {!readOnly && <button type="button" className="link-btn" onClick={() => onAddConsole?.(game.platform)}>Add a console</button>}
                       </p>
                     )}
                   </div>
