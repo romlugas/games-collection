@@ -51,11 +51,33 @@ it('limits new filters to the virtual shelf and lets the user remove or combine 
   expect(buildUrl('/', { ...filters, genre: [] }, null)).toBe('/');
 });
 
+it('keeps normalized genre and untagged counts in sync with the virtual report', () => {
+  const copy = (genres: string[]) => shelfGame({
+    appId: 1, title: 'Aurora', platform: 'PC', minutes: 0, provider: 'Steam',
+    progress: null, imported: 1, synced: 1, rating: null, notes: '',
+    metadata: { title: 'Aurora', genres, year: null, cover: null, igdbId: 1 },
+  });
+  const tagged = copy(['Épopée', ' épopée ', 'E\u0301pope\u0301e']);
+  const missing = copy(['\t']);
+  expect(tagged.genres).toEqual(['Épopée']);
+  const url = buildUrl('/virtual', { ...DEFAULT_FILTERS, store: 'Steam', untagged: true }, null);
+  history.replaceState(null, '', url);
+  const filters = readUrl().filters;
+  expect(visibleSteamGames([tagged, missing, { ...missing, store: 'Other' }], filters)).toEqual([missing]);
+  expect(activeFilterCount(filters)).toBe(2);
+  expect(activeChips(filters, STATUS_LABELS).map(c => c.label)).toContain('No genre');
+  expect(isFiltered({ ...filters, ...clearFilters(filters) })).toBe(false);
+  history.replaceState(null, '', url + '&genre=e\u0301pope\u0301e');
+  expect(visibleSteamGames([tagged, missing], readUrl().filters)).toEqual([tagged]);
+  history.replaceState(null, '', '/?untagged=1');
+  expect(isFiltered(readUrl().filters)).toBe(false);
+});
+
 it('makes only non-empty categories actionable and keeps store and rating in both chart and table links', () => {
   const navigate = vi.fn();
   const data = {
     stores: ['Steam', 'Test Store'], totals: { owned: 1, known: 0, minutes: null, completed: 0, unplayed: 0 },
-    covers: [], byStatus: [], mostPlayed: [], byPlaytime: [{ bucket: 'unknown' as const, count: 1 }],
+    covers: [], byStatus: [{ status: 'unset' as const, count: 1 }], mostPlayed: [], byPlaytime: [{ bucket: 'unknown' as const, count: 1 }],
     byGenre: [{ genre: 'RPG', count: 1, minutes: null, known: 0 }], byRating: [{ rating: 10, count: 1 }], bestRated: null,
   };
   const props = { data, navigate, store: 'Test Store' };
@@ -63,7 +85,9 @@ it('makes only non-empty categories actionable and keeps store and rating in bot
   expect(container.querySelectorAll('.time-buckets a')).toHaveLength(1);
   expect(container.querySelectorAll('.genre-row')).toHaveLength(2);
   expect(container.querySelectorAll('.column-link')).toHaveLength(1);
-  for (const [selector, filter] of [['.column-link', 'rating=10'], ['.virtual-ratings .tbl a', 'rating=10'],
+  expect(container.querySelectorAll('.status-breakdown + .tbl a')).toHaveLength(1);
+  expect(container.querySelector('a[href*="untagged"]')).toBeNull();
+  for (const [selector, filter] of [['.status-breakdown + .tbl a', 'status=unset'], ['.column-link', 'rating=10'], ['.virtual-ratings .tbl a', 'rating=10'],
     ['.genre-row', 'genre=RPG'], ['.time-row[href]', 'playtime=unknown']]) {
     const link = container.querySelector(selector)!;
     fireEvent.click(link);

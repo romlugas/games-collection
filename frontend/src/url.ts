@@ -68,6 +68,9 @@ export function readUrl(): RouteState {
   const store = p.get('store');
   const bucket = p.get('playtime');
   const rating = p.get('rating');
+  const genre = (path === '/virtual' && p.has('tag') ? p.getAll('tag') : (p.get('genre') ?? '').split(','))
+    .map(g => path === '/virtual' ? g.trim().normalize('NFC') : g.trim())
+    .filter(Boolean);
   return {
     path: (ROUTES as readonly string[]).includes(path) ? (path as RoutePath) : null,
     ...(virtualStats && { virtualStats: true }),
@@ -81,9 +84,8 @@ export function readUrl(): RouteState {
         .split(',')
         .map(s => s === 'owned' ? 'unset' : s)
         .filter((s): s is CollectionStatus => (COLLECTION_STATUSES as readonly string[]).includes(s)),
-      genre: (path === '/virtual' && p.has('tag') ? p.getAll('tag') : (p.get('genre') ?? '').split(','))
-        .map((g) => g.trim())
-        .filter(Boolean),
+      genre,
+      ...(path === '/virtual' && !genre.length && p.get('untagged') === '1' && { untagged: true }),
       sort: path === '/virtual' && sort === 'minutes' ? 'minutes' : (SORT_FIELDS as readonly string[]).includes(sort ?? '') ? (sort as SortField) : 'title',
       order: p.get('order') === 'desc' ? 'desc' : 'asc',
       view: readStoredView(path === '/virtual'),
@@ -114,6 +116,7 @@ export function buildUrl(path: string, f: Filters, gameId: number | null, consol
   if (path === '/virtual' && f.genre.some(name => name.includes(','))) {
     for (const name of f.genre) p.append('tag', name);
   } else if (f.genre.length) p.set('genre', f.genre.join(','));
+  if (path === '/virtual' && !f.genre.length && f.untagged) p.set('untagged', '1');
   if (path === '/virtual' && f.playtime) p.set('playtime', f.playtime);
   if (path === '/virtual' && f.rating) p.set('rating', String(f.rating));
   if (f.sort !== DEFAULT_FILTERS.sort) p.set('sort', f.sort);

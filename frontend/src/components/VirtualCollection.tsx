@@ -77,7 +77,9 @@ type Props = {
   onForget: () => void;
 };
 
-export function VirtualCollection({ library, setLibrary, filters, onChange, gameId, onOpen, onForget }: Props) {
+export function VirtualCollection({ library, setLibrary, filters, onChange: changeFilters, gameId, onOpen, onForget }: Props) {
+  const onChange = (patch: Partial<Filters>) =>
+    changeFilters(filters.untagged && patch.genre?.length ? { ...patch, untagged: undefined } : patch);
   const toast = useToast();
   const [tools, showTools] = useState(false);
   const [sheet, showSheet] = useState(false);

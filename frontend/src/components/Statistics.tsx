@@ -12,9 +12,11 @@ import { EmptyState } from './States';
 const MIN_GAMES = 3;
 const share = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
 
-type ChartLinks = { href: (row: Count) => string; navigate: (url: string) => void };
+type ChartLinks<Row extends Count = Count> = { href: (row: Row) => string; navigate: (url: string) => void };
 
-function TableView({ head, rows, links }: { head: string; rows: (Count & { sub?: string })[]; links?: ChartLinks }) {
+function TableView<Row extends Count & { sub?: string }>({ head, rows, links }: {
+  head: string; rows: Row[]; links?: ChartLinks<Row>;
+}) {
   const hasUnits = rows.some(r => r.sub);
   const subject = hasUnits ? 'console platform' : head;
   return (
@@ -103,7 +105,7 @@ export function StatusPanel({ byStatus, collection, links }: {
   collection: number;
   links?: { href: (status: CollectionStatus) => string; navigate: (url: string) => void };
 }) {
-  const statusRows = byStatus.map(r => ({ label: STATUS_LABELS[r.status], count: r.count }));
+  const statusRows = byStatus.map(r => ({ status: r.status, label: STATUS_LABELS[r.status], count: r.count }));
   return (
     <section className="panel span-8" aria-labelledby="st-status">
       <div className="chart-h">
@@ -144,7 +146,8 @@ export function StatusPanel({ byStatus, collection, links }: {
           })}
         </ul>
       </div>
-      <TableView head="Status" rows={statusRows} />
+      <TableView<Count & { status: CollectionStatus }> head="Status" rows={statusRows}
+        links={links && { href: r => links.href(r.status), navigate: links.navigate }} />
     </section>
   );
 }

@@ -4,7 +4,6 @@ import { HttpError } from './errors.js';
 type Sample = { provider: string; appId: number; observedAt: number; minutes: number };
 type Interval = { start: number | null; at: number; minutes: number | null; corrections: number };
 type Change = { at: number; initial: number; added: number; removed: number };
-type Game = { title: string; coverUrl: string | null };
 type Gain = { provider: string; appId: number; minutes: number };
 
 // Keep a small set of recently viewed store/period combinations. Never reuse
@@ -40,8 +39,12 @@ export function activityReader(db: DB) {
         WHERE p.provider=g.provider AND p.appId=g.appId AND p.observedAt < @from
       ), @from)
     ORDER BY g.provider, g.appId, s.observedAt, s.observationId`);
-  const details = db.prepare(`SELECT title, json_extract(metadata, '$.cover') AS coverUrl
-    FROM virtual_games WHERE provider=? AND appId=?`);
+  // Resolve all positive gains in one query, even for a full-library sync.
+  const leaders = db.prepare(`SELECT g.provider, g.appId, g.title, json_extract(g.metadata, '$.cover') AS coverUrl,
+      json_extract(j.value, '$.minutes') AS minutes
+    FROM json_each(?) j CROSS JOIN virtual_games g
+    WHERE g.provider=json_extract(j.value, '$.provider') AND g.appId=json_extract(j.value, '$.appId')
+    ORDER BY minutes DESC, g.title COLLATE NOCASE, g.appId, g.provider LIMIT 5`);
   const changes = db.prepare(`SELECT at, SUM(initial) AS initial, SUM(added) AS added, SUM(removed) AS removed
     FROM virtual_library_changes WHERE (@store IS NULL OR provider=@store) AND at < @to
     GROUP BY at ORDER BY at`);
@@ -98,9 +101,7 @@ export function activityReader(db: DB) {
       }
       previous = sample;
     }
-    const ranking = gains.map(g => ({ ...g, ...details.get(g.provider, g.appId) as Game }))
-      .sort((a, b) => b.minutes - a.minutes || a.title.localeCompare(b.title) ||
-        a.appId - b.appId || a.provider.localeCompare(b.provider)).slice(0, 5);
+    const ranking = gains.length ? leaders.all(JSON.stringify(gains)) : [];
 
     let size = 0;
     const since = coverage.get({ store }) as number | null;

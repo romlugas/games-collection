@@ -3,6 +3,34 @@ import type { DB } from '../db.js';
 import { activityReader, cachedReport } from '../virtualActivity.js';
 import { HttpError } from '../errors.js';
 
+type GenreSource = { genres: string | null; minutes: number | null };
+
+// SQLite NOCASE only folds ASCII. Match the shelf's Unicode keys, keeping
+// the first spelling and counting each license once per distinct genre.
+function genreTotals(rows: Iterable<GenreSource>) {
+  const totals = new Map<string | null, { genre: string | null; count: number; known: number; minutes: number | null }>();
+  for (const { genres, minutes } of rows) {
+    const tags = new Map<string | null, string | null>();
+    for (const value of genres ? JSON.parse(genres) : []) {
+      if (typeof value !== 'string') continue;
+      const name = value.trim().normalize('NFC');
+      const key = name.toLowerCase();
+      if (name && !tags.has(key)) tags.set(key, name);
+    }
+    if (!tags.size) tags.set(null, null);
+    for (const [key, genre] of tags) {
+      const row = totals.get(key) ?? { genre, count: 0, known: 0, minutes: null };
+      row.count++;
+      if (minutes != null) {
+        row.known++;
+        row.minutes = (row.minutes ?? 0) + minutes;
+      }
+      totals.set(key, row);
+    }
+  }
+  return [...totals.values()].sort((a, b) => b.count - a.count || (a.genre ?? '').localeCompare(b.genre ?? '', 'en'));
+}
+
 export function registerVirtualStats(app: FastifyInstance, db: DB) {
   // virtual_games has exactly one row per (provider, appId), including across pages.
   const activity = activityReader(db);
@@ -32,15 +60,9 @@ export function registerVirtualStats(app: FastifyInstance, db: DB) {
     ${scope} AND minutes > 0
     ORDER BY minutes DESC, title COLLATE NOCASE, appId, provider LIMIT 20`);
 
-  // Keep a null genre for untagged copies. Deduplicate within each license before summing.
-  const byGenre = db.prepare(`WITH tagged AS (
-    SELECT DISTINCT g.provider, g.appId, g.minutes, trim(j.value) COLLATE NOCASE AS genre
-    FROM (SELECT provider, appId, minutes, metadata ${scope}) AS g
-    LEFT JOIN json_each(g.metadata, '$.genres') AS j
-      ON j.type = 'text' AND trim(j.value) <> ''
-  )
-  SELECT genre, COUNT(*) AS count, COUNT(minutes) AS known, SUM(minutes) AS minutes
-  FROM tagged GROUP BY genre ORDER BY count DESC, genre COLLATE NOCASE`);
+  const byGenre = db.prepare(`SELECT minutes,
+    CASE WHEN json_type(metadata, '$.genres') = 'array' THEN json_extract(metadata, '$.genres') END AS genres
+    ${scope} ORDER BY provider, appId`);
   const byRating = db.prepare(`SELECT rating, COUNT(*) AS count
     ${scope} AND rating BETWEEN 1 AND 10 GROUP BY rating ORDER BY rating`);
   const bestRated = db.prepare(`SELECT provider, appId, title, rating, json_extract(metadata, '$.cover') AS coverUrl
@@ -57,7 +79,7 @@ export function registerVirtualStats(app: FastifyInstance, db: DB) {
       byStatus: byStatus.all(params),
       byPlaytime: byPlaytime.all(params),
       mostPlayed: mostPlayed.all(params),
-      byGenre: byGenre.all(params),
+      byGenre: genreTotals(byGenre.iterate(params) as Iterable<GenreSource>),
       byRating: byRating.all(params),
       bestRated: bestRated.get(params) ?? null,
     };

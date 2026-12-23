@@ -105,7 +105,7 @@ export function genreOptions(genres: Facets['genres'], selected: string[]): Face
 }
 
 /** Number of selected filter values (search excluded): the badge on the phone "Filters" button. */
-export const activeFilterCount = (f: Filters) => [f.store, f.platform, f.playtime, f.rating].filter(Boolean).length + f.status.length + f.genre.length;
+export const activeFilterCount = (f: Filters) => [f.store, f.platform, f.untagged, f.playtime, f.rating].filter(Boolean).length + f.status.length + f.genre.length;
 
 export interface FilterChip {
   key: string;
@@ -125,6 +125,9 @@ export function activeChips(f: Filters, statusLabels: Record<CollectionStatus, s
       removeLabel: `Remove filter Status: ${statusLabels[s]}`,
       patch: { status: f.status.filter((x) => x !== s) },
     });
+  if (f.untagged) chips.push({
+    key: 'untagged', label: 'No genre', removeLabel: 'Remove filter No genre', patch: { untagged: undefined },
+  });
   if (f.playtime) {
     const label = 'Playtime · ' + playtimeLabels[f.playtime];
     chips.push({ key: 'playtime', label, removeLabel: 'Remove filter ' + label, patch: { playtime: undefined } });
@@ -152,6 +155,7 @@ export const CLEAR_ALL: Partial<Filters> = { q: '', platform: '', status: [], ge
 export const clearFilters = (filters: Filters): Partial<Filters> => ({
   ...CLEAR_ALL,
   ...(filters.store && { store: '' }),
+  ...(filters.untagged && { untagged: undefined }),
   ...(filters.playtime && { playtime: undefined }),
   ...(filters.rating && { rating: undefined }),
 });

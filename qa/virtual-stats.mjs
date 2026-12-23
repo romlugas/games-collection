@@ -13,7 +13,76 @@ const browser = safari ? await webkit.launch() : await chromium.launch({ channel
 const dir = await mkdtemp(path.join(tmpdir(), 'gc-virtual-stats-'));
 const out = 'qa/out/virtual-stats';
 const db = openDatabase(':memory:');
-const app = await buildApp({ db, dataDir: dir, staticDir: path.resolve('frontend/dist') });
+const games = [45, 30, 0, null].map((minutes, i) => ({
+  appId: i + 1, title: i ? 'Digital ' + i : 'Aurora', minutes,
+}));
+const provider = { library: async () => ({ games, invalid: 0, duplicates: 0 }) };
+const app = await buildApp({ db, dataDir: dir, staticDir: path.resolve('frontend/dist'), steam: { provider } });
+
+// Exercise real routes and compare rendered indicators as well as the complete history.
+async function checkIndependence(origin) {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  page.setDefaultTimeout(7500);
+  await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  const api = async (url, method = 'GET', payload) => {
+    const res = await app.inject({ url, method, payload });
+    assert.equal(res.statusCode, 200, url + ' ' + res.body.slice(0, 150));
+    return res.json();
+  };
+  const rendered = async (virtual = false) => {
+    await page.goto(origin + '/stats' + (virtual ? '?collection=virtual' : ''));
+    await page.locator(virtual ? '.virtual-stats .hero-num' : '.stats:not(.virtual-stats) .hero-num').first().waitFor();
+    return page.locator('.stats .panel').allTextContents();
+  };
+  const sync = async sync => {
+    const { token } = await api('/api/steam/preview', 'POST', { sync, free: true });
+    const result = await api('/api/steam/import', 'POST', {
+      token, include: sync ? [] : [1, 2, 3, 4], exclude: [],
+    });
+    assert.equal(result.added, sync ? 0 : 4);
+  };
+
+  await api('/api/games/1', 'PATCH', { playthrough: { minutes: 9000 }, copyDetails: { value: 4500 } });
+  const physical = await rendered();
+  assert.ok(physical.length > 3);
+  await page.getByRole('button', { name: 'Virtual collection', exact: true }).click();
+  await page.getByText('Your virtual collection is empty', { exact: true }).waitFor();
+  assert.equal(await page.locator('.stats .hero-num').count(), 0);
+  await page.goBack();
+  await page.locator('.stats .hero-num').first().waitFor();
+  assert.deepEqual(await page.locator('.stats .panel').allTextContents(), physical);
+  await page.goForward();
+  await page.getByText('Your virtual collection is empty', { exact: true }).waitFor();
+
+  const now = Date.now();
+  const report = '/api/virtual/stats?from=' + (now - 60000) + '&to=' + (now + 86400000);
+  await api('/api/steam/settings', 'PUT', { steamId: '76561198000000000', hours: 0, free: false });
+  await sync(false);
+  assert.deepEqual(await rendered(), physical);
+  for (const [id, progress, rating] of [[1, 'playing', 6], [2, 'completed', 8], [3, 'completed-100', null]]) {
+    await api('/api/steam/games/' + id, 'PATCH', { progress, rating, notes: 'Steam' });
+  }
+  assert.deepEqual(await rendered(), physical);
+  games[0].minutes = 90;
+  for (let i = 0; i < 2; i++) {
+    await sync(true);
+    assert.deepEqual(await rendered(), physical);
+  }
+  const reference = await api(report);
+  assert.deepEqual(reference.totals, { owned: 4, minutes: 120, known: 3, unplayed: 1, completed: 2 });
+  assert.deepEqual(reference.activity.intervals.map(row => row.minutes), [null, 45, 0]);
+  assert.equal(reference.activity.library.points.at(-1).size, 4);
+  assert.equal(reference.mostPlayed[0].minutes, 90);
+  assert.equal(reference.bestRated.rating, 8);
+  const virtual = await rendered(true);
+  assert.ok(virtual.length > 3);
+  await api('/api/games/1', 'PATCH', { rating: 2, progress: 'backlog', playthrough: { minutes: 12000 } });
+  assert.notDeepEqual(await rendered(), physical);
+  assert.deepEqual(await api(report), reference);
+  assert.deepEqual(await rendered(true), virtual);
+  await page.close();
+  console.log(engine + ' isolation passed: 4 games, 120 min, baseline / +45 / 0, both reports independent');
+}
 try {
   await mkdir(out, { recursive: true });
   const origin = await app.listen({ host: '127.0.0.1', port: 0 });
@@ -22,6 +91,7 @@ try {
       payload: { title, platform: 'PC', status: 'owned', rating: 10, progress: 'completed' } });
     assert.equal(res.statusCode, 201);
   }
+  await checkIndependence(origin);
   const jan = day => new Date(2025, 0, day, 12).getTime();
   const insert = db.prepare(`INSERT INTO virtual_games(provider,appId,title,minutes,imported,synced,metadata,progress,rating)
     VALUES(?,?,?,?,?,?,?,?,?)`);
@@ -33,7 +103,7 @@ try {
       const title = id === 1 ? 'Aurora' : id === 2 ? 'SuperLongTitle'.repeat(10) : 'Library game ' + i;
       const minutes = id === 1 ? 0 : id === 2 ? 9876543 : id === 3 ? null : id * 3;
       insert.run(other ? 'Test Store' : 'Steam', id, title, minutes, jan(0), jan(31),
-        JSON.stringify({ genres: [genres[(id - 1) % genres.length]], cover: null }),
+        JSON.stringify({ genres: id === 3 ? [] : [genres[(id - 1) % genres.length]], cover: null }),
         id === 1 ? 'playing' : 'backlog', id % 4 === 0 ? null : id === 1 ? 10 : 8);
     }
     const sample = db.prepare(`INSERT INTO virtual_playtime_samples
@@ -144,10 +214,22 @@ try {
       if (!touch) assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('href')), await link.getAttribute('href'));
     };
     await drill(page.locator('.genre-row[href*="tag="]').first(), 'tag', 'Adventure, RPG', 562);
+    await drill(page.locator('.virtual-genres a[href*="untagged=1"]'), 'untagged', '1', 1);
     await drill(page.locator('.column-link[href*="rating=10"]'), 'rating', '10', 1);
     await drill(page.locator('.time-row[href*="playtime=unknown"]'), 'playtime', 'unknown', 1);
     await drill(page.locator('.time-row[href*="playtime=zero"]'), 'playtime', 'zero', 1);
     await drill(page.locator('.legend a[href*="status=playing"]'), 'status', 'playing', 1);
+    await page.locator('.status-breakdown + details summary').click();
+    await drill(page.locator('.status-breakdown + details a[href*="status=playing"]'), 'status', 'playing', 1);
+    assert.equal(await page.locator('.status-breakdown + details[open]').count(), 1);
+    const tableScroll = await page.evaluate(() => scrollY);
+    await page.goForward();
+    await check('.virtual-shelf .sub b', 1);
+    await page.goBack();
+    await check('.virtual-stats .hero-num', 4500);
+    assert.equal(await page.locator('.status-breakdown + details[open]').count(), 1);
+    assert.equal(await page.locator('.genre-row').count(), 16);
+    await page.waitForFunction(y => Math.abs(scrollY - y) < 3, tableScroll);
     await activate(page.locator('.most-played a').first());
     await page.locator('.game-page .game-heading').waitFor();
     await btn('Back to statistics').click();

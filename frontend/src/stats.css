@@ -12,7 +12,7 @@
 .virtual-ratings .col { position: relative; }
 .virtual-ratings .column-link { position: absolute; inset: -18px 0 0; z-index: 1; border-radius: 6px; }
 .virtual-ratings .column-link:is(:hover,:focus-visible) { background: color-mix(in srgb,var(--accent) 12%,transparent); }
-.virtual-ratings .tbl a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; color: var(--accent-text); }
+.virtual-stats .tbl a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; color: var(--accent-text); }
 .virtual-stats :is(.rank-title,.record-detail,.activity-ranking strong) { min-width: 0; overflow-wrap: anywhere; }
 .statistics .page-head { margin-bottom: var(--ss-md); }
 .statistics .page-head .sub { margin-top: 6px; font-size: 14px; }
