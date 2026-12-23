@@ -18,6 +18,7 @@ try {
     await p.press('#login-pw', 'Enter');
     const link = p.locator('#main .card').filter({ hasText: 'Elden Ring' }).locator('.card-link');
     const back = p.locator('#main .detail-back');
+    const changeCover = p.locator('#main .poster-change');
     await link.waitFor();
     await p.evaluate(() => document.fonts.ready);
     const inspect = async (direction, capture = false, banner = false) => {
@@ -40,6 +41,7 @@ try {
       assert.deepEqual(info, {
         duration, movesShelf: hasTouch, fadesPanel: hasTouch || banner, flying: !banner, inert: true, overflow: 0,
       });
+      if (direction === 'open') assert.equal(await changeCover.isVisible(), false);
       if (capture) await p.screenshot({path:'qa/out/' + (banner ? 'banner-' : 'unfold-') + width + '-' + direction + '.png'});
       if (banner) {
         const opacity = await p.evaluate(({ duration, direction }) => {
@@ -68,9 +70,11 @@ try {
           for (const a of document.getAnimations()) if (a.id === 'gc-game') a.currentTime = ms - 1;
         }, duration);
         lastFrame = await bounds();
+        assert.equal(await changeCover.isVisible(), false, 'Cover action appeared before the last frame');
       }
       await p.evaluate(() => document.getAnimations().filter(a => a.id === 'gc-game').forEach(a => a.play()));
       await p.waitForSelector('.game-transition, .game-flying-cover, main[data-unfold]', { state: 'detached' });
+      if (direction === 'open') assert.equal(await changeCover.isVisible(), true);
       if (lastFrame) {
         const final = await bounds();
         assert.ok(final.every((v, i) => Math.abs(v - lastFrame[i]) < 0.5),
@@ -138,6 +142,7 @@ try {
     await p.waitForSelector('main[data-unfold=open]');
     await p.setViewportSize({ width, height: 840 });
     await p.waitForSelector('.game-transition, .game-flying-cover', {state:'detached'});
+    assert.equal(await changeCover.isVisible(), true);
     await back.click();
     await inspect('back');
     for (const mode of ['reduced', 'off']) {
@@ -146,7 +151,17 @@ try {
         await target.click();
         await back.waitFor();
         assert.equal(await p.locator('.game-transition, .game-flying-cover').count(), 0);
-        assert.equal(await p.locator('main').evaluate(el => el.getAnimations().length), mode === 'off' ? 0 : 1);
+        const animations = await p.locator('main').evaluate(el => {
+          const fades = el.getAnimations();
+          fades.forEach(a => a.pause());
+          return fades.length;
+        });
+        assert.equal(animations, mode === 'off' ? 0 : 1);
+        assert.equal(await changeCover.isVisible(), mode === 'off');
+        if (mode === 'reduced') {
+          await p.locator('main').evaluate(el => el.getAnimations().forEach(a => a.finish()));
+          await changeCover.waitFor();
+        }
         await back.click();
         await target.waitFor();
       }
