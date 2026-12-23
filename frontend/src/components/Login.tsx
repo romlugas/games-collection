@@ -1,5 +1,5 @@
 import { Button } from '@shradsoft/ui';
-import { ProductMark } from './ProductMark';
+import { AppMark, AtlasWordmark } from './Brand';
 import { Publisher } from './Publisher';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, login } from '../api';
@@ -122,8 +122,10 @@ export function Login({
       </button>
       <main className="login-main">
         <div className="login-cover">
-          <ProductMark size={60} />
-          <span>Games Collection</span>
+          <div className="login-brand">
+            <AppMark size={78} />
+            <AtlasWordmark height={26} />
+          </div>
         </div>
         <section className="login-card" aria-labelledby="login-h">
           <div>
@@ -222,8 +224,8 @@ export function BootScreen({ failed, onRetry }: { failed: boolean; onRetry: () =
   return (
     <div className="login boot">
       <main className="boot-main">
-        <div className="boot-emblem"><ProductMark size={84} /></div>
-        <h1>Games Collection</h1>
+        <div className="boot-emblem"><AppMark size={84} /></div>
+        <h1><AtlasWordmark height={28} /></h1>
         {failed ? (
           <section className="boot-error">
             <div role="alert">

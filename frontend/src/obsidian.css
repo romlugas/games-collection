@@ -7,7 +7,8 @@
 h1, h2, h3, .brand { font-family: var(--ss-font); letter-spacing: -.025em; }
 .page-head h1 { font-size: clamp(28px, 2.4vw, 36px); font-weight: 700; }
 .app-version, code, .nav .count { font-family: var(--ss-mono); }
-.product-mark { display: block; flex: none; color: var(--ss-fg); }
+.product-mark { display: block; flex: none; color: #060913; }
+[data-obsidian="dark"] .product-mark { color: #f5f7fb; }
 .set-card { border-radius: var(--ss-radius-panel); }
 @media (min-width: 760px) {
   .modal { border-radius: var(--ss-radius-dialog); }
@@ -29,5 +30,5 @@ h1, h2, h3, .brand { font-family: var(--ss-font); letter-spacing: -.025em; }
 }
 @media (forced-colors: active) {
   .prisme path { fill: currentColor; }
-  .product-mark { forced-color-adjust: none; color: CanvasText; --ss-gold: CanvasText; }
+  .product-mark path { fill: CanvasText; }
 }
