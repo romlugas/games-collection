@@ -17,7 +17,8 @@ function periodLabel({ unit, from, to }: Period) {
   return date.format(from) + ' – ' + date.format(to - 1);
 }
 
-export function ActivityPanel({ period, data, onChange, navigate }: {
+export function ActivityPanel({ period, data, onChange, navigate, readOnly }: {
+  readOnly?: boolean;
   period: Period;
   data?: Activity;
   onChange: (period: Period) => void;
@@ -33,22 +34,22 @@ export function ActivityPanel({ period, data, onChange, navigate }: {
     <section className="panel span-12 activity" aria-labelledby="activity-title">
       <div className="activity-header">
         <h2 id="activity-title">Activity</h2>
-        <div className="segmented" role="group" aria-label="Activity period">
+        {!readOnly && <div className="segmented" role="group" aria-label="Activity period">
           {periods.map(value => (
             <button type="button" key={value} aria-pressed={unit === value}
               onClick={() => unit !== value && onChange(periodFor(value, current ? now : from))}>
               {value[0].toUpperCase() + value.slice(1)}
             </button>
           ))}
-        </div>
+        </div>}
       </div>
       <div className="activity-period">
-        <button type="button" className="icon-btn" aria-label={'Previous ' + unit} disabled={from <= start}
+        <button type="button" className="icon-btn" aria-label={'Previous ' + unit} disabled={readOnly || from <= start}
           onClick={() => onChange(periodFor(unit, from - 1))}><Icon name="arrow-left" /></button>
         <strong aria-live="polite">{title}</strong>
-        <button type="button" className="icon-btn" aria-label={'Next ' + unit} disabled={current}
+        <button type="button" className="icon-btn" aria-label={'Next ' + unit} disabled={readOnly || current}
           onClick={() => onChange(periodFor(unit, to))}><Icon name="arrow-right" /></button>
-        {!current && <button type="button" className="btn btn-sm" onClick={() => onChange(periodFor(unit, now))}>Today</button>}
+        {!readOnly && !current && <button type="button" className="btn btn-sm" onClick={() => onChange(periodFor(unit, now))}>Today</button>}
       </div>
       {active ? <ActivityBody key={from + unit} period={period} data={active} navigate={navigate} />
         : <p role="status" className="muted">Loading activity…</p>}

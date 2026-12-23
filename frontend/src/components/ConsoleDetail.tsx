@@ -1,3 +1,4 @@
+import { useReadOnly } from '../offline/device';
 import { useEffect, useRef, useState } from 'react';
 import { pickConsoleLogo, removeConsoleLogo, setConsolePhoto } from '../api';
 import { catalogueKey } from '../consolePhotos';
@@ -113,6 +114,7 @@ export function ConsoleDetail({
   const photoButton = useRef<HTMLButtonElement>(null);
   const [changingPhoto, setChangingPhoto] = useState(false);
   const showToast = useToast();
+  const readOnly = useReadOnly();
   const shown = c != null;
   useEffect(() => {
     if (shown) title.current?.focus({ preventScroll: true });
@@ -187,10 +189,10 @@ export function ConsoleDetail({
           <Icon name="chevron-left" className="icon-sm" />
           {backLabel}
         </button>
-        <button type="button" className="btn btn-primary" onClick={() => onEdit(c)} disabled={saving}>
+        {!readOnly && <button type="button" className="btn btn-primary" onClick={() => onEdit(c)} disabled={saving}>
           <Icon name="edit" className="icon-sm" />
           Edit
-        </button>
+        </button>}
       </div>
       <article className="cdetail" aria-labelledby="cd-title" style={{ '--h': consoleHue(c.platform) } as React.CSSProperties}>
         <header className="console-hero">
@@ -219,7 +221,7 @@ export function ConsoleDetail({
                     key={s}
                     type="button"
                     aria-pressed={c.status === s}
-                    disabled={saving}
+                    disabled={saving || readOnly}
                     onClick={async () => {
                       if (c.status === s) return;
                       setSaving(true);
@@ -294,7 +296,7 @@ export function ConsoleDetail({
             <section className="cblock" aria-labelledby="cn-h">
               <h2 id="cn-h" className="block-h">
                 Notes
-                {!editingNotes && (
+                {!readOnly && !editingNotes && (
                   <button
                     ref={notesButton}
                     type="button"
@@ -390,7 +392,7 @@ export function ConsoleDetail({
               ) : (
                 <p className="muted">
                   No {c.platform} games in your collection yet.{' '}
-                  <button type="button" className="link-btn" onClick={onAddGame}>Add a game</button>
+                  {!readOnly && <button type="button" className="link-btn" onClick={onAddGame}>Add a game</button>}
                 </p>
               )}
               <p className="hint-line">
@@ -409,7 +411,7 @@ export function ConsoleDetail({
               <div><dt>Last updated</dt><dd>{formatDate(c.updatedAt)}</dd></div>
             </dl>
           </div>
-          <div className="cdetail-actions" role="group" aria-label="Manage console">
+          {!readOnly && <div className="cdetail-actions" role="group" aria-label="Manage console">
             <h2>Manage console</h2>
             {onAddAnother && (
               <button type="button" className="btn ig-wide-btn" onClick={() => onAddAnother(c)}>
@@ -454,7 +456,7 @@ export function ConsoleDetail({
               <Icon name="trash" className="icon-sm" />
               Delete
             </button>
-          </div>
+          </div>}
         </div>
       </article>
       <p className="sr-only" role="status" aria-live="polite">{announce}</p>

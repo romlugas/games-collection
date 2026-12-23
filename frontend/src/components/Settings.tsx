@@ -1,3 +1,5 @@
+import { OfflineSettings } from './OfflineSettings';
+import { useReadOnly } from '../offline/device';
 import { Input, Radio } from '@shradsoft/ui';
 import { useSecretVisibility } from '../useSecretVisibility';
 import { Publisher } from './Publisher';
@@ -293,6 +295,7 @@ export interface SettingsProps {
 
 export function SettingsPage({ onSignOut, leaving, theme, onTheme, motion, onMotion, onRawgChange, igdbEnabled, onIgdbChange, library }: SettingsProps) {
   const navigation = useContext(NavigationContext);
+  const readOnly = useReadOnly();
   return (
     <>
       <div className="page-head">
@@ -313,10 +316,13 @@ export function SettingsPage({ onSignOut, leaving, theme, onTheme, motion, onMot
             text={MENU_TEXT[navigation.mode]} />
           <p className="set-note"><Icon name="monitor" className="icon-sm" />Saved on this device only.</p>
         </section>
-        <h2 className="services-h">Server connections</h2>
-        <RawgKeyCard onChange={onRawgChange} />
-        <IgdbSettingsCard enabled={igdbEnabled} onChange={onIgdbChange} library={library} />
-        <SteamSettings />
+        <OfflineSettings />
+        {!readOnly && <>
+          <h2 className="services-h">Server connections</h2>
+          <RawgKeyCard onChange={onRawgChange} />
+          <IgdbSettingsCard enabled={igdbEnabled} onChange={onIgdbChange} library={library} />
+          <SteamSettings />
+        </>}
         <Publisher />
       </div>
     </>

@@ -49,6 +49,8 @@ Browser ──HTTP :8080──▶ games-collection container
 14. [Link or fix the RAWG link of a game](#14-link-or-fix-the-rawg-link-of-a-game)
 15. [IGDB images](#igdb-images)
 16. [Console models and editions](#16-console-models-and-editions)
+17. [Steam and the virtual collection](#17-steam-and-the-virtual-collection)
+18. [Install Atlas and browse offline](#18-install-atlas-and-browse-offline)
 
 ---
 
@@ -737,3 +739,16 @@ The [virtual statistics test report](qa/virtual-stats.md) describes the simulate
 Automatic sync starts **off**. In Settings choose every six hours, daily or weekly. The running server checks once a minute, deferring while a preview is active. Scheduled runs add all eligible titles, including games skipped once. Exclude games you never want added. **Pause automatic sync** works even if Steam is offline. With Steam unavailable, previously imported games stay readable and editable.
 
 See the [Steam QA results](docs/qa/steam-integration.md) and [criterion-by-criterion audit in French](docs/qa/steam-audit.md).
+
+## 18. Install Atlas and browse offline
+
+1. Open the production build at the root of your [HTTPS address](#6-reverse-proxy--https-optional). Use a certificate trusted by your device. Plain HTTP on a LAN IP works for online browsing only. Local development can use `localhost`.
+2. On iPhone or iPad, use Safari’s **Share → Add to Home Screen**, then choose **Open as Web App** when offered. Launch Atlas from the new icon. On desktop and Android, use the browser’s install command if available.
+3. While connected to the NAS, sign in if prompted and open **Settings → Offline & sync → Make available offline**. Do this in the installed app on each trusted device. Wait for **Last sync** and check the thumbnail count before leaving home.
+4. Test with airplane mode. Reopen Atlas, search a title or note, and open a game. **Offline** indicates a read-only copy. When you return, Atlas checks the server automatically. **Sync now** refreshes the copy manually.
+
+The copy includes physical and digital games, consoles, wishlist items and statistics. Virtual activity covers the month of the last sync. Atlas downloads small cover and logo previews when possible. A missing image does not prevent browsing. Personal photos, original artwork and API keys are excluded from the offline database. Editing, imports, external lookups and Steam sync require the server.
+
+**Use a trusted device.** Anyone with access to this browser profile can read the saved collection offline, including notes, purchase prices and serial numbers. A password change on the NAS cannot remotely erase a disconnected device. Signing out or receiving an expired session clears the copy. **Clear offline data** removes it even when disconnected and leaves the server untouched. The browser may reclaim local storage. Keep backing up the NAS.
+
+If Atlas offers an update, finish editing before choosing **Reload**. The app can also update after all open Atlas windows are closed.

@@ -1,3 +1,4 @@
+import { useReadOnly } from '../offline/device';
 import { useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../icons';
@@ -142,6 +143,7 @@ export function PersonalSection({ game, section, onSave, onPhoto, disabled }: {
   onPhoto: (slot: PhotoSlot, file: File | null) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
+  const readOnly = useReadOnly();
   const playing = section === 'playthrough';
   const owned = game.status === 'owned';
   const fields = playing ? play : owned ? copy : wish;
@@ -153,11 +155,12 @@ export function PersonalSection({ game, section, onSave, onPhoto, disabled }: {
   return <section className="detail-block personal" aria-label={name}>
     <h2 className="block-h">
       <Icon name={playing ? 'gamepad' : owned ? 'layers' : 'heart'} />{name}
-      <button className="btn btn-ghost btn-sm" aria-label={'Edit ' + name.toLowerCase()} disabled={disabled} onClick={() => setEditing(true)}>
+      {!readOnly && <button className="btn btn-ghost btn-sm" aria-label={'Edit ' + name.toLowerCase()} disabled={disabled} onClick={() => setEditing(true)}>
         <Icon name="edit" className="icon-sm" />{filled.length ? 'Edit' : 'Add details'}
-      </button>
+      </button>}
     </h2>
-    {!filled.length && <p className="muted">{playing ? 'Track playtime, progress and sessions.' : owned ? 'Record the edition, condition and value of your copy.' : 'Set a budget and choose the edition you want.'}</p>}
+    {readOnly && !filled.length && <p className="muted">No details recorded.</p>}
+    {!readOnly && !filled.length && <p className="muted">{playing ? 'Track playtime, progress and sessions.' : owned ? 'Record the edition, condition and value of your copy.' : 'Set a budget and choose the edition you want.'}</p>}
     {!!metrics.length && <dl className="play-metrics">
       {metrics.map(f => <div key={f.key}><dt>{f.label}</dt><dd>{display(f, data[f.key]!)}</dd></div>)}
     </dl>}
@@ -165,7 +168,7 @@ export function PersonalSection({ game, section, onSave, onPhoto, disabled }: {
     {!!rows.length && <dl className="personal-list">
       {rows.map(f => <div key={f.key}><dt>{f.label}</dt><dd>{display(f, data[f.key]!)}</dd></div>)}
     </dl>}
-    {!playing && owned && <CopyPhotos game={game} disabled={disabled} onPhoto={onPhoto} />}
+    {!readOnly && !playing && owned && <CopyPhotos game={game} disabled={disabled} onPhoto={onPhoto} />}
     {editing && createPortal(<PersonalEditor fields={fields} name={name} data={data} onClose={() => setEditing(false)}
       onSave={values => onSave({ [section]: values })} />, document.body)}
   </section>;

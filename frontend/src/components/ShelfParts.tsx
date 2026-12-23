@@ -1,3 +1,4 @@
+import { useReadOnly } from '../offline/device';
 import { StarRow } from './Stars';
 import { createPortal } from 'react-dom';
 import { ratingFillPercent } from '../ratingModel';
@@ -76,6 +77,7 @@ export interface MenuItem {
 
 /** "⋯" button with a menu of actions (arrow keys, Home/End, Esc). Shared by game and console cards. */
 export function ActionMenu({ label, menuLabel, items, disabled = false }: { label: string; menuLabel: string; items: MenuItem[]; disabled?: boolean }) {
+  const readOnly = useReadOnly();
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -140,6 +142,7 @@ export function ActionMenu({ label, menuLabel, items, disabled = false }: { labe
     els[to]?.focus();
   };
 
+  if (readOnly) return null;
   return (
     <div className="quick-wrap" ref={wrap} onKeyDown={onKeyDown}>
       <button

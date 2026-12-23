@@ -1,3 +1,4 @@
+import { useReadOnly } from '../offline/device';
 import { Icon } from '../icons';
 import { hasLongWord } from '../platformNames';
 import { formatDate } from './GameDetail';
@@ -21,6 +22,7 @@ export function Wishlist({
   onGotIt: (g: Game) => void;
   onRemove: (g: Game) => void;
 }) {
+  const readOnly = useReadOnly();
   const now = new Date();
   return (
     <section className="w-grid" aria-label="Wishlist games">
@@ -46,7 +48,7 @@ export function Wishlist({
               </div>
               <span className={`avail ${out ? 'out' : 'tba'}`}>{out ? 'Out now' : g.releaseDate ? 'Not released yet' : 'Release date unknown'}</span>
               {g.notes && <p className="w-note">“{g.notes}”</p>}
-              <div className="w-actions">
+              {!readOnly && <div className="w-actions">
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => onGotIt(g)}>
                   <Icon name="check" className="icon-sm" />
                   I got it
@@ -54,7 +56,7 @@ export function Wishlist({
                 <button type="button" className="icon-btn" aria-label={`Remove ${g.title} from wishlist`} onClick={() => onRemove(g)}>
                   <Icon name="trash" />
                 </button>
-              </div>
+              </div>}
             </div>
           </article>
         );
@@ -111,6 +113,7 @@ export function WishlistConsoles({
   onGotIt: (c: Console) => void;
   onRemove: (c: Console) => void;
 }) {
+  const readOnly = useReadOnly();
   return (
     <section className="w-grid" aria-label="Wished consoles">
       {items.map((c) => {
@@ -128,7 +131,7 @@ export function WishlistConsoles({
               </div>
               <span className="avail tba">{c.gameCount > 0 ? `${gamesLabel(c.gameCount)} of yours already run on it` : 'No games for it yet'}</span>
               {c.notes && <p className="w-note">“{c.notes}”</p>}
-              <div className="w-actions">
+              {!readOnly && <div className="w-actions">
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => onGotIt(c)}>
                   <Icon name="check" className="icon-sm" />
                   I got it
@@ -136,7 +139,7 @@ export function WishlistConsoles({
                 <button type="button" className="icon-btn" aria-label={`Remove ${name} from wishlist`} onClick={() => onRemove(c)}>
                   <Icon name="trash" />
                 </button>
-              </div>
+              </div>}
             </div>
           </article>
         );
