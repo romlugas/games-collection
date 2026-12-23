@@ -127,7 +127,7 @@ try {
       await p.getByText(/5000 games available/).waitFor();
     }
     if (width === 1440)
-      await p.route('**/api/steam/library', (r) => r.fulfill({ status: 503, json: { message: 'Offline' } }), {
+      await p.route('**/api/virtual/library', (r) => r.fulfill({ status: 503, json: { message: 'Offline' } }), {
         times: 1,
       });
     await p.goto(origin + '/virtual');
@@ -184,14 +184,14 @@ try {
       await p.locator('#main .shelf-grid .card').first().waitFor();
       const release = Promise.withResolvers();
       await p.route(
-        '**/api/steam/library',
+        '**/api/virtual/library',
         async (route) => {
           await release.promise;
           await route.continue();
         },
         { times: 1 },
       );
-      const requested = p.waitForRequest('**/api/steam/library');
+      const requested = p.waitForRequest('**/api/virtual/library');
       await p.locator('a[href="/virtual"]:visible').last().click();
       await requested;
       const frame = () =>

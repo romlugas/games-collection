@@ -203,9 +203,7 @@ export function QuickMenu({
   );
 }
 
-export function gameHref(id: number): string {
-  return `?game=${id}`;
-}
+export { gameHref } from '../url';
 
 /** Plain left-click opens the dialog in place; modified clicks keep the browser's link behaviour. */
 export function onLinkClick(e: React.MouseEvent, open: () => void) {

@@ -706,27 +706,31 @@ Both collections use the same shelf, list and game page design. Virtual games ca
 
 ### Virtual statistics
 
-**Statistics** opens the physical collection by default. Switch to **Virtual collection** or bookmark `/stats?collection=virtual`. The two views keep independent totals, statuses and playtimes. A store selector appears when multiple stores are present.
+**Statistics** opens the physical collection by default. Switch to **Virtual collection** or bookmark `/stats?collection=virtual`. The two views keep independent totals, statuses, ratings and playtimes. A store selector appears when multiple stores are present. An identical title or ID in the physical collection has no effect on a virtual chart. There is no combined total.
 
 The virtual view counts each imported license once per store and external ID. Total and average playtime use known durations, including zero. Unknown durations are shown separately. Completed includes Completed, 100% Completed and Replaying. Both completion and never-played percentages use all virtual games in scope. Only a recorded zero counts as never played.
 
-Select a status in the ring or legend to open the corresponding virtual games. **Not set** means no progress has been chosen. It is independent of playtime. **Most played** offers the top 5, 10 or 20 games with a positive duration. Select a game to open its virtual details. Browser Back restores the store and ranking size.
+Select a status in the ring or legend, a playtime range, a genre in either chart, or a rating in the chart or table to open the matching games in **Virtual collection**. Non-empty rows have keyboard links. Use Tab and Enter, click or tap. Remove individual filters using their chips or choose **Clear all**. **Not set** means no progress has been chosen, independent of playtime.
+
+**Most played** offers the top 5, 10 or 20 games with a positive duration. Rankings and highlights link to the virtual copy by store and external ID. **Back to statistics** and browser Back restore the store, period, ranking size, expanded genres, open tables and scroll position. A bookmark to a filtered list such as `/virtual?store=Steam&rating=8` also works after reloading. The physical collection ignores the virtual rating and playtime parameters.
 
 **Playtime distribution** groups games by zero minutes, under one hour, 1 to under 10 hours, 10 to under 50 hours, 50 through 100 hours, and over 100 hours. Unknown times have a separate row. Percentages include all games in the selected store or across all virtual stores.
 
 **Genres** ranks tagged games by count and by cumulative playtime. Expand either ranking with **Show all genres**. Each license counts once in each distinct genre. A multi-genre game can contribute to several bars, so adding them can exceed the library total. The report uses saved genre tags and shows how many games lack tags. No metadata lookup is triggered.
 
-**Rating distribution** uses personal virtual scores from 1 to 10. Unrated games are excluded from the average. **Collection highlights** links to the most played and highest rated virtual games. Ties are resolved by title, external ID and store. Backlog and 100% completion use explicit statuses. Library played is the share of all virtual games with positive recorded playtime, including games with unknown time in the denominator.
+**Rating distribution** uses personal virtual scores from 1 to 10. The average is the sum of scores divided by the number of rated copies. Rating coverage divides that count by all copies in scope. **Collection highlights** links to the most played and highest rated virtual games. Ties are resolved by title, external ID and store. Backlog and 100% completion use explicit statuses. Library played is the share of all virtual games with positive recorded playtime, including games with unknown time in the denominator.
 
 Successful imports and manual or scheduled syncs record each reported cumulative playtime at its UTC observation time. For existing games the first known reading after upgrade establishes the baseline. A missing duration preserves the last known total without creating a sample. Removing a virtual copy also removes its samples. These readings cannot reconstruct individual sessions.
 
 ### Virtual activity
 
-In **Statistics → Virtual collection**, Activity opens on the current month. Weeks start on Monday. Weeks, months and years use the browser's local time zone. The calendar and the top five use the same store filter and the same changes in cumulative playtime for currently owned virtual games. A first reading or a decrease sets a new baseline. Equal readings measure zero. A day without comparable readings has no measured duration.
+In **Statistics → Virtual collection**, Activity opens on the current month. Weeks start on Monday. Weeks, months and years use the browser's local time zone. The calendar and the top five use the same store filter and the same changes in cumulative playtime for currently owned virtual games. A first reading or a decrease sets a new baseline. Equal readings measure zero. A day without comparable readings has no measured duration. The period total sums nonnegative differences between consecutive samples for each game. For example, 120 → 165 → 165 → 30 → 50 minutes adds 45, then zero, skips the correction and adds 20, for 65 minutes in total.
 
 The full increase is assigned to the date of the **ending reading**, even across a week, month or year boundary. The report flags intervals starting before the period. Select a day by touch or with the arrow keys to see both timestamps. Minutes are never spread across days or interpreted as exact play sessions.
 
 Library size starts with a per-store inventory at upgrade (migration 12). Only actual additions to the collection, removals and reimports change it. These dates do not indicate purchases. Removing a game preserves the aggregate inventory history. The chart and table show daily counts for weeks and months, monthly counts for years and the latest available count for the current day or month. Physical copies and manually entered physical playtime are excluded throughout.
+
+The [virtual statistics test report](qa/virtual-stats.md) describes the simulated tablet checks, performance measurements and steps to reproduce them.
 
 ### Automatic sync
 

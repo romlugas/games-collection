@@ -7,6 +7,28 @@ type Change = { at: number; initial: number; added: number; removed: number };
 type Game = { title: string; coverUrl: string | null };
 type Gain = { provider: string; appId: number; minutes: number };
 
+// Keep a small set of recently viewed store/period combinations. Never reuse
+// results after a write on this connection or a commit on another connection.
+export function cachedReport<Args extends unknown[], Result>(db: DB, compute: (...args: Args) => Result) {
+  const revision = db.prepare('SELECT total_changes(), data_version FROM pragma_data_version').raw();
+  const recent = new Map<string, Result>();
+  let version = '';
+  return (...args: Args): Result => {
+    const current = JSON.stringify(revision.get());
+    if (version !== current) {
+      recent.clear();
+      version = current;
+    }
+    const key = JSON.stringify(args);
+    const previous = recent.get(key);
+    if (previous !== undefined) return previous;
+    const value = compute(...args);
+    if (recent.size >= 4) recent.delete(recent.keys().next().value!);
+    recent.set(key, value);
+    return value;
+  };
+}
+
 // The browser supplies local calendar boundaries as UTC milliseconds, including DST changes.
 export function activityReader(db: DB) {
   // Start each indexed scan with the preceding reading, even if it is outside the window.
@@ -28,10 +50,7 @@ export function activityReader(db: DB) {
     WHERE (@store IS NULL OR g.provider=@store)`).pluck();
   const coverage = db.prepare(`SELECT MIN(at) FROM virtual_library_changes WHERE @store IS NULL OR provider=@store`).pluck();
 
-  // Avoid rescanning a full year on each focus or minute refresh. Check both this
-  // connection's writes and commits by other connections before reusing one result.
-  const revision = db.prepare('SELECT total_changes(), data_version FROM pragma_data_version').raw();
-  let last: { key: string; data: ReturnType<typeof calculate> } | undefined;
+  const read = cachedReport(db, calculate);
 
   return (store: string | null, start?: string, end?: string) => {
     if (start === undefined && end === undefined) return undefined;
@@ -40,9 +59,7 @@ export function activityReader(db: DB) {
         !/^\d{1,15}$/.test(end) || to <= from || to - from > 367 * 86400000)
       throw new HttpError(400, 'Invalid activity period.');
 
-    const key = JSON.stringify([store, from, to, revision.get()]);
-    if (last?.key !== key) last = { key, data: calculate(store, from, to) };
-    return last.data;
+    return read(store, from, to);
   };
 
   function calculate(store: string | null, from: number, to: number) {

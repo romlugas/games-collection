@@ -9,6 +9,7 @@ import {
   steam,
   summary,
   visibleSteamGames,
+  type DisplayGame,
   type Library,
   type Preview,
   type VirtualGame,
@@ -72,7 +73,7 @@ type Props = {
   filters: Filters;
   onChange: (patch: Partial<Filters>) => void;
   gameId: number | null;
-  onOpen: (id: number | null, playing?: boolean) => void;
+  onOpen: (id: number | null, playing?: boolean, store?: string) => void;
   onForget: () => void;
 };
 
@@ -98,7 +99,7 @@ export function VirtualCollection({ library, setLibrary, filters, onChange, game
     setRefreshing(true);
     setLoadError('');
     warn('');
-    request<Library>('/api/steam/library', { signal: controller.signal })
+    request<Library>('/api/virtual/library', { signal: controller.signal })
       .then((data) => {
         // A cached copy can be edited before the background read finishes.
         if (!controller.signal.aborted && started === edits.current) setLibrary(data);
@@ -127,12 +128,26 @@ export function VirtualCollection({ library, setLibrary, filters, onChange, game
 
   const shelf = useMemo(() => library?.games.map(shelfGame) ?? [], [library]);
   const facets = useMemo(() => computeFacets(shelf), [shelf]);
-  const times = useMemo(() => new Map(library?.games.map((g) => [g.appId, g.minutes])), [library]);
-  const results = useMemo(() => visibleSteamGames(shelf, times, filters), [shelf, times, filters]);
+  const stores = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { store } of shelf) counts.set(store, (counts.get(store) ?? 0) + 1);
+    return [...counts].map(([name, count]) => ({ name, count }));
+  }, [shelf]);
+  const { steamCount, stats } = useMemo(() => {
+    const copies = library?.games.filter(g => g.provider === 'Steam') ?? [];
+    return { steamCount: copies.length, stats: summary(copies) };
+  }, [library]);
+  const results = useMemo(() => visibleSteamGames(shelf, filters), [shelf, filters]);
+  function openCopy(g: DisplayGame, playing = false) {
+    onOpen(g.id, playing, g.store !== 'Steam' ? g.store : undefined);
+  }
 
   function updateCopy(id: number, patch: Partial<VirtualGame>) {
     edits.current++;
-    setLibrary((prev) => prev && { ...prev, games: prev.games.map((g) => (g.appId === id ? { ...g, ...patch } : g)) });
+    setLibrary(prev => prev && {
+      ...prev,
+      games: prev.games.map(g => g.provider === 'Steam' && g.appId === id ? { ...g, ...patch } : g),
+    });
   }
   function changed(g: Game) {
     updateCopy(g.id, { progress: g.progress, rating: g.rating, notes: g.notes ?? '', favorite: Number(g.favorite) });
@@ -148,32 +163,52 @@ export function VirtualCollection({ library, setLibrary, filters, onChange, game
   }
 
   const { games = [], exclusions = [], history = [] } = library ?? {};
+  const fromReport = window.history.state?.fromReport === true;
+  const closeDetail = () => fromReport ? window.history.back() : onOpen(null);
+  const backLabel = fromReport ? 'Back to statistics' : 'Back to virtual collection';
   if (library && gameId != null) {
-    const copy = games.find((g) => g.appId === gameId && (!filters.store || g.provider === filters.store));
+    const copy = games.find((g) => g.appId === gameId && g.provider === (filters.store || 'Steam'));
     if (!copy)
       return (
         <div className="detail-state" role="alert">
-          <button className="btn btn-ghost detail-back" onClick={() => onOpen(null)}>
-            Back to virtual collection
+          <button className="btn btn-ghost detail-back" onClick={closeDetail}>
+            {backLabel}
           </button>
           <p>Game not found in your virtual collection.</p>
         </div>
       );
+    if (copy.provider !== 'Steam') {
+      // No Steam actions for another store, even with the same numeric AppID.
+      return (
+        <section className="statistics">
+          <button className="btn btn-ghost detail-back" onClick={closeDetail}>{backLabel}</button>
+          <div className="stats">
+            <article className="panel span-12">
+              <h1>{copy.title}</h1>
+              <p>{copy.provider} · {copy.platform} · {duration(copy.minutes)}</p>
+              <p>{copy.rating == null ? 'Not rated' : copy.rating + ' / 10'}</p>
+              <p>{copy.metadata?.genres?.join(', ')}</p>
+              <p>{copy.notes}</p>
+            </article>
+          </div>
+        </section>
+      );
+    }
     return (
       <GameDetail
         key={gameId}
         id={gameId}
         initial={shelfGame(copy)}
         virtual={{ copy, onMetadata: (metadata) => updateCopy(gameId, { metadata }) }}
-        backLabel="Back to virtual collection"
+        backLabel={backLabel}
         metadataEnabled={false}
         igdbEnabled={library.igdb}
-        onClose={() => onOpen(null)}
+        onClose={closeDetail}
         onChanged={changed}
         onDeleted={(g) => {
           edits.current++;
           onForget();
-          setLibrary((prev) => prev && { ...prev, games: prev.games.filter((x) => x.appId !== g.id) });
+          setLibrary((prev) => prev && { ...prev, games: prev.games.filter((x) => x.provider !== 'Steam' || x.appId !== g.id) });
           onOpen(null);
           refresh();
           toast('Removed “' + g.title + '” from Virtual collection');
@@ -200,15 +235,14 @@ export function VirtualCollection({ library, setLibrary, filters, onChange, game
       </div>
     );
 
-  const stats = summary(games);
   const connected = library?.configured && !!library.steamId;
   const filtered = isFiltered(filters);
   const controls = library && (
     <div className="virtual steam-controls">
       <section className={games.length ? 'v-tools' : 'set-card v-empty'}>
-        {!!games.length && (
+        {!!steamCount && (
           <p className="steam-totals">
-            {stats.unknown === games.length ? 'Time unknown' : duration(stats.minutes) + ' played'} ·{' '}
+            {stats.unknown === steamCount ? 'Time unknown' : duration(stats.minutes) + ' played'} ·{' '}
             {stats.unplayed.toLocaleString()} never played
           </p>
         )}
@@ -225,7 +259,7 @@ export function VirtualCollection({ library, setLibrary, filters, onChange, game
               <button className="btn btn-primary" disabled={busy} onClick={() => start(false)}>
                 Import from Steam
               </button>
-              {!!games.length && (
+              {!!steamCount && (
                 <button className="btn" disabled={busy} onClick={() => start(true)}>
                   Sync Steam
                 </button>
@@ -282,6 +316,11 @@ export function VirtualCollection({ library, setLibrary, filters, onChange, game
   );
   return (
     <div className="library virtual-shelf" aria-busy={refreshing}>
+      {fromReport && (
+        <button className="btn btn-ghost btn-sm" onClick={() => window.history.back()}>
+          <Icon name="arrow-left" className="icon-sm" />Back to statistics
+        </button>
+      )}
       <div className="page-head">
         <div>
           <h1>Virtual collection</h1>
@@ -345,11 +384,12 @@ export function VirtualCollection({ library, setLibrary, filters, onChange, game
             <NowPlaying
               virtual
               games={selectNowPlaying(shelf)}
-              onOpen={(g) => onOpen(g.id, true)}
+              onOpen={(g) => openCopy(g, true)}
               onDone={(g) => void changeStatus(g, 'completed')}
             />
           )}
           <FilterBar
+            stores={stores}
             virtual
             filters={filters}
             facets={facets}
@@ -377,7 +417,7 @@ export function VirtualCollection({ library, setLibrary, filters, onChange, game
             <>
               <h2 className="sr-only">All games</h2>
               <Collection
-                virtual={times}
+                virtual
                 games={results.slice(0, limit)}
                 view={filters.view}
                 sort={filters.sort}
@@ -389,7 +429,7 @@ export function VirtualCollection({ library, setLibrary, filters, onChange, game
                   })
                 }
                 onStatus={changeStatus}
-                onOpen={(g) => onOpen(g.id)}
+                onOpen={openCopy}
               />
               {results.length > limit && (
                 <button className="btn virtual-more" onClick={() => show(limit + 60)}>
@@ -400,6 +440,7 @@ export function VirtualCollection({ library, setLibrary, filters, onChange, game
           )}
           {sheet && (
             <FilterSheet
+              stores={stores}
               virtual
               filters={filters}
               facets={facets}

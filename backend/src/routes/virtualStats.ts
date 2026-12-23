@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '../db.js';
-import { activityReader } from '../virtualActivity.js';
+import { activityReader, cachedReport } from '../virtualActivity.js';
 import { HttpError } from '../errors.js';
 
 export function registerVirtualStats(app: FastifyInstance, db: DB) {
@@ -47,13 +47,10 @@ export function registerVirtualStats(app: FastifyInstance, db: DB) {
     ${scope} AND rating BETWEEN 1 AND 10
     ORDER BY rating DESC, title COLLATE NOCASE, appId, provider LIMIT 1`);
 
-  app.get<{ Querystring: { store?: string; from?: string; to?: string } }>('/api/virtual/stats', async ({ query }, reply) => {
-    const store = query.store ?? null;
-    if (store !== null && typeof store !== 'string') throw new HttpError(400, 'Invalid store.');
-    reply.header('Cache-Control', 'no-store');
+  // Changing the requested period does not change all-time statistics.
+  const summary = cachedReport(db, (store: string | null) => {
     const params = { store };
     return {
-      activity: activity(store, query.from, query.to),
       stores: stores.all(),
       totals: totals.get(params),
       covers: covers.all(params),
@@ -64,5 +61,13 @@ export function registerVirtualStats(app: FastifyInstance, db: DB) {
       byRating: byRating.all(params),
       bestRated: bestRated.get(params) ?? null,
     };
+  });
+
+  app.get<{ Querystring: { store?: string; from?: string; to?: string } }>('/api/virtual/stats', async ({ query }, reply) => {
+    const store = query.store ?? null;
+    if (store !== null && typeof store !== 'string') throw new HttpError(400, 'Invalid store.');
+    reply.header('Cache-Control', 'no-store');
+    const history = activity(store, query.from, query.to);
+    return { ...summary(store), activity: history };
   });
 }

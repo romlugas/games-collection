@@ -1,3 +1,4 @@
+import { shelfKey, type DisplayGame } from '../steam';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useFlipList } from '../useMotion';
 import { STATUS_LABELS, type Game } from '../types';
@@ -22,7 +23,7 @@ export function NowPlaying({
   onDone,
 }: {
   virtual?: boolean;
-  games: Game[];
+  games: DisplayGame[];
   onOpen: (g: Game) => void;
   onDone: (g: Game) => void;
 }) {
@@ -54,7 +55,7 @@ export function NowPlaying({
     if (!list || !card) return;
     list.scrollBy({ left: direction * (card.clientWidth + parseFloat(getComputedStyle(list).columnGap)) });
   };
-  useFlipList(row, games.map((g) => g.id).join(','));
+  useFlipList(row, games.map(shelfKey).join(','));
   if (games.length === 0) return null;
 
   const toggle = () => {
@@ -96,10 +97,10 @@ export function NowPlaying({
         aria-label="Games you are playing, scroll sideways"
       >
         {games.map((g) => (
-          <div className="np-card" role="listitem" key={g.id} data-flip={g.id}>
+          <div className="np-card" role="listitem" key={shelfKey(g)} data-flip={shelfKey(g)}>
             <a
               className="card-link"
-              href={gameHref(g.id)}
+              href={gameHref(g.id, virtual ? g.store : undefined)}
               aria-label={`${g.title}, ${g.platform}, ${STATUS_LABELS[g.progress ?? 'unset']}`}
               onClick={(e) => onLinkClick(e, () => onOpen(g))}
             />
@@ -110,10 +111,10 @@ export function NowPlaying({
                 <h3 className="card-title" title={g.title}>{g.title}</h3>
                 <span className="np-progress">{g.progress === 'replaying' ? 'Replaying · ' : ''}Updated {timeAgo(g.updatedAt)}</span>
               </div>
-              <button type="button" className="btn btn-sm" aria-label={`Done · Mark ${g.title} as completed`} onClick={() => onDone(g)}>
+              {(!virtual || g.store === 'Steam') && <button type="button" className="btn btn-sm" aria-label={`Done · Mark ${g.title} as completed`} onClick={() => onDone(g)}>
                 <Icon name="check" className="icon-sm" />
                 <span className="btn-text">Done</span>
-              </button>
+              </button>}
             </div>
           </div>
         ))}

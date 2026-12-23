@@ -1,5 +1,7 @@
 import { COLLECTION_STATUSES, SORT_FIELDS, type Filters, type SortField, type CollectionStatus } from './types';
 
+import { isBucket } from './playtime';
+
 const VIEW_KEY = 'gc.view';
 
 export function readStoredView(virtual = false): Filters['view'] {
@@ -45,6 +47,11 @@ function normalizePath(pathname: string): string {
   return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
 }
 
+export function gameHref(id: number, store?: string): string {
+  if (store) return '/virtual?' + new URLSearchParams({ store, game: String(id) });
+  return `?game=${id}`;
+}
+
 export function statsUrl(store?: string) {
   const params = new URLSearchParams({ collection: 'virtual' });
   if (store) params.set('store', store);
@@ -59,19 +66,22 @@ export function readUrl(): RouteState {
   const path = normalizePath(window.location.pathname);
   const virtualStats = path === '/stats' && p.get('collection') === 'virtual';
   const store = p.get('store');
+  const bucket = p.get('playtime');
+  const rating = p.get('rating');
   return {
     path: (ROUTES as readonly string[]).includes(path) ? (path as RoutePath) : null,
     ...(virtualStats && { virtualStats: true }),
     filters: {
       q: p.get('q') ?? '',
       ...(store && (virtualStats || path === '/virtual') ? { store } : {}),
+      ...(path === '/virtual' && isBucket(bucket) && { playtime: bucket }),
+      ...(path === '/virtual' && rating && /^(?:[1-9]|10)$/.test(rating) && { rating: Number(rating) }),
       platform: p.get('platform') ?? '',
       status: (p.get('status') ?? '')
         .split(',')
         .map(s => s === 'owned' ? 'unset' : s)
         .filter((s): s is CollectionStatus => (COLLECTION_STATUSES as readonly string[]).includes(s)),
-      genre: (p.get('genre') ?? '')
-        .split(',')
+      genre: (path === '/virtual' && p.has('tag') ? p.getAll('tag') : (p.get('genre') ?? '').split(','))
         .map((g) => g.trim())
         .filter(Boolean),
       sort: path === '/virtual' && sort === 'minutes' ? 'minutes' : (SORT_FIELDS as readonly string[]).includes(sort ?? '') ? (sort as SortField) : 'title',
@@ -101,7 +111,11 @@ export function buildUrl(path: string, f: Filters, gameId: number | null, consol
   if (path === '/virtual' && f.store) p.set('store', f.store);
   if (f.platform) p.set('platform', f.platform);
   if (f.status.length) p.set('status', f.status.join(','));
-  if (f.genre.length) p.set('genre', f.genre.join(','));
+  if (path === '/virtual' && f.genre.some(name => name.includes(','))) {
+    for (const name of f.genre) p.append('tag', name);
+  } else if (f.genre.length) p.set('genre', f.genre.join(','));
+  if (path === '/virtual' && f.playtime) p.set('playtime', f.playtime);
+  if (path === '/virtual' && f.rating) p.set('rating', String(f.rating));
   if (f.sort !== DEFAULT_FILTERS.sort) p.set('sort', f.sort);
   if (f.order !== DEFAULT_FILTERS.order) p.set('order', f.order);
   if (gameId != null) p.set('game', String(gameId));

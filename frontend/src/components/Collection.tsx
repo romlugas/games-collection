@@ -1,4 +1,4 @@
-import { duration } from '../steam';
+import { duration, shelfKey, type DisplayGame } from '../steam';
 import { useRef } from 'react';
 import { useFlipList } from '../useMotion';
 import type { Game, SortField, Order, Progress } from '../types';
@@ -8,8 +8,8 @@ import { gameHref, onLinkClick, QuickMenu, Rating, ShelfCover, StatusChip } from
 import { STATUS_LABELS } from '../types';
 
 interface Props {
-  virtual?: ReadonlyMap<number, number | null>;
-  games: Game[];
+  virtual?: boolean;
+  games: DisplayGame[];
   view: 'grid' | 'list';
   sort: SortField;
   order: Order;
@@ -31,20 +31,20 @@ export function Collection(props: Props) {
 
 function GameGrid({ games, onOpen, onStatus, virtual }: Props) {
   const box = useRef<HTMLElement>(null);
-  useFlipList(box, games.map((g) => g.id).join(','));
+  useFlipList(box, games.map(shelfKey).join(','));
   return (
     <section className="shelf-grid" aria-label="Games" ref={box}>
       {games.map((g) => (
-        <article className="card" key={g.id} data-flip={g.id}>
-          <a className="card-link" href={gameHref(g.id)} aria-label={label(g)} onClick={(e) => onLinkClick(e, () => onOpen(g))} />
+        <article className="card" key={shelfKey(g)} data-flip={shelfKey(g)}>
+          <a className="card-link" href={gameHref(g.id, virtual ? g.store : undefined)} aria-label={label(g)} onClick={(e) => onLinkClick(e, () => onOpen(g))} />
           <ShelfCover game={g} />
           {g.progress && <StatusChip status={g.progress} />}
           <div className="card-body">
             <h3 className="card-title" title={g.title}>{g.title}</h3>
             {virtual && (
               <span className="steam-playtime">
-                <span className="steam-badge">Steam</span>
-                {duration(virtual.get(g.id) ?? null)}
+                <span className="steam-badge">{g.store}</span>
+                {duration(g.minutes ?? null)}
               </span>
             )}
             <div className="card-meta">
@@ -58,7 +58,7 @@ function GameGrid({ games, onOpen, onStatus, virtual }: Props) {
             </div>
             <div className="card-tools">
               <div><Rating rating={g.rating} /></div>
-              <QuickMenu virtual={!!virtual} game={g} onStatus={onStatus} onOpen={onOpen} />
+              {(!virtual || g.store === 'Steam') && <QuickMenu virtual={!!virtual} game={g} onStatus={onStatus} onOpen={onOpen} />}
             </div>
           </div>
         </article>
@@ -84,7 +84,7 @@ const SORT_NAMES: Partial<Record<SortField, string>> = {
 
 function GameTable({ games, sort, order, onSort, onOpen, onStatus, virtual }: Props) {
   const body = useRef<HTMLTableSectionElement>(null);
-  useFlipList(body, games.map((g) => g.id).join(','), { ghosts: false });
+  useFlipList(body, games.map(shelfKey).join(','), { ghosts: false });
   return (
     <div className="table-wrap">
       <table className="games">
@@ -118,26 +118,26 @@ function GameTable({ games, sort, order, onSort, onOpen, onStatus, virtual }: Pr
         </thead>
         <tbody ref={body}>
           {games.map((g) => (
-            <tr key={g.id} data-flip={g.id}>
+            <tr key={shelfKey(g)} data-flip={shelfKey(g)}>
               <td>
                 <div className="title-cell">
                   <div className="thumb"><ShelfCover game={g} /></div>
                   <div className="title-info">
-                    <a href={gameHref(g.id)} onClick={(e) => onLinkClick(e, () => onOpen(g))}>{g.title}</a>
+                    <a href={gameHref(g.id, virtual ? g.store : undefined)} onClick={(e) => onLinkClick(e, () => onOpen(g))}>{g.title}</a>
                     <span className="row-meta">
                       <span className="row-platform">{g.platform}<span className="row-status"> · {STATUS_LABELS[g.progress ?? 'unset']}</span></span>
-                      {virtual && <span className="steam-badge">Steam</span>}
+                      {virtual && <span className="steam-badge">{g.store}</span>}
                     </span>
                   </div>
                 </div>
               </td>
-              <td className="col-platform">{g.platform}{virtual && <small className="muted"> · {duration(virtual.get(g.id) ?? null)}</small>}</td>
+              <td className="col-platform">{g.platform}{virtual && <small className="muted"> · {duration(g.minutes ?? null)}</small>}</td>
               <td className="col-status"><StatusChip status={g.progress ?? 'unset'} /></td>
               <td className="num col-rating"><Rating rating={g.rating} showNumber /></td>
               <td className="genres col-genres">{g.genres.join(', ')}</td>
               <td className="num col-released">{year(g.releaseDate)}</td>
               <td className="num col-added">{addedFmt(g.createdAt)}</td>
-              <td className="col-actions"><QuickMenu virtual={!!virtual} game={g} onStatus={onStatus} onOpen={onOpen} /></td>
+              <td className="col-actions">{(!virtual || g.store === 'Steam') && <QuickMenu virtual={!!virtual} game={g} onStatus={onStatus} onOpen={onOpen} />}</td>
             </tr>
           ))}
         </tbody>

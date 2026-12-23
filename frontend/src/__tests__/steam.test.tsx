@@ -137,7 +137,7 @@ it('filters virtual games without calling the physical API', async () => {
   expect(clear).toHaveBeenCalled();
   rerender(<LibrarySession {...props} filters={{ ...DEFAULT_FILTERS, q: 'summ' }} />);
   expect(screen.getByRole('link', { name: /Summit/ })).toBeTruthy();
-  expect(request.mock.calls.map((c) => c[0])).toEqual(['/api/steam/library']);
+  expect(request.mock.calls.map((c) => c[0])).toEqual(['/api/virtual/library']);
 });
 
 it('keeps AppID links, playtime sorting and the chosen view on the virtual route only', () => {
@@ -177,13 +177,8 @@ it('uses the shared shelf and keeps unknown times last in either direction', () 
     }),
   );
   expect(games[0]).toMatchObject({ coverSource: 'igdb', favorite: true, releaseDate: '2024', status: 'owned' });
-  const times = new Map([
-    [1, null],
-    [2, 0],
-    [3, 90],
-  ]);
   for (const order of ['asc', 'desc'] as const) {
-    const results = visibleSteamGames(games, times, { ...DEFAULT_FILTERS, genre: ['rpg'], sort: 'minutes', order });
+    const results = visibleSteamGames(games, { ...DEFAULT_FILTERS, genre: ['rpg'], sort: 'minutes', order });
     expect(results.map((g) => g.id)).toEqual(order === 'asc' ? [2, 3, 1] : [3, 2, 1]);
   }
 });
@@ -217,8 +212,8 @@ it('combines storefront with title, platform, genre and progress on virtual URLs
     },
   });
   expect(copy.releaseDate).toBe('2020-04-15');
-  expect(visibleSteamGames([copy], new Map(), filters)).toEqual([copy]);
-  expect(visibleSteamGames([copy], new Map(), { ...filters, store: 'Other' })).toEqual([]);
+  expect(visibleSteamGames([copy], filters)).toEqual([copy]);
+  expect(visibleSteamGames([copy], { ...filters, store: 'Other' })).toEqual([]);
 });
 it('retries failed writes with the server token only', async () => {
   const request = vi.fn(async (url: string, _init: RequestInit) =>

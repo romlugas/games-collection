@@ -1,31 +1,36 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { duration } from '../steam';
 import { formatVirtualShare } from '../statsModel';
-import { COLLECTION_STATUSES, type CollectionStatus } from '../types';
-import { buildUrl, DEFAULT_FILTERS } from '../url';
+import { COLLECTION_STATUSES, type CollectionStatus, type Filters } from '../types';
+import { buildUrl, DEFAULT_FILTERS, gameHref } from '../url';
 import { onLinkClick, ShelfCover } from './ShelfParts';
 import { StatusPanel } from './Statistics';
+import { playtimeLabels, type PlaytimeBucket } from '../playtime';
 
-const buckets = [
-  ['zero', 'Never played'],
-  ['under1', 'Under 1 h'],
-  ['from1', '1 to under 10 h'],
-  ['from10', '10 to under 50 h'],
-  ['from50', '50 to 100 h'],
-  ['over100', 'Over 100 h'],
-  ['unknown', 'Unknown'],
-] as const;
+export type Drill = { store?: string; navigate: (url: string) => void };
+
+export function listUrl(store: string | undefined, filters: Partial<Filters>) {
+  return buildUrl('/virtual', { ...DEFAULT_FILTERS, store, ...filters }, null);
+}
+
+export function ChartLink({ drill, filters, className, children }: {
+  drill: Drill; filters?: Partial<Filters>; className: string; children: ReactNode;
+}) {
+  if (!filters) return <div className={className}>{children}</div>;
+  const href = listUrl(drill.store, filters);
+  return <a className={className} href={href} onClick={e => onLinkClick(e, () => drill.navigate(href))}>{children}</a>;
+}
 
 export type GameSummary = { provider: string; appId: number; title: string; coverUrl: string | null };
 type RankedGame = GameSummary & { minutes: number };
 
 export function virtualGameUrl(game: GameSummary) {
-  return buildUrl('/virtual', { ...DEFAULT_FILTERS, store: game.provider }, game.appId);
+  return gameHref(game.appId, game.provider);
 }
 
 export type VirtualChartsData = {
   byStatus: { status: CollectionStatus; count: number }[];
-  byPlaytime: { bucket: typeof buckets[number][0]; count: number }[];
+  byPlaytime: { bucket: PlaytimeBucket; count: number }[];
   mostPlayed: RankedGame[];
 };
 
@@ -41,26 +46,28 @@ export function VirtualCharts({ data, owned, store, navigate }: {
   return (
     <>
       <StatusPanel byStatus={byStatus} collection={owned} links={{
-        href: status => buildUrl('/virtual', { ...DEFAULT_FILTERS, store, status: [status] }, null),
+        href: status => listUrl(store, { status: [status] }),
         navigate,
       }} />
       <section className="panel span-8 time-distribution" aria-labelledby="st-time">
         <div className="chart-h">
           <h2 id="st-time">Playtime distribution</h2>
-          <p className="panel-sub">Games and share of the collection</p>
+          <p className="panel-sub">Select a duration to see its games</p>
         </div>
         <ul className="time-buckets">
-          {buckets.map(([bucket, label]) => {
+          {(Object.keys(playtimeLabels) as PlaytimeBucket[]).map(bucket => {
             const count = data.byPlaytime.find(row => row.bucket === bucket)?.count ?? 0;
             const ratio = count / owned;
             return (
               <li key={bucket}>
-                <span>{label}</span>
-                <b className="tnum">{count}</b>
-                <span className="muted tnum">{formatVirtualShare(ratio)}</span>
-                <span className="hb-rail" aria-hidden="true">
-                  <span className="hb-bar" style={{ width: `${ratio * 100}%` }} />
-                </span>
+                <ChartLink className="time-row" drill={{ store, navigate }} filters={count ? { playtime: bucket } : undefined}>
+                  <span>{playtimeLabels[bucket]}</span>
+                  <b className="tnum">{count}</b>
+                  <span className="muted tnum">{formatVirtualShare(ratio)}</span>
+                  <span className="hb-rail" aria-hidden="true">
+                    <span className="hb-bar" style={{ width: `${ratio * 100}%` }} />
+                  </span>
+                </ChartLink>
               </li>
             );
           })}

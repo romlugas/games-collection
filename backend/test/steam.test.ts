@@ -103,7 +103,7 @@ it('distinguishes confirmed empty libraries from private profiles', async () => 
 });
 it('gates Steam data behind the app login', async () => {
   ctx = await setup({ appPassword: 'password', steam: { key: 'secret' } });
-  for (const url of ['/api/steam/settings', '/api/steam/library', '/api/virtual/stats'])
+  for (const url of ['/api/steam/settings', '/api/steam/library', '/api/virtual/library', '/api/virtual/stats'])
     expect((await ctx.app.inject(url)).statusCode).toBe(401);
 });
 it('isolates identical physical and Steam identifiers, photos, values and playtime', async () => {
@@ -191,6 +191,68 @@ it('isolates identical physical and Steam identifiers, photos, values and playti
   expect((await preview()).games[0].excluded).toBe(true);
   expect(rows()).toEqual(before);
 });
+it('preserves independent statistics for identical IDs across syncs, physical edits and restart', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const provider = await start([game, { ...game, appId: 2, minutes: null }, { ...game, appId: 3, minutes: 0 }]);
+  const first = Date.now();
+  const physical = await createGame(ctx.app, {
+    title: game.title, platform: 'PC', status: 'owned', rating: 10, progress: 'completed',
+  });
+  expect(physical.id).toBe(game.appId);
+  const reference = (await ctx.app.inject('/api/games')).json();
+  const url = '/api/virtual/stats?store=Steam&from=' + (first - 60000) + '&to=' + (first + 86400000);
+  const stats = async (app = ctx.app, target = url) => {
+    const res = await app.inject(target);
+    expect(res.statusCode).toBe(200);
+    return res.json();
+  };
+  expect((await stats()).totals.owned).toBe(0);
+  const token = (await preview()).token;
+  expect((await post('import', { token, include: [1, 2, 3], exclude: [] })).json().added).toBe(3);
+  expect((await stats()).byRating).toEqual([]);
+  expect((await ctx.app.inject({
+    method: 'PATCH', url: '/api/steam/games/1', payload: { progress: 'playing', rating: 6, notes: 'Steam' },
+  })).statusCode).toBe(200);
+  for (const step of [1, 2]) {
+    vi.setSystemTime(first + step * 3600000);
+    provider.library.mockResolvedValueOnce({ games: [{ ...game, minutes: 135 }], invalid: 0, duplicates: 0 });
+    const sync = (await preview(true)).token;
+    expect((await post('import', { token: sync, include: [], exclude: [] })).statusCode).toBe(200);
+    expect((await ctx.app.inject('/api/games')).json()).toEqual(reference);
+  }
+  ctx.db.prepare("INSERT INTO virtual_games(provider,appId,title,minutes,imported,synced) VALUES('Other',1,?,999,?,?)")
+    .run(game.title, first, first);
+  expect((await library()).games).toHaveLength(3);
+  expect((await stats(ctx.app, '/api/virtual/library')).games).toHaveLength(4);
+  const steam = await stats();
+  expect(steam.totals).toMatchObject({ owned: 3, minutes: 135, known: 2, unplayed: 1, completed: 0 });
+  expect(steam.byRating).toEqual([{ rating: 6, count: 1 }]);
+  expect(steam.activity.ranking).toMatchObject([{ provider: 'Steam', appId: 1, minutes: 45 }]);
+  expect(steam.activity.library.points.at(-1).size).toBe(3);
+  const otherUrl = url.replace('store=Steam', 'store=Other');
+  const other = await stats(ctx.app, otherUrl);
+  expect(other.totals).toMatchObject({ owned: 1, minutes: 999 });
+  expect(other.activity.intervals).toEqual([]);
+  expect((await ctx.app.inject({
+    method: 'PATCH', url: '/api/games/1',
+    payload: { rating: 3, progress: 'backlog', playthrough: { minutes: 222 }, copyDetails: { value: 8900 } },
+  })).statusCode).toBe(200);
+  expect(await stats()).toEqual(steam);
+  expect(await stats(ctx.app, otherUrl)).toEqual(other);
+
+  const file = join(ctx.dataDir, 'restart.db');
+  await ctx.db.backup(file);
+  const db = openDatabase(file);
+  const restarted = await buildApp({ db, dataDir: ctx.dataDir });
+  try {
+    expect(await stats(restarted)).toEqual(steam);
+    expect(await stats(restarted, otherUrl)).toEqual(other);
+  } finally {
+    await restarted.close();
+    db.close();
+  }
+});
+
 it('rejects stale previews, persists exclusions and leaves missing games untouched', async () => {
   const provider = await start([game, { ...game, appId: 2 }]);
   const p = await preview();

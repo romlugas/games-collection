@@ -11,6 +11,7 @@ import { useExit } from '../useMotion';
 /** Phone filters: a bottom sheet with filters and sort. Changes apply as you tap; "Show N games" just closes it. */
 export function FilterSheet({
   virtual = false,
+  stores = [],
   filters,
   facets,
   allTotal,
@@ -22,6 +23,7 @@ export function FilterSheet({
   filters: Filters;
   facets: Facets;
   virtual?: boolean;
+  stores?: Facets['platforms'];
   allTotal: number;
   /** Games matching right now; null while loading. */
   matching: number | null;
@@ -110,8 +112,10 @@ export function FilterSheet({
           <div className="grp" role="group" aria-label="Store">
             <span aria-hidden="true">Store</span>
             <div className="chips">
-              <button type="button" className="chip" aria-pressed={filters.store === 'Steam'}
-                onClick={() => onChange({ store: filters.store ? '' : 'Steam' })}>Steam</button>
+              {stores.map(({ name }) => (
+                <button key={name} type="button" className="chip" aria-pressed={filters.store === name}
+                  onClick={() => onChange({ store: filters.store === name ? '' : name })}>{name}</button>
+              ))}
             </div>
           </div>
         )}

@@ -199,6 +199,8 @@ export interface VersionInfo {
 
 export interface Filters {
   store?: string;
+  playtime?: import('./playtime').PlaytimeBucket;
+  rating?: number;
   q: string;
   platform: string;
   status: CollectionStatus[];

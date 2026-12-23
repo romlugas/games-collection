@@ -1,3 +1,4 @@
+import { playtimeBucket } from './playtime';
 import { request } from './api';
 import type { Game as ShelfGame, GameInput, Progress, Filters, IgdbGameResult } from './types';
 
@@ -69,13 +70,19 @@ export function summary(games: VirtualGame[]) {
 }
 
 // Only the presentation model is shared. Never use an AppID as a physical repository ID.
-type VirtualShelfGame = ShelfGame & { store: string };
+export type DisplayGame = ShelfGame & { store?: string; minutes?: number | null };
+type VirtualShelfGame = ShelfGame & { store: string; minutes: number | null };
+export function shelfKey(game: DisplayGame) {
+  return game.store && game.store !== 'Steam' ? game.store + ':' + game.id : game.id;
+}
+
 export function shelfGame(copy: VirtualGame): VirtualShelfGame {
   const { metadata } = copy;
   const cover = metadata?.cover?.replace('/t_cover_big/', '/t_cover_big_2x/') ?? null;
   return {
     id: copy.appId,
     store: copy.provider,
+    minutes: copy.minutes,
     title: copy.title,
     platform: copy.platform,
     status: 'owned',
@@ -109,7 +116,7 @@ export async function steamCovers(id: number, query: string): Promise<{ results:
   };
 }
 
-export function visibleSteamGames(games: VirtualShelfGame[], times: Map<number, number | null>, filters: Filters) {
+export function visibleSteamGames(games: VirtualShelfGame[], filters: Filters) {
   const { platform, genre, status, sort, order } = filters;
   const q = filters.q.trim().toLowerCase();
   const result = games.filter(
@@ -117,10 +124,12 @@ export function visibleSteamGames(games: VirtualShelfGame[], times: Map<number, 
       (!q || g.title.toLowerCase().includes(q)) &&
       (!filters.store || filters.store === g.store) &&
       (!platform || g.platform === platform) &&
+      (!filters.rating || filters.rating === g.rating) &&
+      (!filters.playtime || playtimeBucket(g.minutes) === filters.playtime) &&
       (!status.length || status.includes(g.progress ?? 'unset')) &&
-      (!genre.length || genre.some((name) => g.genres.some((v) => v.toLowerCase() === name.toLowerCase()))),
+      (!genre.length || genre.some((name) => g.genres.some((v) => v.trim().toLowerCase() === name.toLowerCase()))),
   );
-  const value = (g: ShelfGame) => (sort === 'minutes' ? times.get(g.id) : sort === 'status' ? g.progress : g[sort]);
+  const value = (g: VirtualShelfGame) => (sort === 'status' ? g.progress : g[sort]);
   return result.sort((a, b) => {
     const x = value(a),
       y = value(b);

@@ -156,6 +156,7 @@ function GenreMenu({ filters, facets, onChange }: { filters: Filters; facets: Fa
  */
 export function FilterBar({
   virtual = false,
+  stores = [],
   filters,
   facets,
   total,
@@ -166,6 +167,7 @@ export function FilterBar({
   filters: Filters;
   facets: Facets;
   virtual?: boolean;
+  stores?: Facets['platforms'];
   /** Games in the collection: the count next to "All platforms". */
   total: number;
   activeCount: number;
@@ -211,7 +213,7 @@ export function FilterBar({
           selected={filters.store ? [filters.store] : []}
           options={[
             { key: '', label: 'All stores', count: total, selected: !filters.store },
-            { key: 'Steam', label: 'Steam', count: total, selected: filters.store === 'Steam' },
+            ...stores.map(({ name, count }) => ({ key: name, label: name, count, selected: filters.store === name })),
           ]}
           onPick={(store) => onChange({ store })}
         />
