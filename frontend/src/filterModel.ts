@@ -1,3 +1,4 @@
+import { playtimeLabels } from './playtime';
 import { COLLECTION_STATUSES, type CollectionStatus, type Filters, type Game, type Order, type SortField } from './types';
 
 export const TOP_GENRES = 6;
@@ -104,7 +105,7 @@ export function genreOptions(genres: Facets['genres'], selected: string[]): Face
 }
 
 /** Number of selected filter values (search excluded): the badge on the phone "Filters" button. */
-export const activeFilterCount = (f: Filters) => (f.store ? 1 : 0) + (f.platform ? 1 : 0) + f.status.length + f.genre.length;
+export const activeFilterCount = (f: Filters) => [f.store, f.platform, f.playtime, f.rating].filter(Boolean).length + f.status.length + f.genre.length;
 
 export interface FilterChip {
   key: string;
@@ -124,6 +125,14 @@ export function activeChips(f: Filters, statusLabels: Record<CollectionStatus, s
       removeLabel: `Remove filter Status: ${statusLabels[s]}`,
       patch: { status: f.status.filter((x) => x !== s) },
     });
+  if (f.playtime) {
+    const label = 'Playtime · ' + playtimeLabels[f.playtime];
+    chips.push({ key: 'playtime', label, removeLabel: 'Remove filter ' + label, patch: { playtime: undefined } });
+  }
+  if (f.rating) {
+    const label = 'Rating · ' + f.rating + '/10';
+    chips.push({ key: 'rating', label, removeLabel: 'Remove filter ' + label, patch: { rating: undefined } });
+  }
   if (f.store)
     chips.push({ key: 'store', label: f.store, removeLabel: `Remove filter Store: ${f.store}`, patch: { store: '' } });
   if (f.platform)
@@ -140,6 +149,11 @@ export function activeChips(f: Filters, statusLabels: Record<CollectionStatus, s
 
 export const CLEAR_ALL: Partial<Filters> = { q: '', platform: '', status: [], genre: [] };
 
-export const clearFilters = (filters: Filters) => filters.store ? { ...CLEAR_ALL, store: '' } : CLEAR_ALL;
+export const clearFilters = (filters: Filters): Partial<Filters> => ({
+  ...CLEAR_ALL,
+  ...(filters.store && { store: '' }),
+  ...(filters.playtime && { playtime: undefined }),
+  ...(filters.rating && { rating: undefined }),
+});
 
-export const isFiltered = (f: Filters) => Boolean(f.q || f.store || f.platform || f.status.length || f.genre.length);
+export const isFiltered = (f: Filters) => Boolean(f.q || activeFilterCount(f));

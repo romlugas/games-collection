@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { level, play, DUR } from './motion';
-import type { RoutePath } from './url';
+import { gameHref, type RoutePath } from './url';
 import { unfoldDetail } from './unfoldDetail';
 
 type Kind = 'game' | 'console';
@@ -11,7 +11,7 @@ function findLink({ kind, path, id, playing }: Origin) {
     const href = '?console=' + id + (path === '/wishlist' ? '#consoles' : '');
     return document.querySelector<HTMLElement>('#main a.card-link[href="' + href + '"]');
   }
-  const href = 'a[href="?game=' + id + '"]';
+  const href = 'a[href="' + gameHref(id, path === '/virtual' ? 'Steam' : undefined) + '"]';
   const area = playing ? '.np-row:not([hidden])' : ':is(.shelf-grid, table.games, .w-grid)';
   return document.querySelector<HTMLElement>('#main ' + area + ' ' + href)
     ?? document.querySelector<HTMLElement>('#main ' + href);

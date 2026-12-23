@@ -4,7 +4,7 @@ import { duration } from '../steam';
 import { formatVirtualShare } from '../statsModel';
 import { onLinkClick, ShelfCover } from './ShelfParts';
 import { Columns } from './Statistics';
-import { virtualGameUrl, type GameSummary, type VirtualChartsData } from './VirtualCharts';
+import { ChartLink, listUrl, type Drill, virtualGameUrl, type GameSummary, type VirtualChartsData } from './VirtualCharts';
 
 type Genre = { genre: string | null; count: number; known: number; minutes: number | null };
 type Rating = { rating: number; count: number };
@@ -18,7 +18,7 @@ export type VirtualStats = VirtualChartsData & {
   bestRated: (GameSummary & { rating: number }) | null;
 };
 
-function GenreChart({ rows, time = false }: { rows: Genre[]; time?: boolean }) {
+function GenreChart({ rows, time = false, drill }: { rows: (Genre & { genre: string })[]; time?: boolean; drill: Drill }) {
   const max = Math.max(1, ...rows.map(row => time ? row.minutes ?? 0 : row.count));
   const title = time ? 'Playtime by genre' : 'Games by genre';
   return (
@@ -28,14 +28,16 @@ function GenreChart({ rows, time = false }: { rows: Genre[]; time?: boolean }) {
         {rows.map(row => {
           const value = time ? row.minutes : row.count;
           return (
-            <li key={row.genre} className="genre-row">
-              <span>{row.genre}</span>
-              <span className="tnum">{time ? duration(value) : value}</span>
-              <span className="hb-rail" aria-hidden="true">
-                <span className="hb-bar" style={{ width: `${(value ?? 0) / max * 100}%` }} />
-              </span>
-              {time && row.known > 0 && row.known < row.count &&
-                <small className="muted">Time available for {row.known} of {row.count} games</small>}
+            <li key={row.genre}>
+              <ChartLink className="genre-row" drill={drill} filters={{ genre: [row.genre] }}>
+                <span>{row.genre}</span>
+                <span className="tnum">{time ? duration(value) : value}</span>
+                <span className="hb-rail" aria-hidden="true">
+                  <span className="hb-bar" style={{ width: `${(value ?? 0) / max * 100}%` }} />
+                </span>
+                {time && row.known > 0 && row.known < row.count &&
+                  <small className="muted">Time available for {row.known} of {row.count} games</small>}
+              </ChartLink>
             </li>
           );
         })}
@@ -44,8 +46,8 @@ function GenreChart({ rows, time = false }: { rows: Genre[]; time?: boolean }) {
   );
 }
 
-function Genres({ data, owned }: { data: Genre[]; owned: number }) {
-  const [expanded, setExpanded] = useState(false);
+function Genres({ data, owned, drill }: { data: Genre[]; owned: number; drill: Drill }) {
+  const [expanded, setExpanded] = useState(() => typeof history !== 'undefined' && history.state?.virtualReport?.expanded === true);
   const missing = data.find(row => row.genre == null)?.count ?? 0;
   const byCount = data.filter((row): row is Genre & { genre: string } => row.genre != null);
   const byTime = [...byCount].sort((a, b) =>
@@ -62,8 +64,8 @@ function Genres({ data, owned }: { data: Genre[]; owned: number }) {
       {byCount.length ? (
         <>
           <div className="genre-charts">
-            <GenreChart rows={byCount.slice(0, limit)} />
-            <GenreChart rows={byTime.slice(0, limit)} time />
+            <GenreChart drill={drill} rows={byCount.slice(0, limit)} />
+            <GenreChart drill={drill} rows={byTime.slice(0, limit)} time />
           </div>
           {byCount.length > 6 && (
             <button type="button" className="btn btn-sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
@@ -77,7 +79,7 @@ function Genres({ data, owned }: { data: Genre[]; owned: number }) {
   );
 }
 
-function Ratings({ data, owned }: { data: Rating[]; owned: number }) {
+function Ratings({ data, owned, drill }: { data: Rating[]; owned: number; drill: Drill }) {
   const rated = data.reduce((sum, row) => sum + row.count, 0);
   const sum = data.reduce((total, row) => total + row.rating * row.count, 0);
   const rows = Array.from({ length: 10 }, (_, i) => ({
@@ -95,7 +97,9 @@ function Ratings({ data, owned }: { data: Rating[]; owned: number }) {
             <span className="lbl">Average rating</span>
             <strong className="val tnum">{(sum / rated).toFixed(1)} <small>/ 10</small></strong>
           </div>
-          <Columns head="Rating" rows={rows} tip={r => `Rating ${r.label} · ${r.count} ${r.count === 1 ? 'game' : 'games'}`} />
+          <Columns head="Rating" rows={rows}
+            links={{ navigate: drill.navigate, href: r => listUrl(drill.store, { rating: Number(r.label) }) }}
+            tip={r => `Rating ${r.label} · ${r.count} ${r.count === 1 ? 'game' : 'games'}`} />
         </>
       ) : (
         <p className="muted ratings-empty">
@@ -136,7 +140,8 @@ function daysPlayed(minutes: number | null) {
   return `${days} ${days === 1 ? 'day' : 'days'}${rest ? ' ' + duration(rest) : ''}`;
 }
 
-export function VirtualInsights({ data, navigate }: { data: VirtualStats; navigate: (url: string) => void }) {
+export function VirtualInsights({ data, ...drill }: { data: VirtualStats } & Drill) {
+  const { navigate } = drill;
   const { owned, known, minutes, unplayed } = data.totals;
   const played = known - unplayed;
   const first = data.mostPlayed[0];
@@ -145,8 +150,8 @@ export function VirtualInsights({ data, navigate }: { data: VirtualStats; naviga
   const count = (status: 'backlog' | 'completed-100') => data.byStatus.find(row => row.status === status)?.count ?? 0;
   return (
     <>
-      <Genres data={data.byGenre} owned={owned} />
-      <Ratings data={data.byRating} owned={owned} />
+      <Genres drill={drill} data={data.byGenre} owned={owned} />
+      <Ratings drill={drill} data={data.byRating} owned={owned} />
       <section className="panel span-8 virtual-highlights" aria-labelledby="st-highlights">
         <h2 id="st-highlights">Collection highlights</h2>
         <div className="record-pair">

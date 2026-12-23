@@ -17,6 +17,10 @@ Run it from the repository root with `scripts/qa.sh`. Usage and requirements: CO
 | `overflow` | no sideways scroll: long titles, platforms and genres; Add a game dialog; filter bar and menus from 320 to 1280 px |
 | `resilience` | empty collection, server down and retry, slow network |
 
+## Virtual statistics
+
+Run the standalone [virtual statistics checks](virtual-stats.md) against local builds to exercise both stores, large histories, touch navigation and delayed responses. The tests use isolated SQLite fixtures.
+
 ## Adding a check
 
 - Add it to the suite it belongs to. A new suite is a file in `checks/` with a default async function, listed in `ALL` in `run.mjs`.

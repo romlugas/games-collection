@@ -12,7 +12,9 @@ import { EmptyState } from './States';
 const MIN_GAMES = 3;
 const share = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
 
-function TableView({ head, rows }: { head: string; rows: (Count & { sub?: string })[] }) {
+type ChartLinks = { href: (row: Count) => string; navigate: (url: string) => void };
+
+function TableView({ head, rows, links }: { head: string; rows: (Count & { sub?: string })[]; links?: ChartLinks }) {
   const hasUnits = rows.some(r => r.sub);
   const subject = hasUnits ? 'console platform' : head;
   return (
@@ -29,7 +31,9 @@ function TableView({ head, rows }: { head: string; rows: (Count & { sub?: string
         <tbody>
           {rows.map((r) => (
             <tr key={r.label}>
-              <th scope="row">{r.label}</th>
+              <th scope="row">{links && r.count > 0
+                ? <a href={links.href(r)} onClick={e => onLinkClick(e, () => links.navigate(links.href(r)))}>{r.label}</a>
+                : r.label}</th>
               {hasUnits && <td>{r.sub}</td>}
               <td>{r.count}</td>
             </tr>
@@ -67,14 +71,19 @@ function HBars({ rows, head }: { rows: (Count & { sub?: string })[]; head: strin
   );
 }
 
-export function Columns({ rows, head, tip }: { rows: Count[]; head: string; tip: (r: Count) => string }) {
+export function Columns({ rows, head, tip, links }: {
+  rows: Count[]; head: string; tip: (r: Count) => string; links?: ChartLinks;
+}) {
   const max = Math.max(1, ...rows.map((r) => r.count));
   return (
     <>
       <div className="cols-chart" role="list">
         {rows.map((r) => (
           <div className="col" role="listitem" key={r.label}>
-            <span className="sr-only">{tip(r)}</span>
+            {links && r.count > 0
+              ? <a className="column-link" aria-label={tip(r)} href={links.href(r)}
+                  onClick={e => onLinkClick(e, () => links.navigate(links.href(r)))} />
+              : <span className="sr-only">{tip(r)}</span>}
             <div className="col-plot" aria-hidden="true">
               <span className="col-bar" style={{ height: `${(r.count / max) * 100}%` }}>
                 <span className="col-val">{r.count}</span>
@@ -84,7 +93,7 @@ export function Columns({ rows, head, tip }: { rows: Count[]; head: string; tip:
           </div>
         ))}
       </div>
-      <TableView head={head} rows={rows} />
+      <TableView head={head} rows={rows} links={links} />
     </>
   );
 }

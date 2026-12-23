@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { StatisticsPage } from '../components/StatisticsPage';
 import { Statistics } from '../components/Statistics';
@@ -50,6 +50,7 @@ it('isolates the physical view and ignores late virtual responses', async () => 
   expect(navigate).toHaveBeenCalledWith('/stats?collection=virtual');
   view.rerender(page());
   expect(screen.getByLabelText('Loading virtual statistics')).toBeTruthy();
+  await waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
   expect(screen.queryByText('Physical charts')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Physical collection' }));
   expect(navigate).toHaveBeenCalledWith('/stats');

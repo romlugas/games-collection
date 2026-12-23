@@ -203,18 +203,25 @@ function AppContent({ onSignOut, leaving, appearance }: {
     setRoute((r) => {
       const next = { ...r, filters: { ...r.filters, ...patch } };
       if (next.filters.q === r.filters.q && Object.keys(patch).length === 1 && 'q' in patch) return r;
-      window.history.replaceState(null, '', buildUrl(window.location.pathname, next.filters, next.gameId, next.consoleId) + window.location.hash);
+      window.history.replaceState(window.history.state, '', buildUrl(window.location.pathname, next.filters, next.gameId, next.consoleId) + window.location.hash);
       return next;
     });
   }, [path]);
 
-  const openGame = (id: number | null, playing = false) => {
+  const openGame = (id: number | null, playing = false, store?: string) => {
+    if (id == null && path === '/virtual' && window.history.state?.returnToShelf) {
+      window.history.back();
+      return;
+    }
     prepareGame(id, playing);
     setRoute((r) => {
-      const next = { ...r, gameId: id };
+      const next = { ...r, gameId: id, filters: store ? { ...r.filters, store } : r.filters };
       const url = buildUrl(window.location.pathname, next.filters, id, next.consoleId);
-      if (id != null && r.gameId == null) window.history.pushState(playing ? { fromNowPlaying: true } : null, '', url);
-      else window.history.replaceState(null, '', url);
+      if (id != null && r.gameId == null) {
+        const returnToShelf = path === '/virtual' && (store || window.history.state?.fromReport);
+        const state = returnToShelf ? { returnToShelf: true, fromNowPlaying: playing } : playing ? { fromNowPlaying: true } : null;
+        window.history.pushState(state, '', url);
+      } else window.history.replaceState(null, '', url);
       return next;
     });
   };
@@ -232,7 +239,8 @@ function AppContent({ onSignOut, leaving, appearance }: {
 
   // Section change: new history entry, clean query string, focus moves to the new page.
   const goTo = useCallback((url: string) => {
-    window.history.pushState(null, '', url);
+    const fromReport = window.location.pathname === '/stats' && url.startsWith('/virtual?');
+    window.history.pushState(fromReport ? { fromReport: true } : null, '', url);
     setRoute(readUrl());
     setWlTab(tabFromHash(window.location.hash));
     window.scrollTo(0, 0);

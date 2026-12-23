@@ -309,20 +309,24 @@ export function registerSteam(
     db.exec('UPDATE steam_settings SET hours=0,nextRun=NULL');
     return { ok: true };
   });
-  app.get('/api/steam/library', async () => ({
+  // Steam tools retain their own scope. The virtual shelf also needs the
+  // other licensed copies counted by the all-store report.
+  const library = (store: string | null) => ({
     ...settings(),
     configured,
     igdb: !!igdb(),
     games: db
-      .prepare("SELECT * FROM virtual_games WHERE provider='Steam' ORDER BY title")
-      .all()
+      .prepare("SELECT * FROM virtual_games WHERE @store IS NULL OR provider=@store ORDER BY title,provider,appId")
+      .all({ store })
       .map((row) => {
         const g = row as { metadata: string | null };
         return { ...g, metadata: g.metadata ? JSON.parse(g.metadata) : null };
       }),
     exclusions: db.prepare('SELECT * FROM steam_exclusions ORDER BY title').all(),
     history: db.prepare('SELECT * FROM steam_history ORDER BY id DESC LIMIT 50').all(),
-  }));
+  });
+  app.get('/api/steam/library', async () => library('Steam'));
+  app.get('/api/virtual/library', async () => library(null));
 
   app.post<{ Body: { free: boolean; sync: boolean } }>('/api/steam/preview', config, async ({ body }) => {
     checkIdle();
