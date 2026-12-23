@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeStats, gamesPerMonth, pct, ratingDistribution } from '../statsModel';
+import { PROGRESS } from '../types';
 import { game } from './helpers';
 
 const now = new Date(2026, 10, 15);
@@ -7,8 +8,8 @@ const now = new Date(2026, 10, 15);
 describe('computeStats', () => {
   const games = [
     game({ id: 1, status: 'owned', platform: 'PS5', rating: 8, genres: ['RPG', 'Action'], createdAt: new Date(2026, 10, 2).toISOString() }),
-    game({ id: 2, status: 'completed', platform: 'PS5', rating: 9, genres: ['RPG'], createdAt: new Date(2026, 9, 2).toISOString() }),
-    game({ id: 3, status: 'playing', platform: 'Switch', rating: null, genres: [], createdAt: new Date(2026, 9, 5).toISOString() }),
+    game({ id: 2, progress: 'completed', platform: 'PS5', rating: 9, genres: ['RPG'], createdAt: new Date(2026, 9, 2).toISOString() }),
+    game({ id: 3, progress: 'playing', platform: 'Switch', rating: null, genres: [], createdAt: new Date(2026, 9, 5).toISOString() }),
     game({ id: 4, status: 'wishlist', platform: 'PC', rating: 10, genres: ['RPG'] }),
   ];
   const s = computeStats(games, now);
@@ -17,7 +18,16 @@ describe('computeStats', () => {
     expect(s.collection).toBe(3);
     expect(s.wishlist).toBe(1);
     expect(s.all).toBe(4);
-    expect(s.backlog).toBe(1);
+    expect(s.backlog).toBe(0);
+    expect(s.byStatus.find(r => r.status === 'unset')?.count).toBe(1);
+  });
+
+  it('distinguishes all eight progress values, including finished games being replayed', () => {
+    const stats = computeStats(PROGRESS.map((progress, id) => game({ id, progress })));
+    expect(stats.byStatus.filter(r => r.count === 1).map(r => r.status)).toEqual(PROGRESS);
+    expect(stats.backlog).toBe(1);
+    expect(stats.completed).toBe(3);
+    expect(stats.playing.map(g => g.progress)).toEqual(['playing', 'replaying']);
   });
 
   it('computes completion and average rating on the collection only', () => {

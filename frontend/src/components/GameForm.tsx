@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { STATUSES, STATUS_LABELS, type GameInput, type Status } from '../types';
+import { OWNERSHIP, PROGRESS, type GameInput, type Ownership, type Progress } from '../types';
 import { PLATFORM_GROUPS, isListedPlatform } from '../platformList';
-import { GAME_STATUS_ORDER, StatusChoice } from './ShelfParts';
+import { StatusChoice } from './ShelfParts';
 import { Icon } from '../icons';
 import { CoverPicker } from './CoverPicker';
 import { RatingEditor } from './RatingEditor';
@@ -10,7 +10,8 @@ import { TagInput } from './TagInput';
 export interface GameFormValues {
   title: string;
   platform: string;
-  status: Status;
+  status: Ownership;
+  progress?: Progress | null;
   rating: number | null;
   notes: string;
   releaseDate?: string;
@@ -20,10 +21,13 @@ export interface GameFormValues {
 export function GameForm({
   initial,
   submitLabel,
+  steamCopy = false,
   manual = false,
   editing = false,
   blocked = false,
   currentCover = null,
+  renderSummary,
+  draftCoverId,
   extra,
   footerStart,
   onDirtyChange,
@@ -33,14 +37,18 @@ export function GameForm({
   onCancel,
 }: {
   initial: GameFormValues;
-  submitLabel: string;
+  submitLabel?: string;
   /** Manual entry: adds release date, genres and a cover picker. */
+  steamCopy?: boolean;
   manual?: boolean;
   /** Edit mode: Save stays disabled until a value differs from `initial`. */
   editing?: boolean;
   blocked?: boolean;
   /** Manual edit: the uploaded cover already stored, which can be removed. */
   currentCover?: string | null;
+  /** The RAWG summary can open a cover search using the current title and platform. */
+  renderSummary?: (values: GameFormValues) => ReactNode;
+  draftCoverId?: string;
   /** Rendered above the buttons (e.g. the RAWG link box). */
   extra?: ReactNode;
   /** Rendered at the left of the buttons (e.g. Delete game). */
@@ -64,14 +72,15 @@ export function GameForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const errorMessage = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { setError(null); }, [draftCoverId]);
   useEffect(() => {
-    if (editing && error) errorMessage.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [editing, error]);
+    if (error) errorMessage.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [error]);
   const [platformError, setPlatformError] = useState<string | null>(null);
 
   const norm = (x: GameFormValues) =>
-    JSON.stringify([x.title.trim(), x.platform.trim(), x.status, x.rating, x.notes.trim(), x.releaseDate || '', x.genres ?? []]);
-  const dirty = norm(v) !== norm(base.current) || cover != null || removeCover;
+    JSON.stringify([x.title.trim(), x.platform.trim(), x.status, x.status === 'owned' ? x.progress : null, x.rating, x.notes.trim(), x.releaseDate || '', x.genres ?? []]);
+  const dirty = norm(v) !== norm(base.current) || cover != null || removeCover || !!draftCoverId;
 
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => { onSavingChange?.(saving); }, [saving, onSavingChange]);
@@ -103,7 +112,11 @@ export function GameForm({
     setSaving(true);
     setError(null);
     try {
-      const input: GameInput = { title, platform, status: v.status, rating: v.rating, notes: v.notes.trim() || null };
+      const input: GameInput = {
+        title, platform, status: v.status,
+        progress: v.status === 'owned' ? v.progress ?? null : null,
+        rating: v.rating, notes: v.notes.trim() || null,
+      };
       if (manual) {
         input.releaseDate = v.releaseDate || null;
         input.genres = v.genres ?? [];
@@ -117,11 +130,15 @@ export function GameForm({
 
   // A stored value outside the list stays selectable so saving never changes it silently.
   const legacy = initial.platform.trim() && !isListedPlatform(initial.platform) ? initial.platform : null;
+  const errorAlert = error && <p ref={errorMessage} className="form-error" role="alert">{error}</p>;
   const fields = (
     <>
+      {renderSummary?.(v)}
+      {renderSummary && errorAlert}
       <label className="field form-title">
         <span>Title</span>
         <input
+          readOnly={steamCopy}
           value={v.title}
           onChange={(e) => set('title', e.target.value)}
           required
@@ -131,6 +148,7 @@ export function GameForm({
       <div className="field form-platform">
         <label htmlFor={platformId}>Platform</label>
         <select
+          disabled={steamCopy}
           id={platformId}
           className="select"
           value={v.platform}
@@ -160,10 +178,10 @@ export function GameForm({
           </p>
         )}
       </div>
-      <fieldset className="field">
-        <legend>Status</legend>
-        <div className="segmented">
-          {(editing ? GAME_STATUS_ORDER : STATUSES).map((s) => (
+      {!steamCopy && <fieldset className="field">
+        <legend>Collection</legend>
+        <div className="segmented ownership">
+          {OWNERSHIP.map((s) => (
             <label key={s} className={`segment ${v.status === s ? 'active' : ''}`}>
               <input
                 type="radio"
@@ -172,11 +190,25 @@ export function GameForm({
                 checked={v.status === s}
                 onChange={() => set('status', s)}
               />
-              {editing ? <StatusChoice status={s} /> : STATUS_LABELS[s]}
+              <StatusChoice status={s} />
             </label>
           ))}
         </div>
-      </fieldset>
+      </fieldset>}
+      {v.status === 'owned' && (
+        <fieldset className="field">
+          <legend>Status</legend>
+          <div className="segmented progress-options">
+            {PROGRESS.map((s) => (
+              <label key={s} className={`segment ${v.progress === s ? 'active' : ''}`}>
+                <input type="radio" name="progress" value={s} checked={v.progress === s} onChange={() => set('progress', s)} />
+                <StatusChoice status={s} />
+              </label>
+            ))}
+          </div>
+          {v.progress && <button className="link-btn clear-progress" type="button" onClick={() => set('progress', null)}>Clear status</button>}
+        </fieldset>
+      )}
       <div className="field">
         <span>Rating</span>
         <RatingEditor value={v.rating} onChange={(r) => set('rating', r)} />
@@ -216,10 +248,10 @@ export function GameForm({
       )}
       <label className="field">
         <span>Notes</span>
-        <textarea value={v.notes} onChange={(e) => set('notes', e.target.value)} rows={editing ? 2 : 3} />
+        <textarea maxLength={steamCopy ? 5000 : undefined} value={v.notes} onChange={(e) => set('notes', e.target.value)} rows={editing ? 2 : 3} />
       </label>
       {extra}
-      {error && <p ref={errorMessage} className="form-error" role="alert">{error}</p>}
+      {!renderSummary && errorAlert}
     </>
   );
 
@@ -235,7 +267,7 @@ export function GameForm({
         )}
         <button type="submit" className="btn btn-primary" disabled={saving || blocked || (editing && !dirty)}>
           {editing && <Icon name={saving ? "refresh" : "check"} className="icon-sm" />}
-          {saving ? 'Saving…' : submitLabel}
+          {saving ? 'Saving…' : submitLabel ?? (v.status === 'wishlist' ? 'Add to wishlist' : 'Add to collection')}
         </button>
       </div>
     </form>

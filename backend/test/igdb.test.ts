@@ -77,6 +77,7 @@ describe('without credentials', () => {
       await get('/api/igdb/nothing'),
       await get(`/api/games/${g.id}/igdb-suggestion`),
       await get(`/api/consoles/${c.id}/igdb-suggestion`),
+      await post('/api/games', { title: 'A', platform: 'Switch', status: 'owned', rawgId: 1, igdbImageId: 'co1' }),
       await post(`/api/games/${g.id}/igdb-cover`, { imageId: 'co1' }),
       await post(`/api/consoles/${c.id}/igdb-logo`, { imageId: 'pl1' }),
     ];
@@ -391,6 +392,35 @@ describe('RAWG never replaces an IGDB cover', () => {
     expect(coverFiles()).toEqual([path.basename(g.coverUrl)]);
   };
 
+  const draft = { title: 'My game', platform: 'Switch', status: 'wishlist', rawgId: 1, igdbImageId: 'co42' };
+
+  it('creates a RAWG game with the chosen IGDB cover and skips downloading the RAWG image', async () => {
+    const res = await post('/api/games', draft);
+    expect(res.statusCode).toBe(201);
+    const g = res.json();
+    expect(g).toMatchObject({
+      title: 'My game', platform: 'Switch', status: 'wishlist', rawgId: 1,
+      genres: ['Action'], releaseDate: '2017-02-24', description: 'd', coverSource: 'igdb',
+    });
+    expect(images.urls).toEqual([`${IMAGES}/t_cover_big_2x/co42.jpg`]);
+    expect(g.backdropUrl).toBe('https://media.rawg.io/media/resize/1280/-/games/a.jpg');
+    keeps((await get(`/api/games/${g.id}`)).json(), g);
+    keeps((await post(`/api/games/${g.id}/refresh-metadata`, {})).json(), g);
+  });
+
+  it('validates the image id before downloading and leaves no game on failure', async () => {
+    expect((await post('/api/games', { ...draft, igdbImageId: 'https://example.com/image.jpg' })).statusCode).toBe(400);
+    expect((await post('/api/games', { ...draft, rawgId: null })).statusCode).toBe(400);
+    expect(images.urls).toEqual([]);
+    images.state.fail = async () => new Response(null, { status: 404 });
+    expect((await post('/api/games', draft)).statusCode).toBe(502);
+    expect((await get('/api/games')).json().total).toBe(0);
+    expect(coverFiles()).toEqual([]);
+    images.state.fail = undefined;
+    expect((await post('/api/games', draft)).statusCode).toBe(201);
+    expect((await get('/api/games')).json().total).toBe(1);
+  });
+
   it('on refresh-metadata', async () => {
     const g = await picked();
     const downloads = images.urls.length;
@@ -458,8 +488,8 @@ describe('migration 4', () => {
     expect(() => db.exec("UPDATE games SET cover_source = 'igdb'")).toThrow();
     const indexesBefore = indexes(db);
 
-    migrate(db);
-    migrate(db); // idempotent
+    migrate(db, 6);
+    migrate(db, 6); // idempotent
 
     expect(db.pragma('user_version', { simple: true })).toBe(6);
     expect(db.prepare('SELECT * FROM games ORDER BY id').all()).toEqual(games);
@@ -481,7 +511,7 @@ describe('migration 4', () => {
       insert(db, 'a', null, null);
       db.exec('DELETE FROM games');
     }
-    migrate(db);
+    migrate(db, 6);
     expect(insert(db, 'next', null, null).lastInsertRowid).toBe(had ? 2 : 1);
     db.close();
   });

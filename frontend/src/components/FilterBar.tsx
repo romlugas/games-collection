@@ -155,6 +155,8 @@ function GenreMenu({ filters, facets, onChange }: { filters: Filters; facets: Fa
  * Grid / List. Phone: the "Filters" button (bottom sheet) and Grid / List.
  */
 export function FilterBar({
+  virtual = false,
+  stores = [],
   filters,
   facets,
   total,
@@ -164,6 +166,8 @@ export function FilterBar({
 }: {
   filters: Filters;
   facets: Facets;
+  virtual?: boolean;
+  stores?: Facets['platforms'];
   /** Games in the collection: the count next to "All platforms". */
   total: number;
   activeCount: number;
@@ -203,9 +207,20 @@ export function FilterBar({
         ]}
         onPick={(platform) => onChange({ platform })}
       />
+      {virtual && (
+        <FilterMenu
+          name="Store"
+          selected={filters.store ? [filters.store] : []}
+          options={[
+            { key: '', label: 'All stores', count: total, selected: !filters.store },
+            ...stores.map(({ name, count }) => ({ key: name, label: name, count, selected: filters.store === name })),
+          ]}
+          onPick={(store) => onChange({ store })}
+        />
+      )}
       <GenreMenu filters={filters} facets={facets} onChange={onChange} />
       <span className="fb-spacer" />
-      <SortMenu sort={filters.sort} order={filters.order} onChange={onChange} />
+      <SortMenu virtual={virtual} sort={filters.sort} order={filters.order} onChange={onChange} />
       <div className="segmented view-switch" role="group" aria-label="View">
         <button type="button" aria-pressed={filters.view === 'grid'} onClick={() => onChange({ view: 'grid' })}>
           <Icon name="grid" className="icon-sm" />

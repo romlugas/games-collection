@@ -1,3 +1,5 @@
+import Database from 'better-sqlite3';
+import { migrate } from '../src/db.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createGame, setup, type TestContext } from './helpers.js';
 
@@ -18,11 +20,40 @@ describe('health', () => {
 });
 
 describe('CRUD', () => {
+  it('saves personal sections independently and preserves them across collection changes', async () => {
+    const game = await createGame(ctx.app, { title: 'Summit', platform: 'Switch', status: 'owned' });
+    const url = `/api/games/${game.id}`;
+    const patch = (payload: object) => ctx.app.inject({ method: 'PATCH', url, payload });
+    const copyDetails = { format: 'Physical', acquired: '2024-02-29', paid: 0, value: 5000, location: 'Shelf 2' };
+    const playthrough = { minutes: 425, percent: 0, completions: 1, started: '2024-02-29', lastPlayed: '2025-01-05' };
+    await patch({ copyDetails, photos: { front: '/covers/other.jpg' }, backdropUrl: 'https://example.com' });
+    await patch({ playthrough, favorite: true });
+    await patch({ status: 'wishlist' });
+    await patch({ status: 'owned' });
+    expect((await ctx.app.inject(url)).json()).toMatchObject({ copyDetails, playthrough, favorite: true, backdropUrl: null });
+    expect((await ctx.app.inject(url)).json().photos).toEqual({});
+    expect((await patch({ copyDetails: {} })).json().copyDetails).toEqual({});
+    expect((await ctx.app.inject(url)).json().playthrough).toEqual(playthrough);
+  });
+
+  it('rejects invalid personal data before changing the game', async () => {
+    const game = await createGame(ctx.app, { title: 'Summit', platform: 'Switch', status: 'owned' });
+    const url = `/api/games/${game.id}`;
+    for (const payload of [
+      { copyDetails: { paid: -1 } }, { copyDetails: { value: 1.99 } }, { copyDetails: { shop: 'javascript:1' } },
+      { copyDetails: { acquired: '2026-02-30' } }, { playthrough: { minutes: -1 } }, { playthrough: { percent: 101 } },
+      { playthrough: { started: '2026-11-02', finished: '2026-11-01' } }, { playthrough: { lastPlayed: 'wrong' } },
+    ]) {
+      expect((await ctx.app.inject({ method: 'PATCH', url, payload })).statusCode).toBe(400);
+    }
+    expect((await ctx.app.inject(url)).json()).toEqual(game);
+  });
+
   it('creates, reads, updates and deletes a game', async () => {
     const created = await createGame(ctx.app, {
       title: '  Hades ',
       platform: 'PC',
-      status: 'playing',
+      status: 'owned', progress: 'playing',
       rating: 9,
       notes: 'Run 12',
     });
@@ -30,7 +61,7 @@ describe('CRUD', () => {
       id: expect.any(Number),
       title: 'Hades',
       platform: 'PC',
-      status: 'playing',
+      status: 'owned', progress: 'playing',
       rating: 9,
       notes: 'Run 12',
       coverUrl: null,
@@ -50,11 +81,11 @@ describe('CRUD', () => {
     const patched = await ctx.app.inject({
       method: 'PATCH',
       url: `/api/games/${created.id}`,
-      payload: { status: 'completed', rating: null, notes: 'Done' },
+      payload: { status: 'owned', progress: 'completed', rating: null, notes: 'Done' },
     });
     expect(patched.statusCode).toBe(200);
     const updated = patched.json();
-    expect(updated).toMatchObject({ title: 'Hades', status: 'completed', rating: null, notes: 'Done' });
+    expect(updated).toMatchObject({ title: 'Hades', status: 'owned', progress: 'completed', rating: null, notes: 'Done' });
     expect(updated.updatedAt > created.updatedAt).toBe(true);
     expect(updated.createdAt).toBe(created.createdAt);
 
@@ -110,6 +141,9 @@ describe('validation', () => {
 
   it.each([
     [{ ...base, status: 'borrowed' }, 'status'],
+    [{ ...base, status: 'playing' }, 'status'],
+    [{ ...base, progress: 'owned' }, 'progress'],
+    [{ ...base, status: 'wishlist', progress: 'backlog' }, 'progress'],
     [{ ...base, rating: 0 }, 'rating'],
     [{ ...base, rating: 11 }, 'rating'],
     [{ ...base, rating: 5.5 }, 'rating'],
@@ -164,8 +198,8 @@ describe('validation', () => {
 describe('listing, filtering and sorting', () => {
   beforeEach(async () => {
     const seed = [
-      { title: 'Zelda: Breath of the Wild', platform: 'Switch', status: 'completed', rating: 10, releaseDate: '2017-03-03' },
-      { title: 'elden ring', platform: 'PS5', status: 'playing', rating: 9, releaseDate: '2022-02-25' },
+      { title: 'Zelda: Breath of the Wild', platform: 'Switch', status: 'owned', progress: 'completed', rating: 10, releaseDate: '2017-03-03' },
+      { title: 'elden ring', platform: 'PS5', status: 'owned', progress: 'playing', rating: 9, releaseDate: '2022-02-25' },
       { title: 'Astro Bot', platform: 'PS5', status: 'wishlist', notes: 'Gift idea for ZELDA fan' },
       { title: 'Hollow Knight', platform: 'Switch', status: 'owned', rating: 7, releaseDate: '2017-02-24' },
       { title: '100% Orange Juice', platform: 'PC', status: 'owned', rating: 4 },
@@ -212,8 +246,9 @@ describe('listing, filtering and sorting', () => {
   });
 
   it('filters by one or more statuses', async () => {
-    expect(await titles('status=owned')).toEqual(['100% Orange Juice', 'Hollow Knight']);
-    expect(await titles('status=playing,completed')).toEqual(['elden ring', 'Zelda: Breath of the Wild']);
+    expect(await titles('status=owned')).toHaveLength(4);
+    expect(await titles('progress=unset')).toEqual(['100% Orange Juice', 'Hollow Knight']);
+    expect(await titles('progress=playing,completed')).toEqual(['elden ring', 'Zelda: Breath of the Wild']);
   });
 
   it('filters by minimum rating (unrated games excluded)', async () => {
@@ -222,7 +257,7 @@ describe('listing, filtering and sorting', () => {
   });
 
   it('combines filters', async () => {
-    expect(await titles('platform=Switch&status=owned,completed&minRating=8&q=breath')).toEqual([
+    expect(await titles('platform=Switch&status=owned&progress=unset,completed&minRating=8&q=breath')).toEqual([
       'Zelda: Breath of the Wild',
     ]);
   });
@@ -247,7 +282,7 @@ describe('listing, filtering and sorting', () => {
       'Astro Bot',
     ]);
     expect((await titles('sort=platform'))[0]).toBe('100% Orange Juice');
-    expect((await titles('sort=status'))[0]).toBe('Zelda: Breath of the Wild');
+    expect((await titles('sort=progress'))[0]).toBe('Zelda: Breath of the Wild');
     expect(await titles('sort=createdAt&order=desc')).toEqual([
       '100% Orange Juice',
       'Hollow Knight',
@@ -321,4 +356,28 @@ describe('releaseDate validation', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().releaseDate).toBeNull();
   });
+});
+
+it('migrates the four legacy statuses and preserves ids, metadata and the high-water mark', () => {
+  const db = new Database(':memory:');
+  migrate(db, 6);
+  for (const status of ['owned', 'playing', 'completed', 'wishlist', 'owned']) {
+    db.prepare(`INSERT INTO games (title, platform, status, cover_url, cover_source, created_at, updated_at)
+      VALUES ('Title', 'PC', ?, '/covers/a.jpg', 'igdb', 'c', 'u')`).run(status);
+  }
+  db.exec('DELETE FROM games WHERE id = 5');
+  const before = db.prepare('SELECT * FROM games ORDER BY id').all() as { status: string }[];
+  migrate(db);
+  migrate(db);
+  expect(db.prepare('SELECT * FROM games ORDER BY id').all()).toEqual(before.map(row => ({
+    ...row,
+    copy_details: null, playthrough: null, favorite: 0, photos: null, backdrop_url: null,
+    status: row.status === 'wishlist' ? 'wishlist' : 'owned',
+    progress: ['playing', 'completed'].includes(row.status) ? row.status : null,
+  })));
+  expect(db.prepare("SELECT seq FROM sqlite_sequence WHERE name='games'").get()).toEqual({ seq: 5 });
+  expect(() => db.exec("UPDATE games SET progress='playing' WHERE status='wishlist'")).toThrow();
+  expect(() => db.exec("UPDATE games SET status='completed'")).toThrow();
+  expect(db.pragma('integrity_check', { simple: true })).toBe('ok');
+  db.close();
 });

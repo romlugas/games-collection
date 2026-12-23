@@ -56,8 +56,26 @@ try {
           for (const a of document.getAnimations()) if (a.id === 'gc-game') a.currentTime = ms * .36;
         }, duration);
       }
+      // The final animated crop must match the static hero when the temporary styles disappear.
+      const backdrop = p.locator('main .game-landscape');
+      const bounds = () => backdrop.evaluate(img => {
+        const art = img.getBoundingClientRect(), hero = img.parentElement.getBoundingClientRect();
+        return [art.left - hero.left, art.top - hero.top, art.width, art.height];
+      });
+      let lastFrame;
+      if (direction === 'open' && capture && await backdrop.count()) {
+        await p.evaluate(ms => {
+          for (const a of document.getAnimations()) if (a.id === 'gc-game') a.currentTime = ms - 1;
+        }, duration);
+        lastFrame = await bounds();
+      }
       await p.evaluate(() => document.getAnimations().filter(a => a.id === 'gc-game').forEach(a => a.play()));
       await p.waitForSelector('.game-transition, .game-flying-cover, main[data-unfold]', { state: 'detached' });
+      if (lastFrame) {
+        const final = await bounds();
+        assert.ok(final.every((v, i) => Math.abs(v - lastFrame[i]) < 0.5),
+          `Backdrop jumped at ${width}px: ${lastFrame} -> ${final}`);
+      }
       assert.equal(await p.locator('.unfold-hidden').count(), 0);
       assert.equal(await p.locator('main .cover-in').evaluateAll(nodes =>
         nodes.some(n => n.getAnimations().some(a => a.animationName === 'm-cover-in'))), false, 'cover replayed');

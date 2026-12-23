@@ -22,7 +22,7 @@ describe('migration 3', () => {
     ).run();
     migrate(db);
     migrate(db); // idempotent
-    expect(db.pragma('user_version', { simple: true })).toBe(6);
+    expect(db.pragma('user_version', { simple: true })).toBe(12);
     expect((db.prepare('SELECT COUNT(*) AS n FROM games').get() as { n: number }).n).toBe(1);
     expect((db.prepare('SELECT COUNT(*) AS n FROM consoles').get() as { n: number }).n).toBe(0);
     db.close();
@@ -190,16 +190,16 @@ describe('gameCount', () => {
     const ps5 = (await post({ platform: 'PS5', status: 'owned' })).json().id;
     const wish = (await post({ platform: 'PS5', status: 'wishlist' })).json().id;
     const none = (await post({ platform: 'Switch 2', status: 'owned' })).json().id;
-    for (const [title, platform, status] of [
+    for (const [title, platform, status, progress] of [
       ['A', 'PS5', 'owned'],
-      ['B', 'PS5', 'playing'],
-      ['C', 'PS5', 'completed'],
+      ['B', 'PS5', 'owned', 'playing'],
+      ['C', 'PS5', 'owned', 'completed'],
       ['D', 'PS5', 'wishlist'],
       ['E', 'PS4', 'owned'],
       ['F', 'ps5', 'owned'],
       ['G', 'Switch', 'owned'],
     ]) {
-      await createGame(ctx.app, { title, platform, status });
+      await createGame(ctx.app, { title, platform, status, progress });
     }
     const get = async (id: number) => (await ctx.app.inject(`/api/consoles/${id}`)).json().gameCount;
     expect(await get(ps5)).toBe(3);

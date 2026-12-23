@@ -10,6 +10,7 @@ import './filters.css';
 import './detail.css';
 import './wishlist.css';
 import './stats.css';
+import './activity.css';
 import './consoles.css';
 import './models.css';
 import './states.css';
@@ -25,6 +26,7 @@ import './access.css';
 import './library.css';
 import './game.css';
 import './hardware.css';
+import './virtual.css';
 import './a11y.css';
 
 createRoot(document.getElementById('root')!).render(

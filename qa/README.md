@@ -17,6 +17,10 @@ Run it from the repository root with `scripts/qa.sh`. Usage and requirements: CO
 | `overflow` | no sideways scroll: long titles, platforms and genres; Add a game dialog; filter bar and menus from 320 to 1280 px |
 | `resilience` | empty collection, server down and retry, slow network |
 
+## Virtual statistics
+
+Run the standalone [virtual statistics checks](virtual-stats.md) against local builds to exercise both stores, large histories, touch navigation and delayed responses. The tests use isolated SQLite fixtures.
+
 ## Adding a check
 
 - Add it to the suite it belongs to. A new suite is a file in `checks/` with a default async function, listed in `ALL` in `run.mjs`.
@@ -40,4 +44,4 @@ Run it from the repository root with `scripts/qa.sh`. Usage and requirements: CO
 
 ## Upgrade checks
 
-`scripts/qa-upgrade.sh` (not part of `scripts/qa.sh`: it needs two images and the git tag of the previous release) seeds a database with the previous release (`OLD_REF`, default `v0.10.0`; with a baseline that already has the model column, e.g. `v0.11.0`, the migration checks become "nothing changed" checks), starts the current image on it and checks that migrations 5 and 6 left every console, game and stored file identical byte for byte (the new `model` and `photo_url` columns aside), then starts the previous image again on the migrated database and checks that it still runs and that its edits leave `model` alone. Throw-away Docker volume, no published port, no internet. Steps: `qa/upgrade/`. Run it before a release that has a migration.
+`scripts/qa-upgrade.sh` (not part of `scripts/qa.sh`: it needs two images and the git tag of the previous release) seeds a database with the previous release (`OLD_REF`, default `v0.10.0`; with a baseline that already has the model column, e.g. `v0.11.0`, the migration checks become "nothing changed" checks), starts the current image on it and checks that migrations 5 through 7 preserved consoles, games and stored files after accounting for the new `model` and `photo_url` columns and the split into ownership and progress, then starts the previous image again on the migrated database and checks that it still runs and that its edits leave `model` alone. Throw-away Docker volume, no published port, no internet. Steps: `qa/upgrade/`. Run it before a release that has a migration.

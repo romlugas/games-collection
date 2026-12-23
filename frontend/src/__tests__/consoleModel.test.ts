@@ -88,7 +88,7 @@ describe('link with games', () => {
   it('lists collection games on a platform, most recently updated first, never wishlist ones', () => {
     const games = [
       game({ id: 1, platform: 'PS5', updatedAt: '2026-01-01T00:00:00Z' }),
-      game({ id: 2, platform: 'PS5', updatedAt: '2026-02-01T00:00:00Z', status: 'playing' }),
+      game({ id: 2, platform: 'PS5', updatedAt: '2026-02-01T00:00:00Z', progress: 'playing' }),
       game({ id: 3, platform: 'PS5', status: 'wishlist' }),
       game({ id: 4, platform: 'PS4' }),
     ];
@@ -122,7 +122,7 @@ describe('computeConsoleStats', () => {
     c({ id: 3, platform: 'Switch 2', status: 'wishlist' }),
   ];
   const games = [
-    game({ id: 1, platform: 'PS5' }), game({ id: 2, platform: 'PS5', status: 'completed' }), game({ id: 3, platform: 'Switch' }),
+    game({ id: 1, platform: 'PS5' }), game({ id: 2, platform: 'PS5', progress: 'completed' }), game({ id: 3, platform: 'Switch' }),
     game({ id: 4, platform: 'Steam' }), game({ id: 5, platform: 'Steam' }), game({ id: 6, platform: 'Switch', status: 'wishlist' }),
   ];
   const s = computeConsoleStats(consoles, games)!;

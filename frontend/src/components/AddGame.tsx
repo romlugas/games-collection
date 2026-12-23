@@ -3,11 +3,12 @@ import { ApiError, createGame, searchMetadata, uploadCover } from '../api';
 import { useDebounced } from '../hooks';
 import { pickListedPlatform } from '../platformList';
 import { shortPlatforms } from '../platformNames';
-import type { Game, GameInput, MetadataResult, Status } from '../types';
+import type { Game, GameInput, IgdbGameResult, MetadataResult, Ownership } from '../types';
 import { Icon } from '../icons';
 import { DiscardChanges } from './ConfirmDelete';
 import { Cover } from './Cover';
 import { GameForm, type GameFormValues } from './GameForm';
+import { IgdbCoverPicker } from './IgdbPickers';
 import { Modal } from './Modal';
 import { DiscardConfirm, PhotoImport, type PhotoStatus } from './PhotoImport';
 import { backgroundStatus, firstTab, photoTabLabel, tabDirection, visibleTabs, type AddTab } from '../addTabs';
@@ -28,6 +29,7 @@ function coverError(e: unknown): string {
 
 export function AddGame({
   metadataEnabled,
+  igdbEnabled = false,
   importEnabled = false,
   initialTab,
   initialQuery = '',
@@ -39,6 +41,7 @@ export function AddGame({
   onViewCollection = () => {},
 }: {
   metadataEnabled: boolean;
+  igdbEnabled?: boolean;
   /** GET /api/import/status said enabled when the dialog opened. Fixed for the life of the dialog. */
   importEnabled?: boolean;
   /** Tab to open on. Default: From photo when the import is on, else Search RAWG, else Manual entry. */
@@ -47,7 +50,7 @@ export function AddGame({
   initialQuery?: string;
   games: Game[];
   /** Status the form starts with; the Wishlist page opens the dialog with 'wishlist'. */
-  initialStatus?: Status;
+  initialStatus?: Ownership;
   onClose: () => void;
   onCreated: (g: Game) => void;
   /** Photo import finished with at least one game added. */
@@ -61,7 +64,8 @@ export function AddGame({
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
   const [photo, setPhoto] = useState<PhotoStatus>({ step: 'upload', suggestions: 0, ticked: 0, running: false, added: 0 });
   const [discard, setDiscard] = useState(false);
-  const [picked, setPicked] = useState<MetadataResult | null>(null);
+  const [picked, setPicked] = useState<(MetadataResult & { igdbCover?: IgdbGameResult }) | null>(null);
+  const [coverSearch, setCoverSearch] = useState<{ title: string; platform: string } | null>(null);
   const [query, setQuery] = useState(initialQuery);
   const [manualDirty, setManualDirty] = useState(false);
   const [searchDirty, setSearchDirty] = useState(false);
@@ -110,9 +114,16 @@ export function AddGame({
     else close();
   };
 
-  const save = async (values: GameInput, cover: File | null, rawgId?: number) => {
+  const save = async (values: GameInput & { igdbImageId?: string }, cover: File | null) => {
     if (!created.current) {
-      created.current = await createGame(rawgId != null ? { ...values, rawgId } : values);
+      try {
+        created.current = await createGame(values);
+      } catch (e) {
+        if (values.igdbImageId && e instanceof ApiError && [502, 503, 504].includes(e.status)) {
+          throw new Error('Couldn’t load the IGDB cover. Try again, choose another cover or switch back to RAWG.');
+        }
+        throw e;
+      }
       setLocked(true);
     }
     if (cover) {
@@ -238,34 +249,47 @@ export function AddGame({
           {(tab === 'search' || picked) && (
             <div role="tabpanel" id="panel-search" hidden={tab !== 'search'} aria-labelledby="tab-search" className="tp">
               {picked ? (
-                <>
-                  <div className="picked">
-                    <Cover src={picked.coverUrl} title={picked.title} className="cover-thumb" />
-                    <div>
-                      <strong>{picked.title}</strong>
-                      <div className="muted">
-                        {picked.releaseDate?.slice(0, 4) ?? 'Unknown year'}
-                        {picked.platforms.length > 0 && ` · ${picked.platforms.join(', ')}`}
+                <GameForm
+                  initial={{
+                    ...EMPTY,
+                    status: initialStatus,
+                    title: picked.title,
+                    platform: pickListedPlatform(shortPlatforms(picked.platforms)),
+                  }}
+                  renderSummary={({ title, platform }) => (
+                    <div className="picked">
+                      <Cover key={picked.igdbCover?.imageId ?? 'rawg'} src={picked.igdbCover?.previewUrl ?? picked.coverUrl} title={picked.title} className="cover-thumb" />
+                      <div>
+                        <strong>{picked.title}</strong>
+                        <div className="muted">
+                          {picked.releaseDate?.slice(0, 4) ?? 'Unknown year'}
+                          {picked.platforms.length > 0 && ` · ${picked.platforms.join(', ')}`}
+                        </div>
+                        <div className="picked-actions">
+                          <button type="button" className="link-btn" disabled={saving} onClick={() => searchDirty ? setDiscardForm('pick') : setPicked(null)}>
+                            <Icon name="arrow-left" className="icon-sm" /> Pick a different game
+                          </button>
+                          {igdbEnabled && (
+                            <button type="button" className="btn btn-sm" disabled={saving} onClick={() => setCoverSearch({ title: title.trim() || picked.title, platform })}>
+                              <Icon name="image" className="icon-sm" />
+                              {picked.igdbCover ? 'Change cover (IGDB)' : 'Choose cover (IGDB)'}
+                            </button>
+                          )}
+                          {picked.igdbCover && (
+                            <button type="button" className="link-btn" disabled={saving} onClick={() => setPicked({ ...picked, igdbCover: undefined })}>
+                              Use RAWG cover
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      <button type="button" className="link-btn" disabled={saving} onClick={() => searchDirty ? setDiscardForm('pick') : setPicked(null)}>
-                        <Icon name="arrow-left" className="icon-sm" /> Pick a different game
-                      </button>
                     </div>
-                  </div>
-                  <GameForm
-                    initial={{
-                      ...EMPTY,
-                      status: initialStatus,
-                      title: picked.title,
-                      platform: pickListedPlatform(shortPlatforms(picked.platforms)),
-                    }}
-                    submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
-                    onDirtyChange={setSearchDirty}
-                    onSavingChange={setSaving}
-                    onSubmit={(v) => save(v, null, picked.rawgId)}
-                    onCancel={requestClose}
-                  />
-                </>
+                  )}
+                  draftCoverId={picked.igdbCover?.imageId}
+                  onDirtyChange={setSearchDirty}
+                  onSavingChange={setSaving}
+                  onSubmit={(v) => save({ ...v, rawgId: picked.rawgId, igdbImageId: picked.igdbCover?.imageId }, null)}
+                  onCancel={requestClose}
+                />
               ) : (
                 <MetadataSearch
                   autoFocus={focusSearch}
@@ -286,7 +310,6 @@ export function AddGame({
                 prefill={tab === 'manual' ? query : undefined}
                 onDirtyChange={setManualDirty}
                 onSavingChange={setSaving}
-                submitLabel={initialStatus === 'wishlist' ? 'Add to wishlist' : 'Add to collection'}
                 onSubmit={(v, cover) => save(v, cover)}
                 onCancel={requestClose}
               />
@@ -294,6 +317,17 @@ export function AddGame({
           )}
         </div>
       </Modal>
+      {coverSearch && picked && (
+        <IgdbCoverPicker
+          {...coverSearch}
+          draft
+          onClose={() => setCoverSearch(null)}
+          onApply={(igdbCover) => {
+            setPicked({ ...picked, igdbCover });
+            setCoverSearch(null);
+          }}
+        />
+      )}
       {discardForm && (
         <DiscardChanges
           onKeep={() => setDiscardForm(null)}

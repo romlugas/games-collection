@@ -1,6 +1,7 @@
 import { Input, Radio } from '@shradsoft/ui';
 import { useSecretVisibility } from '../useSecretVisibility';
 import { Publisher } from './Publisher';
+import { SteamSettings } from './SteamSettings';
 import { useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { NavigationContext, type NavigationMode } from '../navigation';
 import { ApiError, getRawgKey, removeRawgKey, saveRawgKey } from '../api';
@@ -315,6 +316,7 @@ export function SettingsPage({ onSignOut, leaving, theme, onTheme, motion, onMot
         <h2 className="services-h">Server connections</h2>
         <RawgKeyCard onChange={onRawgChange} />
         <IgdbSettingsCard enabled={igdbEnabled} onChange={onIgdbChange} library={library} />
+        <SteamSettings />
         <Publisher />
       </div>
     </>

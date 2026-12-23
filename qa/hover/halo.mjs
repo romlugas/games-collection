@@ -63,10 +63,27 @@ try {
       assert.equal(await p.locator('[data-lit]').count(), 1);
       assert.deepEqual(await item.boundingBox(), box);
     }
+    async function checkDetail(item, isConsole = false) {
+      await move(item, .5);
+      await item.locator('.card-link').click();
+      await p.locator('main[data-unfold="open"]').waitFor();
+      assert.equal(await p.locator('[data-lit]').count(), 0, 'halo on the outgoing collection');
+      await p.locator('main[data-unfold]').waitFor({ state: 'detached' });
+      if (isConsole) {
+        await p.locator('.cgames-row .card').first().hover();
+        await p.evaluate(() => new Promise(requestAnimationFrame));
+        assert.equal(await p.locator('[data-lit]').count(), 0, 'halo inside console detail');
+      }
+      await p.locator('main .detail-back').click();
+      await item.waitFor();
+      await p.locator('main[data-unfold]').waitFor({ state: 'detached' });
+      await move(item, .3);
+    }
     for (const [fx,fy] of [[.1,.1],[.9,.9],[.1,.9],[.9,.1],[.5,.5]]) {
       await move(card, fx, fy);
       await p.screenshot({path:'qa/out/halo-'+scheme+'-'+fx+'-'+fy+'.png',clip:{x:400,y:425,width:430,height:540}});
     }
+    await checkDetail(card);
     await p.mouse.move(1,1);
     await p.locator('[data-lit]').waitFor({state:'detached'});
     await move(p.locator('.np-card').first(), .7);
@@ -102,6 +119,7 @@ try {
     await p.screenshot({path:'qa/out/halo-console-'+scheme+'.png',clip:{
       x:box.x-20,y:box.y-20,width:box.width+40,height:box.height+40,
     }});
+    await checkDetail(p.locator('main .ccard').filter({ hasText: 'PS5' }), true);
     await p.goto(origin+'/wishlist#consoles');
     const consoleWish = await checkConsole('.w-card.is-console');
     await checkMotionModes(consoleWish);

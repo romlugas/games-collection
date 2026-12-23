@@ -4,9 +4,9 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
-  # Reused by release.yml: the release runs the same checks first.
+  # develop.yml and release.yml run these checks before publishing.
   workflow_call:
 
 permissions:

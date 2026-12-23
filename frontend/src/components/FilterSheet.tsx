@@ -2,7 +2,7 @@ import { useScrollLock } from '../useScrollLock';
 import { isolateDialog } from '../dialogFocus';
 import { useEffect, useRef } from 'react';
 import { Icon } from '../icons';
-import { SORT_MENU, defaultOrder } from '../filterModel';
+import { VIRTUAL_SORT_MENU, SORT_MENU, defaultOrder } from '../filterModel';
 import type { Filters } from '../types';
 import { SheetFilters } from './FilterPanel';
 import type { Facets } from '../filterModel';
@@ -10,6 +10,8 @@ import { useExit } from '../useMotion';
 
 /** Phone filters: a bottom sheet with filters and sort. Changes apply as you tap; "Show N games" just closes it. */
 export function FilterSheet({
+  virtual = false,
+  stores = [],
   filters,
   facets,
   allTotal,
@@ -20,6 +22,8 @@ export function FilterSheet({
 }: {
   filters: Filters;
   facets: Facets;
+  virtual?: boolean;
+  stores?: Facets['platforms'];
   allTotal: number;
   /** Games matching right now; null while loading. */
   matching: number | null;
@@ -27,6 +31,7 @@ export function FilterSheet({
   onReset: () => void;
   onClose: () => void;
 }) {
+  const choices = virtual ? VIRTUAL_SORT_MENU : SORT_MENU;
   const ref = useRef<HTMLDivElement>(null);
   const { closing, close: onClose } = useExit(closeNow);
   const closeRef = useRef(onClose);
@@ -80,7 +85,7 @@ export function FilterSheet({
         <div className="grp" role="group" aria-label="Sort by">
           <span aria-hidden="true">Sort by</span>
           <div className="chips">
-            {SORT_MENU.map((o) => (
+            {choices.map((o) => (
               <button
                 key={o.field}
                 type="button"
@@ -103,6 +108,17 @@ export function FilterSheet({
             </button>
           </div>
         </div>
+        {virtual && (
+          <div className="grp" role="group" aria-label="Store">
+            <span aria-hidden="true">Store</span>
+            <div className="chips">
+              {stores.map(({ name }) => (
+                <button key={name} type="button" className="chip" aria-pressed={filters.store === name}
+                  onClick={() => onChange({ store: filters.store === name ? '' : name })}>{name}</button>
+              ))}
+            </div>
+          </div>
+        )}
         <SheetFilters filters={filters} facets={facets} total={allTotal} onChange={onChange} />
         <div className="foot">
           <button type="button" className="btn" onClick={onReset}>

@@ -1,4 +1,5 @@
-import { COLLECTION_STATUSES, type CollectionStatus, type Filters, type Game, type Order, type SortField, type Status } from './types';
+import { playtimeLabels } from './playtime';
+import { COLLECTION_STATUSES, type CollectionStatus, type Filters, type Game, type Order, type SortField } from './types';
 
 export const TOP_GENRES = 6;
 
@@ -13,15 +14,18 @@ export const SORT_MENU: { field: SortField; label: string }[] = [
   { field: 'updatedAt', label: 'Last updated' },
 ];
 
-const DESC_FIRST: SortField[] = ['rating', 'releaseDate', 'createdAt', 'updatedAt'];
+export const VIRTUAL_SORT_MENU = [...SORT_MENU, {field: 'minutes' as const, label: 'Time played'}];
+
+const DESC_FIRST: SortField[] = ['minutes', 'rating', 'releaseDate', 'createdAt', 'updatedAt'];
 
 /** The order a field starts in when picked from the menu: newest/highest first, text A-Z. */
 export const defaultOrder = (field: SortField): Order => (DESC_FIRST.includes(field) ? 'desc' : 'asc');
 
-const SORT_LABEL = Object.fromEntries(SORT_MENU.map((o) => [o.field, o.label])) as Record<SortField, string>;
+const SORT_LABEL = Object.fromEntries(VIRTUAL_SORT_MENU.map((o) => [o.field, o.label])) as Record<SortField, string>;
 
 const HIGH_LOW: Partial<Record<SortField, [string, string]>> = {
   title: ['A–Z', 'Z–A'],
+  minutes: ['low to high', 'high to low'],
   rating: ['low to high', 'high to low'],
   releaseDate: ['oldest', 'newest'],
   createdAt: ['oldest', 'newest'],
@@ -48,7 +52,7 @@ export function computeFacets(allGames: Game[]): Facets {
   const platforms = new Map<string, number>();
   const genres = new Map<string, { name: string; count: number }>();
   for (const g of games) {
-    status[g.status as CollectionStatus] += 1;
+    status[g.progress ?? 'unset'] += 1;
     platforms.set(g.platform, (platforms.get(g.platform) ?? 0) + 1);
     // Genres match case-insensitively on the server, so count them the same way.
     for (const name of new Set(g.genres.map((x) => x.trim()).filter(Boolean))) {
@@ -81,7 +85,7 @@ export function toggleGenre(selected: string[], name: string): string[] {
   return selected.some((s) => sameGenre(s, name)) ? selected.filter((s) => !sameGenre(s, name)) : [...selected, name];
 }
 
-export const toggleStatus = (selected: Status[], status: Status): Status[] =>
+export const toggleStatus = (selected: CollectionStatus[], status: CollectionStatus): CollectionStatus[] =>
   selected.includes(status) ? selected.filter((s) => s !== status) : [...selected, status];
 
 /** Platforms to offer. One from the URL that is not in the collection stays listed (at 0) so it can be cleared. */
@@ -101,7 +105,7 @@ export function genreOptions(genres: Facets['genres'], selected: string[]): Face
 }
 
 /** Number of selected filter values (search excluded): the badge on the phone "Filters" button. */
-export const activeFilterCount = (f: Filters) => (f.platform ? 1 : 0) + f.status.length + f.genre.length;
+export const activeFilterCount = (f: Filters) => [f.store, f.platform, f.untagged, f.playtime, f.rating].filter(Boolean).length + f.status.length + f.genre.length;
 
 export interface FilterChip {
   key: string;
@@ -111,7 +115,7 @@ export interface FilterChip {
   patch: Partial<Filters>;
 }
 
-export function activeChips(f: Filters, statusLabels: Record<Status, string>): FilterChip[] {
+export function activeChips(f: Filters, statusLabels: Record<CollectionStatus, string>): FilterChip[] {
   const chips: FilterChip[] = [];
   if (f.q) chips.push({ key: 'q', label: `“${f.q}”`, removeLabel: `Remove filter Search: ${f.q}`, patch: { q: '' } });
   for (const s of f.status)
@@ -121,6 +125,19 @@ export function activeChips(f: Filters, statusLabels: Record<Status, string>): F
       removeLabel: `Remove filter Status: ${statusLabels[s]}`,
       patch: { status: f.status.filter((x) => x !== s) },
     });
+  if (f.untagged) chips.push({
+    key: 'untagged', label: 'No genre', removeLabel: 'Remove filter No genre', patch: { untagged: undefined },
+  });
+  if (f.playtime) {
+    const label = 'Playtime · ' + playtimeLabels[f.playtime];
+    chips.push({ key: 'playtime', label, removeLabel: 'Remove filter ' + label, patch: { playtime: undefined } });
+  }
+  if (f.rating) {
+    const label = 'Rating · ' + f.rating + '/10';
+    chips.push({ key: 'rating', label, removeLabel: 'Remove filter ' + label, patch: { rating: undefined } });
+  }
+  if (f.store)
+    chips.push({ key: 'store', label: f.store, removeLabel: `Remove filter Store: ${f.store}`, patch: { store: '' } });
   if (f.platform)
     chips.push({ key: 'platform', label: f.platform, removeLabel: `Remove filter Platform: ${f.platform}`, patch: { platform: '' } });
   for (const g of f.genre)
@@ -135,4 +152,12 @@ export function activeChips(f: Filters, statusLabels: Record<Status, string>): F
 
 export const CLEAR_ALL: Partial<Filters> = { q: '', platform: '', status: [], genre: [] };
 
-export const isFiltered = (f: Filters) => Boolean(f.q || f.platform || f.status.length || f.genre.length);
+export const clearFilters = (filters: Filters): Partial<Filters> => ({
+  ...CLEAR_ALL,
+  ...(filters.store && { store: '' }),
+  ...(filters.untagged && { untagged: undefined }),
+  ...(filters.playtime && { playtime: undefined }),
+  ...(filters.rating && { rating: undefined }),
+});
+
+export const isFiltered = (f: Filters) => Boolean(f.q || activeFilterCount(f));

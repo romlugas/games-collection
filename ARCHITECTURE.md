@@ -46,7 +46,8 @@ games-collection/
 | id | integer PK | |
 | title | text, required | |
 | platform | text, required | free text, e.g. "PS5", "Switch", "PC" |
-| status | text, required | one of `owned`, `wishlist`, `playing`, `completed` |
+| status | text, required | ownership, either `owned` or `wishlist` |
+| progress | text, nullable | owned games only. One of `unplayed`, `backlog`, `playing`, `on-hold`, `completed`, `completed-100`, `dropped`, `replaying` |
 | rating | integer, nullable | 1–10 (frontend may show as 5 stars with halves) |
 | notes | text, nullable | |
 | coverUrl | text, nullable | local `/covers/<file>` once cached, else null |
@@ -87,15 +88,19 @@ This is what the backend serves today. The frontend and backend both build again
 All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
 
 - `GET  /api/health` → `{ ok: true, metadataEnabled: boolean }`
-- `GET  /api/games?q=&platform=&status=&genre=&minRating=&sort=&order=`
+- `GET  /api/games?q=&platform=&status=&progress=&genre=&minRating=&sort=&order=`
   - `q` searches title + notes (case-insensitive); `platform`, `status` exact match (status may be comma-separated)
+  - `progress` accepts comma-separated values including `unset` for owned games with no recorded progress. Any progress filter excludes wishlist entries.
   - `genre` is comma-separated and matches games with **any** of the genres, case-insensitive, against the stored JSON array (`json_each`); empty `genre=` means no filter (B1)
-  - `sort` ∈ `title|platform|status|rating|releaseDate|createdAt|updatedAt` (default `title`); `order` ∈ `asc|desc`
+  - `sort` ∈ `title|platform|status|progress|rating|releaseDate|createdAt|updatedAt` (default `title`); `order` ∈ `asc|desc`
   - → `{ items: Game[], total: number }`
 - `GET  /api/games/:id` → `Game`
-- `POST /api/games` body: `{ title, platform, status, rating?, notes?, rawgId?, releaseDate?, genres? }` → `201 Game`
-  - If `rawgId` is given, the backend fills releaseDate/genres/description and downloads the cover into `/data/covers`.
+- `POST /api/games` accepts `{ title, platform, status, progress?, rating?, notes?, rawgId?, igdbImageId?, releaseDate?, genres? }` → `201 Game`
+  - With `rawgId`, RAWG supplies releaseDate, genres, description and the default cover.
+  - An optional `igdbImageId` requires `rawgId` and configured IGDB credentials. The server downloads the selected cover before inserting the game and skips the RAWG image. A failed download returns 502 or 504 and creates no game. The IGDB pick limit applies only to requests with `igdbImageId`.
 - `PATCH /api/games/:id` partial update → `Game`
+  - Migration 8 adds optional `copyDetails`, `playthrough` and `favorite`. Each object replaces its own section. Omit a section to preserve it or send an empty object to clear it. Prices use integer euro cents, playtime uses minutes and dates use YYYY-MM-DD. These sections survive ownership changes and metadata refreshes.
+  - The server manages `backdropUrl` from RAWG and `photos` from local uploads. `POST /api/games/:id/photos/:slot` accepts the same multipart image as a cover. Slots are `front`, `back` and `contents`. `DELETE` on that path clears one slot. Both return the updated game. Deleting a game also removes all three photos.
 - `releaseDate` on `POST`/`PATCH` is `YYYY-MM-DD` and must be a real calendar date (`2026-02-31` → `400`); `null` clears it (B1)
 - `DELETE /api/games/:id` → `204` (also removes its cached cover)
 - `POST /api/games/:id/refresh-metadata` → re-fetch from RAWG → `Game`
@@ -138,7 +143,7 @@ All JSON, camelCase. Errors: `{ "error": "message" }` with a proper status code.
   - `GET /api/console-models` → `{ platforms: [{ platform, models: [{ key, label, codes: string | null, year: number | null, hidden: boolean, editions?: string[], igdbVersion?: string }] }] }`. Platforms in ADR-12 order, models in release order. Static, `Cache-Control: max-age=3600`. Aliases are not exposed. GBA SP (AGS-001 / AGS-101) and Game Boy Micro are models of `Game Boy Advance`.
   - `GET /api/consoles/model-suggestions` → `[{ consoleId, current: { platform, edition }, model: string | null, candidates: string[], editionAfter: string | null, reason: 'alias' | 'only-model' | 'ambiguous' }]` (a plain array, `Cache-Control: no-store`), for consoles with `model = null`, in console list order. The longest alias found as whole words (case-insensitive) wins. One model → `alias`, `editionAfter` is the edition without the alias, trimmed of spaces and `· - , / ' "` (`"Slim 120GB"` → `"120GB"`, `"slim"` → `null`). Several models share the alias → `ambiguous`, `model: null`, `candidates` in catalogue order. A platform with one visible model and no alias → `only-model`, `editionAfter` = the edition unchanged. Nothing matched on a multi-model platform, an unknown platform, or only hidden models → no row. It writes nothing: the review applies rows with `PATCH /api/consoles/:id { model, edition }`.
   - IGDB: `GET /api/igdb/platform-logos` takes an optional `model` (catalogue key; unknown key, or one of another `platform`, → `400`) and every logo of it and of both suggestion routes has `matchesModel: boolean` (the logo's version name equals the model's `igdbVersion`, ignoring case and punctuation; `false` without a model). With a model, the matching logo is listed first. `GET /api/consoles/:id/igdb-suggestion` uses the console's own model: with a model, `confident` is `true` only when the logo of its IGDB version exists (it is `candidates[0]`); a model without such a logo gets the platform logo, `confident: false`. Without a model nothing changes. No new IGDB call.
-  - `Console` = the fields of the `consoles` table plus `gameCount`: the number of games with exactly the same `platform` and a status of `owned`, `playing` or `completed`. Computed in the same SQL query, no N+1.
+  - `Console` = the fields of the `consoles` table plus `gameCount`: the number of games with exactly the same `platform` and a status of `owned`, across all progress values. Computed in the same SQL query, no N+1.
 
 ## API contract — planned (approved by the board on Nov 29, 2026, [ROM-27](/ROM/issues/ROM-27))
 
@@ -177,7 +182,7 @@ Plus compose-level `HOST_PORT`, `PUID`/`PGID` (Synology defaults 1026/100) so fi
 The board decided on everything below on Nov 29, 2026, on [ROM-27](/ROM/issues/ROM-27). Earlier text in this repo that called a design "approved" (ROM-17/ROM-18) did not come from the board and has been replaced by this section.
 
 ### ADR-1: UI direction B "Shelf" plus the "Now playing" row
-The UI follows `design/` Direction B (portrait 3:4 cover grid, sidebar filters, list view) with Direction A's "Now playing" row restyled for B. Reasons: it scales to 100+ games, text never sits on artwork, and it is the smallest change from the v1 UI. Direction A is kept for reference only. The "Now playing" row needs no backend work: client-side filter `status = playing`, sorted by `updatedAt` desc.
+The UI follows `design/` Direction B (portrait 3:4 cover grid, sidebar filters, list view) with Direction A's "Now playing" row restyled for B. Reasons: it scales to 100+ games, text never sits on artwork, and it is the smallest change from the v1 UI. Direction A is kept for reference only. The "Now playing" row needs no backend work: client-side filter `status = owned` and `progress in (playing, replaying)`, sorted by `updatedAt` desc.
 
 ### ADR-2: v1 scope
 In: server-side genre filter (B1); release date, genres and cover upload for manually entered games (B2); everything on the Direction B screens (collection grid/list, filters, detail, add, edit, wishlist, statistics, empty/error states, mobile). Out, for later: RAWG slug link, `completedAt`/status history, `GET /api/stats`, `GET /api/genres`, pagination, high-resolution covers, multi-platform filter. Genre lists, counts and statistics are computed client-side from `GET /api/games`.
@@ -211,8 +216,11 @@ The shell commit `b0abefa` (design tokens, light/dark theme, app shell, routing)
 ### ADR-10: Local checks run the Node steps in a container
 `better-sqlite3` 13.x has no prebuilt binaries, so `npm ci` in `backend/` compiles it and needs `python3`, `make` and `g++`. The Windows/WSL dev host doesn't have them, and the repo lives on a drive shared by Windows and WSL, where a `node_modules` installed by one side breaks the other. So `scripts/check.sh` runs the npm steps (install, typecheck, tests, build) inside the `node:22-bookworm` image, the same Node major version as the runtime image, and keeps those `node_modules` out of the shared tree. The only host requirement is Docker with buildx. Engineers use the same container command for their own checks. Decided by the CTO on Nov 29, 2026 (ROM-28 review). It changes tooling only, not the stack.
 
-### ADR-11: Collection shows owned, playing and completed games
-Wishlist games live on their own Wishlist page (F6), as in the approved mockups: the Collection page and its status filter cover `owned`, `playing` and `completed` only. Until F6 lands, Collection still lists all four statuses, so nothing disappears from the UI before the Wishlist page exists. F6 makes both changes together. Counts on the Collection filters are computed from the same three statuses.
+### ADR-11: Collection shows owned games
+
+The Collection page lists all owned games. The Wishlist page lists wanted games. The UI's Status filter and sort use the API's `progress` field. The URL still uses `status` for existing bookmarks, with legacy `owned` mapped to unset progress.
+
+Migration 7 converts playing and completed to owned with the matching progress. Existing owned and wishlist rows get null progress. The server clears progress when moving to the wishlist and rejects any non-null progress on a wishlist game. The completion rate counts completed, completed-100 and replaying once each and divides by all owned games. Backlog counts explicit choices only.
 
 ### ADR-12: Fixed platform list in the Add/Edit forms
 Board request (ROM-50, Nov 30, 2026). The platform field in the Add and Edit forms is a single-choice `<select>` built from one fixed list in `frontend/src/platformList.ts`, in three groups: Home consoles, Handheld consoles, PC. The stored value is the label shown. Adding a console is a one-line change in that file. ADR-4 still holds for stored data: nothing is rewritten, the backend does not validate or normalise `platform` (it stays a plain string), and the sidebar / filter sheet filter on stored values. A game whose stored platform is not in the list keeps it: the Edit form shows it as an extra "<value> (current)" option, so saving never changes it silently. RAWG prefill maps names through `platformNames.ts` and preselects a platform only when exactly one maps to a list entry. Otherwise the field stays empty and a choice is required. The short names for Nintendo DS, Nintendo 3DS, Game Boy Advance and Nintendo 64 were changed to match the list labels.
@@ -319,7 +327,7 @@ Time hardly changes between 2 and 16 threads, because the pipeline is mostly sin
 ### ADR-16: Game consoles (owned and wished), linked to games by platform
 Board request [ROM-82](/ROM/issues/ROM-82). The board validated the design on Dec 1, 2026 (`design/consoles.html`, `console-detail.html`, `console-edit.html`, `consoles-phone.html`, and the "Consoles (ROM-82)" section of `design/README.md`). Target release 0.5.0, tickets under [ROM-83](/ROM/issues/ROM-83).
 - **Storage.** A new `consoles` table in the same `games.db` (migration 3), described in "Data model (`consoles` table)". A separate table, not extra rows in `games`: consoles have no title, RAWG link, cover, rating or genres, and games have no condition, prices or accessories. Accessories are a JSON column, like `genres`: they are only read and written together with their console, so a child table would add joins for nothing. No photo for now (board decision), so no new files under `/data` and the existing manual backup of `data/` covers consoles.
-- **Link with games.** Computed, never stored: a console and a game are linked when their `platform` strings are exactly equal. There is no compatibility map (board: PS4 games do not show on a PS5, Switch games do not show on a Switch 2). `gameCount` counts only Collection games (`owned`, `playing`, `completed`), so wishlist games do not count (same split as ADR-11). It is returned by the API because the grid and the sheet need it for every console; it is one `LEFT JOIN … GROUP BY` query. The game sheet's "Plays on your console" block is computed by the frontend from `GET /api/consoles?status=owned`, filtered on the game's platform, and is hidden for the PC group of ADR-12.
+- **Link with games.** Computed, never stored: a console and a game are linked when their `platform` strings are exactly equal. There is no compatibility map (board: PS4 games do not show on a PS5, Switch games do not show on a Switch 2). `gameCount` counts only Collection games (`owned`), so wishlist games do not count (same split as ADR-11). It is returned by the API because the grid and the sheet need it for every console; it is one `LEFT JOIN … GROUP BY` query. The game sheet's "Plays on your console" block is computed by the frontend from `GET /api/consoles?status=owned`, filtered on the game's platform, and is hidden for the PC group of ADR-12.
 - **Platforms.** The Add/Edit console dialog offers the Home and Handheld groups of the ADR-12 list (`frontend/src/platformList.ts`): Sony and Nintendo. No PC group. Xbox and Sega were added in 0.12.0 (ADR-21). As in ADR-4, the backend stores `platform` as a plain string and does not check it against the list, and an Edit form keeps a stored value that is not in the list as "<value> (current)".
 - **Money.** Prices are stored as integer **euro cents**, so sums in the statistics are exact. One app-wide currency, EUR (board decision): there is no currency column and no setting. The frontend formats every amount through one shared formatter (`Intl.NumberFormat` with `currency: 'EUR'`).
 - **Owned and wished.** One `status` column, `owned` or `wishlist`. Switching the status keeps every field (nothing is deleted), so "I got it" is `PATCH { status: 'owned' }` and its Undo is the reverse `PATCH`. A wished console uses `estimatedValue` as its expected price.

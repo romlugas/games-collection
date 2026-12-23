@@ -11,6 +11,7 @@ import { useCardHalo } from '../useCardHalo';
 
 const NAV: { path: RoutePath; label: string; short: string; icon: IconName }[] = [
   { path: '/', label: 'Collection', short: 'Collection', icon: 'library' },
+  { path: '/virtual', label: 'Virtual collection', short: 'Virtual', icon: 'monitor' },
   { path: '/consoles', label: 'Consoles', short: 'Consoles', icon: 'console' },
   { path: '/wishlist', label: 'Wishlist', short: 'Wishlist', icon: 'favorite' },
   { path: '/stats', label: 'Statistics', short: 'Stats', icon: 'chart' },
@@ -244,6 +245,8 @@ function MoreMenu({ version, badge, onDismissUpdate }: {
 
 export function Shell({
   path,
+  detailOpen = false,
+  hideAdd = false,
   q,
   onSearch,
   onSubmitSearch,
@@ -260,6 +263,8 @@ export function Shell({
   children,
 }: {
   path: RoutePath | null;
+  detailOpen?: boolean;
+  hideAdd?: boolean;
   q: string;
   onSearch: (q: string) => void;
   onSubmitSearch?: (q: string) => void;
@@ -279,7 +284,7 @@ export function Shell({
   searchNoun?: 'games' | 'consoles';
   children: ReactNode;
 }) {
-  const main = useCardHalo();
+  const main = useCardHalo(!detailOpen);
   const navigation = useNavigationSetting();
   const dismiss = onDismissUpdate ?? (() => {});
   return <NavigationContext.Provider value={navigation}>
@@ -318,6 +323,11 @@ export function Shell({
             value={onSubmitSearch ? '' : q} onChange={onSearch} onSubmit={onSubmitSearch}
             noun={onSubmitSearch ? 'games' : searchNoun} />
           <span className="spacer" />
+          {import.meta.env.VITE_DEVELOP_SHA && (
+            <span className="develop-badge" title={import.meta.env.VITE_DEVELOP_SHA}>
+              DEV · {import.meta.env.VITE_DEVELOP_SHA.slice(0, 7)}
+            </span>
+          )}
           {theme && onCycleTheme && (
             <button type="button" className="icon-btn theme-cycle" onClick={onCycleTheme}
               title={`Theme: ${theme}. Activate to change.`} aria-label={`Theme: ${theme}. Activate to change.`}>
@@ -337,7 +347,7 @@ export function Shell({
       </div>
       <Destinations path={path} onNavigate={onNavigate} mobile />
       {/* A new page starts with the menu closed. */}
-      <AddMenu key={path ?? ''} wishlist={path === '/wishlist'} onAdd={onAdd} />
+      {!hideAdd && <AddMenu key={path ?? ''} wishlist={path === '/wishlist'} onAdd={onAdd} />}
     </div>
   </NavigationContext.Provider>;
 }

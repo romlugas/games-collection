@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ratingFillPercent } from '../ratingModel';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePlayOnChange } from '../useMotion';
-import { COLLECTION_STATUSES, STATUSES, STATUS_LABELS, type Game, type Status } from '../types';
+import { PROGRESS, type Progress, STATUS_LABELS, type Game, type Status } from '../types';
 import { Icon } from '../icons';
 
 /** Cover art, centre-cropped (object-fit). Shows a plain "No cover" placeholder when there is no image or it fails. */
@@ -28,13 +28,14 @@ export function ShelfCover({ game, wide = false }: { game: Pick<Game, 'coverUrl'
   );
 }
 
-export const GAME_STATUS_ORDER = [...COLLECTION_STATUSES, 'wishlist'] as const;
-
 export function StatusChoice({ status }: { status: Status }) {
   return <span className={`status ${status}`}><StatusLabel status={status} /></span>;
 }
 
-const statusIcons = { owned: null, completed: 'check', playing: 'play', wishlist: 'heart' } as const;
+const statusIcons = {
+  owned: null, wishlist: 'heart', unset: null, unplayed: null, backlog: null,
+  playing: 'play', 'on-hold': null, completed: 'check', 'completed-100': 'check', dropped: null, replaying: 'play',
+} as const;
 
 export function StatusLabel({ status }: { status: Status }) {
   return (
@@ -74,7 +75,7 @@ export interface MenuItem {
 }
 
 /** "⋯" button with a menu of actions (arrow keys, Home/End, Esc). Shared by game and console cards. */
-export function ActionMenu({ label, menuLabel, items }: { label: string; menuLabel: string; items: MenuItem[] }) {
+export function ActionMenu({ label, menuLabel, items, disabled = false }: { label: string; menuLabel: string; items: MenuItem[]; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -93,6 +94,7 @@ export function ActionMenu({ label, menuLabel, items }: { label: string; menuLab
       }
       const dock = document.querySelector('.bottom-nav')?.getBoundingClientRect();
       const bottom = (dock?.height ? dock.top : innerHeight) - 8;
+      panel.style.maxHeight = Math.max(0, bottom - 8) + 'px';
       const below = anchor.bottom + 6;
       const above = anchor.top - panel.offsetHeight - 6;
       const top = below + panel.offsetHeight <= bottom ? below : above;
@@ -142,6 +144,7 @@ export function ActionMenu({ label, menuLabel, items }: { label: string; menuLab
     <div className="quick-wrap" ref={wrap} onKeyDown={onKeyDown}>
       <button
         ref={trigger}
+        disabled={disabled}
         type="button"
         className="icon-btn"
         aria-label={label}
@@ -174,12 +177,14 @@ export function ActionMenu({ label, menuLabel, items }: { label: string; menuLab
 
 /** Quick actions: change status or open the game. Delete stays in the detail dialog, which asks for confirmation. */
 export function QuickMenu({
+  virtual,
   game,
   onStatus,
   onOpen,
 }: {
+  virtual?: boolean;
   game: Game;
-  onStatus: (g: Game, s: Status) => void;
+  onStatus: (g: Game, s: Progress | 'wishlist') => void;
   onOpen: (g: Game) => void;
 }) {
   return (
@@ -187,19 +192,18 @@ export function QuickMenu({
       label={`Quick actions for ${game.title}`}
       menuLabel={`Actions for ${game.title}`}
       items={[
-        ...STATUSES.filter((s) => s !== game.status).map((s) => ({
+        ...PROGRESS.filter((s) => s !== game.progress).map((s) => ({
           label: `Mark as ${STATUS_LABELS[s].toLowerCase()}`,
           onClick: () => onStatus(game, s),
         })),
+        ...(virtual ? [] : [{ label: 'Move to wishlist', onClick: () => onStatus(game, 'wishlist') }]),
         { label: 'Edit or delete…', onClick: () => onOpen(game) },
       ]}
     />
   );
 }
 
-export function gameHref(id: number): string {
-  return `?game=${id}`;
-}
+export { gameHref } from '../url';
 
 /** Plain left-click opens the dialog in place; modified clicks keep the browser's link behaviour. */
 export function onLinkClick(e: React.MouseEvent, open: () => void) {

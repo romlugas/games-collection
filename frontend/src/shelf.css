@@ -16,12 +16,20 @@
   background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1.3;
   border: 1px solid var(--border); white-space: nowrap;
 }
-.status.owned::before { content: ""; width: 9px; height: 9px; margin: 0 2px; border-radius: 50%; background: var(--owned); }
+.status.owned { --dot: var(--owned); }
+.status.unset { --dot: var(--unset); }
+.status.unplayed { --dot: var(--unplayed); }
+.status.backlog { --dot: var(--backlog); }
+.status.on-hold { --dot: var(--on-hold); }
+.status.completed-100 { --dot: var(--completed-100); }
+.status.dropped { --dot: var(--dropped); }
+.status.replaying { --dot: var(--replaying); }
+.status:not(:has(.prisme))::before { content: ""; width: 9px; height: 9px; margin: 0 2px; border-radius: 50%; background: var(--dot); }
 .status.playing { --dot: var(--playing); }
 .status.completed { --dot: var(--completed); }
 .status.wishlist { --dot: var(--wishlist); }
 .status .prisme {
-  width: 14px; height: 14px; padding: 2px; border-radius: 50%;
+  flex-shrink: 0; width: 14px; height: 14px; padding: 2px; border-radius: 50%;
   background: var(--dot); color: white; --ss-gold: currentColor;
 }
 
@@ -91,7 +99,8 @@ table.games .quick-menu { z-index: 15; }
 .np-head .n { color: var(--muted); font-size: 14px; font-weight: 600; }
 .np-head .btn { margin-left: auto; align-self: center; }
 .np-chevron.up { rotate: 180deg; }
-.np-row { min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 290px); gap: 18px; overflow-x: auto; padding: 4px 4px 10px; margin: -4px -4px 0; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.np-row { min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 290px); gap: 18px; overflow-x: auto; scrollbar-width: none; padding: 4px 4px 10px; margin: -4px -4px 0; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.np-row::-webkit-scrollbar { display: none; }
 .np-row[hidden] { display: none; }
 .np-card { position: relative; display: grid; gap: 8px; align-content: start; scroll-snap-align: start; }
 .np-card > .status { position: absolute; top: 8px; left: 8px; z-index: 1; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }

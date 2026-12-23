@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { AddGame } from '../components/AddGame';
 import { ConsoleDetail } from '../components/ConsoleDetail';
 import { ConsoleGrid } from '../components/Consoles';
 import { GameDetail } from '../components/GameDetail';
@@ -35,7 +36,7 @@ const library: ImageLibrary = { ready: true, games: [game()], consoles: [console
 describe('without IGDB every IGDB action is hidden (ADR-19)', () => {
   it('on the game sheet, also inside the empty cover', () => {
     expect(gameSheet(false)).not.toContain('IGDB');
-    expect(gameSheet(true).match(/Choose cover/g)).toHaveLength(2);
+    expect(gameSheet(true)).toContain('aria-label="Choose cover (IGDB)"');
   });
 
   it('on the console sheet, but a logo can still be removed', () => {
@@ -95,6 +96,86 @@ describe('IGDB settings card', () => {
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Save' })));
     await screen.findByText('Saved in the app, Client ID ends with wxyz.');
     expect((screen.getByLabelText('New Client Secret') as HTMLInputElement).value).toBe('');
+  });
+});
+
+describe('IGDB covers while adding from RAWG', () => {
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  async function open(enabled = true) {
+    const rawg = { rawgId: 7, title: 'Summit', releaseDate: null, platforms: ['PS5'], coverUrl: '/rawg.jpg' };
+    const created = vi.fn();
+    const posts: Record<string, unknown>[] = [];
+    const searches: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.startsWith('/api/metadata/search')) return json({ results: [rawg] });
+      if (url.startsWith('/api/igdb/games')) {
+        searches.push(url);
+        return json({ results: [cover(1), cover(2)] });
+      }
+      if (url !== '/api/games' || init?.method !== 'POST') throw new Error(url);
+      const body = JSON.parse(String(init.body));
+      posts.push(body);
+      if (body.igdbImageId === 'co2') return json({ error: 'Download failed' }, 502);
+      return json(game({ ...body, coverSource: body.igdbImageId ? 'igdb' : 'rawg' }), 201);
+    });
+    render(<AddGame games={[]} metadataEnabled igdbEnabled={enabled} initialQuery="Summit" onClose={noop} onCreated={created} />);
+    fireEvent.click(await screen.findByText('Summit'));
+    return { created, posts, searches };
+  }
+
+  async function choose(index = 0) {
+    click('Choose cover (IGDB)');
+    const group = await screen.findByRole('radiogroup', { name: 'Covers from IGDB' });
+    fireEvent.click(within(group).getAllByRole('radio')[index]);
+    click('Use this cover');
+  }
+
+  it('uses the edited fields, previews the choice across tabs and saves only the image id with the RAWG game', async () => {
+    const { created, posts, searches } = await open();
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Summit HD' } });
+    fireEvent.change(screen.getByLabelText('Platform'), { target: { value: 'Switch' } });
+    await choose();
+    expect(searches).toEqual(['/api/igdb/games?q=Summit+HD&platform=Switch']);
+    fireEvent.click(screen.getByRole('tab', { name: 'Manual entry' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Search RAWG' }));
+    expect(screen.getByAltText('Summit cover').getAttribute('src')).toBe(cover(1).previewUrl);
+    expect(posts).toEqual([]);
+    click('Add to collection');
+    await waitFor(() => expect(created).toHaveBeenCalledWith(expect.objectContaining({ coverSource: 'igdb' })));
+    expect(posts).toEqual([{ title: 'Summit HD', platform: 'Switch', rawgId: 7, igdbImageId: 'co1', status: 'owned', progress: null, rating: null, notes: null }]);
+  });
+
+  it('treats a cover alone as a draft and clears it when picking another result', async () => {
+    const { posts } = await open();
+    await choose();
+    click('Pick a different game');
+    click('Discard changes');
+    fireEvent.click(await screen.findByText('Summit'));
+    expect(screen.getByAltText('Summit cover').getAttribute('src')).toBe('/rawg.jpg');
+    expect(posts).toEqual([]);
+  });
+
+  it('keeps the form after an image error and can revert to RAWG', async () => {
+    const { posts, created } = await open();
+    await choose(1);
+    click('Add to collection');
+    expect((await screen.findByRole('alert')).textContent).toContain('IGDB cover');
+    expect(created).not.toHaveBeenCalled();
+    click('Use RAWG cover');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByAltText('Summit cover').getAttribute('src')).toBe('/rawg.jpg');
+    click('Add to collection');
+    await waitFor(() => expect(created).toHaveBeenCalledOnce());
+    expect(posts[1]).not.toHaveProperty('igdbImageId');
+  });
+
+  it('keeps the original workflow when IGDB is disabled', async () => {
+    const { searches, posts, created } = await open(false);
+    expect(screen.queryByText(/IGDB/)).toBeNull();
+    click('Add to collection');
+    await waitFor(() => expect(created).toHaveBeenCalledOnce());
+    expect(searches).toEqual([]);
+    expect(posts[0]).not.toHaveProperty('igdbImageId');
   });
 });
 

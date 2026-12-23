@@ -8,6 +8,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   localStorage.clear();
   vi.useRealTimers();
 });
@@ -20,6 +21,16 @@ function setup() {
   return { ...rendered, props, onSearch, onNavigate };
 }
 
+it('identifies the develop image by its short revision only in preview builds', () => {
+  vi.stubEnv('VITE_DEVELOP_SHA', '');
+  const { rerender, props } = setup();
+  expect(screen.queryByText(/^DEV ·/)).toBeNull();
+  const sha = 'f1586c84b83d38d7d31c14e5748ae34cf62c7b02';
+  vi.stubEnv('VITE_DEVELOP_SHA', sha);
+  rerender(<Shell {...props} path="/" />);
+  expect(screen.getByText('DEV · f1586c8').title).toBe(sha);
+});
+
 it.each([
   ['.nav','halo','ArrowDown','ArrowUp'], ['.bottom-nav','halo','ArrowRight','ArrowLeft'],
   ['.nav','compact','ArrowDown','ArrowUp'], ['.bottom-nav','compact','ArrowRight','ArrowLeft'],
@@ -28,15 +39,15 @@ it.each([
     localStorage.setItem('gc.sidebar', mode);
     const { container, onNavigate } = setup();
     const links = container.querySelectorAll<HTMLAnchorElement>(nav+'.'+mode+' a');
-    expect(Array.from(links, a=>a.getAttribute('href'))).toEqual(['/','/consoles','/wishlist','/stats','/settings']);
+    expect(Array.from(links, a=>a.getAttribute('href'))).toEqual(['/','/virtual','/consoles','/wishlist','/stats','/settings']);
     links[0].focus();
-    for (const [key,index] of [[prev,4],[next,0],['End',4],['Home',0],[next,1]] as const) {
+    for (const [key,index] of [[prev,5],[next,0],['End',5],['Home',0],[next,1]] as const) {
       fireEvent.keyDown(document.activeElement!, { key });
       expect(document.activeElement).toBe(links[index]);
     }
     expect(onNavigate).not.toHaveBeenCalled();
     fireEvent.keyDown(links[1], { key: ' ' });
-    expect(onNavigate).toHaveBeenCalledWith('/consoles');
+    expect(onNavigate).toHaveBeenCalledWith('/virtual');
     fireEvent.click(links[1]);
     expect(onNavigate).toHaveBeenCalledTimes(2);
   });
@@ -48,7 +59,7 @@ it('keeps the active link, focus and counts when another tab changes or clears t
   const link = container.querySelector<HTMLAnchorElement>('.nav.halo a[aria-current]')!;
   link.focus();
   expect(link.getAttribute('href')).toBe('/wishlist');
-  expect(link.parentElement!.style.getPropertyValue('--ss-index')).toBe('2');
+  expect(link.parentElement!.style.getPropertyValue('--ss-index')).toBe('3');
   localStorage.setItem('gc.sidebar', 'compact');
   fireEvent(window, new StorageEvent('storage', { key: 'gc.sidebar' }));
   expect(container.querySelector('.nav.compact a[aria-current]')).toBe(link);

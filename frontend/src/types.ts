@@ -1,15 +1,27 @@
-export const STATUSES = ['owned', 'wishlist', 'playing', 'completed'] as const;
-export type Status = (typeof STATUSES)[number];
+export const OWNERSHIP = ['owned', 'wishlist'] as const;
+export type Ownership = (typeof OWNERSHIP)[number];
+export const PROGRESS = [
+  'unplayed', 'backlog', 'playing', 'on-hold', 'completed', 'completed-100', 'dropped', 'replaying',
+] as const;
+export type Progress = (typeof PROGRESS)[number];
 
-/** ADR-11: the Collection page and its status filter cover these; wishlist games live on the Wishlist page. */
-export const COLLECTION_STATUSES = ['owned', 'playing', 'completed'] as const satisfies readonly Status[];
+// "unset" is a filter for missing progress, never a stored value.
+export const COLLECTION_STATUSES = [...PROGRESS, 'unset'] as const;
 export type CollectionStatus = (typeof COLLECTION_STATUSES)[number];
+export type Status = Ownership | CollectionStatus;
 
 export const STATUS_LABELS: Record<Status, string> = {
   owned: 'Owned',
   wishlist: 'Wishlist',
+  unplayed: 'Unplayed',
+  backlog: 'Backlog',
   playing: 'Playing',
+  'on-hold': 'On Hold',
   completed: 'Completed',
+  'completed-100': '100% Completed',
+  dropped: 'Dropped',
+  replaying: 'Replaying',
+  unset: 'Not set',
 };
 
 export const SORT_FIELDS = [
@@ -21,7 +33,7 @@ export const SORT_FIELDS = [
   'createdAt',
   'updatedAt',
 ] as const;
-export type SortField = (typeof SORT_FIELDS)[number];
+export type SortField = (typeof SORT_FIELDS)[number] | 'minutes';
 
 export const SORT_LABELS: Record<SortField, string> = {
   title: 'Title',
@@ -31,15 +43,51 @@ export const SORT_LABELS: Record<SortField, string> = {
   releaseDate: 'Release date',
   createdAt: 'Date added',
   updatedAt: 'Last updated',
+  minutes: 'Time played',
 };
 
 export type Order = 'asc' | 'desc';
 
-export interface Game {
+export type PhotoSlot = 'front' | 'back' | 'contents';
+export interface CopyDetails {
+  format?: string;
+  edition?: string;
+  condition?: string;
+  completeness?: string;
+  region?: string;
+  acquired?: string;
+  paid?: number;
+  value?: number;
+  source?: string;
+  location?: string;
+  priority?: string;
+  target?: number;
+  shop?: string;
+}
+
+export interface Playthrough {
+  minutes?: number;
+  started?: string;
+  finished?: string;
+  lastPlayed?: string;
+  percent?: number;
+  completions?: number;
+}
+
+export interface PersonalDetails {
+  copyDetails?: CopyDetails;
+  playthrough?: Playthrough;
+  favorite?: boolean;
+}
+
+export interface Game extends PersonalDetails {
+  backdropUrl?: string | null;
+  photos?: Partial<Record<PhotoSlot, string>>;
   id: number;
   title: string;
   platform: string;
-  status: Status;
+  status: Ownership;
+  progress: Progress | null;
   rating: number | null;
   notes: string | null;
   coverUrl: string | null;
@@ -57,10 +105,11 @@ export interface GameList {
   total: number;
 }
 
-export interface GameInput {
+export interface GameInput extends PersonalDetails {
   title: string;
   platform: string;
-  status: Status;
+  status: Ownership;
+  progress?: Progress | null;
   rating?: number | null;
   notes?: string | null;
   rawgId?: number | null;
@@ -149,9 +198,13 @@ export interface VersionInfo {
 }
 
 export interface Filters {
+  store?: string;
+  untagged?: boolean;
+  playtime?: import('./playtime').PlaytimeBucket;
+  rating?: number;
   q: string;
   platform: string;
-  status: Status[];
+  status: CollectionStatus[];
   genre: string[];
   sort: SortField;
   order: Order;
@@ -222,7 +275,7 @@ export interface Console {
   /** Optional for older servers. Personal photos are never copied with the logo. */
   photoUrl?: string | null;
   photoModel?: string | null;
-  /** Games in the Collection (owned, playing, completed) with exactly the same platform. */
+  /** Games in the Collection (owned games only) with exactly the same platform. */
   gameCount: number;
   createdAt: string;
   updatedAt: string;

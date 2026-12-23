@@ -1,12 +1,19 @@
 import type { DB } from './db.js';
 
-export const STATUSES = ['owned', 'wishlist', 'playing', 'completed'] as const;
+export const STATUSES = ['owned', 'wishlist'] as const;
 export type Status = (typeof STATUSES)[number];
+
+export const PROGRESS = [
+  'unplayed', 'backlog', 'playing', 'on-hold', 'completed', 'completed-100', 'dropped', 'replaying',
+] as const;
+export type Progress = (typeof PROGRESS)[number];
+export type ProgressFilter = Progress | 'unset';
 
 export const SORT_FIELDS = [
   'title',
   'platform',
   'status',
+  'progress',
   'rating',
   'releaseDate',
   'createdAt',
@@ -22,11 +29,26 @@ export function isPickedCover(source: CoverSource | null): boolean {
   return source === 'upload' || source === 'igdb';
 }
 
-export interface Game {
+interface PersonalFields {
+  copyDetails: {
+    format?: string; edition?: string; condition?: string; completeness?: string; region?: string;
+    acquired?: string; paid?: number; value?: number; source?: string; location?: string;
+    priority?: string; target?: number; shop?: string;
+  };
+  playthrough: {
+    minutes?: number; started?: string; finished?: string; lastPlayed?: string; percent?: number; completions?: number;
+  };
+  favorite: boolean;
+  photos: Partial<Record<'front' | 'back' | 'contents', string>>;
+  backdropUrl: string | null;
+}
+
+export interface Game extends PersonalFields {
   id: number;
   title: string;
   platform: string;
   status: Status;
+  progress: Progress | null;
   rating: number | null;
   notes: string | null;
   coverUrl: string | null;
@@ -40,10 +62,11 @@ export interface Game {
 }
 
 /** Fields that can be written through create/update. */
-export interface GameFields {
+export interface GameFields extends PersonalFields {
   title: string;
   platform: string;
   status: Status;
+  progress: Progress | null;
   rating: number | null;
   notes: string | null;
   coverUrl: string | null;
@@ -58,6 +81,7 @@ export interface ListQuery {
   q?: string;
   platform?: string;
   statuses?: Status[];
+  progress?: ProgressFilter[];
   genres?: string[];
   minRating?: number;
   sort?: SortField;
@@ -65,10 +89,16 @@ export interface ListQuery {
 }
 
 interface Row {
+  copy_details: string | null;
+  playthrough: string | null;
+  favorite: number;
+  photos: string | null;
+  backdrop_url: string | null;
   id: number;
   title: string;
   platform: string;
   status: Status;
+  progress: Progress | null;
   rating: number | null;
   notes: string | null;
   cover_url: string | null;
@@ -82,9 +112,15 @@ interface Row {
 }
 
 const COLUMNS: Record<keyof GameFields, string> = {
+  copyDetails: 'copy_details',
+  playthrough: 'playthrough',
+  favorite: 'favorite',
+  photos: 'photos',
+  backdropUrl: 'backdrop_url',
   title: 'title',
   platform: 'platform',
   status: 'status',
+  progress: 'progress',
   rating: 'rating',
   notes: 'notes',
   coverUrl: 'cover_url',
@@ -99,6 +135,7 @@ const SORT_COLUMNS: Record<SortField, string> = {
   title: 'title COLLATE NOCASE',
   platform: 'platform COLLATE NOCASE',
   status: 'status',
+  progress: 'progress',
   rating: 'rating',
   releaseDate: 'release_date',
   createdAt: 'created_at',
@@ -115,9 +152,15 @@ function toGame(row: Row): Game {
   }
   return {
     id: row.id,
+    copyDetails: JSON.parse(row.copy_details ?? '{}'),
+    playthrough: JSON.parse(row.playthrough ?? '{}'),
+    favorite: !!row.favorite,
+    photos: JSON.parse(row.photos ?? '{}'),
+    backdropUrl: row.backdrop_url,
     title: row.title,
     platform: row.platform,
     status: row.status,
+    progress: row.progress,
     rating: row.rating,
     notes: row.notes,
     coverUrl: row.cover_url,
@@ -132,6 +175,8 @@ function toGame(row: Row): Game {
 }
 
 function toDbValue(key: keyof GameFields, value: unknown): unknown {
+  if (key === 'favorite') return value ? 1 : 0;
+  if (key === 'copyDetails' || key === 'playthrough' || key === 'photos') return JSON.stringify(value ?? {});
   if (key === 'genres') return JSON.stringify(value ?? []);
   return value ?? null;
 }
@@ -163,6 +208,11 @@ export class GameRepository {
     if (query.statuses && query.statuses.length > 0) {
       where.push(`status IN (${query.statuses.map(() => '?').join(', ')})`);
       params.push(...query.statuses);
+    }
+    if (query.progress?.length) {
+      where.push("status = 'owned'");
+      where.push(`coalesce(progress, 'unset') IN (${query.progress.map(() => '?').join(', ')})`);
+      params.push(...query.progress);
     }
     if (query.genres && query.genres.length > 0) {
       where.push(

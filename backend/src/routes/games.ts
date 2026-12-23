@@ -5,13 +5,17 @@ import {
   isPickedCover,
   SORT_FIELDS,
   STATUSES,
+  PROGRESS,
+  type ProgressFilter,
   type Game,
   type GameFields,
   type GameRepository,
   type SortField,
   type Status,
 } from '../games.js';
-import type { MetadataProvider } from '../rawg.js';
+import { rawgResized, type MetadataProvider } from '../rawg.js';
+import { IMAGE_ID_PATTERN, IMAGE_SIZES, imageUrl, type IgdbClient } from '../igdb.js';
+import { PICKS_PER_MINUTE } from './igdb.js';
 import { rateLimitConfig } from '../security.js';
 
 interface Deps {
@@ -19,6 +23,7 @@ interface Deps {
   covers: CoverStore;
   /** Read on every use: the key can change while the server runs. */
   metadata: () => MetadataProvider | undefined;
+  igdb: () => IgdbClient | undefined;
 }
 
 const nonBlank = { type: 'string', minLength: 1, maxLength: 500, pattern: '\\S' } as const;
@@ -49,10 +54,35 @@ function assertReleaseDate(body: Body | undefined): void {
 
 const genres = { type: 'array', items: { type: 'string', maxLength: 200 }, maxItems: 50 } as const;
 
+const shortText = { ...nonBlank, maxLength: 120 };
+const amount = { type: 'integer', minimum: 0, maximum: 100_000_000 };
+const date = { type: 'string', pattern: releaseDate.pattern };
 const editableProps = {
+  favorite: { type: 'boolean' },
+  copyDetails: {
+    type: 'object', additionalProperties: false,
+    properties: {
+      format: { type: 'string', enum: ['Physical', 'Digital'] },
+      condition: { type: 'string', enum: ['New (sealed)', 'Like new', 'Good', 'Worn', 'Faulty'] },
+      edition: shortText, completeness: shortText, region: shortText, acquired: date,
+      paid: amount, value: amount, source: shortText, location: shortText,
+      priority: { type: 'string', enum: ['High', 'Medium', 'Low'] }, target: amount,
+      shop: { type: 'string', maxLength: 1000, pattern: '^https?://[^\\s]+$' },
+    },
+  },
+  playthrough: {
+    type: 'object', additionalProperties: false,
+    properties: {
+      minutes: { type: 'integer', minimum: 0, maximum: 60_000_000 },
+      percent: { type: 'integer', minimum: 0, maximum: 100 },
+      completions: { type: 'integer', minimum: 0, maximum: 99999 },
+      started: date, finished: date, lastPlayed: date,
+    },
+  },
   title: nonBlank,
   platform: { ...nonBlank, maxLength: 100 },
   status: { type: 'string', enum: STATUSES },
+  progress: { type: ['string', 'null'], enum: [...PROGRESS, null] },
   rating,
   notes: nullableText,
   rawgId,
@@ -67,22 +97,33 @@ const idParams = {
   properties: { id: { type: 'integer', minimum: 1 } },
 } as const;
 
-type Body = Partial<Omit<GameFields, 'coverUrl' | 'coverSource'>>;
+type Body = Partial<Omit<GameFields, 'coverUrl' | 'coverSource' | 'photos' | 'backdropUrl'>>;
+type CreateBody = Body & Pick<GameFields, 'title' | 'platform' | 'status'> & { igdbImageId?: string };
 
 const EDITABLE = Object.keys(editableProps) as (keyof Body)[];
 
 /** Keeps only client-writable fields (id, coverUrl and timestamps are server-managed). */
-function clean(body: Body): Body {
+function clean(body: Body, currentStatus?: Status): Body {
   const out: Body = {};
   for (const key of EDITABLE) {
     if (body[key] !== undefined) (out as Record<string, unknown>)[key] = body[key];
   }
   if (typeof out.title === 'string') out.title = out.title.trim();
   if (typeof out.platform === 'string') out.platform = out.platform.trim();
+  const { started, finished, lastPlayed } = out.playthrough ?? {};
+  for (const value of [started, finished, lastPlayed, out.copyDetails?.acquired]) {
+    if (value !== undefined && !isRealDate(value)) throw new HttpError(400, 'Enter a valid calendar date.');
+  }
+  if (started && finished && finished < started) throw new HttpError(400, 'Finish date must be on or after the start date.');
+  if (started && lastPlayed && lastPlayed < started) throw new HttpError(400, 'Last session must be on or after the start date.');
+  if ((out.status ?? currentStatus) === 'wishlist' && out.progress != null) {
+    throw new HttpError(400, 'body/progress is only available for owned games');
+  }
+  if (out.status === 'wishlist') out.progress = null;
   return out;
 }
 
-export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadata }: Deps): void {
+export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadata, igdb }: Deps): void {
   /** Fills release date/genres/description and caches the cover. Throws MetadataError/HttpError. */
   async function applyMetadata(
     game: Game,
@@ -125,6 +166,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
     }
     const updated = repo.update(game.id, {
       rawgId: details.rawgId,
+      backdropUrl: details.imageUrl?.startsWith('https://media.rawg.io/media/') ? rawgResized(details.imageUrl, 1280) : null,
       ...(opts.setTitle && details.title.trim() ? { title: details.title.trim() } : {}),
       releaseDate: details.releaseDate,
       genres: details.genres,
@@ -141,6 +183,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
       q?: string;
       platform?: string;
       status?: string;
+      progress?: string;
       genre?: string;
       minRating?: number;
       sort?: SortField;
@@ -156,6 +199,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
             q: { type: 'string', maxLength: 500 },
             platform: { type: 'string', maxLength: 100 },
             status: { type: 'string', maxLength: 200 },
+            progress: { type: 'string', maxLength: 200 },
             genre: { type: 'string', maxLength: 1000 },
             minRating: { type: 'integer', minimum: 1, maximum: 10 },
             sort: { type: 'string', enum: SORT_FIELDS },
@@ -178,6 +222,11 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
         }
         statuses = parts as Status[];
       }
+      const progress = req.query.progress?.split(',').map(s => s.trim()).filter(Boolean);
+      const allowed: readonly string[] = [...PROGRESS, 'unset'];
+      if (progress?.some(s => !allowed.includes(s))) {
+        throw new HttpError(400, `querystring/progress must be one of: ${allowed.join(', ')}`);
+      }
       const genres = genre
         ?.split(',')
         .map((g) => g.trim())
@@ -186,6 +235,7 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
         q: q?.trim() || undefined,
         platform: platform || undefined,
         statuses,
+        progress: progress as ProgressFilter[] | undefined,
         genres,
         minRating,
         sort,
@@ -200,22 +250,44 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
     return game;
   });
 
-  app.post<{ Body: Body & Pick<GameFields, 'title' | 'platform' | 'status'> }>(
+  app.post<{ Body: CreateBody }>(
     '/api/games',
     {
+      config: {
+        rateLimit: {
+          ...rateLimitConfig(PICKS_PER_MINUTE),
+          hook: 'preHandler',
+          allowList: (req) => (req.body as CreateBody).igdbImageId === undefined,
+        },
+      },
       schema: {
         body: {
           type: 'object',
           required: ['title', 'platform', 'status'],
           additionalProperties: false,
-          properties: editableProps,
+          properties: { ...editableProps, igdbImageId: { type: 'string', pattern: IMAGE_ID_PATTERN } },
         },
       },
     },
     async (req, reply) => {
       assertReleaseDate(req.body);
-      const body = clean(req.body) as Body & Pick<GameFields, 'title' | 'platform' | 'status'>;
-      let game = repo.create(body);
+      const body = clean(req.body) as CreateBody;
+      const { igdbImageId } = req.body;
+      let game: Game;
+      if (igdbImageId !== undefined) {
+        if (body.rawgId == null) throw new HttpError(400, 'body/igdbImageId requires a rawgId');
+        if (!igdb()) throw new HttpError(503, 'IGDB is not configured');
+        // Download first so a failed pick can be retried without creating a second game.
+        const coverUrl = await covers.downloadImage('igdb', imageUrl('cover', 'stored', igdbImageId), IMAGE_SIZES.cover.ext);
+        try {
+          game = repo.create({ ...body, coverUrl, coverSource: 'igdb' });
+        } catch (err) {
+          await covers.remove(coverUrl).catch((e: Error) => req.log.warn({ msg: e.message }, 'cover removal failed'));
+          throw err;
+        }
+      } else {
+        game = repo.create(body);
+      }
       if (body.rawgId != null && metadata()) {
         try {
           game = await applyMetadata(game, body.rawgId);
@@ -238,9 +310,13 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
     },
     async (req) => {
       assertReleaseDate(req.body);
-      const game = repo.update(req.params.id, clean(req.body ?? {}));
-      if (!game) throw new HttpError(404, 'Game not found');
-      return game;
+      const current = repo.get(req.params.id);
+      if (!current) throw new HttpError(404, 'Game not found');
+      const patch = clean(req.body ?? {}, current.status);
+      if (patch.rawgId !== undefined && patch.rawgId !== current.rawgId) {
+        return repo.update(current.id, { ...patch, backdropUrl: null });
+      }
+      return repo.update(current.id, patch);
     },
   );
 
@@ -251,9 +327,11 @@ export function registerGameRoutes(app: FastifyInstance, { repo, covers, metadat
       const game = repo.get(req.params.id);
       if (!game) throw new HttpError(404, 'Game not found');
       repo.delete(game.id);
-      await covers.remove(game.coverUrl).catch((err: Error) => {
-        req.log.warn({ gameId: game.id, msg: err.message }, 'cover removal failed');
-      });
+      for (const url of [game.coverUrl, ...Object.values(game.photos)]) {
+        await covers.remove(url).catch((err: Error) => {
+          req.log.warn({ gameId: game.id, msg: err.message }, 'image removal failed');
+        });
+      }
       return reply.status(204).send();
     },
   );

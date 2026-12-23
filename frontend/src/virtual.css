@@ -1,0 +1,69 @@
+#steam-heading { scroll-margin-block-start: 100px; }
+.virtual { min-width: 0; }
+.virtual .v-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.virtual :is(input:not([type=checkbox]), select, textarea) {
+  display:block; min-height:44px; padding: 9px 12px; max-width:100%; min-width:0;
+  background:var(--surface); color:var(--text); border:1px solid var(--border-strong);
+  border-radius:var(--ss-radius-button); font:inherit;
+}
+.virtual label { display:grid; gap:6px; min-width:0; }
+.virtual .v-check { display:flex; align-items:center; gap:8px; min-height:44px; }
+.virtual input[type=checkbox] { width:18px; height:18px; accent-color:var(--accent); }
+.virtual small, .virtual p, .v-history { display:block; color:var(--text-2); line-height:1.55; }
+.virtual :is(button,a,summary) { cursor:pointer; }
+.virtual summary, .virtual a:not(.btn), .virtual [aria-pressed=true] { color:var(--accent-text); }
+.virtual [aria-pressed=true] { border-color:var(--accent); }
+.virtual .btn { white-space: normal; height:auto; min-height:44px; }
+.virtual button:disabled { opacity:.6; cursor:wait; }
+.virtual .v-empty { text-align:center; justify-items:center; padding:clamp(28px,7vw,100px) 20px; }
+.v-empty .v-row { justify-content:center; }
+.v-empty > .icon { width:52px; height:52px; color:var(--accent); }
+.v-tools, .v-history { margin-bottom:16px; }
+.v-history { max-height:260px; overflow:auto; font-size:14px; }
+.v-history p, .v-history .v-row { padding-block:8px; border-bottom:1px solid var(--border); }
+.v-review { max-height:48dvh; overflow:auto; }
+/* Keep the same body rows as a physical card, even for long playtimes. */
+.virtual-shelf .card-body { position:relative; }
+.steam-playtime {
+  position:absolute; bottom:calc(100% + 8px); left:8px;
+  max-width:calc(100% - 16px); display:flex; align-items:center; gap:6px;
+  border-radius:12px; padding:3px 8px; background:rgb(18 18 24 / .88); color:white;
+  font-size:12px; line-height:1.4; font-variant-numeric:tabular-nums;
+}
+.steam-playtime .steam-badge { font-weight:600; color:#ffda98; }
+.row-meta .steam-badge {
+  margin-inline-start:6px; color:var(--accent-text); background:var(--ss-rail);
+  box-shadow:inset 0 0 0 1px var(--border); border-radius:5px; padding:1px 5px;
+  font-size:12px; font-weight:600; line-height:1;
+}
+@container library (max-width:780px) {
+  .virtual-shelf .row-meta { display:block; font-size:12px; margin-top:3px; }
+  .virtual-shelf .row-platform { display:inline; margin:0; }
+}
+.v-entry { display:flex; align-items:center; flex-wrap:wrap; padding:12px 6px; gap:10px; border-top:1px solid var(--border); }
+.v-entry > div { flex:1; overflow-wrap:anywhere; }
+.v-entry > select { max-width:100%; }
+.v-entry .v-match { width:100%; font-size:14px; }
+.v-match .v-row { margin-top:10px; }
+
+.steam-controls { padding:var(--ss-md); }
+/* Center the 44px touch target without making the desktop heading taller. */
+.steam-access { margin-inline-start:auto; align-self:center; margin-block:-5px; }
+@container library (max-width:500px) {
+  .virtual-shelf .page-head:has(.steam-access) { display:grid; grid-template-columns:1fr auto; gap:6px; align-items:center; }
+  .virtual-shelf .page-head:has(.steam-access) > div { display:contents; }
+  .virtual-shelf .page-head:has(.steam-access) h1 { grid-column:1/-1; }
+  .virtual-shelf .page-head:has(.steam-access) .sub { justify-self:start; }
+  .steam-access { margin-block:0; }
+}
+@container library (max-width:350px) {
+  .row-meta .steam-badge { margin-inline-start:4px; padding:0; background:none; box-shadow:none; }
+}
+.steam-totals { margin:0 0 16px; }
+/* Keep the first frame aligned with the shelf. Fast reads never flash placeholders. */
+.virtual-shelf .skel-grid { animation: m-fade-in var(--dur-fast) var(--ease-out) 150ms backwards; }
+.virtual-more { display:block; margin:24px auto; }
+@media(max-width:600px) {
+  .virtual .btn { max-width:100%; }
+  .bottom-nav.ss-dock a { font-size:clamp(9px,2.52vw,12px); }
+}

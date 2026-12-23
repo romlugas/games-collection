@@ -8,10 +8,10 @@ describe('filterModel', () => {
   it('counts facets without wishlist games and merges genres case-insensitively', () => {
     const f = computeFacets([
       game({ platform: 'PS5', status: 'owned', genres: ['RPG'] }),
-      game({ platform: 'PS5', status: 'playing', genres: ['rpg', 'Action'] }),
+      game({ platform: 'PS5', progress: 'playing', genres: ['rpg', 'Action'] }),
       game({ platform: 'PC', status: 'wishlist', genres: ['RPG'] }),
     ]);
-    expect(f.status).toEqual({ owned: 1, playing: 1, completed: 0 });
+    expect(f.status).toMatchObject({ unset: 1, playing: 1, completed: 0, unplayed: 0, backlog: 0 });
     expect(f.platforms).toEqual([{ name: 'PS5', count: 2 }]);
     expect(f.genres).toEqual([{ name: 'RPG', count: 2 }, { name: 'Action', count: 1 }]);
   });
@@ -29,8 +29,8 @@ describe('filterModel', () => {
   });
 
   it('builds removable chips', () => {
-    const chips = activeChips({ ...DEFAULT_FILTERS, q: 'x', status: ['owned'], platform: 'PC', genre: ['RPG'] }, STATUS_LABELS);
-    expect(chips.map((c) => c.key)).toEqual(['q', 'status:owned', 'platform', 'genre:rpg']);
+    const chips = activeChips({ ...DEFAULT_FILTERS, q: 'x', status: ['backlog'], platform: 'PC', genre: ['RPG'] }, STATUS_LABELS);
+    expect(chips.map((c) => c.key)).toEqual(['q', 'status:backlog', 'platform', 'genre:rpg']);
     expect(chips[1].patch).toEqual({ status: [] });
   });
 
@@ -47,7 +47,7 @@ describe('filterModel', () => {
   });
 
   it('counts the selected filter values, not the search', () => {
-    expect(activeFilterCount({ ...DEFAULT_FILTERS, q: 'x', status: ['owned', 'playing'], platform: 'PC', genre: ['RPG'] })).toBe(4);
+    expect(activeFilterCount({ ...DEFAULT_FILTERS, q: 'x', status: ['backlog', 'playing'], platform: 'PC', genre: ['RPG'] })).toBe(4);
     expect(activeFilterCount(DEFAULT_FILTERS)).toBe(0);
   });
 

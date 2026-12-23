@@ -1,3 +1,6 @@
+import { registerVirtualStats } from './routes/virtualStats.js';
+import { registerSteam } from './routes/steam.js';
+import type { LibraryProvider } from './steam.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
@@ -25,6 +28,7 @@ import { MetadataError, type MetadataProvider } from './rawg.js';
 
 export interface AppOptions {
   db: DB;
+  steam?: { key?: string; provider?: LibraryProvider };
   dataDir: string;
   /** Built SPA directory. Skipped (API-only) when missing. */
   staticDir?: string;
@@ -113,7 +117,9 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     return updates.info();
   });
 
-  registerGameRoutes(app, { repo, covers, metadata });
+  registerSteam(app, opts.db, igdb.client, opts.steam);
+  registerVirtualStats(app, opts.db);
+  registerGameRoutes(app, { repo, covers, metadata, igdb: igdb.client });
   const consoles = new ConsoleRepository(opts.db);
   registerCoverRoutes(app, { repo, consoles, covers });
   registerConsoleRoutes(app, { repo: consoles, covers });

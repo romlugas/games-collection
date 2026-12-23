@@ -7,10 +7,13 @@ import { ConfirmDelete } from './components/ConfirmDelete';
 import { GameDetail } from './components/GameDetail';
 import { NowPlaying } from './components/NowPlaying';
 import { BootScreen, Login, type LoginNotice } from './components/Login';
+import type { Library as SteamLibrary } from './steam';
+import { VirtualCollection } from './components/VirtualCollection';
 import { SettingsPage } from './components/Settings';
 import { Shell } from './components/Shell';
 import { Banner, EmptyState, ServerBanner, SkeletonGrid } from './components/States';
 import { Statistics } from './components/Statistics';
+import { StatisticsPage } from './components/StatisticsPage';
 import { Wishlist, WishlistConsoles, WishlistTabs } from './components/Wishlist';
 import { ConsoleDetail } from './components/ConsoleDetail';
 import { ConsoleDialog, type ConsoleDialogProps } from './components/ConsoleDialog';
@@ -25,7 +28,7 @@ import { Icon } from './icons';
 import { readDismissed, selectUpdateBadge, writeDismissed } from './updateModel';
 import type { Console, ConsoleInput, ModelPlatform, VersionInfo } from './types';
 import { activeFilterCount, CLEAR_ALL, computeFacets, defaultOrder, isFiltered as hasFilters } from './filterModel';
-import { COLLECTION_STATUSES, STATUS_LABELS, type Filters, type Game, type SortField, type Status } from './types';
+import { STATUS_LABELS, type Ownership, type Progress, type Filters, type Game, type SortField } from './types';
 import { useTheme } from './theme';
 import { useMotionSetting } from './useMotion';
 import { useDetailTransition } from './useDetailTransition';
@@ -127,9 +130,11 @@ function AppContent({ onSignOut, leaving, appearance }: {
   appearance: ReturnType<typeof useTheme>;
 }) {
   const showToast = useToast();
-  const [{ path, filters, gameId, consoleId }, setRoute] = useState(readUrl);
+  const [{ path, filters, gameId, consoleId, virtualStats = false }, setRoute] = useState(readUrl);
   const { mode: theme, set: setTheme, cycle: cycleTheme } = appearance;
   const { mode: motion, set: setMotion } = useMotionSetting();
+  // Keep the last Steam shelf across section changes, scoped to this signed-in session.
+  const [steamLibrary, setSteamLibrary] = useState<SteamLibrary>();
   const [list, setList] = useState<ListState>({ kind: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const [metadataEnabled, setMetadataEnabled] = useState(false);
@@ -194,22 +199,29 @@ function AppContent({ onSignOut, leaving, appearance }: {
   }, [path, gameId, consoleId, prepareGame, prepareConsole]);
 
   const updateFilters = useCallback((patch: Partial<Filters>) => {
-    if (patch.view) storeView(patch.view);
+    if (patch.view) storeView(patch.view, path === '/virtual');
     setRoute((r) => {
       const next = { ...r, filters: { ...r.filters, ...patch } };
       if (next.filters.q === r.filters.q && Object.keys(patch).length === 1 && 'q' in patch) return r;
-      window.history.replaceState(null, '', buildUrl(window.location.pathname, next.filters, next.gameId, next.consoleId) + window.location.hash);
+      window.history.replaceState(window.history.state, '', buildUrl(window.location.pathname, next.filters, next.gameId, next.consoleId) + window.location.hash);
       return next;
     });
-  }, []);
+  }, [path]);
 
-  const openGame = (id: number | null, playing = false) => {
+  const openGame = (id: number | null, playing = false, store?: string) => {
+    if (id == null && path === '/virtual' && window.history.state?.returnToShelf) {
+      window.history.back();
+      return;
+    }
     prepareGame(id, playing);
     setRoute((r) => {
-      const next = { ...r, gameId: id };
+      const next = { ...r, gameId: id, filters: store ? { ...r.filters, store } : r.filters };
       const url = buildUrl(window.location.pathname, next.filters, id, next.consoleId);
-      if (id != null && r.gameId == null) window.history.pushState(playing ? { fromNowPlaying: true } : null, '', url);
-      else window.history.replaceState(null, '', url);
+      if (id != null && r.gameId == null) {
+        const returnToShelf = path === '/virtual' && (store || window.history.state?.fromReport);
+        const state = returnToShelf ? { returnToShelf: true, fromNowPlaying: playing } : playing ? { fromNowPlaying: true } : null;
+        window.history.pushState(state, '', url);
+      } else window.history.replaceState(null, '', url);
       return next;
     });
   };
@@ -227,7 +239,8 @@ function AppContent({ onSignOut, leaving, appearance }: {
 
   // Section change: new history entry, clean query string, focus moves to the new page.
   const goTo = useCallback((url: string) => {
-    window.history.pushState(null, '', url);
+    const fromReport = window.location.pathname === '/stats' && url.startsWith('/virtual?');
+    window.history.pushState(fromReport ? { fromReport: true } : null, '', url);
     setRoute(readUrl());
     setWlTab(tabFromHash(window.location.hash));
     window.scrollTo(0, 0);
@@ -432,7 +445,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
     [allGames],
   );
 
-  // ADR-11: the Collection page covers owned/playing/completed; wishlist games have their own page.
+  // ADR-11: the Collection page covers all owned games; wishlist games have their own page.
   const collectionGames = useMemo(() => allGames.filter((g) => g.status !== 'wishlist'), [allGames]);
   const wishlistGames = useMemo(() => allGames.filter((g) => g.status === 'wishlist'), [allGames]);
   const facets = useMemo(() => computeFacets(allGames), [allGames]);
@@ -445,7 +458,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
     const ctl = new AbortController();
     setRefreshing(true);
     setList((prev) => (prev.kind === 'ready' ? prev : { kind: 'loading' }));
-    listGames(filters.status.length ? filters : { ...filters, status: [...COLLECTION_STATUSES] }, ctl.signal)
+    listGames(filters, ctl.signal, 'owned')
       .then((r) => {
         if (!ctl.signal.aborted) setList({ kind: 'ready', items: r.items, total: r.total });
       })
@@ -465,10 +478,11 @@ function AppContent({ onSignOut, leaving, appearance }: {
   }, []);
 
   const changeStatus = useCallback(
-    async (game: Game, status: Status, after?: () => void) => {
-      const previous = game.status;
+    async (game: Game, status: Ownership | Progress, after?: () => void) => {
+      const move = status === 'owned' || status === 'wishlist';
+      const previous = move ? { status: game.status, progress: game.progress } : { progress: game.progress };
       try {
-        applyUpdated(await updateGame(game.id, { status }));
+        applyUpdated(await updateGame(game.id, move ? { status } : { progress: status }));
       } catch (e) {
         showToast(`Couldn’t update “${game.title}”: ${e instanceof Error ? e.message : 'request failed'}`, { tone: 'error' });
         return;
@@ -476,12 +490,14 @@ function AppContent({ onSignOut, leaving, appearance }: {
       reload();
       after?.();
       showToast(
-        status === 'completed' ? `“${game.title}” marked as completed` : `“${game.title}” is now ${STATUS_LABELS[status].toLowerCase()}`,
+        move
+          ? `“${game.title}” moved to ${status === 'owned' ? 'your collection' : 'the wishlist'}`
+          : `“${game.title}” marked as ${STATUS_LABELS[status].toLowerCase()}`,
         {
           action: {
             label: 'Undo',
             onClick: () => {
-              updateGame(game.id, { status: previous })
+              updateGame(game.id, previous)
                 .then((g) => {
                   applyUpdated(g);
                   reload();
@@ -548,12 +564,14 @@ function AppContent({ onSignOut, leaving, appearance }: {
     <>
       <Shell
         path={path}
+        detailOpen={gameId != null || consoleId != null}
+        hideAdd={gameId != null || path === '/virtual' || virtualStats}
         q={filters.q}
         theme={theme}
         onCycleTheme={cycleTheme}
         onSearch={(q) => updateFilters({ q })}
         onSubmitSearch={path === '/stats' || path === '/settings' || gameId != null || consoleId != null || path == null
-          ? (q) => goTo(buildUrl('/', { ...DEFAULT_FILTERS, q }, null))
+          ? (q) => goTo(buildUrl(path === '/virtual' || virtualStats ? '/virtual' : '/', { ...DEFAULT_FILTERS, q, store: filters.store }, null))
           : undefined}
         onNavigate={navigate}
         onAdd={(kind) => (kind === 'game' ? openAdd() : setConsoleDialog(path === '/wishlist' ? { status: 'wishlist' } : {}))}
@@ -973,14 +991,11 @@ function AppContent({ onSignOut, leaving, appearance }: {
             </div>
           </div>
         )}
+        {path === '/virtual' && <VirtualCollection library={steamLibrary} setLibrary={setSteamLibrary}
+          filters={filters} onChange={updateFilters} gameId={gameId}
+          onOpen={openGame} onForget={forgetGame} />}
         {path === '/stats' && (
-          <div className="statistics">
-            <div className="page-head">
-              <div>
-                <h1 id="st-h" tabIndex={-1}>Statistics</h1>
-                <p className="sub">Your collection at a glance · updated live</p>
-              </div>
-            </div>
+          <StatisticsPage virtual={virtualStats} store={filters.store} navigate={goTo}>
             {!allLoaded && !allError && <SkeletonGrid label="Loading your statistics" count={4} />}
             {!allLoaded && allError &&
               (offline ? (
@@ -994,7 +1009,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
                 </Banner>
               ))}
             {allLoaded && <Statistics games={allGames} consoles={consoles} onGoCollection={() => navigate('/')} onGoConsoles={() => navigate('/consoles')} />}
-          </div>
+          </StatisticsPage>
         )}
         {path === '/settings' && (
           <SettingsPage
@@ -1107,6 +1122,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
         {adding && (
           <AddGame
             metadataEnabled={metadataEnabled}
+            igdbEnabled={igdbEnabled}
             importEnabled={adding.photo}
             initialTab={adding.tab}
             initialQuery={adding.query}

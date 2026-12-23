@@ -41,10 +41,10 @@ export async function reset(base) {
 
 const LIBRARY = [
   ['Alpha Racer', 'Switch', 'owned', 9, ['Racing', 'Action'], '2017-03-03'],
-  ['Beta Quest', 'Switch', 'completed', 8, ['RPG'], '2019-05-05'],
-  ['Gamma Puzzle', 'PlayStation 5', 'playing', 5, ['Puzzle'], '2021-01-01'],
+  ['Beta Quest', 'Switch', 'owned', 8, ['RPG'], '2019-05-05', 'completed'],
+  ['Gamma Puzzle', 'PlayStation 5', 'owned', 5, ['Puzzle'], '2021-01-01', 'playing'],
   ['Delta Strike', 'PlayStation 5', 'owned', null, ['Action', 'Shooter'], null],
-  ['Epsilon Saga', 'PC', 'completed', 10, ['rpg', 'Action'], '2015-07-07'],
+  ['Epsilon Saga', 'PC', 'owned', 10, ['rpg', 'Action'], '2015-07-07', 'completed'],
   ['Zeta Farm', 'Amiga 500', 'owned', 3, ['Simulation'], '1990-02-02'],
   ['Eta Mix', 'Super Nintendo Entertainment System Classic Edition', 'owned', 7, ['Adventure', 'Platformer', 'Strategy', 'Sports', 'Fighting', 'Arcade', 'Point-and-click Adventure With A Very Long Genre Name'], '1995-09-09'],
   ['Wish One', 'PlayStation 5', 'wishlist', null, ['Horror'], '2030-01-01'],
@@ -53,7 +53,7 @@ const LIBRARY = [
 export const COLLECTION = ['Alpha Racer', 'Beta Quest', 'Delta Strike', 'Epsilon Saga', 'Eta Mix', 'Gamma Puzzle', 'Zeta Farm'];
 export async function seedLibrary(base) {
   await reset(base);
-  for (const [title, platform, status, rating, genres, releaseDate] of LIBRARY) await add(base, { title, platform, status, rating, genres, releaseDate });
+  for (const [title, platform, status, rating, genres, releaseDate, progress] of LIBRARY) await add(base, { title, platform, status, progress, rating, genres, releaseDate });
   for (const body of [{ platform: 'Switch', status: 'owned' }, { platform: 'PlayStation 5', status: 'wishlist' }]) await api(base, '/api/consoles', { method: 'POST', body });
 }
 

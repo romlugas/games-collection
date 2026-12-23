@@ -1,8 +1,8 @@
 import { Metric } from '@shradsoft/ui';
-import { ShelfCover } from './ShelfParts';
+import { onLinkClick, ShelfCover } from './ShelfParts';
 import { useMemo } from 'react';
-import { computeConsoleStats, computeStats, type ConsoleStats, type Count } from '../statsModel';
-import { STATUS_LABELS, type Console, type Game } from '../types';
+import { computeConsoleStats, computeStats, formatVirtualShare, type ConsoleStats, type Count } from '../statsModel';
+import { STATUS_LABELS, type CollectionStatus, type Console, type Game } from '../types';
 import { formatEur } from '../money';
 import { Icon } from '../icons';
 import { DeltaText } from './Consoles';
@@ -12,7 +12,11 @@ import { EmptyState } from './States';
 const MIN_GAMES = 3;
 const share = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
 
-function TableView({ head, rows }: { head: string; rows: (Count & { sub?: string })[] }) {
+type ChartLinks<Row extends Count = Count> = { href: (row: Row) => string; navigate: (url: string) => void };
+
+function TableView<Row extends Count & { sub?: string }>({ head, rows, links }: {
+  head: string; rows: Row[]; links?: ChartLinks<Row>;
+}) {
   const hasUnits = rows.some(r => r.sub);
   const subject = hasUnits ? 'console platform' : head;
   return (
@@ -29,7 +33,9 @@ function TableView({ head, rows }: { head: string; rows: (Count & { sub?: string
         <tbody>
           {rows.map((r) => (
             <tr key={r.label}>
-              <th scope="row">{r.label}</th>
+              <th scope="row">{links && r.count > 0
+                ? <a href={links.href(r)} onClick={e => onLinkClick(e, () => links.navigate(links.href(r)))}>{r.label}</a>
+                : r.label}</th>
               {hasUnits && <td>{r.sub}</td>}
               <td>{r.count}</td>
             </tr>
@@ -67,14 +73,19 @@ function HBars({ rows, head }: { rows: (Count & { sub?: string })[]; head: strin
   );
 }
 
-function Columns({ rows, head, tip }: { rows: Count[]; head: string; tip: (r: Count) => string }) {
+export function Columns({ rows, head, tip, links }: {
+  rows: Count[]; head: string; tip: (r: Count) => string; links?: ChartLinks;
+}) {
   const max = Math.max(1, ...rows.map((r) => r.count));
   return (
     <>
       <div className="cols-chart" role="list">
         {rows.map((r) => (
           <div className="col" role="listitem" key={r.label}>
-            <span className="sr-only">{tip(r)}</span>
+            {links && r.count > 0
+              ? <a className="column-link" aria-label={tip(r)} href={links.href(r)}
+                  onClick={e => onLinkClick(e, () => links.navigate(links.href(r)))} />
+              : <span className="sr-only">{tip(r)}</span>}
             <div className="col-plot" aria-hidden="true">
               <span className="col-bar" style={{ height: `${(r.count / max) * 100}%` }}>
                 <span className="col-val">{r.count}</span>
@@ -84,8 +95,60 @@ function Columns({ rows, head, tip }: { rows: Count[]; head: string; tip: (r: Co
           </div>
         ))}
       </div>
-      <TableView head={head} rows={rows} />
+      <TableView head={head} rows={rows} links={links} />
     </>
+  );
+}
+
+export function StatusPanel({ byStatus, collection, links }: {
+  byStatus: { status: CollectionStatus; count: number }[];
+  collection: number;
+  links?: { href: (status: CollectionStatus) => string; navigate: (url: string) => void };
+}) {
+  const statusRows = byStatus.map(r => ({ status: r.status, label: STATUS_LABELS[r.status], count: r.count }));
+  return (
+    <section className="panel span-8" aria-labelledby="st-status">
+      <div className="chart-h">
+        <h2 id="st-status">By status</h2>
+        <p className="panel-sub">{links ? 'Select a status to see its games' : 'Owned games only'}</p>
+      </div>
+      <div className="status-breakdown">
+        <div className="status-ring" aria-hidden="true">
+          <svg viewBox="0 0 120 120" fill="none" strokeWidth="13">
+            {byStatus.map(({ status, count }, i) => {
+              if (!count) return null;
+              const start = byStatus.slice(0, i).reduce((n, r) => n + r.count, 0);
+              const length = count / collection * 100;
+              const gap = count === collection ? 0 : Math.min(.65, length / 4);
+              return <circle key={status} cx="60" cy="60" r="52" pathLength="100"
+                onClick={links ? () => links.navigate(links.href(status)) : undefined}
+                stroke={`var(--${status})`} strokeDasharray={`${length - gap} 100`}
+                strokeDashoffset={-start / collection * 100} transform="rotate(-90 60 60)">
+                {links && <title>{STATUS_LABELS[status]} · {count}</title>}
+              </circle>;
+            })}
+          </svg>
+          <strong>{collection}</strong>
+        </div>
+        <ul className="legend">
+          {byStatus.map(({ status, count }) => {
+            const row = <>
+              <span className="sw" style={{ background: `var(--${status})` }} aria-hidden="true" />
+              {STATUS_LABELS[status]}
+              <b className="tnum">{count}</b>
+              <span className="muted tnum">{links ? formatVirtualShare(count / collection) : share.format(collection ? count / collection : 0)}</span>
+            </>;
+            return <li key={status}>
+              {links && count > 0
+                ? <a href={links.href(status)} onClick={e => onLinkClick(e, () => links.navigate(links.href(status)))}>{row}</a>
+                : row}
+            </li>;
+          })}
+        </ul>
+      </div>
+      <TableView<Count & { status: CollectionStatus }> head="Status" rows={statusRows}
+        links={links && { href: r => links.href(r.status), navigate: links.navigate }} />
+    </section>
   );
 }
 
@@ -121,7 +184,6 @@ export function Statistics({ games, consoles = [], onGoCollection, onGoConsoles 
       : s.playing.length <= 2
         ? s.playing.map((g) => g.title).join(', ')
         : `${s.playing.slice(0, 2).map((g) => g.title).join(', ')} +${s.playing.length - 2}`;
-  const statusRows = s.byStatus.map((r) => ({ label: STATUS_LABELS[r.status], count: r.count }));
 
   return (
     <div className="stats">
@@ -136,39 +198,7 @@ export function Statistics({ games, consoles = [], onGoCollection, onGoConsoles 
         </div>
       </section>
 
-      <section className="panel span-8" aria-labelledby="st-status">
-        <div className="chart-h">
-          <h2 id="st-status">By status</h2>
-          <p className="panel-sub">All {s.all} games, including the wishlist</p>
-        </div>
-        <div className="status-breakdown">
-          <div className="status-ring" aria-hidden="true">
-            <svg viewBox="0 0 120 120" fill="none" strokeWidth="13">
-              {s.byStatus.map(({status, count}, i) => {
-                if (!count) return null;
-                const start = s.byStatus.slice(0, i).reduce((n, r) => n + r.count, 0);
-                const length = count / s.all * 100;
-                const gap = count === s.all ? 0 : Math.min(.65, length / 4);
-                return <circle key={status} cx="60" cy="60" r="52" pathLength="100"
-                  stroke={`var(--${status})`} strokeDasharray={`${length - gap} 100`}
-                  strokeDashoffset={-start / s.all * 100} transform="rotate(-90 60 60)" />;
-              })}
-            </svg>
-            <strong>{s.all}</strong>
-          </div>
-          <ul className="legend">
-            {s.byStatus.map(r => (
-              <li key={r.status}>
-                <span className="sw" style={{ background: `var(--${r.status})` }} aria-hidden="true" />
-                {STATUS_LABELS[r.status]}
-                <b className="tnum">{r.count}</b>
-                <span className="muted tnum">{share.format(r.count / s.all)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <TableView head="Status" rows={statusRows} />
-      </section>
+      <StatusPanel byStatus={s.byStatus} collection={s.collection} />
 
       <section className="panel tile span-3" aria-label="Completed">
         <span className="lbl">Completed</span>
@@ -176,14 +206,15 @@ export function Statistics({ games, consoles = [], onGoCollection, onGoConsoles 
         <div className="meter" role="img" aria-label={`${s.completedPct}% of the collection completed`}>
           <span style={{ width: `${s.completedPct}%` }} />
         </div>
+        <span className="note">Includes 100% Completed and Replaying</span>
       </section>
       <section className="panel tile span-3" aria-label="Playing now">
         <Metric label="Playing now" value={s.playing.length} />
         <span className="note">{playingNames}</span>
       </section>
-      <section className="panel tile span-3" aria-label="Not started">
-        <Metric label="Not started (owned)" value={s.backlog} />
-        <span className="note">Your backlog</span>
+      <section className="panel tile span-3" aria-label="Backlog">
+        <Metric label="Backlog" value={s.backlog} />
+        <span className="note">Planned for later</span>
       </section>
       <section className="panel tile span-3" aria-label="Average rating">
         <span className="lbl">Average rating</span>
