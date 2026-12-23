@@ -92,8 +92,16 @@ export function useDetailTransition(kind: Kind, path: RoutePath | null, currentI
       return () => { stop.current?.(); stop.current = undefined; };
     }
     const main = document.getElementById('main');
-    void play(main, [{ opacity: 0 }, { opacity: 1 }], DUR.exit);
-    return () => main?.getAnimations?.().forEach(a => { if (a.id === 'gc-motion') a.cancel(); });
+    if (opening && kind === 'game') main?.setAttribute('data-detail-fade', '');
+    let active = true;
+    void play(main, [{ opacity: 0 }, { opacity: 1 }], DUR.exit).then(() => {
+      if (active) main?.removeAttribute('data-detail-fade');
+    });
+    return () => {
+      active = false;
+      main?.removeAttribute('data-detail-fade');
+      main?.getAnimations?.().forEach(a => { if (a.id === 'gc-motion') a.cancel(); });
+    };
   }, [kind, currentId, path]);
 
   return { prepare, forget: () => { origin.current = null; } };

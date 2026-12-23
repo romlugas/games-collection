@@ -7,6 +7,7 @@
 }
 /* Anchoring to the moving shelf can trigger a scroll and cancel the transition. */
 main[data-unfold] { position: relative; z-index: 2; overflow-anchor: none; }
+main:is([data-unfold="open"], [data-detail-fade]) .poster-change { visibility: hidden; }
 :is(main[data-unfold], .game-transition) .game-hero { z-index: 1; }
 .game-transition .cover-in { animation: none; }
 .unfold-hidden { opacity: 0; }
