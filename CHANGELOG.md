@@ -4,6 +4,23 @@ Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z`
 
 ## Unreleased
 
+## 0.19.0
+
+### Added
+
+- Install **Atlas** on your phone, tablet or computer. When a new version is available, finish your edits and choose **Reload** to update (#216).
+- On a trusted device, open **Settings → Offline & sync → Make available offline**. You can then search and browse physical and Steam games, consoles, your wishlist and statistics without a connection. Editing, imports and Steam sync still require the server (#216).
+
+### Changed
+
+- Games Collection is now **Atlas**. The sign-in screen, navigation and app icon use the new branding (#215).
+
+### Upgrade
+
+- Back up the data volume and update both the app and OCR images to `0.19.0`. The image names and data paths stay the same. Upgrading from `0.18.0` requires no database migration or new environment variables.
+- Use HTTPS with a trusted certificate on the NAS to install Atlas and browse offline. A LAN address over HTTP still works online.
+- Offline storage is optional and specific to each device. The copy can include notes, prices and serial numbers. It excludes personal photos, original artwork and API keys. Sign out or choose **Clear offline data** to remove the copy from that device.
+
 ## 0.18.0
 
 ### Added
