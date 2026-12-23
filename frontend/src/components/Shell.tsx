@@ -1,3 +1,4 @@
+import { OfflineStatus } from './OfflineSettings';
 import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { NavigationContext, useNavigationSetting } from '../navigation';
 import type { ThemeMode } from '../theme';
@@ -323,6 +324,10 @@ export function Shell({
             value={onSubmitSearch ? '' : q} onChange={onSearch} onSubmit={onSubmitSearch}
             noun={onSubmitSearch ? 'games' : searchNoun} />
           <span className="spacer" />
+          <OfflineStatus onOpen={() => {
+            if (path !== '/settings') onNavigate('/settings');
+            requestAnimationFrame(() => document.getElementById('offline-heading')?.focus());
+          }} />
           {import.meta.env.VITE_DEVELOP_SHA && (
             <span className="develop-badge" title={import.meta.env.VITE_DEVELOP_SHA}>
               DEV · {import.meta.env.VITE_DEVELOP_SHA.slice(0, 7)}

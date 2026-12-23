@@ -18,16 +18,28 @@ export function setUnauthorizedHandler(fn: (() => void) | null) {
   unauthorizedHandler = fn;
 }
 
+let readOnly = false;
+export function setReadOnly(value: boolean) {
+  readOnly = value;
+}
+
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (readOnly && (path !== '/api/session' || (init?.method ?? 'GET') !== 'GET')) throw new ApiError('Offline copy is read-only', 0);
   let res: Response;
   try {
     res = await fetch(path, {
+      cache: 'no-store',
       ...init,
       headers: init?.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json', ...init?.headers } : init?.headers,
     });
   } catch {
+    if (!init?.signal?.aborted && path !== '/api/session') globalThis.window?.dispatchEvent(new Event('atlas:unreachable'));
     throw new ApiError('Cannot reach the server', 0);
   }
+  if (res.ok && init?.method && init.method !== 'GET' && !['/api/login', '/api/logout'].includes(path)) {
+    globalThis.window?.dispatchEvent(new Event('atlas:changed'));
+  }
+  if ([502, 503, 504].includes(res.status) && path !== '/api/session') globalThis.window?.dispatchEvent(new Event('atlas:unreachable'));
   if (res.status === 204) return undefined as T;
   let body: unknown = null;
   const text = await res.text();

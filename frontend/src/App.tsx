@@ -1,12 +1,15 @@
 import { selectNowPlaying } from './nowPlaying';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiError, createConsole, deleteConsole, deleteGame, getHealth, getConsoleModels, getImportStatus, getSession, getVersion, listConsoles, listGames, logout, setUnauthorizedHandler, updateConsole, updateGame } from './api';
+import { ApiError, createConsole, deleteConsole, deleteGame, getHealth, getConsoleModels, getImportStatus, getVersion, listConsoles, listGames, logout, updateConsole, updateGame } from './api';
 import { AddGame } from './components/AddGame';
 import { Collection } from './components/Collection';
 import { ConfirmDelete } from './components/ConfirmDelete';
 import { GameDetail } from './components/GameDetail';
 import { NowPlaying } from './components/NowPlaying';
-import { BootScreen, Login, type LoginNotice } from './components/Login';
+import { useAccess } from './offline/access';
+import { DeviceProvider, useLocalCopy } from './offline/device';
+import { offlineGames } from './offline/filter';
+import { BootScreen, Login } from './components/Login';
 import type { Library as SteamLibrary } from './steam';
 import { VirtualCollection } from './components/VirtualCollection';
 import { SettingsPage } from './components/Settings';
@@ -49,12 +52,6 @@ type ListState =
   | { kind: 'error'; message: string; offline: boolean }
   | { kind: 'ready'; items: Game[]; total: number };
 
-type Gate =
-  | { kind: 'checking' }
-  | { kind: 'unreachable' }
-  | { kind: 'login'; notice: LoginNotice }
-  | { kind: 'app'; authRequired: boolean };
-
 export default function App() {
   return (
     <ToastProvider>
@@ -67,34 +64,12 @@ export default function App() {
 function AuthGate() {
   const appearance = useTheme();
   const showToast = useToast();
-  const [gate, setGate] = useState<Gate>({ kind: 'checking' });
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 15000);
-    let live = true;
-    setGate({ kind: 'checking' });
-    getSession(controller.signal)
-      .then((s) => {
-        if (live) setGate(s.authRequired && !s.authenticated ? { kind: 'login', notice: null } : { kind: 'app', authRequired: s.authRequired });
-      })
-      .catch(() => {
-        if (live) setGate({ kind: 'unreachable' });
-      })
-      .finally(() => window.clearTimeout(timeout));
-    return () => {
-      live = false;
-      window.clearTimeout(timeout);
-      controller.abort();
-    };
-  }, [attempt]);
-
-  // Any 401 from the API sends the user back to the login screen.
-  useEffect(() => {
-    setUnauthorizedHandler(() => setGate((g) => (g.kind === 'app' ? { kind: 'login', notice: 'expired' } : g)));
-    return () => setUnauthorizedHandler(null);
-  }, []);
+  const clearError = useCallback(() => showToast('Couldn’t remove the offline copy. Clear site data on this device.', { tone: 'error' }), [showToast]);
+  const { gate, enter, lock, checkSession } = useAccess(clearError);
+  const retry = useCallback(() => {
+    enter({ kind: 'checking' });
+    void checkSession();
+  }, [enter, checkSession]);
 
   const [leaving, setLeaving] = useState(false);
   const signOut = useCallback(() => {
@@ -102,14 +77,14 @@ function AuthGate() {
     logout()
       .then(() => {
         window.history.replaceState(null, '', window.location.pathname);
-        setGate({ kind: 'login', notice: 'signedOut' });
+        lock('signedOut');
       })
       .catch(() => showToast('Couldn’t sign out. Check the connection and try again.', { tone: 'error' }))
       .finally(() => setLeaving(false));
-  }, [showToast]);
+  }, [showToast, lock]);
 
   if (gate.kind === 'checking' || gate.kind === 'unreachable') {
-    return <BootScreen failed={gate.kind === 'unreachable'} onRetry={() => setAttempt((n) => n + 1)} />;
+    return <BootScreen failed={gate.kind === 'unreachable'} onRetry={retry} />;
   }
   if (gate.kind === 'login') {
     return (
@@ -117,11 +92,15 @@ function AuthGate() {
         notice={gate.notice}
         theme={appearance.mode}
         onCycleTheme={appearance.cycle}
-        onSignedIn={() => setGate({ kind: 'app', authRequired: true })}
+        onSignedIn={() => enter({ kind: 'app', authRequired: true })}
       />
     );
   }
-  return <AppContent appearance={appearance} leaving={leaving} onSignOut={gate.authRequired ? signOut : undefined} />;
+  return (
+    <DeviceProvider key={gate.local ? 'local' : 'server'} local={gate.local} retry={retry}>
+      <AppContent appearance={appearance} leaving={leaving} onSignOut={gate.authRequired ? signOut : undefined} />
+    </DeviceProvider>
+  );
 }
 
 function AppContent({ onSignOut, leaving, appearance }: {
@@ -130,11 +109,12 @@ function AppContent({ onSignOut, leaving, appearance }: {
   appearance: ReturnType<typeof useTheme>;
 }) {
   const showToast = useToast();
+  const copy = useLocalCopy();
   const [{ path, filters, gameId, consoleId, virtualStats = false }, setRoute] = useState(readUrl);
   const { mode: theme, set: setTheme, cycle: cycleTheme } = appearance;
   const { mode: motion, set: setMotion } = useMotionSetting();
   // Keep the last Steam shelf across section changes, scoped to this signed-in session.
-  const [steamLibrary, setSteamLibrary] = useState<SteamLibrary>();
+  const [steamLibrary, setSteamLibrary] = useState<SteamLibrary | undefined>(copy?.library);
   const [list, setList] = useState<ListState>({ kind: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const [metadataEnabled, setMetadataEnabled] = useState(false);
@@ -152,18 +132,18 @@ function AppContent({ onSignOut, leaving, appearance }: {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   // The whole collection, unfiltered: the source of the counts next to every filter option.
-  const [allGames, setAllGames] = useState<Game[]>([]);
-  const [allLoaded, setAllLoaded] = useState(false);
+  const [allGames, setAllGames] = useState<Game[]>(copy?.games ?? []);
+  const [allLoaded, setAllLoaded] = useState(!!copy);
   const [allError, setAllError] = useState<string | null>(null);
   const [wlShow, setWlShow] = useState<Availability>('all');
   const [wlSort, setWlSort] = useState<WishlistSort>('createdAt');
   // ADR-16: consoles. The whole list (owned and wished); every console screen reads from it.
-  const [consoles, setConsoles] = useState<Console[]>([]);
-  const [consolesLoaded, setConsolesLoaded] = useState(false);
+  const [consoles, setConsoles] = useState<Console[]>(copy?.consoles ?? []);
+  const [consolesLoaded, setConsolesLoaded] = useState(!!copy);
   const [consolesError, setConsolesError] = useState<string | null>(null);
   const [consoleSort, setConsoleSort] = useState<ConsoleSort>('platform');
   // ADR-20: the model catalogue is static reference data, fetched once. Without it the dialog keeps the stored model.
-  const [catalogue, setCatalogue] = useState<ModelPlatform[] | null>(null);
+  const [catalogue, setCatalogue] = useState<ModelPlatform[] | null>(copy?.catalogue ?? null);
   const [matchOpen, setMatchOpen] = useState(false);
   const [wlTab, setWlTab] = useState<WishlistTab>(() => tabFromHash(window.location.hash));
   const [consoleDialog, setConsoleDialog] = useState<Omit<ConsoleDialogProps, 'countGames' | 'catalogue' | 'onClose' | 'onSaved' | 'onDelete'> | null>(null);
@@ -175,6 +155,15 @@ function AppContent({ onSignOut, leaving, appearance }: {
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  useEffect(() => {
+    window.addEventListener('atlas:refresh', reload);
+    window.addEventListener('atlas:reload', reload);
+    return () => {
+      window.removeEventListener('atlas:refresh', reload);
+      window.removeEventListener('atlas:reload', reload);
+    };
+  }, [reload]);
 
   // A bookmark from an older version may carry a retired parameter: drop it from the address bar.
   useEffect(() => {
@@ -260,6 +249,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
   const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(readDismissed);
   useEffect(() => {
+    if (copy) return;
     let live = true;
     getVersion()
       .then((v) => live && setVersionInfo(v))
@@ -272,6 +262,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
 
   // Read when the app loads, and again when the window regains focus (at most once a minute).
   useEffect(() => {
+    if (copy) return;
     let last = 0;
     let live = true;
     const read = () => {
@@ -303,9 +294,10 @@ function AppContent({ onSignOut, leaving, appearance }: {
         if (fallback.igdb !== undefined) setIgdbEnabled(fallback.igdb);
       });
   }, []);
-  useEffect(() => readHealth(), [readHealth]);
+  useEffect(() => { if (!copy) readHealth(); }, [copy, readHealth]);
 
   useEffect(() => {
+    if (copy) return;
     const ctl = new AbortController();
     listGames(DEFAULT_FILTERS, ctl.signal)
       .then((r) => {
@@ -320,9 +312,10 @@ function AppContent({ onSignOut, leaving, appearance }: {
         setOffline(e instanceof ApiError && e.status === 0);
       });
     return () => ctl.abort();
-  }, [reloadKey]);
+  }, [reloadKey, copy]);
 
   useEffect(() => {
+    if (copy) return;
     const ctl = new AbortController();
     listConsoles(ctl.signal)
       .then((r) => {
@@ -335,15 +328,16 @@ function AppContent({ onSignOut, leaving, appearance }: {
         setConsolesError(e instanceof Error ? e.message : 'Failed to load');
       });
     return () => ctl.abort();
-  }, [reloadKey]);
+  }, [reloadKey, copy]);
 
   useEffect(() => {
+    if (copy) return;
     const ctl = new AbortController();
     getConsoleModels(ctl.signal)
       .then((r) => setCatalogue((prev) => prev ?? r.platforms))
       .catch(() => undefined);
     return () => ctl.abort();
-  }, [reloadKey]);
+  }, [reloadKey, copy]);
 
   const applyConsole = useCallback((c: Console) => setConsoles((prev) => prev.map((x) => (x.id === c.id ? c : x))), []);
 
@@ -435,7 +429,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
   };
 
   // ADR-20: the one-time "Match models" suggestions, looked up while the Consoles page is open.
-  const matches = useModelSuggestions(path === '/consoles' && consolesLoaded, consoles);
+  const matches = useModelSuggestions(!copy && path === '/consoles' && consolesLoaded, consoles);
   const matchBanner = matches.visible && (
     <ModelMatchBanner count={matches.suggestions.length} onReview={() => setMatchOpen(true)} onNotNow={matches.notNow} onHide={matches.hide} />
   );
@@ -455,6 +449,11 @@ function AppContent({ onSignOut, leaving, appearance }: {
 
   useEffect(() => {
     if (path !== '/') return;
+    if (copy) {
+      const items = offlineGames(copy.games, filters);
+      setList({ kind: 'ready', items, total: items.length });
+      return;
+    }
     const ctl = new AbortController();
     setRefreshing(true);
     setList((prev) => (prev.kind === 'ready' ? prev : { kind: 'loading' }));
@@ -469,7 +468,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
       .finally(() => { if (!ctl.signal.aborted) setRefreshing(false); });
     return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, queryKey, reloadKey]);
+  }, [path, queryKey, reloadKey, copy]);
 
   /** Replace one game in the loaded list with the server's copy, so the UI updates before the refetch. */
   const applyUpdated = useCallback((g: Game) => {
@@ -565,7 +564,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
       <Shell
         path={path}
         detailOpen={gameId != null || consoleId != null}
-        hideAdd={gameId != null || path === '/virtual' || virtualStats}
+        hideAdd={!!copy || gameId != null || path === '/virtual' || virtualStats}
         q={filters.q}
         theme={theme}
         onCycleTheme={cycleTheme}
@@ -668,7 +667,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
                       <button type="button" className="btn" onClick={() => updateFilters(CLEAR_ALL)}>
                         Clear filters
                       </button>
-                      {filters.q && (
+                      {!copy && filters.q && (
                         <button type="button" className="btn btn-ghost" onClick={() => openAdd('search', filters.q)}>
                           <Icon name="plus" className="icon-sm" />
                           Add “{filters.q}”
@@ -684,7 +683,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
                   art="shelf"
                   title="Your shelf is empty"
                   actions={
-                    importEnabled ? (
+                    copy ? null : importEnabled ? (
                       <button type="button" className="btn btn-primary" onClick={() => openAdd()}>
                         <Icon name="plus" className="icon-sm" />
                         Add your first game
@@ -704,7 +703,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
                     )
                   }
                 >
-                  Add your first game. {metadataEnabled ? 'Search RAWG to get the cover and details automatically, or type it in yourself.' : 'Type in its title and platform.'}
+                  {copy ? 'Reconnect to add games.' : metadataEnabled ? 'Search RAWG to get the cover and details automatically, or type it in yourself.' : 'Add your first game. Type in its title and platform.'}
                 </EmptyState>
               )
             )}
@@ -805,7 +804,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
                   art="console"
                   title="No consoles yet"
                   actions={
-                    <button type="button" className="btn btn-primary" onClick={() => setConsoleDialog({})}>
+                    !copy && <button type="button" className="btn btn-primary" onClick={() => setConsoleDialog({})}>
                       <Icon name="plus" className="icon-sm" />
                       Add console
                     </button>
@@ -901,7 +900,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
                       art="console"
                       title="No consoles on your wishlist"
                       actions={
-                        <button type="button" className="btn btn-primary" onClick={() => setConsoleDialog({ status: 'wishlist' })}>
+                        !copy && <button type="button" className="btn btn-primary" onClick={() => setConsoleDialog({ status: 'wishlist' })}>
                           <Icon name="plus" className="icon-sm" />
                           Add a console to the wishlist
                         </button>
@@ -954,7 +953,7 @@ function AppContent({ onSignOut, leaving, appearance }: {
                   art="favorite"
                   title="Nothing on your wishlist"
                   actions={
-                    <button type="button" className="btn btn-primary" onClick={() => openAdd()}>
+                    !copy && <button type="button" className="btn btn-primary" onClick={() => openAdd()}>
                       <Icon name="plus" className="icon-sm" />
                       Add to wishlist
                     </button>

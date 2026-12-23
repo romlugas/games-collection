@@ -1,3 +1,4 @@
+import { useReadOnly } from '../offline/device';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { request } from '../api';
 import { Icon } from '../icons';
@@ -80,6 +81,7 @@ type Props = {
 export function VirtualCollection({ library, setLibrary, filters, onChange: changeFilters, gameId, onOpen, onForget }: Props) {
   const onChange = (patch: Partial<Filters>) =>
     changeFilters(filters.untagged && patch.genre?.length ? { ...patch, untagged: undefined } : patch);
+  const readOnly = useReadOnly();
   const toast = useToast();
   const [tools, showTools] = useState(false);
   const [sheet, showSheet] = useState(false);
@@ -90,12 +92,14 @@ export function VirtualCollection({ library, setLibrary, filters, onChange: chan
   const [message, tell] = useState('');
   const [freeOverride, include] = useState<boolean>();
   const free = freeOverride ?? !!library?.free;
-  const [refreshing, setRefreshing] = useState(true);
+  const [refreshing, setRefreshing] = useState(!readOnly);
   const edits = useRef(0);
   const [busy, wait] = useState(false);
   const [revision, reload] = useState(0);
   const refresh = () => reload((r) => r + 1);
   useEffect(() => {
+    if (readOnly) return;
+    window.addEventListener('atlas:refresh', refresh);
     const controller = new AbortController();
     const started = edits.current;
     setRefreshing(true);
@@ -112,8 +116,11 @@ export function VirtualCollection({ library, setLibrary, filters, onChange: chan
       .finally(() => {
         if (!controller.signal.aborted) setRefreshing(false);
       });
-    return () => controller.abort();
-  }, [revision, setLibrary]);
+    return () => {
+      controller.abort();
+      window.removeEventListener('atlas:refresh', refresh);
+    };
+  }, [revision, setLibrary, readOnly]);
   async function start(sync: boolean) {
     wait(true);
     warn('');
@@ -341,7 +348,7 @@ export function VirtualCollection({ library, setLibrary, filters, onChange: chan
             )}
           </p>
         </div>
-        {(!library || !!games.length) && (
+        {!readOnly && (!library || !!games.length) && (
           <button
             disabled={!library}
             className="btn btn-sm steam-access"
@@ -367,7 +374,7 @@ export function VirtualCollection({ library, setLibrary, filters, onChange: chan
         </p>
       )}
       {library && !games.length ? (
-        controls
+        readOnly ? <p>No digital games in your offline copy.</p> : controls
       ) : (
         <>
           {tools && (

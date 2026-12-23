@@ -28,9 +28,12 @@ import './game.css';
 import './hardware.css';
 import './virtual.css';
 import './a11y.css';
+import './offline.css';
+import { UpdatePrompt } from './components/UpdatePrompt';
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+  <>
+    <StrictMode><App /></StrictMode>
+    <UpdatePrompt />
+  </>,
 );

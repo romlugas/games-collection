@@ -404,7 +404,8 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const path = url.pathname;
   const m = path.match(/^\/api\/games\/(\d+)(\/refresh-metadata|\/cover|\/photos\/(front|back|contents))?$/);
-  await delay(150);
+  // Simulate API latency without making the worker wait on every static asset.
+  if (path.startsWith('/api/') || path.startsWith('/covers/')) await delay(150);
 
   if (path === '/api/session') return send(res, 200, { authRequired: !!PASSWORD, authenticated: !PASSWORD || sessions.has(sessionOf(req)) });
   // ADR-14. MOCK_UPDATE=1 simulates a newer release; MOCK_VERSION_FAIL=1 makes the endpoint fail.
@@ -445,6 +446,21 @@ const server = createServer(async (req, res) => {
   }
 
   if (path === '/api/health') return send(res, 200, { ok: true, metadataEnabled: rawgStatus().configured, igdbEnabled: igdbStatus().configured });
+  // The offline download reads these even when Steam has never been configured.
+  if (req.method === 'GET' && path === '/api/virtual/stats') {
+    const from = Number(url.searchParams.get('from'));
+    const to = Number(url.searchParams.get('to'));
+    return send(res, 200, {
+      stores: [], totals: { owned: 0, minutes: null, known: 0, completed: 0, unplayed: 0 },
+      covers: [], byStatus: [], byPlaytime: [], mostPlayed: [], byGenre: [], byRating: [], bestRated: null,
+      activity: { from, to, firstReading: null, intervals: [], ranking: [], library: { since: null, points: [] } },
+    });
+  }
+  if (req.method === 'GET' && (path === '/api/virtual/library' || path === '/api/steam/settings')) {
+    const settings = { configured: false, steamId: '', free: 0, hours: 0, lastSuccess: null };
+    return send(res, 200, path === '/api/steam/settings' ? settings :
+      { ...settings, games: [], exclusions: [], history: [], igdb: false });
+  }
   if (path === '/api/settings/igdb' || path.startsWith('/api/igdb/') || /\/(igdb-suggestion|igdb-cover|igdb-logo|image)$/.test(path)) return handleIgdb(req, res, url, path);
   if (path === '/api/settings/rawg') {
     if (req.method === 'PUT') {
@@ -652,7 +668,7 @@ const server = createServer(async (req, res) => {
   }
 
   // Static SPA from ./dist with index.html fallback.
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
   const file = normalize(join(DIST, path === '/' ? 'index.html' : path));
   try {
     if (!file.startsWith(DIST)) throw new Error();
@@ -670,4 +686,4 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`Mock API on http://localhost:${PORT} (metadata ${METADATA ? 'enabled' : 'disabled'})`));
+server.listen(PORT, process.env.MOCK_HOST, () => console.log(`Mock API on http://${process.env.MOCK_HOST || 'localhost'}:${PORT} (metadata ${METADATA ? 'enabled' : 'disabled'})`));
