@@ -30,6 +30,7 @@
   transition: background var(--ss-duration-control);
 }
 .sidebar .brand { align-self: start; width: 49px; min-height: 44px; }
+.app-version .atlas-wordmark { display: inline-block; }
 .nav.ss-compact { width: 100%; padding-inline: 11px; border: 0; }
 .nav.halo a {
   width: 46px;

@@ -99,10 +99,12 @@ it('uses the same decorative mark on startup, retry and sign-in', () => {
   const mark = () => container.querySelector('svg.product-mark[aria-hidden="true"]');
   const paths = () => Array.from(mark()!.querySelectorAll('path'), path => path.getAttribute('d'));
   const startup = paths();
+  expect(screen.getByRole('heading', { name: 'Atlas' })).toBeTruthy();
   expect(startup.length).toBeGreaterThan(0);
   rerender(<BootScreen failed onRetry={vi.fn()} />);
   expect(paths()).toEqual(startup);
   rerender(<Login theme="system" notice={null} onCycleTheme={vi.fn()} onSignedIn={vi.fn()} />);
   expect(paths()).toEqual(startup);
-  expect(screen.getByText('Games Collection')).toBeTruthy();
+  expect(container.querySelector('.login-brand .product-mark ~ .atlas-wordmark[aria-hidden="true"]')).toBeTruthy();
+  expect(screen.getByText('Atlas')).toBeTruthy();
 });

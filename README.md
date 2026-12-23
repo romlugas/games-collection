@@ -1,4 +1,4 @@
-# Games Collection
+# Atlas
 
 A self-hosted manager for your video game collection, built to run on a **Synology NAS** (DSM 7, Container Manager) or any Docker host.
 

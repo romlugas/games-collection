@@ -1,4 +1,4 @@
-# Games Collection — Architecture & Task Breakdown
+# Atlas — Architecture & Task Breakdown
 
 Self-hosted video game collection manager running on a Synology NAS (DSM 7, Container Manager) via Docker Compose. Runs on x86_64 and ARM64.
 

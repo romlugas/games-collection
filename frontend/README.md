@@ -1,4 +1,4 @@
-# Games Collection — frontend
+# Atlas — frontend
 
 React + Vite + TypeScript SPA. Built into `dist/`, which the backend serves at `/`.
 It talks to the backend only through relative `/api` and `/covers` URLs, and it holds no API keys.
