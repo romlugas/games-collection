@@ -358,7 +358,7 @@ try {
     await p.locator('.virtual-stats .hero-num').waitFor();
     assert.equal(new URL(p.url()).search, '?collection=virtual');
     assert.equal(await p.locator('.virtual-stats .hero-num').textContent(), '5000');
-    assert.equal(await p.locator('.virtual-stats .panel').count(), 10);
+    assert.equal(await p.locator('.virtual-stats .panel').count(), 11);
     assert.equal(await p.getByLabel('Store', { exact: true }).count(), 0);
     assert.equal(await p.getByText('Stats need a few more games').count(), 0);
     await capture('virtual-statistics');
@@ -432,7 +432,65 @@ try {
     await p.goBack();
     await rank.first().waitFor();
     assert.equal(await rank.count(), 20);
+    // A previous calendar month, independent of the current sync date.
+    const jan = day => new Date(2025, 0, day, 12).getTime();
+    const sample = db.prepare('INSERT INTO virtual_playtime_samples(provider,appId,observationId,observedAt,minutes) VALUES (?,?,?,?,?)');
+    for (let id = 2; id <= 6; id++) {
+      let minutes = 120;
+      for (const day of [0, 2, 3, 5, 6, 9, 11, 12, 14, 17, 18, 19, 20, 22, 27, 30]) {
+        minutes += (day % 5) ** 2 * (7 - id);
+        sample.run('Steam', id, 'qa-' + day, jan(day), minutes);
+      }
+    }
+    db.exec(`CREATE TEMP TABLE saved_changes AS SELECT * FROM virtual_library_changes;
+      DELETE FROM virtual_library_changes;
+      INSERT INTO virtual_library_changes(provider,at,initial,added,removed) VALUES
+        ('Steam',${jan(1)},4920,0,0), ('Steam',${jan(8)},0,60,0),
+        ('Steam',${jan(13)},0,0,10), ('Steam',${jan(25)},0,30,0);`);
+    await p.goto(origin + '/stats?collection=virtual&store=Steam&period=month&anchor=' + jan(1));
+    const cells = p.locator('.heat-cell');
+    await cells.first().waitFor();
+    assert.equal(await cells.count(), 31);
+    assert.equal(await p.locator('.activity-ranking li').count(), 5);
+    assert.equal(await p.locator('.activity-ranking a').first().getAttribute('href'), '/virtual?store=Steam&game=2');
+    assert.equal(await cells.first().getAttribute('data-level'), '0');
+    assert.equal(await cells.nth(4).getAttribute('data-level'), '1');
+    if (width < 1000) await cells.nth(1).tap();
+    else await cells.nth(1).press('Enter');
+    assert.match(await p.locator('.reading-detail').innerText(), /31 Dec 2024/);
+    await cells.nth(1).press('ArrowRight');
+    assert.equal(await cells.nth(2).getAttribute('aria-pressed'), 'true');
+    await p.locator('.activity-calendar').evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await capture('activity');
+    await p.locator('.library-trend').evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await capture('inventory');
+    assert.match(await p.locator('.size-endpoints').innerText(), /5000 games/);
+    const table = p.locator('.library-trend details');
+    await table.locator('summary').click();
+    assert.equal(await table.locator('tbody tr').count(), 31);
+    assert.equal(await table.locator('tbody tr:last-child td:last-child').textContent(), '5000');
+    await capture('inventory-table');
+    await table.locator('summary').click();
+    const total = await p.locator('.activity-summary .val').innerText();
+    assert.equal(total, '22 h');
+    await button('Year').click();
+    await p.locator('.year .heat-cell').first().waitFor();
+    assert.equal(await cells.count(), 365);
+    assert.equal(await p.locator('.activity-summary .val').innerText(), total);
+    await p.locator('.activity-calendar').evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await cells.nth(1).press('End');
+    assert.equal(await cells.last().getAttribute('aria-pressed'), 'true');
+    await capture('year');
+    await cells.last().press('Home');
+    assert.equal(await cells.first().getAttribute('aria-pressed'), 'true');
+    await button('Week').click();
+    await p.locator('.week .heat-cell').first().waitFor();
+    assert.equal(await cells.count(), 7);
     await button('Physical collection').click();
+    db.exec(`DELETE FROM virtual_playtime_samples WHERE observationId LIKE 'qa-%';
+      DELETE FROM virtual_library_changes;
+      INSERT INTO virtual_library_changes SELECT * FROM saved_changes;
+      DROP TABLE saved_changes;`);
     await p.getByText('Stats need a few more games').waitFor();
     assert.equal(new URL(p.url()).search, '');
     assert.equal(await p.locator('.virtual-stats').count(), 0);

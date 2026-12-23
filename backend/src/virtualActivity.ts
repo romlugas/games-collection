@@ -1,0 +1,102 @@
+import type { DB } from './db.js';
+import { HttpError } from './errors.js';
+
+type Sample = { provider: string; appId: number; observedAt: number; minutes: number };
+type Interval = { start: number | null; at: number; minutes: number | null; corrections: number };
+type Change = { at: number; initial: number; added: number; removed: number };
+type Game = { title: string; coverUrl: string | null };
+type Gain = { provider: string; appId: number; minutes: number };
+
+// The browser supplies local calendar boundaries as UTC milliseconds, including DST changes.
+export function activityReader(db: DB) {
+  // Start each indexed scan with the preceding reading, even if it is outside the window.
+  const samples = db.prepare(`SELECT g.provider, g.appId, s.observedAt, s.minutes
+    FROM virtual_games g CROSS JOIN virtual_playtime_samples s
+    WHERE (@store IS NULL OR g.provider=@store) AND s.provider=g.provider AND s.appId=g.appId
+      AND s.observedAt < @to AND s.observedAt >= COALESCE((
+        SELECT MAX(p.observedAt) FROM virtual_playtime_samples p
+        WHERE p.provider=g.provider AND p.appId=g.appId AND p.observedAt < @from
+      ), @from)
+    ORDER BY g.provider, g.appId, s.observedAt, s.observationId`);
+  const details = db.prepare(`SELECT title, json_extract(metadata, '$.cover') AS coverUrl
+    FROM virtual_games WHERE provider=? AND appId=?`);
+  const changes = db.prepare(`SELECT at, SUM(initial) AS initial, SUM(added) AS added, SUM(removed) AS removed
+    FROM virtual_library_changes WHERE (@store IS NULL OR provider=@store) AND at < @to
+    GROUP BY at ORDER BY at`);
+  const first = db.prepare(`SELECT MIN((SELECT MIN(s.observedAt) FROM virtual_playtime_samples s
+    WHERE s.provider=g.provider AND s.appId=g.appId)) FROM virtual_games g
+    WHERE (@store IS NULL OR g.provider=@store)`).pluck();
+  const coverage = db.prepare(`SELECT MIN(at) FROM virtual_library_changes WHERE @store IS NULL OR provider=@store`).pluck();
+
+  // Avoid rescanning a full year on each focus or minute refresh. Check both this
+  // connection's writes and commits by other connections before reusing one result.
+  const revision = db.prepare('SELECT total_changes(), data_version FROM pragma_data_version').raw();
+  let last: { key: string; data: ReturnType<typeof calculate> } | undefined;
+
+  return (store: string | null, start?: string, end?: string) => {
+    if (start === undefined && end === undefined) return undefined;
+    const from = Number(start), to = Number(end);
+    if (typeof start !== 'string' || typeof end !== 'string' || !/^\d{1,15}$/.test(start) ||
+        !/^\d{1,15}$/.test(end) || to <= from || to - from > 367 * 86400000)
+      throw new HttpError(400, 'Invalid activity period.');
+
+    const key = JSON.stringify([store, from, to, revision.get()]);
+    if (last?.key !== key) last = { key, data: calculate(store, from, to) };
+    return last.data;
+  };
+
+  function calculate(store: string | null, from: number, to: number) {
+    const intervals = new Map<string, Interval>();
+    const gains: Gain[] = [];
+    let previous: Sample | undefined;
+    let gain: Gain | undefined;
+    for (const sample of samples.iterate({ store, from, to }) as Iterable<Sample>) {
+      const { provider, appId, observedAt: at, minutes } = sample;
+      if (previous?.provider !== provider || previous.appId !== appId) {
+        previous = undefined;
+        gain = undefined;
+      }
+      if (at >= from) {
+        const start = previous?.observedAt ?? null;
+        const key = start + ':' + at;
+        let interval = intervals.get(key);
+        if (!interval) {
+          interval = { start, at, minutes: null, corrections: 0 };
+          intervals.set(key, interval);
+        }
+        if (previous) {
+          const delta = minutes - previous.minutes;
+          if (delta < 0) interval.corrections++;
+          else {
+            interval.minutes = (interval.minutes ?? 0) + delta;
+            if (delta > 0) {
+              if (!gain) {
+                gain = { provider, appId, minutes: 0 };
+                gains.push(gain);
+              }
+              gain.minutes += delta;
+            }
+          }
+        }
+      }
+      previous = sample;
+    }
+    const ranking = gains.map(g => ({ ...g, ...details.get(g.provider, g.appId) as Game }))
+      .sort((a, b) => b.minutes - a.minutes || a.title.localeCompare(b.title) ||
+        a.appId - b.appId || a.provider.localeCompare(b.provider)).slice(0, 5);
+
+    let size = 0;
+    const since = coverage.get({ store }) as number | null;
+    const points: { at: number; size: number; added: number; removed: number }[] = [];
+    for (const { at, initial, added, removed } of changes.iterate({ store, to }) as Iterable<Change>) {
+      size += initial + added - removed;
+      if (at < from) points[0] = { at: from, size, added: 0, removed: 0 };
+      else points.push({ at, size, added, removed });
+    }
+    return {
+      from, to, firstReading: first.get({ store }) as number | null,
+      intervals: [...intervals.values()].sort((a, b) => a.at - b.at),
+      ranking, library: { since, points },
+    };
+  }
+}

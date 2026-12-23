@@ -161,6 +161,28 @@ const migrations: string[] = [
     FOREIGN KEY(provider, appId) REFERENCES virtual_games(provider, appId) ON DELETE CASCADE
   ) WITHOUT ROWID;
   CREATE INDEX virtual_playtime_by_date ON virtual_playtime_samples(provider, appId, observedAt);`,
+  // 12: keep aggregate ownership changes even after a virtual copy is removed.
+  `CREATE TABLE virtual_library_changes (
+    provider TEXT NOT NULL, at INTEGER NOT NULL,
+    initial INTEGER NOT NULL DEFAULT 0, added INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(provider, at)
+  ) WITHOUT ROWID;
+  INSERT INTO virtual_library_changes(provider, at, initial)
+    SELECT provider, round(unixepoch('subsec') * 1000), COUNT(*) FROM virtual_games GROUP BY provider;
+  INSERT INTO virtual_library_changes(provider, at)
+    SELECT 'Steam', round(unixepoch('subsec') * 1000)
+    WHERE NOT EXISTS (SELECT 1 FROM virtual_library_changes WHERE provider='Steam');
+
+  CREATE TRIGGER virtual_library_add AFTER INSERT ON virtual_games BEGIN
+    INSERT INTO virtual_library_changes(provider, at, added)
+      VALUES (NEW.provider, round(unixepoch('subsec') * 1000), 1)
+      ON CONFLICT(provider, at) DO UPDATE SET added=added+1;
+  END;
+  CREATE TRIGGER virtual_library_remove AFTER DELETE ON virtual_games BEGIN
+    INSERT INTO virtual_library_changes(provider, at, removed)
+      VALUES (OLD.provider, round(unixepoch('subsec') * 1000), 1)
+      ON CONFLICT(provider, at) DO UPDATE SET removed=removed+1;
+  END;`,
 ];
 
 /** Applies the pending migrations. `target` stops earlier (tests build old databases with it). */

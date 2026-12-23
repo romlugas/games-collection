@@ -376,6 +376,109 @@ it('isolates personal ratings, record holders and genre totals by store after ed
   expect(await steamStats()).toEqual(updated);
 });
 
+it('initializes per-store ownership at migration without backdating or losing existing samples', () => {
+  const db = new Database(':memory:');
+  try {
+    migrate(db, 11);
+    db.exec(`INSERT INTO virtual_games(provider,appId,title,imported,synced) VALUES
+      ('Steam',1,'A',1,1),('Steam',2,'B',1,1),('Other',1,'A',1,1);
+      INSERT INTO virtual_playtime_samples VALUES ('Steam',1,'existing',1000,120)`);
+    migrate(db);
+    migrate(db);
+    expect(db.prepare('SELECT provider,initial,added,removed FROM virtual_library_changes ORDER BY provider').all()).toEqual([
+      { provider: 'Other', initial: 1, added: 0, removed: 0 }, { provider: 'Steam', initial: 2, added: 0, removed: 0 },
+    ]);
+    expect(db.prepare('SELECT MIN(at) FROM virtual_library_changes').pluck().get()).toBeGreaterThan(1000);
+    expect(db.prepare('SELECT minutes FROM virtual_playtime_samples').pluck().get()).toBe(120);
+  } finally {
+    db.close();
+  }
+});
+
+it('tracks only effective virtual additions and removals, including reimports and offline syncs', async () => {
+  const provider = await start([game, { ...game, appId: 2 }]);
+  const from = Date.now() - 86400000;
+  const read = async () => {
+    const report = (await ctx.app.inject('/api/virtual/stats?from=' + from + '&to=' + (from + 172800000))).json();
+    const points = report.activity.library.points;
+    expect(points.at(-1).size).toBe(report.totals.owned);
+    return [points.at(-1).size, ...['added', 'removed'].map(key =>
+      points.reduce((n: number, row: Record<string, number>) => n + row[key], 0))];
+  };
+  const save = async (include: number[], sync = false) => {
+    const r = await post('import', { token: (await preview(sync)).token, include, exclude: [] });
+    expect(r.statusCode).toBe(200);
+  };
+  expect(await read()).toEqual([0, 0, 0]);
+  await save([1]);
+  await save([]);
+  await save([], true);
+  expect(await read()).toEqual([1, 1, 0]);
+  await save([2]);
+  const physical = await createGame(ctx.app, { title: game.title, platform: 'PC', status: 'owned' });
+  await ctx.app.inject({ method: 'PATCH', url: '/api/steam/games/1', payload: { progress: 'playing', notes: '', rating: 7 } });
+  provider.library.mockRejectedValueOnce(Error('offline'));
+  expect((await post('preview', { free: true, sync: true })).statusCode).toBeGreaterThanOrEqual(400);
+  expect(await read()).toEqual([2, 2, 0]);
+  await ctx.app.inject({ method: 'DELETE', url: '/api/games/' + physical.id });
+  expect(await read()).toEqual([2, 2, 0]);
+  await ctx.app.inject({ method: 'DELETE', url: '/api/steam/games/1' });
+  expect(await read()).toEqual([1, 2, 1]);
+  await ctx.app.inject({ method: 'DELETE', url: '/api/steam/exclusions/1' });
+  await save([1]);
+  expect(await read()).toEqual([2, 3, 1]);
+  expect(samples().filter(row => (row as { appId: number }).appId === 1)).toHaveLength(1);
+});
+
+it('attributes deltas to the ending reading, skips baselines and corrections and isolates provider IDs', async () => {
+  await start();
+  const day = 86400000;
+  const jan = Date.UTC(2026, 0, 1);
+  const read = async (a: number, b: number, store = 'Steam') => {
+    const reply = await ctx.app.inject('/api/virtual/stats?from=' + a + '&to=' + b + (store ? '&store=' + store : ''));
+    expect(reply.statusCode).toBe(200);
+    return reply.json().activity;
+  };
+  const physical = await createGame(ctx.app, { title: game.title, platform: 'PC', status: 'owned' });
+  const updated = await ctx.app.inject({
+    method: 'PATCH', url: '/api/games/' + physical.id, payload: { playthrough: { minutes: 9000 } },
+  });
+  expect(updated.statusCode).toBe(200);
+  ctx.db.exec(`INSERT INTO virtual_games(provider,appId,title,imported,synced) VALUES
+    ('Steam',1,'Summit',1,1),('Other',1,'Summit',1,1),('Steam',2,'Aurora',1,1)`);
+  const add = ctx.db.prepare('INSERT OR IGNORE INTO virtual_playtime_samples VALUES (?,?,?,?,?)');
+  for (const [i, minutes] of [120,165,165,30,50].entries()) {
+    const at = jan + (i === 0 ? -3 : i - 1) * day;
+    for (let retry = 0; retry < 2; retry++) add.run('Steam', 1, 'read-' + i, at, minutes);
+  }
+  add.run('Steam', 2, 'baseline', jan - 100, 30);
+  add.run('Steam', 2, 'next', jan + 3 * day, 90);
+  add.run('Other', 1, 'baseline', jan - day, 0);
+  add.run('Other', 1, 'read-1', jan, 300);
+  expect((await read(jan - 3 * day, jan)).intervals).toEqual([
+    { start: null, at: jan - 3 * day, minutes: null, corrections: 0 },
+    { start: null, at: jan - 100, minutes: null, corrections: 0 },
+  ]);
+  const report = await read(jan, jan + 4 * day);
+  expect(await read(jan, jan + 4 * day)).toEqual(report);
+  expect(report.firstReading).toBe(jan - 3 * day);
+  expect(report.intervals).toContainEqual({ start: jan - 3 * day, at: jan, minutes: 45, corrections: 0 });
+  expect(report.intervals).toContainEqual({ start: jan + day, at: jan + 2 * day, minutes: null, corrections: 1 });
+  expect(report.ranking).toMatchObject([{ appId: 1, minutes: 65 }, { appId: 2, minutes: 60 }]);
+  add.run('Steam', 1, 'extra', jan + 3 * day + 1, 60);
+  expect((await read(jan, jan + 4 * day)).ranking[0].minutes).toBe(75);
+  expect((await read(jan + day, jan + 2 * day)).intervals).toMatchObject([{ minutes: 0 }]);
+  expect((await read(jan + 5 * day, jan + 6 * day)).intervals).toEqual([]);
+  expect((await read(jan, jan + day, '')).ranking).toMatchObject([
+    { provider: 'Other', minutes: 300 }, { provider: 'Steam', minutes: 45 },
+  ]);
+  const today = Date.now();
+  expect((await read(today - day, today + day)).library.points.at(-1).size).toBe(2);
+  expect((await read(today - day, today + day, 'Other')).library.points.at(-1).size).toBe(1);
+  for (const q of ['from=0', 'from=-1&to=10', 'from=1&to=1', 'from=0&to=999999999999', 'from=1&to=abc'])
+    expect((await ctx.app.inject('/api/virtual/stats?' + q)).statusCode).toBe(400);
+});
+
 it('handles large selections and repeats without duplicating', async () => {
   await start(Array.from({ length: 5000 }, (_, i) => ({ ...game, appId: i + 1 })));
   const p = await preview();

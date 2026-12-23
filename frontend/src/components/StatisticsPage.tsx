@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { request } from '../api';
+import { readPeriod, selectPeriod, type Activity } from '../activityModel';
+import { ActivityPanel } from './ActivityPanel';
 import { Icon } from '../icons';
 import { duration } from '../steam';
 import { formatVirtualShare } from '../statsModel';
@@ -37,19 +39,23 @@ export function StatisticsPage({ virtual, store, navigate, children }: {
 }
 
 function VirtualStatistics({ store, navigate }: { store?: string; navigate: (url: string) => void }) {
-  const [snapshot, setSnapshot] = useState<VirtualStats>();
+  const [period, setPeriod] = useState(readPeriod);
+  const { from, to } = period;
+  const [snapshot, setSnapshot] = useState<VirtualStats & { activity?: Activity }>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const url = '/api/virtual/stats' + (store ? '?' + new URLSearchParams({ store }) : '');
+    const params = new URLSearchParams({ from: String(from), to: String(to) });
+    if (store) params.set('store', store);
+    const url = '/api/virtual/stats?' + params;
     let controller: AbortController | undefined;
     async function refresh() {
       controller?.abort();
       controller = new AbortController();
       const { signal } = controller;
       try {
-        const data = await request<VirtualStats>(url, { signal });
+        const data = await request<VirtualStats & { activity: Activity }>(url, { signal });
         if (signal.aborted) return;
         setSnapshot(data);
         setFailed(false);
@@ -66,7 +72,7 @@ function VirtualStatistics({ store, navigate }: { store?: string; navigate: (url
       window.clearInterval(timer);
       window.removeEventListener('focus', refresh);
     };
-  }, [store, attempt]);
+  }, [store, attempt, from, to]);
 
   if (failed) return (
     <Banner icon="alert" warn role="alert">
@@ -83,7 +89,7 @@ function VirtualStatistics({ store, navigate }: { store?: string; navigate: (url
   const { stores, totals, covers } = snapshot;
   const { owned, known, minutes, completed, unplayed } = totals;
   const missing = owned - known;
-  if (!owned) return (
+  if (!owned && (!stores.length || (store && !stores.includes(store)))) return (
     <EmptyState art="chart" title={store ? 'No games in this store' : 'Your virtual collection is empty'}
       actions={<button type="button" className="btn" onClick={() => navigate(store ? statsUrl() : '/virtual')}>
         {store ? 'Show all stores' : 'Go to virtual collection'}
@@ -96,12 +102,17 @@ function VirtualStatistics({ store, navigate }: { store?: string; navigate: (url
     <>
       {stores.length > 1 && (
         <select className="select stats-store" value={store ?? ''} aria-label="Store"
-          onChange={event => navigate(statsUrl(event.target.value))}>
+          onChange={event => {
+            const url = statsUrl(event.target.value);
+            const selected = new URLSearchParams(location.search).has('period');
+            navigate(selected ? url + '&period=' + period.unit + '&anchor=' + from : url);
+          }}>
           <option value="">All stores</option>
           {stores.map(name => <option key={name}>{name}</option>)}
         </select>
       )}
       <div className="stats virtual-stats">
+        {owned > 0 && <>
         <section className="panel hero-tile span-6" aria-label="Games owned">
           <div className="stat-total">
             <span>Games owned</span>
@@ -120,8 +131,13 @@ function VirtualStatistics({ store, navigate }: { store?: string; navigate: (url
         </section>
         <Share label="Completed" count={completed} owned={owned} note="Includes 100% Completed and Replaying" />
         <Share label="Never played" count={unplayed} owned={owned} note="Only games with zero minutes recorded" />
-        <VirtualCharts data={snapshot} owned={owned} store={store} navigate={navigate} />
-        <VirtualInsights data={snapshot} navigate={navigate} />
+        </>}
+        <ActivityPanel period={period} data={snapshot.activity} navigate={navigate}
+          onChange={next => { selectPeriod(next); setPeriod(next); }} />
+        {owned > 0 ? <>
+          <VirtualCharts data={snapshot} owned={owned} store={store} navigate={navigate} />
+          <VirtualInsights data={snapshot} navigate={navigate} />
+        </> : <p className="span-12 muted">No games currently owned in this collection.</p>}
       </div>
     </>
   );
