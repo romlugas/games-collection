@@ -59,8 +59,8 @@ export function calendar(period: Period, intervals: Interval[]) {
     const day = dates.get(midnight(reading.at));
     if (!day) continue;
     day.readings.push(reading);
-    if (reading.minutes == null) continue;
     if (reading.start != null && reading.start < period.from) crossesPeriod = true;
+    if (reading.minutes == null) continue;
     day.minutes = (day.minutes ?? 0) + reading.minutes;
     total = (total ?? 0) + reading.minutes;
   }

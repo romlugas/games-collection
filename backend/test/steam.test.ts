@@ -400,6 +400,19 @@ it('counts distinct genres per virtual license and distinguishes unknown time, z
   ]);
 });
 
+it('matches shelf genre keys for accents, mixed case, whitespace and empty tags', async () => {
+  await start([90, 0, null].map((minutes, i) => ({ ...game, appId: i + 1, minutes })));
+  await post('import', { token: (await preview()).token, include: [1, 2, 3], exclude: [] });
+  const tag = ctx.db.prepare("UPDATE virtual_games SET metadata=? WHERE provider='Steam' AND appId=?");
+  tag.run(JSON.stringify({ genres: ['Épopée', ' épopée ', 'E\u0301pope\u0301e'] }), 1);
+  tag.run(JSON.stringify({ genres: ['\tépopée\n'] }), 2);
+  tag.run(JSON.stringify({ genres: ['\t', null, 3] }), 3);
+  expect((await ctx.app.inject('/api/virtual/stats')).json().byGenre).toEqual([
+    { genre: 'Épopée', count: 2, minutes: 90, known: 2 },
+    { genre: null, count: 1, minutes: null, known: 0 },
+  ]);
+});
+
 it('isolates personal ratings, record holders and genre totals by store after edits', async () => {
   await start([game, { ...game, appId: 2, title: 'Aurora' }, { ...game, appId: 3 }]);
   const physical = await createGame(ctx.app, { title: game.title, platform: 'PC', status: 'owned', rating: 10 });

@@ -199,6 +199,7 @@ export interface VersionInfo {
 
 export interface Filters {
   store?: string;
+  untagged?: boolean;
   playtime?: import('./playtime').PlaytimeBucket;
   rating?: number;
   q: string;

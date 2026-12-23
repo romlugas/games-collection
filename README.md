@@ -710,13 +710,13 @@ Both collections use the same shelf, list and game page design. Virtual games ca
 
 The virtual view counts each imported license once per store and external ID. Total and average playtime use known durations, including zero. Unknown durations are shown separately. Completed includes Completed, 100% Completed and Replaying. Both completion and never-played percentages use all virtual games in scope. Only a recorded zero counts as never played.
 
-Select a status in the ring or legend, a playtime range, a genre in either chart, or a rating in the chart or table to open the matching games in **Virtual collection**. Non-empty rows have keyboard links. Use Tab and Enter, click or tap. Remove individual filters using their chips or choose **Clear all**. **Not set** means no progress has been chosen, independent of playtime.
+Select a status in the ring, legend or table, a playtime range, a genre in either chart, or a rating in the chart or table to open the matching games in **Virtual collection**. Non-empty rows have keyboard links. Use Tab and Enter, click or tap. Remove individual filters using their chips or choose **Clear all**. **Not set** means no progress has been chosen, independent of playtime.
 
-**Most played** offers the top 5, 10 or 20 games with a positive duration. Rankings and highlights link to the virtual copy by store and external ID. **Back to statistics** and browser Back restore the store, period, ranking size, expanded genres, open tables and scroll position. A bookmark to a filtered list such as `/virtual?store=Steam&rating=8` also works after reloading. The physical collection ignores the virtual rating and playtime parameters.
+**Most played** offers the top 5, 10 or 20 games with a positive duration. Rankings and highlights link to the virtual copy by store and external ID. **Back to statistics** and browser Back restore the store, period, ranking size, expanded genres, open tables and scroll position. A bookmark to a filtered list such as `/virtual?store=Steam&rating=8` also works after reloading. The physical collection ignores the virtual rating, playtime and untagged parameters.
 
 **Playtime distribution** groups games by zero minutes, under one hour, 1 to under 10 hours, 10 to under 50 hours, 50 through 100 hours, and over 100 hours. Unknown times have a separate row. Percentages include all games in the selected store or across all virtual stores.
 
-**Genres** ranks tagged games by count and by cumulative playtime. Expand either ranking with **Show all genres**. Each license counts once in each distinct genre. A multi-genre game can contribute to several bars, so adding them can exceed the library total. The report uses saved genre tags and shows how many games lack tags. No metadata lookup is triggered.
+**Genres** ranks tagged games by count and by cumulative playtime. Expand either ranking with **Show all genres**. Each license counts once in each distinct genre. A multi-genre game can contribute to several bars, so adding them can exceed the library total. The report and the shelf ignore leading and trailing spaces, case and differences in Unicode composition when grouping tags. Choose **View games without a genre** to inspect missing tags in the selected store. The link appears only when there are matches. Selecting a genre removes the missing-genre filter. No metadata lookup is triggered.
 
 **Rating distribution** uses personal virtual scores from 1 to 10. The average is the sum of scores divided by the number of rated copies. Rating coverage divides that count by all copies in scope. **Collection highlights** links to the most played and highest rated virtual games. Ties are resolved by title, external ID and store. Backlog and 100% completion use explicit statuses. Library played is the share of all virtual games with positive recorded playtime, including games with unknown time in the denominator.
 
@@ -730,7 +730,7 @@ The full increase is assigned to the date of the **ending reading**, even across
 
 Library size starts with a per-store inventory at upgrade (migration 12). Only actual additions to the collection, removals and reimports change it. These dates do not indicate purchases. Removing a game preserves the aggregate inventory history. The chart and table show daily counts for weeks and months, monthly counts for years and the latest available count for the current day or month. Physical copies and manually entered physical playtime are excluded throughout.
 
-The [virtual statistics test report](qa/virtual-stats.md) describes the simulated tablet checks, performance measurements and steps to reproduce them.
+The [virtual statistics test report](qa/virtual-stats.md) describes the simulated tablet checks, performance measurements and steps to reproduce them. The [acceptance audit for epic #188](qa/audit-188.md) maps all 67 criteria to the corresponding checks.
 
 ### Automatic sync
 

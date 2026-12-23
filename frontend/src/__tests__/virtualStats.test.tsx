@@ -119,7 +119,9 @@ it('distinguishes very small shares from empty and full categories', () => {
 it('opens virtual statuses including unset in the selected store, without deriving them from zero minutes', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json(report)));
   const { container } = render(page(true, 'Steam'));
-  const unset = await screen.findByRole('link', { name: /Not set/ });
+  const unset = await screen.findByRole('link', { name: /Not set.*25%/ });
+  const tableLink = screen.getByRole('link', { name: 'Not set' });
+  expect(tableLink.getAttribute('href')).toBe(unset.getAttribute('href'));
   expect(unset.textContent).toContain('25%');
   expect(unset.getAttribute('href')).toBe('/virtual?store=Steam&status=unset');
   expect(screen.queryByRole('link', { name: /Unplayed/ })).toBeNull();

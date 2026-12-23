@@ -27,6 +27,8 @@ function rememberReport() {
   history.replaceState({ ...history.state, virtualReport }, '');
 }
 
+// Keep the snapshot on its history entry for repeated Back/Forward visits.
+// The next drill-down replaces it with the user's current position.
 function restoreReport() {
   const saved = history.state?.virtualReport;
   const panel = document.querySelector('.virtual-stats');
@@ -35,7 +37,6 @@ function restoreReport() {
   const targets = [...panel.querySelectorAll('a')].filter(a => a.getAttribute('href') === saved.href);
   targets[saved.index]?.focus({ preventScroll: true });
   if (saved.y !== window.scrollY) window.scrollTo({ top: saved.y, behavior: 'instant' });
-  history.replaceState({ ...history.state, virtualReport: undefined }, '');
 }
 
 export default function VirtualStatistics({ store, navigate: goTo }: { store?: string; navigate: (url: string) => void }) {

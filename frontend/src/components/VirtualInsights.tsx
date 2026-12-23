@@ -61,6 +61,11 @@ function Genres({ data, owned, drill }: { data: Genre[]; owned: number; drill: D
           {owned - missing} of {owned} games tagged · {formatVirtualShare((owned - missing) / owned)} · {missing} without a genre
         </p>
       </div>
+      {missing > 0 && (
+        <ChartLink className="btn btn-ghost" drill={drill} filters={{ untagged: true }}>
+          View games without a genre
+        </ChartLink>
+      )}
       {byCount.length ? (
         <>
           <div className="genre-charts">

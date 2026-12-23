@@ -76,6 +76,19 @@ export function shelfKey(game: DisplayGame) {
   return game.store && game.store !== 'Steam' ? game.store + ':' + game.id : game.id;
 }
 
+// Keep the same per-license keys as the virtual statistics endpoint.
+function virtualGenres(values: string[] | undefined) {
+  const tags = new Map<string, string>();
+  if (!Array.isArray(values)) return [];
+  for (const value of values) {
+    if (typeof value !== 'string') continue;
+    const name = value.trim().normalize('NFC');
+    const key = name.toLowerCase();
+    if (name && !tags.has(key)) tags.set(key, name);
+  }
+  return [...tags.values()];
+}
+
 export function shelfGame(copy: VirtualGame): VirtualShelfGame {
   const { metadata } = copy;
   const cover = metadata?.cover?.replace('/t_cover_big/', '/t_cover_big_2x/') ?? null;
@@ -90,7 +103,7 @@ export function shelfGame(copy: VirtualGame): VirtualShelfGame {
     rating: copy.rating,
     notes: copy.notes || null,
     favorite: !!copy.favorite,
-    genres: metadata?.genres ?? [],
+    genres: virtualGenres(metadata?.genres),
     releaseDate: metadata?.releaseDate ?? metadata?.year?.toString() ?? null,
     coverUrl: cover,
     coverSource: cover ? 'igdb' : null,
@@ -127,6 +140,7 @@ export function visibleSteamGames(games: VirtualShelfGame[], filters: Filters) {
       (!filters.rating || filters.rating === g.rating) &&
       (!filters.playtime || playtimeBucket(g.minutes) === filters.playtime) &&
       (!status.length || status.includes(g.progress ?? 'unset')) &&
+      (!filters.untagged || !g.genres.length) &&
       (!genre.length || genre.some((name) => g.genres.some((v) => v.trim().toLowerCase() === name.toLowerCase()))),
   );
   const value = (g: VirtualShelfGame) => (sort === 'status' ? g.progress : g[sort]);

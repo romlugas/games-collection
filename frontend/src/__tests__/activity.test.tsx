@@ -52,6 +52,11 @@ it('keeps gains on the final date, preserving unknown, zero and corrections acro
   expect(calendar(month, data.intervals.slice(1, 3)).total).toBe(0);
 });
 
+it('flags a correction from the previous period without inferring any playtime', () => {
+  const result = calendar(month, [{ start: jan(0), at: jan(1), minutes: null, corrections: 1 }]);
+  expect(result).toMatchObject({ crossesPeriod: true, total: null });
+});
+
 it('carries inventory forward only within the observed range and counts all intra-day changes', () => {
   const series = librarySeries(month, data.library.points, jan(4, 12));
   expect(series.map(p => p.size)).toEqual([12, 13, 13]);
