@@ -1,9 +1,9 @@
 # Atlas
 
-> **Atlas v20 preview**. Before installing, upgrading or rolling back, follow the
+> **Atlas 0.20.0 requires an offline migration.** Before installing, upgrading or rolling back, follow the
 > [v20 migration and validation guide](docs/proposals/atlas-v20.0/recette.md).
 > Use an independently prepared volume. The server will refuse a legacy database.
-> Older deployment examples below describe the previous releases.
+> Pin the app and OCR images to the same version. Keep your previous images and data separate until you have tested recovery.
 
 A self-hosted manager for your video game collection, built to run on a **Synology NAS** (DSM 7, Container Manager) or any Docker host.
 
@@ -249,7 +249,7 @@ The project ships two compose files. **You never need to edit either of them.**
 | `docker-compose.yml` | **built on the NAS** from the source (`build: .`) | `.env` next to it | the default install in [section 2](#2-install-on-synology-dsm-7) |
 | `docker-compose.portainer.yml` | **pulled** from a registry (`IMAGE`) | environment variables: Portainer's stack editor, or `.env` next to it | Portainer, or Container Manager without the source |
 
-Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:0.12.0` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
+Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:0.20.0` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
 
 In prebuilt mode you configure these variables (see the [configuration reference](#11-configuration-reference)):
 
