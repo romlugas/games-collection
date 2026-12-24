@@ -1,3 +1,5 @@
+import { currentIdentity } from '../identity';
+import { Accounts } from './Accounts';
 import { OfflineSettings } from './OfflineSettings';
 import { useReadOnly } from '../offline/device';
 import { Input, Radio } from '@shradsoft/ui';
@@ -307,6 +309,7 @@ export function SettingsPage({ onSignOut, leaving, theme, onTheme, motion, onMot
         )}
       </div>
       <div className="settings">
+        {currentIdentity() && <Accounts readOnly={readOnly || !!currentIdentity()?.validation} onSwitch={onSignOut}/>}
         <section className="set-card appearance" aria-labelledby="set-display">
           <h2 id="set-display"><Icon name="sliders" />Appearance</h2>
           {/* Native radio groups: arrow keys move, changes apply at once. */}
@@ -316,12 +319,14 @@ export function SettingsPage({ onSignOut, leaving, theme, onTheme, motion, onMot
             text={MENU_TEXT[navigation.mode]} />
           <p className="set-note"><Icon name="monitor" className="icon-sm" />Saved on this device only.</p>
         </section>
-        <OfflineSettings />
-        {!readOnly && <>
-          <h2 className="services-h">Server connections</h2>
+        {!currentIdentity()?.validation && <OfflineSettings />}
+        {!readOnly && !currentIdentity()?.validation && <>
+          <SteamSettings />
+          {currentIdentity()?.user.role==='admin' && <>
+          <h2 className="services-h">Server services</h2>
           <RawgKeyCard onChange={onRawgChange} />
           <IgdbSettingsCard enabled={igdbEnabled} onChange={onIgdbChange} library={library} />
-          <SteamSettings />
+          </>}
         </>}
         <Publisher />
       </div>

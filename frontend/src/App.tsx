@@ -1,6 +1,7 @@
+import { announceChange } from './identity';
 import { selectNowPlaying } from './nowPlaying';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiError, createConsole, deleteConsole, deleteGame, getHealth, getConsoleModels, getImportStatus, getVersion, listConsoles, listGames, logout, updateConsole, updateGame } from './api';
+import { ApiError, createConsole, deleteConsole, deleteGame, getHealth, getConsoleModels, getImportStatus, getVersion, listConsoles, listGames, updateConsole, updateGame } from './api';
 import { AddGame } from './components/AddGame';
 import { Collection } from './components/Collection';
 import { ConfirmDelete } from './components/ConfirmDelete';
@@ -60,29 +61,17 @@ export default function App() {
   );
 }
 
-/** ADR-5: ask /api/session first; show the login screen when a password is set and there is no session. */
 function AuthGate() {
   const appearance = useTheme();
   const showToast = useToast();
   const clearError = useCallback(() => showToast('Couldn’t remove the offline copy. Clear site data on this device.', { tone: 'error' }), [showToast]);
-  const { gate, enter, lock, checkSession } = useAccess(clearError);
+  const { gate, enter, signOut, checkSession } = useAccess(clearError);
   const retry = useCallback(() => {
     enter({ kind: 'checking' });
     void checkSession();
   }, [enter, checkSession]);
 
-  const [leaving, setLeaving] = useState(false);
-  const signOut = useCallback(() => {
-    setLeaving(true);
-    logout()
-      .then(() => {
-        window.history.replaceState(null, '', window.location.pathname);
-        lock('signedOut');
-      })
-      .catch(() => showToast('Couldn’t sign out. Check the connection and try again.', { tone: 'error' }))
-      .finally(() => setLeaving(false));
-  }, [showToast, lock]);
-
+  if (gate.kind==='blocked' || gate.kind==='upgrade') return <BootScreen failed onRetry={retry} reason={gate.kind} />;
   if (gate.kind === 'checking' || gate.kind === 'unreachable') {
     return <BootScreen failed={gate.kind === 'unreachable'} onRetry={retry} />;
   }
@@ -92,15 +81,22 @@ function AuthGate() {
         notice={gate.notice}
         theme={appearance.mode}
         onCycleTheme={appearance.cycle}
-        onSignedIn={() => enter({ kind: 'app', authRequired: true })}
+        onSignedIn={() => { announceChange(); retry(); }}
       />
     );
   }
+  if (gate.kind!=='app') return null;
   return (
-    <DeviceProvider key={gate.local ? 'local' : 'server'} local={gate.local} retry={retry}>
-      <AppContent appearance={appearance} leaving={leaving} onSignOut={gate.authRequired ? signOut : undefined} />
+    <DeviceProvider key={gate.identity.contextId+(gate.local ? '-local' : '-server')} local={gate.local} retry={retry}>
+      {gate.identity.validation && <div role="status" className="validation-note">Validation copy · Read only</div>}
+      <SignedIn onSignOut={()=>void signOut()} />
     </DeviceProvider>
   );
+}
+
+function SignedIn({onSignOut}:{onSignOut:()=>void}) {
+  const appearance=useTheme();
+  return <AppContent appearance={appearance} leaving={false} onSignOut={onSignOut}/>;
 }
 
 function AppContent({ onSignOut, leaving, appearance }: {

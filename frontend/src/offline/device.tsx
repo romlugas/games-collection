@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { consent, consentKey, copyInfo, forgetCopy, type CopyInfo, type LocalView } from './store';
+import { consent, grantCopy, copyInfo, forgetCopy, type CopyInfo, type LocalView } from './store';
 import { syncCopy } from './sync';
 
 interface Device {
@@ -43,7 +43,7 @@ export function DeviceProvider({ local, retry, children }: {
     const timeout = window.setTimeout(() => controller.abort(), 45000);
     try {
       if (enable && !consent()) {
-        localStorage.setItem(consentKey, crypto.randomUUID());
+        grantCopy();
         setEnabled(true);
       }
       const token = consent();

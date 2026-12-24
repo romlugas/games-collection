@@ -265,7 +265,7 @@ describe('API', () => {
       expect(copy.statusCode).toBe(201);
       const body = copy.json();
       expect(body.imageSource).toBe('igdb');
-      expect(body.imageUrl).toMatch(/^\/covers\/console-2-.+\.png$/);
+      expect(body.imageUrl).toMatch(/^\/media\/test-context\/console-2-.+\.png$/);
       expect(body.imageUrl).not.toBe(`/covers/src-${src.id}.png`);
       expect(files()).toHaveLength(2);
       expect(fs.readFileSync(path.join(ctx.dataDir, 'covers', path.basename(body.imageUrl)), 'utf8')).toBe('logo-bytes');

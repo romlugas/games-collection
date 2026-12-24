@@ -11,6 +11,10 @@ coverage/
 
 # Runtime data (database + cached covers)
 data/
+data-v20/
+steam-vault.key
+rawg-key
+igdb-credentials
 *.db
 *.db-journal
 *.db-wal

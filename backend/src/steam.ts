@@ -22,7 +22,7 @@ export class SteamClient implements LibraryProvider {
 
   async library(steamId: string, free: boolean) {
     validateId(steamId);
-    if (!this.key) throw new HttpError(400, 'Configure STEAM_API_KEY on the server first.');
+    if (!this.key) throw new HttpError(400, 'Enter your personal Steam Web API key in Settings.');
     const url = new URL('https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/');
     url.search = new URLSearchParams({
       key: this.key,

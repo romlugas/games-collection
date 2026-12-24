@@ -1,5 +1,10 @@
 # Atlas
 
+> **Atlas v20 preview**. Before installing, upgrading or rolling back, follow the
+> [v20 migration and validation guide](docs/proposals/atlas-v20.0/recette.md).
+> Use an independently prepared volume. The server will refuse a legacy database.
+> Older deployment examples below describe the previous releases.
+
 A self-hosted manager for your video game collection, built to run on a **Synology NAS** (DSM 7, Container Manager) or any Docker host.
 
 - Import and sync Steam games in a separate [Virtual collection](#17-steam-and-the-virtual-collection).
@@ -16,8 +21,8 @@ A self-hosted manager for your video game collection, built to run on a **Synolo
 - **Link a game to RAWG** (or fix a wrong link) from its sheet, and **search something else** when the photo import guessed wrong. Both need a RAWG key ([section 13](#13-add-games-from-a-photo-of-spines), [section 14](#14-link-or-fix-the-rawg-link-of-a-game)).
 - Optional **IGDB** images: pick a cover for a game or a logo for a console, or fill the missing ones in one go ([IGDB images](#igdb-images)).
 - Add games by hand with a release date, genres and **your own cover image** (JPG, PNG or WebP, up to 5 MiB), or replace a RAWG cover with your own.
-- Optional **password login** (`APP_PASSWORD`): one shared password, no accounts. Recommended whenever the app is reachable beyond your LAN.
-- Everything lives in one folder (`data/`): a single SQLite database plus the cached and uploaded covers. Back that folder up and you've backed up everything.
+- Personal accounts with private collections, single-use invitations and isolated Steam libraries.
+- Back up the entire private data directory (default `data-v20/`), including the database, images and key files.
 
 One container, one port, one folder. Runs on Intel/AMD (x86_64) and ARM64 NAS models.
 
@@ -25,8 +30,8 @@ One container, one port, one folder. Runs on Intel/AMD (x86_64) and ARM64 NAS mo
 Browser ──HTTP :8080──▶ games-collection container
                           ├─ /          web app
                           ├─ /api/*     REST API
-                          └─ /covers/*  cached and uploaded covers
-                        ./data ──▶ /data  (games.db + covers/)
+                          └─ /media/:context/:name  cached and uploaded covers
+                        ./data-v20 ──▶ /data  (games.db + covers/)
 ```
 
 ---
@@ -62,11 +67,13 @@ The app works without a key (you type game details by hand). With a key, it can 
 2. Open <https://rawg.io/apidocs> and click **Get API Key**. Fill in the short form; any name and URL are fine for personal use.
 3. Copy the key. Either paste it in the app's **Settings** screen once the app is running, or put it in `.env` as `RAWG_API_KEY=...`. Both are optional.
 
-The key is only ever used by the server. A key you type in **Settings** is sent to your server once and never sent back to the browser: the app only shows its last 4 characters. The server checks it with RAWG before saving it, applies it without a restart and stores it in `data/rawg-key`. **A saved key wins over `RAWG_API_KEY`**; removing it in Settings falls back to `RAWG_API_KEY`, if set. Without a login password, anyone who can open the app can replace or remove the key ([section 6](#6-reverse-proxy--https-optional)).
+The key is only ever used by the server. A key you type in **Settings** is sent to your server once and never sent back to the browser: the app only shows its last 4 characters. The server checks it with RAWG before saving it, applies it without a restart and stores it in `data-v20/rawg-key`. **A saved key wins over `RAWG_API_KEY`**; removing it in Settings falls back to `RAWG_API_KEY`, if set. Only administrators may manage server credentials.
 
 ---
 
 ## 2. Install on Synology DSM 7
+
+Prepare the v20 directory with the [offline CLI](docs/proposals/atlas-v20.0/recette.md). The server rejects an empty volume, a legacy database or an unapproved candidate.
 
 **Requirements:** DSM 7.2 or later with **Container Manager** installed (Package Center → search "Container Manager" → Install). On DSM 7.0/7.1 the package is called "Docker" and has no *Project* feature; use [section 9](#9-running-on-any-other-docker-host) over SSH instead.
 
@@ -75,11 +82,9 @@ The key is only ever used by the server. A key you type in **Settings** is sent 
 1. Open **File Station**.
 2. If there is no `docker` shared folder yet, Container Manager creates one on install. Otherwise create it under **Control Panel → Shared Folder → Create** with the name `docker`.
 3. Inside `docker`, create a folder named **`games-collection`**.
-4. Inside `games-collection`, create a folder named **`data`**.
+4. Use the [offline preparation guide](docs/proposals/atlas-v20.0/recette.md) to create and activate `data-v20` in a new location. For an upgrade, migrate a stopped copy and keep the original intact. For a fresh installation, use `init` and create the administrator in the terminal. Give the service user read and write access to this directory.
 
-   > Create `data` yourself, in File Station. If Docker has to create it, it will belong to `root` and the app can't write to it. See [Troubleshooting](#permission-denied--sqlite_cantopen--app-keeps-restarting).
-
-You should end up with `/volume1/docker/games-collection/data`. Your volume number may differ.
+You should end up with `/volume1/docker/games-collection/data-v20`. Your volume number may differ.
 
 ### Step 2 — Copy the project files
 
@@ -93,12 +98,12 @@ docker/games-collection/
   .dockerignore
   backend/
   frontend/
-  data/            ← the empty folder from step 1
+  data-v20/       ← the prepared private directory from step 1
 ```
 
 If you got the project as a ZIP, extract it on your computer first and upload the contents, not the ZIP. Or upload the ZIP and use File Station's **Extract** action.
 
-> Using Portainer, or a prebuilt image instead of building on the NAS? You only need `docker-compose.portainer.yml`, your settings and `data/`. See [section 7](#7-using-a-prebuilt-image-portainer-container-manager).
+> Using Portainer, or a prebuilt image instead of building on the NAS? You only need `docker-compose.portainer.yml`, your settings and `data-v20/`. See [section 7](#7-using-a-prebuilt-image-portainer-container-manager).
 
 ### Step 3 — Create `.env`
 
@@ -111,7 +116,7 @@ If you got the project as a ZIP, extract it on your computer first and upload th
    RAWG_API_KEY=paste-your-key-here   # or leave empty and set it later in Settings
    IGDB_CLIENT_ID=                    # optional, with the next line (see IGDB images)
    IGDB_CLIENT_SECRET=
-   APP_PASSWORD=                      # your login password, or leave empty (see section 6)
+   ATLAS_PUBLIC_ORIGIN=              # HTTPS origin for Steam verification
    TRUST_PROXY=false
    HOST_PORT=8080
    PUID=1026
@@ -151,7 +156,7 @@ If the Synology firewall is enabled (**Control Panel → Security → Firewall**
 
 ## 3. Finding your PUID / PGID
 
-The container runs as the user and group in `PUID`/`PGID`, so the files in `data/` belong to that user and you can read, copy and back them up normally.
+The container runs as the user and group in `PUID`/`PGID`, so the files in `data-v20/` belong to that user and you can read, copy and back them up normally.
 
 1. Enable SSH: **Control Panel → Terminal & SNMP → Enable SSH service**.
 2. Connect from your computer: `ssh your-dsm-user@<nas-ip>`.
@@ -171,64 +176,42 @@ The container runs as the user and group in `PUID`/`PGID`, so the files in `data
 
 4. Put those numbers in `.env`. You can disable SSH again afterwards.
 
-The `data` folder must be writable by this user. That's automatic if you created it in File Station while logged in as that user.
+The `data-v20` folder must be writable by this user. That's automatic if you created it in File Station while logged in as that user.
 
 ---
 
 ## 4. Updating
 
-All your data is in `data/`, outside the container, so updating never touches it. Rebuilding or recreating the container is safe.
-
-**Building on the NAS (default):**
-
-1. Optional but recommended: [back up `data/`](#5-backing-up).
-2. Replace the project files in `docker/games-collection` with the new version: `Dockerfile`, `docker-compose.yml`, `backend/`, `frontend/`, and so on. **Don't delete or overwrite `data/` or `.env`.** If the new `.env.example` adds settings, copy them into your `.env`.
-3. **Container Manager → Project → games-collection → Action → Build**. Container Manager rebuilds the image and recreates the container with the new version. On older Container Manager versions, use **Stop**, then **Build**, then **Start**.
-
-Database migrations run automatically when the new version starts.
-
-**Upgrading to 0.12.0 (Xbox and Sega platforms):** no migration, no new variable and no change to the compose files or `.env`: pull the new image (or rebuild) and restart. Existing entries are never rewritten. See the [upgrade note in section 16](#upgrade-note-0120).
-
-**Upgrading to 0.11.0 (console models):** this release runs **migration 5**, which adds one column to `games.db`. Before you update, **stop the project**, copy the whole `data/` folder, then pull the new image or rebuild. The folder holds `games.db`, covers, logos and any saved keys, so protect the copy like `.env`. To roll back, stop the project, restore that copy and start the old image. Details in [section 16](#16-console-models-and-editions).
-
-**Using a prebuilt image (Portainer or Container Manager):** see the *Updating* notes in [section 7](#7-using-a-prebuilt-image-portainer-container-manager).
-
-**Over SSH (build mode):**
-
-```sh
-cd /volume1/docker/games-collection
-sudo docker compose up -d --build
-```
-
----
+For v20, prepare and inspect a **new destination** from a stopped copy. Keep the original and a tested independent backup. Activation requires an explicit operation. See the [operator checklist](docs/proposals/atlas-v20.0/recette.md).
 
 ## 5. Backing up
 
-Everything is in `docker/games-collection/data/`:
+Back up the directory mounted on `/data`. With the default Synology layout, this is `docker/games-collection/data-v20/`.
 
 ```
-data/
-  games.db        ← your collection
+data-v20/
+  games.db        ← accounts, collections and encrypted personal Steam keys
+  steam-vault.key ← required when personal Steam keys have been saved
   covers/         ← covers and console logos: from RAWG, IGDB or your uploads
   rawg-key        ← your RAWG key, only if you saved one in Settings
   igdb-credentials ← your Twitch Client ID and Secret, only if you saved them in Settings
 ```
 
-The simplest consistent backup is to **stop the project**, copy `data/`, then **start it** again. Stopping makes sure SQLite has flushed everything to `games.db`.
+The simplest consistent backup is to **stop the project**, copy `data-v20/`, then **start it** again. Stopping makes sure SQLite has flushed everything to `games.db`.
 
 - **Hyper Backup:** add the `docker/games-collection` folder (or the whole `docker` shared folder) to a backup task. Schedule it for when you're not using the app.
 - **Snapshot Replication** (Btrfs volumes): snapshot the `docker` shared folder. Snapshots are effectively instant.
-- **Manual:** copy `data/` somewhere else with File Station.
+- **Manual:** copy `data-v20/` somewhere else with File Station.
 
-To restore, stop the project, put the backed-up `games.db` (and `covers/`, plus `rawg-key` and `igdb-credentials` if present) back in `data/`, and start it again.
+Restore the complete stopped backup into a separate private directory. Keep `steam-vault.key` with its matching database. Check permissions, then use an image compatible with the restored schema. To roll back to v19, restore the independent pre-migration backup and use the v19 configuration.
 
-Backups are manual: nothing is backed up automatically. Uploaded covers exist only in `data/covers/`, so a backup without that folder loses them.
+Backups are manual: nothing is backed up automatically. Uploaded covers exist only in `data-v20/covers/`, so a backup without that folder loses them.
 
-**Backups contain your RAWG key** if you saved one in Settings: `data/rawg-key` is plain text. Keep copies of `data/` (File Station copies, Hyper Backup targets, snapshots) somewhere only you can read, and don't share them. If one leaks, get a new key from RAWG and save it in Settings.
+**Backups contain your RAWG key** if you saved one in Settings: `data-v20/rawg-key` is plain text. Keep copies of `data-v20/` (File Station copies, Hyper Backup targets, snapshots) somewhere only you can read, and don't share them. If one leaks, get a new key from RAWG and save it in Settings.
 
-**Backups also contain your Twitch credentials** if you saved them in Settings: `data/igdb-credentials` holds the Client ID and Secret in plain text. Protect copies of `data/` like `.env`. If one leaks, generate a **New Secret** in the Twitch console and save the new pair in Settings ([IGDB images](#igdb-images)).
+**Backups also contain your Twitch credentials** if you saved them in Settings: `data-v20/igdb-credentials` holds the Client ID and Secret in plain text. Protect copies of `data-v20/` like `.env`. If one leaks, generate a **New Secret** in the Twitch console and save the new pair in Settings ([IGDB images](#igdb-images)).
 
-Keep `.env` in a safe place too. It's not needed to restore data, but it holds your RAWG key, Twitch credentials, login password and port/user settings.
+Keep `.env` in a safe place too. It's not needed to restore data, but it holds your RAWG key, Twitch credentials and port/user settings.
 
 ---
 
@@ -241,15 +224,9 @@ To use a nice name like `https://games.example.com` instead of `http://nas:8080`
 3. **Destination:** protocol `HTTP`, hostname `localhost`, port `8080` (your `HOST_PORT`).
 4. Save. Then assign a certificate for that hostname in **Control Panel → Security → Certificate → Settings**. Let's Encrypt is free.
 
-### Password login
+### Accounts
 
-By default the app has **no login**, which is fine on a private LAN. **If it is reachable from outside your LAN** (internet, port forwarding, a public reverse-proxy rule), **set `APP_PASSWORD`**.
-
-- **Compose / Container Manager:** put `APP_PASSWORD=your-password` in `.env`, then recreate the project (**Action → Build**, or `docker compose up -d`; a plain restart doesn't reload `.env`).
-- **Portainer:** add `APP_PASSWORD` under the stack's **Environment variables**, then update the stack.
-- Leave it empty to turn the login off.
-
-It is one shared password for everyone, with no user accounts. Sessions last 30 days. Changing the password logs everyone out. Choose a long password and avoid `$` in it (Compose treats `$` as a variable). Login attempts are rate limited. The password is only ever in your `.env` / Portainer settings, never in the image or the repo. The login does not encrypt traffic, so use HTTPS (above) when you reach the app over the internet.
+Sign in with your own username and password. Administrators can issue invitations, suspend members and manage the server services. Each member has a private collection. Use **Settings → My account → Switch account** on a shared browser. A member reset needs both a recovery code and the member’s backup code. Sessions expire after 24 hours of inactivity or 30 days in total.
 
 ### Behind a reverse proxy
 
@@ -279,14 +256,14 @@ In prebuilt mode you configure these variables (see the [configuration reference
 | Variable | Example | Notes |
 |---|---|---|
 | `IMAGE` | `ghcr.io/romlugas/games-collection:latest` | The default. Pin a version with `ghcr.io/romlugas/games-collection:X.Y.Z` |
-| `DATA_PATH` | `/volume1/docker/games-collection/data` | Absolute host folder for `games.db` and `covers/`. This is the default, so only set it if your path differs |
+| `DATA_PATH` | `/volume1/docker/games-collection/data-v20` | Absolute host folder for `games.db` and `covers/`. This is the default, so only set it if your path differs |
 | `OCR_IMAGE` | `ghcr.io/romlugas/games-collection-ocr:latest` | Image of the photo-import service. Pin `:X.Y.Z` to match `IMAGE` ([section 13](#13-add-games-from-a-photo-of-spines)) |
 | `OCR_URL` | `http://ocr:8000` | Empty = photo import off ([section 13](#13-add-games-from-a-photo-of-spines)) |
 | `RAWG_API_KEY` | | Optional, secret. Can also be set in the app's Settings, and a saved key wins. No key at all = metadata lookup disabled |
-| `STEAM_API_KEY` | *(empty)* | Optional server secret for the [Steam virtual collection](#17-steam-and-the-virtual-collection) |
+| `ATLAS_PUBLIC_ORIGIN` | *(empty)* | HTTPS origin for verifying SteamID64 |
 | `IGDB_CLIENT_ID` | | Optional. Twitch Client ID for [IGDB images](#igdb-images). Used only with the secret |
 | `IGDB_CLIENT_SECRET` | | Optional, secret. Its Client Secret. A pair saved in Settings wins |
-| `APP_PASSWORD` | | Optional, secret. Empty = no login. Set it if exposed beyond your LAN |
+| `ATLAS_VALIDATION` | `0` | Restricted, read-only validation when set to `1` |
 | `UPDATE_CHECK` | `true` | `false` disables the update check ([details](#update-check)) |
 | `UPDATE_CHECK_TOKEN` | | Optional, secret. GitHub token for the update check. Empty = the UI only shows the version ([details](#update-check)) |
 | `TRUST_PROXY` | `false` | `true` only behind a reverse proxy ([section 6](#6-reverse-proxy--https-optional)) |
@@ -294,12 +271,7 @@ In prebuilt mode you configure these variables (see the [configuration reference
 | `HOST_PORT` | `8080` | Port of the web UI |
 | `TZ` | `Europe/Paris` | Timezone |
 
-In every case, **create the data folder yourself first** and make it writable by `PUID:PGID`, as in [section 2, step 1](#step-1--create-the-project-folder), or over SSH:
-
-```sh
-sudo mkdir -p /volume1/docker/games-collection/data
-sudo chown -R 1026:100 /volume1/docker/games-collection   # use your PUID:PGID
-```
+Check that `PUID:PGID` can read and write the prepared directory from [step 1](#step-1--create-the-project-folder). Keep legacy data outside this mount.
 
 The ghcr.io package is **private by default**, so log in to the registry once on the NAS before the first pull. Create a GitHub personal access token (classic) with **only the `read:packages` scope**, then either run over SSH:
 
@@ -316,7 +288,7 @@ Works with Portainer CE or BE on any Docker host, including a Synology NAS.
 1. In Portainer, select your environment, then **Stacks → Add stack**.
 2. **Name:** `games-collection`.
 3. **Build method:** **Web editor**. Paste the full contents of `docker-compose.portainer.yml`. Leave it unchanged.
-4. Under **Environment variables**, click **Add an environment variable** for each setting in the table above. At least set `IMAGE`, and set `DATA_PATH` if your data folder is not `/volume1/docker/games-collection/data`. Put the RAWG key here, never in the compose text.
+4. Under **Environment variables**, click **Add an environment variable** for each setting in the table above. At least set `IMAGE`, and set `DATA_PATH` if your data folder is not `/volume1/docker/games-collection/data-v20`. Put the RAWG key here, never in the compose text.
 5. Click **Deploy the stack**.
 6. Open **Containers → games-collection**. After about 20 seconds it should show as *healthy*. Then browse to `http://<nas-ip>:<HOST_PORT>`.
 
@@ -328,14 +300,11 @@ After a push to `develop`, **Actions → Develop images** runs CI and publishes
 the app and OCR images to GHCR with the `:develop` tag for amd64 and arm64.
 Wait for **publish** to succeed before pulling both images. Deployment is manual.
 
-1. Configure access to the private GHCR packages as above. Create
-   `/volume1/docker/games-collection-dev/data` on the NAS and give the
-   stack's `PUID:PGID` write access. Keep this directory separate from production
-   so preview migrations and edits only affect test data.
+1. Configure access to the private GHCR packages as above. Prepare and activate a private schema 13 volume at `/volume1/docker/games-collection-dev/data-v20` or set `DEV_DATA_PATH` to an existing active **Dev** copy. Preserve the current account data. Never share a volume with production.
 2. In Portainer, create a **new** stack named `games-collection-dev` and paste
    [docker-compose.develop.yml](docker-compose.develop.yml) into the web editor.
    The preview uses `DEV_DATA_PATH` and `DEV_HOST_PORT` (default `8090`).
-   Set a separate `APP_PASSWORD` and any optional RAWG or IGDB credentials
+   The `:develop` app uses its own `atlas_dev_session` cookie. Set optional RAWG or IGDB credentials
    in the stack's environment variables. Deploy the stack.
 3. On the same LAN, open `http://<nas-ip>:8090` in Safari. The orange
    `DEV · abc1234` badge in the top bar shows the first seven characters of
@@ -345,8 +314,8 @@ Wait for **publish** to succeed before pulling both images. Deployment is manual
 
 ### With Container Manager (no build on the NAS)
 
-1. Create `docker/games-collection/data` as in [section 2, step 1](#step-1--create-the-project-folder).
-2. Copy `.env.example` to `.env` on your computer and fill it in ([section 2, step 3](#step-3--create-env)). Optionally add an `IMAGE=` line to pin a version, and a `DATA_PATH=` line if your data folder is not `/volume1/docker/games-collection/data`:
+1. Prepare `docker/games-collection/data-v20` as in [section 2, step 1](#step-1--create-the-project-folder).
+2. Copy `.env.example` to `.env` on your computer and fill it in ([section 2, step 3](#step-3--create-env)). Optionally add an `IMAGE=` line to pin a version, and a `DATA_PATH=` line if your data folder is not `/volume1/docker/games-collection/data-v20`:
 
    ```ini
    IMAGE=ghcr.io/romlugas/games-collection:0.12.0
@@ -410,13 +379,13 @@ Or over SSH on a Synology:
 ```sh
 cd /path/to/games-collection
 cp .env.example .env          # then edit it
-mkdir -p data                 # create it yourself so it's owned by you
+# Prepare and activate ./data-v20 with the offline CLI first.
 id                            # put your uid/gid into PUID/PGID in .env
 docker compose up -d --build
 docker compose logs -f
 ```
 
-Open `http://localhost:8080`. Stop with `docker compose down`. Your data stays in `./data` and is picked up again by the next `docker compose up -d`.
+Open `http://localhost:8080`. Stop with `docker compose down`. The prepared directory persists across container restarts.
 
 On a Synology, prefix the commands with `sudo`.
 
@@ -426,15 +395,26 @@ On a Synology, prefix the commands with `sudo`.
 
 Requirements: Node.js 22+.
 
-```sh
-# backend: API on http://localhost:8080
-cd backend
-npm install
-RAWG_API_KEY=your-key DATA_DIR=../data npm run dev
+For an existing installation, point `DATA_DIR` at an activated **development** copy. For a fresh local project, run the following from the repository root in an interactive terminal. Stop on any error. The initialisation commands are for a new directory only.
 
-# frontend: Vite dev server, proxies /api and /covers to :8080
+```sh
+cd backend
+npm ci
+umask 077
+npm run maintenance -- init --target ../data-v20
+report="$(mktemp)"
+npm run --silent maintenance -- inspect --copy ../data-v20 > "$report"
+cat "$report"
+# Review the inspection, including the validation state and single owner, before activating.
+npm run maintenance -- activate --target ../data-v20 --against "$report"
+DATA_DIR=../data-v20 npm run dev
+```
+
+In a second terminal at the repository root, start Vite. Its proxy forwards `/api` and `/media` to the backend.
+
+```sh
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -464,7 +444,7 @@ To test the production image locally:
 
 ```sh
 cp .env.example .env
-mkdir -p data
+# Use an active, isolated ./data-v20 prepared as described above.
 # on Linux/WSL, set PUID/PGID in .env to the output of `id -u` / `id -g`
 docker compose up --build
 ```
@@ -478,16 +458,16 @@ Set in `.env`:
 | Variable | Default | Purpose |
 |---|---|---|
 | `RAWG_API_KEY` | *(empty)* | Optional, secret. RAWG key; it can also be set in the app's Settings, and a saved key wins ([section 1](#1-get-a-rawg-api-key-optional)). No key at all = metadata lookup disabled, manual entry still works |
-| `STEAM_API_KEY` | *(empty)* | Optional server secret for the [Steam virtual collection](#17-steam-and-the-virtual-collection) |
+| `ATLAS_PUBLIC_ORIGIN` | *(empty)* | HTTPS origin for verifying SteamID64 |
 | `IGDB_CLIENT_ID` | *(empty)* | Optional. Twitch Client ID for IGDB covers and console logos. Used only when `IGDB_CLIENT_SECRET` is set too ([IGDB images](#igdb-images)) |
 | `IGDB_CLIENT_SECRET` | *(empty)* | Optional, secret. Twitch Client Secret. A pair saved in the app's Settings wins over both variables |
-| `APP_PASSWORD` | *(empty)* | Login password. Empty = no login. Set it if the app is reachable outside your LAN ([section 6](#6-reverse-proxy--https-optional)) |
+| `ATLAS_VALIDATION` | `0` | Restricted, read-only validation when set to `1` |
 | `UPDATE_CHECK` | `true` | `false` turns the update check off. See [Update check](#update-check) |
 | `UPDATE_CHECK_TOKEN` | *(empty)* | Optional, secret. Read-only GitHub token so the app can see new releases of the private repo. Empty = the UI only shows its version. See [Update check](#update-check) |
 | `TRUST_PROXY` | `false` | `true` only behind a reverse proxy that sends `X-Forwarded-For`, when the container isn't reachable directly. Real client IP for rate limits, `Secure` cookie |
 | `OCR_URL` | `http://ocr:8000` | URL of the `ocr` service (photo import). Empty = feature off. See [section 13](#13-add-games-from-a-photo-of-spines) |
 | `HOST_PORT` | `8080` | Port published on the NAS (`http://<nas-ip>:HOST_PORT`). May include a bind address, e.g. `127.0.0.1:8080` |
-| `PUID` | `1026` | User id the container runs as. Must be able to write `data/` |
+| `PUID` | `1026` | User id the container runs as. Must be able to write `data-v20/` |
 | `PGID` | `100` | Group id the container runs as |
 | `TZ` | `UTC` | Timezone, e.g. `Europe/Paris` |
 
@@ -496,7 +476,7 @@ Only used by `docker-compose.portainer.yml` (prebuilt image, [section 7](#7-usin
 | Variable | Default | Purpose |
 |---|---|---|
 | `IMAGE` | `ghcr.io/romlugas/games-collection:latest` | Image to pull. Pin a version with `:X.Y.Z` |
-| `DATA_PATH` | `/volume1/docker/games-collection/data` | Absolute host folder mounted as `/data` |
+| `DATA_PATH` | `/volume1/docker/games-collection/data-v20` | Absolute host folder mounted as `/data` |
 | `OCR_IMAGE` | `ghcr.io/romlugas/games-collection-ocr:latest` | Photo-import image to pull. Pin a version with `:X.Y.Z` |
 
 Fixed inside the image (you normally don't change these): `PORT=8080`, `DATA_DIR=/data`, `STATIC_DIR=/app/public`, `NODE_ENV=production`.
@@ -531,17 +511,17 @@ Never put the token in a compose file or commit it.
 
 ### Permission denied / `SQLITE_CANTOPEN` / app keeps restarting
 
-The container can't write to `data/`. Usually either the folder was created by Docker (owned by `root`), or `PUID`/`PGID` don't match the folder's owner.
+The container can't write to `data-v20/`. Usually either the folder was created by Docker (owned by `root`), or `PUID`/`PGID` don't match the folder's owner.
 
 - Check `PUID`/`PGID` in `.env` against `id` ([section 3](#3-finding-your-puid--pgid)). After changing them, rebuild/restart the project.
-- Check who owns the folder: `ls -ln /volume1/docker/games-collection` (over SSH). The `data` line should show your uid/gid.
+- Check who owns the folder: `ls -ln /volume1/docker/games-collection` (over SSH). The `data-v20` line should show your uid/gid.
 - Fix the ownership:
 
   ```sh
-  sudo chown -R 1026:100 /volume1/docker/games-collection/data   # use your PUID:PGID
+  sudo chown -R 1026:100 /volume1/docker/games-collection/data-v20   # use your PUID:PGID
   ```
 
-  Or in File Station: right-click `data` → **Properties → Permission**, give your user **Read & Write**, and tick *Apply to this folder, sub-folders and files*.
+  Or in File Station: right-click `data-v20` → **Properties → Permission**, give your user **Read & Write**, and tick *Apply to this folder, sub-folders and files*.
 
 ### "Port is already allocated" / "address already in use"
 
@@ -571,11 +551,11 @@ Files must be JPG, PNG or WebP and at most 5 MiB (the file type is checked from 
 
 ### I can't log in / I locked myself out
 
-Check `APP_PASSWORD` in `.env` (or Portainer) and recreate the container. To turn the login off, empty the value and recreate. Too many wrong attempts return "429 Too Many Requests": wait a minute. Restarting the container also resets the limit.
+Ask the administrator for a recovery code and use your backup code. For local administrator recovery, see the v20 operator guide.
 
 ### The page loads but covers are missing
 
-Covers are downloaded when a game is added with a RAWG match, or on **Refresh metadata**. If the NAS couldn't reach RAWG at that moment, use refresh on that game. Cached covers live in `data/covers/`.
+Covers are downloaded when a game is added with a RAWG match, or on **Refresh metadata**. If the NAS couldn't reach RAWG at that moment, use refresh on that game. Cached covers live in `data-v20/covers/`.
 
 ### Look at the logs
 
@@ -596,7 +576,7 @@ Take a photo of a shelf of games and the app suggests the titles it reads on the
 - **Title suggestions.** The app can review up to 120 candidates per photo. For each distinct title, it ranks up to 20 RAWG results by title, episode number and platform, then shows up to three. Uncertain readings, close ties and conflicting numbers or platforms start unticked.
 - **Local spelling corrections.** The OCR image includes a [game title catalogue](ocr/catalog/README.md) for all 31 consoles. Check suggested corrections against the original reading. Changes to the words or episode number start unticked. If RAWG has no result or is off, a corrected title is editable in the review form.
 - **Platform hints.** Platform words on a spine or box, such as PS5, Nintendo Switch, Xbox 360 or Mega Drive, pre-fill the platform of the suggestion. Xbox words and the unambiguous Sega ones (Mega Drive, Sega Genesis, Master System, Mega-CD / Sega CD, 32X, Sega Saturn, Dreamcast, Game Gear) give a hint since 0.12.0. A bare "Genesis" or "Saturn" does not, as they are common title words. Always check the platform before you confirm.
-- **Needs login if you set `APP_PASSWORD`**, like the rest of the app.
+- **Requires a personal account.**
 - **Resources.** Both Compose files set an upper limit of **4 GiB of RAM and 1 CPU** for the `ocr` service. Memory is used on demand. The service processes one photo at a time. The [photo benchmark](spike/ocr/README.md#p7-title-area-retries) compares title suggestions, time and memory on a development PC. Actual time on a DS218+ still needs to be measured.
 - **Search something else.** In the check step, every row (including "No match" rows) has a **Search something else** button. It opens a RAWG search: type a title, press **Search**, and pick the right game. The pick applies at once to that row only (the row is still a suggestion): its title, cover, year and RAWG link change, the row is ticked and shows "Picked by you". Platform and status are kept. Nothing is added until you confirm the import, and the photo is never sent again or stored. It needs a RAWG key ([section 1](#1-get-a-rawg-api-key-optional)): without one the button is hidden.
 - **Turn it off.** Either remove the `ocr:` service block from the compose file, or set `OCR_URL=` (empty) in `.env` or in Portainer. The app then works as before and the **From photo** tab is not shown. Check with `GET /api/import/status`: `{"enabled": false}`. If you remove the service, keep the `networks:` section at the end of the file: `app` still uses `ocr-net`, and deleting that section alone makes the stack fail with `service "app" refers to undefined network ocr-net`. To remove the network too, also delete `- ocr-net` under `app`. After a restart the app may report `{"enabled": false}` for a few seconds while `ocr` starts (it checks again every 5 s while `ocr` is down).
@@ -629,7 +609,7 @@ Optional. [IGDB](https://www.igdb.com/) is used for **images only: game covers a
 - Open a console's sheet and use **Choose logo (IGDB)** to add a secondary logo. Changing the logo preserves the hardware photo.
 - **Fill the gaps:** **Settings → IGDB images → Find missing images…** searches for games without a cover and consoles without a logo. You review the matches, and nothing is saved before you confirm.
 - **Your covers are safe:** the batch never replaces an existing image, refreshing or relinking with RAWG keeps an IGDB cover, and replacing a photo you uploaded asks for confirmation.
-- **Storage:** chosen images are downloaded into `data/covers/`. The picker loads its previews directly from `images.igdb.com`.
+- **Storage:** chosen images are downloaded into `data-v20/covers/`. The picker loads its previews directly from `images.igdb.com`.
 
 Without credentials the IGDB actions are hidden and the rest of the app works as before.
 
@@ -645,12 +625,12 @@ IGDB belongs to Twitch, so you register a Twitch application. It is **free for n
 
 ### Where to enter them
 
-- **In the app (easiest):** **Settings → IGDB images**, paste both values and save. The server checks them with Twitch before storing them in `data/igdb-credentials` and applies them without a restart. The secret is never sent back to the browser: the app shows only the last 4 characters of the Client ID. Without a login password, anyone who can open the app can replace or remove them ([section 6](#6-reverse-proxy--https-optional)).
+- **In the app (easiest):** **Settings → IGDB images**, paste both values and save. The server checks them with Twitch before storing them in `data-v20/igdb-credentials` and applies them without a restart. The secret is never sent back to the browser: the app shows only the last 4 characters of the Client ID. Without a login password, anyone who can open the app can replace or remove them ([section 6](#6-reverse-proxy--https-optional)).
 - **Or as environment variables:** set **both** `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET` in `.env` (then recreate the container: **Project → Action → Build**, or `docker compose up -d`) or in Portainer's stack variables (then update the stack).
 
 A pair saved in Settings wins over the variables; removing it in Settings falls back to them, if both are set. Never put the values in a compose file or commit them.
 
-**Backups of `data/` contain `data/igdb-credentials`** when you saved them in Settings: protect them like `.env` ([section 5](#5-backing-up)).
+**Backups of `data-v20/` contain `data-v20/igdb-credentials`** when you saved them in Settings: protect them like `.env` ([section 5](#5-backing-up)).
 
 ---
 
@@ -671,28 +651,26 @@ Since 0.11.0 a console can have a **model** (for example PS3 Slim, Game Boy Adva
 - **Match models (one-time review).** After the upgrade, existing consoles keep exactly what you typed. The Consoles page shows a banner "N consoles could get a model" with a **Review** button. The review lists one row per console, before and after. Confident rows are ticked and unclear ones (several possible models) are not, until you pick a model. **Keep my text as is** sets the model and leaves the edition as you typed it. Nothing is written until you apply, and consoles you leave alone keep no model, which is fine.
 - **Missing model?** Pick **Other / not listed** and put the details in Edition / colour. The list is part of the app, so a new model arrives with a new release.
 
-### Upgrade note (0.11.0)
+### Historical upgrade note (0.11.0)
 
-- **Migration 5** adds the `model` column to the consoles table, nothing else: no console, edition or file is changed. It runs automatically at startup.
-- **Back up first.** Stop the project, copy the whole `data/` folder ([section 5](#5-backing-up)), then pull the new image (or rebuild). `data/` holds `games.db`, covers, logos and saved keys (`rawg-key`, `igdb-credentials`): protect the copy like `.env`.
-- **Rollback.** Stop the project, restore the copy of `data/`, and start the previous image. An older image started on a migrated database still runs but ignores the model.
-- **Nothing to change on the NAS.** Same image, no new service or variable, and both compose files and `.env` are unchanged. It works with or without RAWG and IGDB.
+- **Migration 5** adds the `model` column to the consoles table, nothing else: no console, edition or file is changed. In v20, conversion runs only on an explicit offline candidate.
+- For upgrades and rollback, follow the [v20 migration guide](docs/proposals/atlas-v20.0/recette.md). Keep the original data and application image together for rollback.
 
 ### Upgrade note (0.12.0)
 
 - **Xbox and Sega added**, for games and consoles: Xbox, Xbox 360, Xbox One, Xbox Series X|S, Master System, Mega Drive, Mega-CD, 32X, Saturn, Dreamcast and Game Gear. Each has console models in the **Model** list.
 - **No migration, no new variable.** Existing games and consoles are never rewritten.
 - **Existing Xbox entries.** Entries typed `Xbox`, `Xbox 360` or `Xbox One` become listed values automatically and link to consoles with the same platform. Other spellings (`Xbox Series X`, `Genesis`, ...) stay as typed (kept as a separate first option in the Platform list, marked "(current)" for consoles) until you pick the new label (for example `Xbox Series X|S` or `Mega Drive`) in **Edit**.
-- **Nothing to change on the NAS.** Same image, both compose files and `.env` unchanged. Backing up `data/` first is still a good habit ([section 5](#5-backing-up)).
+- Adding these catalogue entries requires no extra NAS service.
 
 ## 17. Steam and the virtual collection
 
 Use **Virtual collection** (`/virtual`) for Steam titles. A physical box, a wishlist entry and a Steam license for the same title can coexist. Each keeps its own rating, status and notes. Steam never contributes to physical collection counts, console counts, Now playing, physical exports or financial estimates. Upgrading keeps every existing entry in place, including games previously entered with a digital format.
 
-### Connect one account
+### Connect your own account
 
-1. Set `STEAM_API_KEY` in the server environment or the stack's environment variables and recreate the app container. Obtain the key through [Steam Web API](https://steamcommunity.com/dev/apikey). Keep it out of the browser and repository. Use the existing app password when sharing access. Like the rest of the app, everyone with access shares this library.
-2. Open **Settings → Steam**, enter the 17-digit SteamID64 and select **Test and save**. No Steam password is needed. The test reads the game count without importing. If access fails, check the key, ID and visibility of Game details to that key. The server treats an incomplete response as an error. A linked library with games or exclusions cannot switch accounts.
+1. Open **Settings → My Steam library**. For a new link choose **Verify with Steam** at the configured public HTTPS address. Steam confirms your SteamID64. Migrated libraries retain their existing link.
+2. Enter **your own** [Steam Web API key](https://steamcommunity.com/dev/apikey) and select **Test and save**. Each collection needs its own key. Removing the key pauses sync and keeps your library. The old server key is never used. A library with games or exclusions cannot switch Steam accounts.
 3. In **Virtual collection**, choose whether to include free games you have played. After the first import, open **Steam** in the page header for import, sync, playtime totals and history. Select **Import from Steam** to review games, including those not installed locally. A new preview replaces the previous one and expires after 30 minutes. Use one tab at a time.
 4. Choose **Import**, **Skip once** or **Exclude**. Bulk actions affect every matching search result, including rows beyond the visible page. Cancelling leaves the library and exclusions unchanged. Confirm to import. **Sync history** shows the last 50 operations and lets you allow an excluded game again.
 

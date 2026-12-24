@@ -1,9 +1,14 @@
+import { bindCollection } from './context.js';
+import { registerAccounts } from './accounts.js';
+import { registerMedia } from './media.js';
+import { PasswordBusy } from './password.js';
 import { registerVirtualStats } from './routes/virtualStats.js';
+import { scopeFor } from './routePolicy.js';
 import { registerSteam } from './routes/steam.js';
 import type { LibraryProvider } from './steam.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import Fastify, { LogController, type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import type { DB } from './db.js';
 import { CoverStore } from './covers.js';
@@ -28,7 +33,7 @@ import { MetadataError, type MetadataProvider } from './rawg.js';
 
 export interface AppOptions {
   db: DB;
-  steam?: { key?: string; provider?: LibraryProvider };
+  steam?: { libraryFetch?: typeof fetch; provider?: LibraryProvider; origin?: string; fetchFn?: typeof fetch };
   dataDir: string;
   /** Built SPA directory. Skipped (API-only) when missing. */
   staticDir?: string;
@@ -43,8 +48,7 @@ export interface AppOptions {
   ocr?: Partial<OcrOptions> & { rawgBudgetMs?: number };
   logger?: FastifyServerOptions['logger'];
   trustProxy?: boolean;
-  /** Enables the built-in login (ADR-5) when non-empty. */
-  appPassword?: string;
+  validation?: boolean;
   /** Running version; defaults to backend/package.json (ADR-14). */
   version?: string;
   /** GitHub release check (ADR-14). Off unless `token` is set. */
@@ -53,6 +57,7 @@ export interface AppOptions {
 
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({
+    logController: new LogController({disableRequestLogging:true}),
     logger: opts.logger ?? false,
     bodyLimit: JSON_BODY_LIMIT,
     trustProxy: opts.trustProxy ?? false,
@@ -66,9 +71,15 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     },
   });
 
+  // Check real registrations, including encapsulated uploads and Fastify's HEAD aliases.
+  app.addHook('onRoute', ({ method, url }) => {
+    for (const verb of Array.isArray(method) ? method : [method]) scopeFor(verb, url);
+  });
+
+  bindCollection(opts.db);
   const repo = new GameRepository(opts.db);
   const covers = opts.covers ?? new CoverStore(opts.dataDir);
-  await covers.init();
+  if (!opts.validation) await covers.init();
 
   // Accept an empty body on JSON requests (e.g. bodyless POST with a JSON content-type).
   app.removeContentTypeParser('application/json');
@@ -83,8 +94,9 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   });
 
   app.setErrorHandler((err: Error & { statusCode?: number; validation?: unknown }, req, reply) => {
+    if (err instanceof PasswordBusy) return reply.header('Retry-After', 3).status(429).send({error:'Please try again shortly.'});
     const status = err.statusCode && err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 500;
-    if (status >= 500) req.log.error({ err }, 'request failed');
+    if (status >= 500) req.log.error({ status }, 'request failed');
     const message = status >= 500 && !(err instanceof HttpError) && !(err instanceof MetadataError)
       ? 'Internal server error'
       : err.message;
@@ -93,7 +105,9 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   });
 
   await registerSecurity(app);
-  await registerAuth(app, opts.appPassword);
+  await registerAuth(app, opts.db, !!opts.validation);
+  registerAccounts(app, opts.db);
+  registerMedia(app, opts.db, covers.dir);
 
   const rawg = new RawgSettings({
     ...opts.rawg,
@@ -109,7 +123,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     onReadError: (code) => app.log.warn({ code }, 'saved IGDB credentials cannot be read; ignoring them'),
   });
 
-  app.get('/api/health', async () => ({ ok: true, metadataEnabled: !!metadata(), igdbEnabled: !!igdb.client() }));
+  app.get('/api/health', async () => ({ ok: true, ...(opts.validation?{ready:false,validation:true}:{}), metadataEnabled: !!metadata(), igdbEnabled: !!igdb.client() }));
 
   const updates = new UpdateChecker({ ...opts.updateCheck, version: opts.version ?? readAppVersion(), log: app.log });
   app.get('/api/version', async (_req, reply) => {
@@ -117,7 +131,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     return updates.info();
   });
 
-  registerSteam(app, opts.db, igdb.client, opts.steam);
+  registerSteam(app, opts.db, opts.dataDir, igdb.client, opts.validation ? { validation: true } : opts.steam);
   registerVirtualStats(app, opts.db);
   registerGameRoutes(app, { repo, covers, metadata, igdb: igdb.client });
   const consoles = new ConsoleRepository(opts.db);
@@ -133,15 +147,6 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     rawgBudgetMs: opts.ocr?.rawgBudgetMs,
   });
 
-  await app.register(fastifyStatic, {
-    root: covers.dir,
-    prefix: '/covers/',
-    decorateReply: false,
-    index: false,
-    dotfiles: 'deny',
-    maxAge: '30d',
-    immutable: true,
-  });
 
   const staticDir = opts.staticDir;
   const indexHtml = staticDir ? path.join(staticDir, 'index.html') : undefined;

@@ -70,11 +70,12 @@ describe('without credentials', () => {
     await start(openQueue(), false);
     const g = await game();
     const c = await aConsole();
+    expect((await get('/api/igdb/nothing')).statusCode).toBe(404);
     const responses = [
       await get('/api/igdb/games?q=a'),
       await get('/api/igdb/games'),
       await get('/api/igdb/platform-logos?platform=PS5'),
-      await get('/api/igdb/nothing'),
+
       await get(`/api/games/${g.id}/igdb-suggestion`),
       await get(`/api/consoles/${c.id}/igdb-suggestion`),
       await post('/api/games', { title: 'A', platform: 'Switch', status: 'owned', rawgId: 1, igdbImageId: 'co1' }),
@@ -272,7 +273,7 @@ describe.each([
     const first = await pick(item.id, { imageId: 'abc1', url: 'https://evil.example/x' });
     expect(first.statusCode).toBe(200);
     expect(first.json()[source]).toBe('igdb');
-    expect(first.json()[field]).toMatch(new RegExp(`^/covers/.+\\.${ext}$`));
+    expect(first.json()[field]).toMatch(new RegExp(`^/media/test-context/.+\\.${ext}$`));
     expect(images.urls).toEqual([`${IMAGES}/${stored}/abc1.${ext}`]);
     expect((await get(first.json()[field])).statusCode).toBe(200);
 

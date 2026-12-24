@@ -62,7 +62,7 @@ export class CoverStore {
       }
       if (!img) continue;
       await this.init();
-      const file = `${gameId}-${Date.now()}${img.ext}`;
+      const file = `${gameId}-${Date.now()}-${randomBytes(8).toString('hex')}${img.ext}`;
       const tmp = path.join(this.dir, `.${file}.tmp`);
       await fs.writeFile(tmp, img.data);
       await fs.rename(tmp, path.join(this.dir, file));

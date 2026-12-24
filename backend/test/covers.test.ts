@@ -73,14 +73,14 @@ describe('cover upload and delete', () => {
       method: 'POST', url: photo, ...multipart([{ name: 'file', filename: 'unit.png', data }]),
     });
     const first = (await send(PNG_1PX)).json();
-    expect(first.photoUrl).toMatch(/^\/covers\/photo-\d+-[\w-]+\.png$/);
+    expect(first.photoUrl).toMatch(/^\/media\/test-context\/photo-\d+-[\w-]+\.png$/);
     expect((await send('invalid')).statusCode).toBe(415);
     expect((await ctx.app.inject(first.photoUrl)).statusCode).toBe(200);
     expect((await create(id)).json().photoUrl).toBeNull();
     const second = (await send(WEBP)).json();
     expect((await ctx.app.inject(first.photoUrl)).statusCode).toBe(404);
     const removed = await ctx.app.inject({ method: 'DELETE', url: photo });
-    expect(removed.json()).toMatchObject({ photoUrl: null, imageUrl: '/covers/logo.png', model: 'switch-lite' });
+    expect(removed.json()).toMatchObject({ photoUrl: null, imageUrl: '/media/test-context/logo.png', model: 'switch-lite' });
     expect((await ctx.app.inject(second.photoUrl)).statusCode).toBe(404);
     const last = (await send(JPEG)).json();
     await ctx.app.inject({ method: 'DELETE', url: `${url}/${id}` });
@@ -88,13 +88,13 @@ describe('cover upload and delete', () => {
     expect((await send(PNG_1PX)).statusCode).toBe(404);
   });
 
-  it('uploads PNG, JPEG and WebP and serves them from /covers', async () => {
+  it('uploads PNG, JPEG and WebP and serves them via private media', async () => {
     for (const [data, ext] of [[PNG_1PX, '.png'], [JPEG, '.jpg'], [WEBP, '.webp']] as const) {
       const res = await upload(gameId, data, 'whatever.bin', 'application/octet-stream');
       expect(res.statusCode).toBe(200);
       const game = res.json();
       expect(game.coverSource).toBe('upload');
-      expect(game.coverUrl).toMatch(new RegExp(`^/covers/${gameId}-[\\w-]+\\${ext}$`));
+      expect(game.coverUrl).toMatch(new RegExp(`^/media/test-context/${gameId}-[\\w-]+\\${ext}$`));
       const served = await ctx.app.inject(game.coverUrl);
       expect(served.statusCode).toBe(200);
       expect(served.rawPayload.equals(data)).toBe(true);
@@ -199,7 +199,7 @@ describe('coverSource with RAWG', () => {
   it('creating a game with rawgId sets coverSource rawg', async () => {
     const g = await createGame(ctx.app, { title: 'G', platform: 'PC', status: 'owned', rawgId: 1 });
     expect(g).toMatchObject({ coverSource: 'rawg' });
-    expect(g.coverUrl).toMatch(/^\/covers\//);
+    expect(g.coverUrl).toMatch(/^\/media\/test-context\//);
   });
 
   it('refresh-metadata keeps an uploaded cover but still updates other fields', async () => {
@@ -223,7 +223,7 @@ describe('coverSource with RAWG', () => {
     await ctx.app.inject({ method: 'DELETE', url: `/api/games/${g.id}/cover` });
     const res = await ctx.app.inject({ method: 'POST', url: `/api/games/${g.id}/refresh-metadata` });
     expect(res.json()).toMatchObject({ coverSource: 'rawg' });
-    expect(res.json().coverUrl).toMatch(/^\/covers\//);
+    expect(res.json().coverUrl).toMatch(/^\/media\/test-context\//);
   });
 });
 

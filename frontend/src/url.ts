@@ -1,3 +1,4 @@
+import { preference } from './identity';
 import { COLLECTION_STATUSES, SORT_FIELDS, type Filters, type SortField, type CollectionStatus } from './types';
 
 import { isBucket } from './playtime';
@@ -6,7 +7,7 @@ const VIEW_KEY = 'gc.view';
 
 export function readStoredView(virtual = false): Filters['view'] {
   try {
-    return window.localStorage.getItem(virtual ? 'gc.virtual.view' : VIEW_KEY) === 'list' ? 'list' : 'grid';
+    return window.localStorage.getItem(preference(virtual ? 'gc.virtual.view' : VIEW_KEY)) === 'list' ? 'list' : 'grid';
   } catch {
     return 'grid';
   }
@@ -14,7 +15,7 @@ export function readStoredView(virtual = false): Filters['view'] {
 
 export function storeView(view: Filters['view'], virtual = false): void {
   try {
-    window.localStorage.setItem(virtual ? 'gc.virtual.view' : VIEW_KEY, view);
+    window.localStorage.setItem(preference(virtual ? 'gc.virtual.view' : VIEW_KEY), view);
   } catch {
     // Storage can be blocked (private mode); the view then lasts for this page load only.
   }

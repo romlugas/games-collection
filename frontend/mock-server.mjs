@@ -3,7 +3,7 @@ import { landscape } from './mock-art.mjs';
 // Dependency-free mock of the v1 API contract (ARCHITECTURE.md) for frontend development.
 // Usage: node mock-server.mjs [--no-metadata] [--no-import] [--no-igdb] [--empty] [--no-consoles] [--password=secret]
 //   --no-igdb: start without IGDB credentials. PUT: a Client ID starting with 0000 is rejected (400), 9999 answers 502.
-//   --empty: start with no games (first run). --password: behave as if APP_PASSWORD is set (login, 401, 429 after 5 wrong tries).   → http://localhost:8080 (also serves ./dist)
+//   --empty: start with no games (first run). --password: fixture account demo (login, 401, 429 after 5 wrong tries).   → http://localhost:8080 (also serves ./dist)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -407,7 +407,9 @@ const server = createServer(async (req, res) => {
   // Simulate API latency without making the worker wait on every static asset.
   if (path.startsWith('/api/') || path.startsWith('/covers/')) await delay(150);
 
-  if (path === '/api/session') return send(res, 200, { authRequired: !!PASSWORD, authenticated: !PASSWORD || sessions.has(sessionOf(req)) });
+  const identity = {protocol:20,authenticated:true,contextId:sessionOf(req)||'demo',collectionId:'demo',
+    csrfToken:'mock-only',validation:false,user:{id:'demo',name:'Demo',role:'admin'}};
+  if (path === '/api/session') return send(res, 200, !PASSWORD || sessions.has(sessionOf(req)) ? identity : {protocol:20,authenticated:false});
   // ADR-14. MOCK_UPDATE=1 simulates a newer release; MOCK_VERSION_FAIL=1 makes the endpoint fail.
   if (path === '/api/version' && !(PASSWORD && !sessions.has(sessionOf(req)))) {
     if (process.env.MOCK_VERSION_FAIL) return send(res, 500, { error: 'Internal error' });
@@ -426,16 +428,17 @@ const server = createServer(async (req, res) => {
       return res.end(JSON.stringify({ error: 'Too many attempts' }));
     }
     const b = await readJson(req);
-    if (b?.password !== PASSWORD) {
+    if (b?.login!=='demo' || b?.password !== PASSWORD) {
       if (++wrongTries >= 5) { wrongTries = 0; lockedUntil = Date.now() + 30_000; }
       return err(res, 401, 'Wrong password');
     }
     wrongTries = 0;
     const id = Math.random().toString(36).slice(2);
     sessions.add(id);
-    res.writeHead(204, { 'Set-Cookie': `mock_session=${id}; Path=/; HttpOnly; SameSite=Strict` });
-    return res.end();
+    res.setHeader('Set-Cookie',`mock_session=${id}; Path=/; HttpOnly; SameSite=Strict`);
+    return send(res,200,{...identity,contextId:id});
   }
+  if (path === '/api/admin/users' && (!PASSWORD || sessions.has(sessionOf(req)))) return send(res,200,{users:[identity.user],invitations:[]});
   if (path === '/api/logout' && req.method === 'POST') {
     sessions.delete(sessionOf(req));
     res.writeHead(204, { 'Set-Cookie': 'mock_session=; Path=/; Max-Age=0' });

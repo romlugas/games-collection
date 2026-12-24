@@ -1,3 +1,4 @@
+import { bindIdentity } from '../identity';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { game, consoleFx } from './helpers';
@@ -28,7 +29,8 @@ describe('offline shelf', () => {
   });
 });
 
-const token = 'this-device';
+const owner={protocol:20,authenticated:true,user:{id:'owner',name:'Alex',role:'admin'},collectionId:'demo',contextId:'sample',csrfToken:'test',validation:false} as const;
+const token=JSON.stringify({...owner,nonce:'this-device'});
 const signal = new AbortController().signal;
 const url = '/covers/unique.png';
 const image = { url, data: new ArrayBuffer(16), type: 'image/png' };
@@ -42,13 +44,16 @@ function collection(): CollectionCopy {
 
 describe('trusted device', () => {
   beforeEach(() => {
+    bindIdentity(owner);
     const storage = new Map<string, string>([[consentKey, token]]);
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key,value),
       removeItem: (key: string) => storage.delete(key),
     });
   });
   afterEach(async () => {
+    bindIdentity();
     setReadOnly(false);
     await forgetCopy();
     vi.unstubAllGlobals();
@@ -108,4 +113,19 @@ describe('trusted device', () => {
     await expect(request('/api/session')).resolves.toEqual({ authenticated: true });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+});
+
+it('discards late API responses after account rotation and never saves a stale snapshot',async()=>{
+  bindIdentity(owner);
+  let finish!:(r:Response)=>void;
+  vi.stubGlobal('fetch',vi.fn(()=>new Promise<Response>(r=>{finish=r;})));
+  vi.stubGlobal('localStorage',{getItem:()=>token});
+  try {
+    const first=request('/api/games');
+    bindIdentity({...owner,contextId:'next',collectionId:'other'});
+    finish(Response.json({items:['private']}));
+    await expect(first).rejects.toMatchObject({name:'AbortError'});
+    await expect(saveCopy(collection(),token,new AbortController().signal)).rejects.toMatchObject({name:'AbortError'});
+    expect(await openCopy()).toBeUndefined();
+  } finally { bindIdentity(); vi.unstubAllGlobals(); }
 });
