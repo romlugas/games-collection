@@ -34,7 +34,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': backend,
-      '/covers': backend,
+      '/media': backend,
     },
   },
   build: {

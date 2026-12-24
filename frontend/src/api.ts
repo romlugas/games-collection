@@ -1,3 +1,4 @@
+import { currentIdentity, lifetime } from './identity';
 import type { Console, ConsoleInput, ConsoleList, Filters, Game, GameInput, GameList, Health, ImportCandidate, MetadataResult, RawgGamePreview, RawgKeyStatus, Session, VersionInfo, IgdbGameResult, IgdbLogoResult, IgdbStatus, IgdbSuggestion, ModelPlatform, ModelSuggestion, PhotoSlot } from './types';
 
 export class ApiError extends Error {
@@ -24,18 +25,32 @@ export function setReadOnly(value: boolean) {
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  if (readOnly && (path !== '/api/session' || (init?.method ?? 'GET') !== 'GET')) throw new ApiError('Offline copy is read-only', 0);
+  if (currentIdentity()?.validation && init?.method && init.method!=='GET' && path!=='/api/logout') throw new ApiError('Validation copy is read-only',403);
+  if (readOnly && path !== '/api/logout' && (path !== '/api/session' || (init?.method ?? 'GET') !== 'GET')) throw new ApiError('Offline copy is read-only', 0);
+  const identity = currentIdentity();
+  const scope = lifetime();
+  const signal = init?.signal ? (typeof AbortSignal.any==='function'
+    ? AbortSignal.any([scope,init.signal]) : init.signal) : scope;
+  const headers = new Headers(init?.headers);
+  if (init?.body && !(init.body instanceof FormData)) headers.set('Content-Type','application/json');
+  headers.set('X-Atlas-Protocol','20');
+  if (identity) {
+    headers.set('X-Atlas-Context',identity.contextId);
+    if (init?.method && init.method !== 'GET') headers.set('X-Atlas-CSRF',identity.csrfToken);
+  }
   let res: Response;
   try {
     res = await fetch(path, {
       cache: 'no-store',
       ...init,
-      headers: init?.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json', ...init?.headers } : init?.headers,
+      headers, signal,
     });
   } catch {
+    scope.throwIfAborted();
     if (!init?.signal?.aborted && path !== '/api/session') globalThis.window?.dispatchEvent(new Event('atlas:unreachable'));
     throw new ApiError('Cannot reach the server', 0);
   }
+  scope.throwIfAborted();
   if (res.ok && init?.method && init.method !== 'GET' && !['/api/login', '/api/logout'].includes(path)) {
     globalThis.window?.dispatchEvent(new Event('atlas:changed'));
   }
@@ -43,6 +58,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (res.status === 204) return undefined as T;
   let body: unknown = null;
   const text = await res.text();
+  scope.throwIfAborted();
   if (text) {
     try {
       body = JSON.parse(text);
@@ -56,7 +72,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
         ? body.error
         : `Request failed (${res.status})`;
     // A wrong password on the login form is a 401 too, but it is handled by the form itself.
-    if (res.status === 401 && path !== '/api/login') unauthorizedHandler?.();
+    if ((res.status === 401 && path !== '/api/login') || res.headers.get('X-Atlas-Session')==='changed' || res.status===426) unauthorizedHandler?.();
     const wait = Number(res.headers.get('Retry-After'));
     throw new ApiError(msg, res.status, Number.isFinite(wait) && wait > 0 ? wait : undefined);
   }
@@ -76,8 +92,8 @@ export function listGames(f: Filters, signal?: AbortSignal, ownership?: Game['st
 }
 
 export const getSession = (signal?: AbortSignal) => request<Session>('/api/session', { signal });
-export const login = (password: string) =>
-  request<void>('/api/login', { method: 'POST', body: JSON.stringify({ password }) });
+export const login = (login: string,password: string) =>
+  request<Session>('/api/login', { method: 'POST', body: JSON.stringify({ login,password }) });
 export const logout = () => request<void>('/api/logout', { method: 'POST' });
 
 export const getHealth = () => request<Health>('/api/health');

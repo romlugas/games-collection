@@ -1,29 +1,40 @@
-import path from 'node:path';
+import { openInstance } from './maintenance/instance.js';
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { CoverStore } from './covers.js';
-import { openDatabase } from './db.js';
+import { startupBlock } from './maintenance/startup.js';
 
 const config = loadConfig();
-const db = openDatabase(path.join(config.dataDir, 'games.db'));
+const blocked = startupBlock(config.dataDir);
+if (blocked !== 'validation-required') {
+  console.error('Atlas maintenance: %s. Server disabled. Inspect an offline copy.', blocked);
+  process.exit(78);
+}
+const validation = process.env.ATLAS_VALIDATION === '1';
+const db = (() => {
+  try { return openInstance(config.dataDir,validation); }
+  catch {
+    console.error('Atlas maintenance: validation-required or invalid instance. Server disabled.');
+    process.exit(78);
+  }
+})();
 
 const app = await buildApp({
-  db,
+  db, validation,
   dataDir: config.dataDir,
   staticDir: config.staticDir,
-  steam: { key: config.steamApiKey },
+  steam: { origin: process.env.ATLAS_PUBLIC_ORIGIN },
   rawg: { envKey: config.rawgApiKey },
   igdb: { envClientId: config.igdbClientId, envClientSecret: config.igdbClientSecret },
   covers: new CoverStore(config.dataDir),
   ocr: { url: config.ocrUrl },
   trustProxy: config.trustProxy,
-  appPassword: config.appPassword,
-  updateCheck: { token: config.updateCheck ? config.updateCheckToken : undefined },
+  updateCheck: { token: !validation && config.updateCheck ? config.updateCheckToken : undefined },
   logger: { level: config.logLevel },
 });
 
 app.log.info(
-  { dataDir: config.dataDir, staticDir: config.staticDir, rawgEnvKey: !!config.rawgApiKey, igdbEnvCredentials: !!(config.igdbClientId && config.igdbClientSecret), authEnabled: !!config.appPassword, photoImport: !!config.ocrUrl, updateCheck: config.updateCheck && !!config.updateCheckToken },
+  { dataDir: config.dataDir, staticDir: config.staticDir, rawgEnvKey: !!config.rawgApiKey, igdbEnvCredentials: !!(config.igdbClientId && config.igdbClientSecret), authEnabled: true, photoImport: !!config.ocrUrl, updateCheck: config.updateCheck && !!config.updateCheckToken },
   'starting games-collection backend',
 );
 

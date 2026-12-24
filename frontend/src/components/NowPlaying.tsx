@@ -1,3 +1,4 @@
+import { preference } from '../identity';
 import { useReadOnly } from '../offline/device';
 import { shelfKey, type DisplayGame } from '../steam';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -10,7 +11,7 @@ const HIDE_KEY = 'gc.nowPlaying.hidden';
 
 function readHidden(key: string): boolean {
   try {
-    return window.localStorage.getItem(key) === '1';
+    return window.localStorage.getItem(preference(key)) === '1';
   } catch {
     return false;
   }
@@ -64,7 +65,7 @@ export function NowPlaying({
     const next = !hidden;
     setHidden(next);
     try {
-      window.localStorage.setItem(key, next ? '1' : '0');
+      window.localStorage.setItem(preference(key), next ? '1' : '0');
     } catch {
       // Remembering is best effort.
     }

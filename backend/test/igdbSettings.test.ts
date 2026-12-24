@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildApp, type AppOptions } from '../src/app.js';
+import { testApp as buildApp } from './helpers.js';
+import { type AppOptions } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
-import { openDatabase } from '../src/db.js';
+import Database from 'better-sqlite3';
 import { IGDB_CREDENTIALS_FILE } from '../src/igdbSettings.js';
 import { setup, type TestContext } from './helpers.js';
 import { CLIENT_ID, CLIENT_SECRET, ENV_ID, ENV_SECRET, FakeIgdb, openQueue } from './igdbHelpers.js';
@@ -30,7 +31,7 @@ async function make(opts: Options = {}) {
   const dataDir = ctx.dataDir;
   const fake = opts.fake ?? new FakeIgdb();
   const start = async () => {
-    const db = openDatabase(':memory:');
+    const db = new Database(':memory:');
     const app = await buildApp({
       db,
       dataDir,

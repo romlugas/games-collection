@@ -42,6 +42,9 @@ jobs:
       - name: "backend: tests"
         working-directory: backend
         run: npm test
+      - name: "backend: offline maintenance and startup guard"
+        working-directory: backend
+        run: npm run test:maintenance
 
       - name: "frontend: npm ci"
         working-directory: frontend

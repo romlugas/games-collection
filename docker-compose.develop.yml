@@ -1,5 +1,5 @@
 # Portainer preview stack games-collection-dev. See README section 7.
-# Create a separate writable DEV_DATA_PATH before deployment.
+# Point DEV_DATA_PATH at an isolated, activated schema 13 Dev copy before deployment.
 services:
   app:
     image: ghcr.io/romlugas/games-collection:develop
@@ -14,14 +14,13 @@ services:
       TZ: ${TZ:-UTC}
       # Empty or unset = metadata/cover lookup disabled; manual entry still works.
       RAWG_API_KEY: ${RAWG_API_KEY:-}
-      # Optional Steam Web API credential, server only.
-      STEAM_API_KEY: ${STEAM_API_KEY:-}
+      # Exact public HTTPS origin used to verify personal Steam accounts.
+      ATLAS_PUBLIC_ORIGIN: ${ATLAS_PUBLIC_ORIGIN:-}
+      ATLAS_VALIDATION: "${ATLAS_VALIDATION:-0}"
       # Optional IGDB images (README -> IGDB images). Used only when both are set;
       # credentials saved in the app's Settings win. The secret is a secret.
       IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
       IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
-      # Empty or unset = no login. Set it before exposing the app outside the LAN.
-      APP_PASSWORD: ${APP_PASSWORD:-}
       # true only behind a reverse proxy that sends X-Forwarded-For (see README).
       TRUST_PROXY: ${TRUST_PROXY:-false}
       UPDATE_CHECK: "false"
@@ -30,7 +29,7 @@ services:
       OCR_URL: ${OCR_URL-http://ocr:8000}
     volumes:
       # games.db + covers/ live here.
-      - ${DEV_DATA_PATH:-/volume1/docker/games-collection-dev/data}:/data
+      - ${DEV_DATA_PATH:-/volume1/docker/games-collection-dev/data-v20}:/data
     networks:
       - default
       - ocr-net

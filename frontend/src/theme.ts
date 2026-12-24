@@ -1,3 +1,4 @@
+import { preference } from './identity';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -7,7 +8,7 @@ const ORDER: ThemeMode[] = ['system', 'light', 'dark'];
 
 export function readTheme(): ThemeMode {
   try {
-    const v = localStorage.getItem(KEY);
+    const v = localStorage.getItem(preference(KEY));
     return v === 'light' || v === 'dark' ? v : 'system';
   } catch {
     return 'system';
@@ -40,7 +41,7 @@ export function useTheme() {
   // Keep several open tabs in sync.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === KEY || e.key === null) setMode(readTheme());
+      if (e.key === preference(KEY) || e.key === null) setMode(readTheme());
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -49,8 +50,8 @@ export function useTheme() {
   const set = useCallback((next: ThemeMode) => {
     setMode(next);
     try {
-      if (next === 'system') localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, next);
+      if (next === 'system') localStorage.removeItem(preference(KEY));
+      else localStorage.setItem(preference(KEY), next);
     } catch {
       /* storage unavailable: the choice lasts for this page view only */
     }
@@ -60,8 +61,8 @@ export function useTheme() {
     setMode((m) => {
       const next = ORDER[(ORDER.indexOf(m) + 1) % ORDER.length];
       try {
-        if (next === 'system') localStorage.removeItem(KEY);
-        else localStorage.setItem(KEY, next);
+        if (next === 'system') localStorage.removeItem(preference(KEY));
+        else localStorage.setItem(preference(KEY), next);
       } catch {
         /* storage unavailable: the choice lasts for this page view only */
       }

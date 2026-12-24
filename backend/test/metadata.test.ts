@@ -12,7 +12,8 @@ describe('without RAWG key', () => {
   afterEach(async () => ctx.close());
 
   it('returns 503 for metadata endpoints', async () => {
-    for (const url of ['/api/metadata/search?q=zelda', '/api/metadata/anything']) {
+    expect((await ctx.app.inject('/api/metadata/anything')).statusCode).toBe(404);
+    for (const url of ['/api/metadata/search?q=zelda']) {
       const res = await ctx.app.inject(url);
       expect(res.statusCode).toBe(503);
       expect(res.json()).toEqual({ error: 'Metadata lookup disabled' });
@@ -77,7 +78,7 @@ describe('with RAWG (mocked)', () => {
       genres: ['Action', 'Adventure'],
       description: 'Los Santos.',
     });
-    expect(g.coverUrl).toMatch(/^\/covers\/\d+-\d+\.png$/);
+    expect(g.coverUrl).toMatch(/^\/media\/test-context\/\d+-\d+-[a-f0-9]+\.png$/);
     const file = path.join(ctx.dataDir, 'covers', path.basename(g.coverUrl));
     expect(fs.readFileSync(file)).toEqual(PNG_1PX);
 

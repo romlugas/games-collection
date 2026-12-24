@@ -1,3 +1,5 @@
+import { currentIdentity } from '../identity';
+import type { Identity } from '../types';
 import Dexie, { type Table } from 'dexie';
 import type { Library } from '../steam';
 import type { Console, Game, ModelPlatform } from '../types';
@@ -14,6 +16,7 @@ export interface CollectionCopy {
 }
 
 export interface CopyInfo {
+  binding: string;
   at: number;
   games: number;
   consoles: number;
@@ -26,7 +29,7 @@ export interface CopyInfo {
 
 // WebKit private browsing can reject Blob values in IndexedDB.
 interface Thumbnail { url: string; data: ArrayBuffer; type: string }
-const db = new Dexie('atlas-offline') as Dexie & {
+const db = new Dexie('atlas-offline-v20') as Dexie & {
   copy: Table<CollectionCopy, string>;
   info: Table<CopyInfo, string>;
   thumbnails: Table<Thumbnail, string>;
@@ -34,16 +37,44 @@ const db = new Dexie('atlas-offline') as Dexie & {
 db.version(1).stores({ copy: '', info: '', thumbnails: 'url, [url+size]' });
 
 // A fresh consent token invalidates in-flight work, including in other tabs.
-export const consentKey = 'atlas.offline';
+export const consentKey = 'atlas.offline.v20';
+export const purgeKey = 'atlas.purge.pending';
+export function grantCopy() {
+  const identity=currentIdentity();
+  if (localStorage.getItem(purgeKey) || !identity || identity.validation) throw new Error('Sign in before saving a copy.');
+  const {collectionId,contextId,user}=identity;
+  localStorage.setItem(consentKey,JSON.stringify({collectionId,contextId,user,nonce:crypto.randomUUID()}));
+}
+export function ownerOf(token:string|null):Identity|undefined {
+  try {
+    const data=JSON.parse(token??'null');
+    if (!data?.nonce || !data?.collectionId || !data.contextId || !data.user?.id) return;
+    return {protocol:20,authenticated:true,user:data.user,contextId:data.contextId,
+      collectionId:data.collectionId,validation:false,csrfToken:''};
+  } catch { return; }
+}
+export async function retireLegacyCopy() {
+  if (!globalThis.indexedDB) return;
+  if (localStorage.getItem('atlas.upgraded20') && !localStorage.getItem('atlas.offline')) return;
+  localStorage.removeItem('atlas.offline');
+  await new Promise<void>((resolve,reject)=>{
+    const deletion=indexedDB.deleteDatabase('atlas-offline');
+    deletion.onblocked=deletion.onerror=()=>reject(new Error('Close older Atlas tabs and retry.'));
+    deletion.onsuccess=()=>resolve();
+  });
+  localStorage.setItem('atlas.upgraded20','1');
+}
 export function consent() {
   try { return localStorage.getItem(consentKey); } catch { return null; }
 }
 
-export function forgetCopy() {
-  try { localStorage.removeItem(consentKey); } catch { /* IndexedDB may still be accessible. */ }
-  return db.transaction('rw', db.tables, async () => {
+export async function forgetCopy() {
+  localStorage.setItem(purgeKey,'1');
+  localStorage.removeItem(consentKey);
+  await db.transaction('rw', db.tables, async () => {
     await Promise.all(db.tables.map(table => table.clear()));
   });
+  localStorage.removeItem(purgeKey);
 }
 
 export const copyInfo = () => db.info.get('current');
@@ -57,8 +88,13 @@ export function artwork(copy: CollectionCopy) {
   return [...new Set(urls.filter((url): url is string => !!url))];
 }
 
+function matches(owner: Identity | undefined, identity: Identity | undefined) {
+  return !!owner && !!identity && owner.user.id===identity.user.id && owner.collectionId===identity.collectionId &&
+    owner.contextId===identity.contextId;
+}
+
 function check(token: string, signal: AbortSignal) {
-  if (signal.aborted || consent() !== token) throw new DOMException('Cancelled', 'AbortError');
+  if (signal.aborted || localStorage.getItem(purgeKey) || consent() !== token || !matches(ownerOf(token),currentIdentity())) throw new DOMException('Cancelled', 'AbortError');
 }
 
 // Commit all lists together, before the slower, optional image pass. A failed
@@ -66,6 +102,7 @@ function check(token: string, signal: AbortSignal) {
 export async function saveCopy(copy: CollectionCopy, token: string, signal: AbortSignal) {
   const urls = new Set(artwork(copy));
   const info: CopyInfo = {
+    binding:token,
     at: Date.now(), games: copy.games.filter(g => g.status === 'owned').length,
     consoles: copy.consoles.filter(c => c.status === 'owned').length,
     digital: copy.library.games.length,
@@ -111,7 +148,8 @@ export async function addThumbnails(batch: Thumbnail[], at: number, token: strin
 // or API responses are exposed as routes in the service worker.
 export async function openCopy() {
   const token = consent();
-  if (!token) return;
+  const owner=ownerOf(token);
+  if (!owner || !token || localStorage.getItem(purgeKey) || (currentIdentity() && !matches(owner,currentIdentity()))) return;
   const urls = new Map<string, string>();
   const close = () => urls.forEach(url => URL.revokeObjectURL(url));
   // Avoid holding a second complete set of image buffers on a phone.
@@ -128,7 +166,7 @@ export async function openCopy() {
     close();
     throw error;
   });
-  if (!copy || !info || consent() !== token) {
+  if (!copy || !info || info.binding!==token || consent() !== token) {
     close();
     return;
   }
@@ -145,7 +183,7 @@ export async function openCopy() {
       if (g) g.coverUrl = local(g.coverUrl);
     }
   }
-  return { copy, info, close };
+  return { copy, info, close, owner };
 }
 
 export type LocalView = NonNullable<Awaited<ReturnType<typeof openCopy>>>;
