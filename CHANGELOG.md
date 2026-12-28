@@ -4,6 +4,20 @@ Versions follow [semantic versioning](CONTRIBUTING.md#versioning). Tags `vX.Y.Z`
 
 ## Unreleased
 
+## 0.20.0
+
+### Upgrade required
+
+- Schedule downtime before upgrading from 0.19.0. Pin the running app and OCR images and keep a complete, verified backup. Starting Atlas on an older database stops with `migration-required` (#219).
+- Follow the [offline migration guide](docs/proposals/atlas-v20.0/recette.md). Migrate a stopped copy into a new directory, create the first administrator, check the collection and test the old image on a separate restore. Activate only after validation. The old image must never open the migrated data.
+- Use matching `0.20.0` images for the app and OCR. Keep the previous stack configuration for rollback. Remove `APP_PASSWORD` and `STEAM_API_KEY` from the new deployment. Set `ATLAS_PUBLIC_ORIGIN` to the exact HTTPS origin for Steam linking.
+- Reload Atlas online on each device. Close older tabs, sign in and enable offline storage again only on trusted devices.
+
+### Added
+
+- Each account has its own private collection, media, statistics and offline copy. The first administrator owns the migrated collection. Invited members start with empty collections. Administrators can manage invitations, suspend access and assist with account recovery.
+- Steam imports and synchronization require a personal SteamID64 and Web API key. Existing links and history are preserved. Save your own key to resume synchronization. Back up the entire private data directory, including `steam-vault.key` when present.
+
 ## 0.19.0
 
 ### Added
