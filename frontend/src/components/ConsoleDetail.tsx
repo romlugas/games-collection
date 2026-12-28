@@ -42,10 +42,10 @@ export function SerialNumber({ serial, onAnnounce }: { serial: string; onAnnounc
           <span className="sr-only">Serial number hidden</span>
         </>
       )}
-      <button type="button" className="btn btn-sm" aria-pressed={shown} onClick={() => setShown((s) => !s)}>
+      <button type="button" className="btn btn-sm" aria-pressed={shown}
+        aria-label={shown ? 'Hide serial number' : 'Show serial number'} onClick={() => setShown((s) => !s)}>
         <Icon name={shown ? 'eye-off' : 'eye'} className="icon-sm" />
         {shown ? 'Hide' : 'Show'}
-        <span className="sr-only"> serial number</span>
       </button>
       {shown && (
         <button type="button" className="icon-btn" aria-label="Copy serial number" title="Copy" onClick={() => void copy()}>

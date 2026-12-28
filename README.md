@@ -249,7 +249,7 @@ The project ships two compose files. **You never need to edit either of them.**
 | `docker-compose.yml` | **built on the NAS** from the source (`build: .`) | `.env` next to it | the default install in [section 2](#2-install-on-synology-dsm-7) |
 | `docker-compose.portainer.yml` | **pulled** from a registry (`IMAGE`) | environment variables: Portainer's stack editor, or `.env` next to it | Portainer, or Container Manager without the source |
 
-Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Use `:latest` to follow the newest release, or pin a version such as `:0.20.0` so an update never surprises you. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
+Pulling a prebuilt image is faster and the NAS needs no source code. The official image is `ghcr.io/romlugas/games-collection`, built by the release workflow ([section 8](#8-building-and-publishing-multi-arch-images)). Pin both images to `:0.20.0` for the prepared schema 13 volume. A pull of `:latest` on an older stack can leave the service unable to start. Docker picks the right architecture (amd64 or arm64) automatically when it pulls.
 
 In prebuilt mode you configure these variables (see the [configuration reference](#11-configuration-reference)):
 
@@ -288,11 +288,11 @@ Works with Portainer CE or BE on any Docker host, including a Synology NAS.
 1. In Portainer, select your environment, then **Stacks → Add stack**.
 2. **Name:** `games-collection`.
 3. **Build method:** **Web editor**. Paste the full contents of `docker-compose.portainer.yml`. Leave it unchanged.
-4. Under **Environment variables**, click **Add an environment variable** for each setting in the table above. At least set `IMAGE`, and set `DATA_PATH` if your data folder is not `/volume1/docker/games-collection/data-v20`. Put the RAWG key here, never in the compose text.
+4. Under **Environment variables**, click **Add an environment variable** for each setting in the table above. Set both `IMAGE` and `OCR_IMAGE`, and set `DATA_PATH` if your data folder is not `/volume1/docker/games-collection/data-v20`. Put the RAWG key here, never in the compose text.
 5. Click **Deploy the stack**.
 6. Open **Containers → games-collection**. After about 20 seconds it should show as *healthy*. Then browse to `http://<nas-ip>:<HOST_PORT>`.
 
-**Updating:** **Stacks → games-collection → Editor**, click **Update the stack**, and turn on **Re-pull image and redeploy**. Your data in `DATA_PATH` is not touched. To change a setting, edit it under *Environment variables* on the same page and update the stack the same way.
+**Upgrading from 0.19 or earlier** requires a [separate migration](docs/proposals/atlas-v20.0/recette.md). Keep the old stack and its data together. Point the new stack at the activated copy, remove `APP_PASSWORD` and `STEAM_API_KEY`, and set `ATLAS_PUBLIC_ORIGIN` to the exact HTTPS origin for Steam linking.
 
 ### Test develop on an iPad with Portainer
 
@@ -315,18 +315,18 @@ Wait for **publish** to succeed before pulling both images. Deployment is manual
 ### With Container Manager (no build on the NAS)
 
 1. Prepare `docker/games-collection/data-v20` as in [section 2, step 1](#step-1--create-the-project-folder).
-2. Copy `.env.example` to `.env` on your computer and fill it in ([section 2, step 3](#step-3--create-env)). Optionally add an `IMAGE=` line to pin a version, and a `DATA_PATH=` line if your data folder is not `/volume1/docker/games-collection/data-v20`:
+2. Copy `.env.example` to `.env` on your computer and fill it in ([section 2, step 3](#step-3--create-env)). Pin both image versions as shown below. Add a `DATA_PATH=` line if your data folder is not `/volume1/docker/games-collection/data-v20`:
 
    ```ini
-   IMAGE=ghcr.io/romlugas/games-collection:0.12.0
-   OCR_IMAGE=ghcr.io/romlugas/games-collection-ocr:0.12.0
+   IMAGE=ghcr.io/romlugas/games-collection:0.20.0
+   OCR_IMAGE=ghcr.io/romlugas/games-collection-ocr:0.20.0
    ```
 
 3. Upload `.env` into `docker/games-collection`. You do **not** need `Dockerfile`, `backend/`, `frontend/` or `docker-compose.yml`.
 4. **Container Manager → Project → Create.** Project name `games-collection`, path `docker/games-collection`, and **Source: Create docker-compose.yml**. Paste the full contents of `docker-compose.portainer.yml`, unchanged. Container Manager saves it as `docker-compose.yml` in that folder and reads your values from `.env`.
 5. Click **Next**, then **Done**. Container Manager pulls the image instead of building it.
 
-**Updating:** **Project → games-collection → Action → Stop**, then **Container Manager → Image**, select the image and choose **Update** if offered. Start the project again. Over SSH, use the commands below.
+**Updates within a compatible schema only.** Check [section 4](#4-updating) first. **Project → games-collection → Action → Stop**, then **Container Manager → Image**, select the image and choose **Update** if offered. Start the project again. Over SSH, use the commands below.
 
 ### Over SSH
 
@@ -335,7 +335,7 @@ Put `docker-compose.portainer.yml` and `.env` (optionally with `IMAGE=` set, as 
 ```sh
 cd /volume1/docker/games-collection
 sudo docker compose -f docker-compose.portainer.yml up -d
-# update to the latest image:
+# Only after preparing the matching volume and pinning both images:
 sudo docker compose -f docker-compose.portainer.yml pull
 sudo docker compose -f docker-compose.portainer.yml up -d
 ```
@@ -361,7 +361,7 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u <your-user> --password-stdin
 # build both architectures and push them as one multi-arch tag
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
-  -t ghcr.io/<your-user>/games-collection:0.12.0 \
+  -t ghcr.io/<your-user>/games-collection:0.20.0 \
   -t ghcr.io/<your-user>/games-collection:latest \
   --push .
 ```
@@ -393,7 +393,7 @@ On a Synology, prefix the commands with `sudo`.
 
 ## 10. Local development
 
-Requirements: Node.js 22+.
+Use Node.js 22.13 or later in the 22.x series, or Node.js 24 LTS.
 
 For an existing installation, point `DATA_DIR` at an activated **development** copy. For a fresh local project, run the following from the repository root in an interactive terminal. Stop on any error. The initialisation commands are for a new directory only.
 
