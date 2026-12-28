@@ -1,3 +1,4 @@
+import { testHeaders } from './helpers.js';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -443,7 +444,7 @@ describe('import API', () => {
     await start();
     await ctx.app.listen({ port: 0, host: '127.0.0.1' });
     const port = (ctx.app.server.address() as AddressInfo).port;
-    const req = http.request({ port, host: '127.0.0.1', method: 'POST', path: '/api/import/photo', headers: { ...MP_HEADERS, 'content-length': multipartBody(PHOTO).length } });
+    const req = http.request({ port, host: '127.0.0.1', method: 'POST', path: '/api/import/photo', headers: { ...testHeaders.get(ctx.app), origin:'http://127.0.0.1:'+port, ...MP_HEADERS, 'content-length': multipartBody(PHOTO).length } });
     req.on('error', () => undefined);
     req.end(multipartBody(PHOTO));
     const until = async (cond: () => boolean) => { for (let i = 0; i < 100 && !cond(); i++) await new Promise((r) => setTimeout(r, 20)); };
@@ -466,10 +467,10 @@ describe('import API', () => {
     expect((await ctx.app.inject('/api/import/status')).statusCode).toBe(401);
     expect((await post()).statusCode).toBe(401);
     expect(ocr.hits).toBe(0);
-    const login = await ctx.app.inject({ method: 'POST', url: '/api/login', payload: { password: 'pw-123' } });
+    const login = await ctx.app.inject({ method: 'POST', url: '/api/login', payload: { login: 'owner', password: 'pw-123' } });
     const cookie = String(login.headers['set-cookie']).split(';')[0];
-    expect((await ctx.app.inject({ url: '/api/import/status', headers: { cookie } })).json()).toEqual({ enabled: true });
-    expect((await post(multipartBody(PHOTO), { ...MP_HEADERS, cookie })).statusCode).toBe(200);
+    expect((await ctx.app.inject({ url: '/api/import/status', headers: { cookie, 'x-atlas-context':login.json().contextId } })).json()).toEqual({ enabled: true });
+    expect((await post(multipartBody(PHOTO), { ...MP_HEADERS, cookie, 'x-atlas-context':login.json().contextId, 'x-atlas-csrf':login.json().csrfToken })).statusCode).toBe(200);
   });
 
   it('writes no file and logs no photo bytes or text, on success and on every error', async () => {

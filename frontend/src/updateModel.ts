@@ -1,3 +1,4 @@
+import { preference } from './identity';
 import type { VersionInfo } from './types';
 
 /** localStorage key holding the dismissed release version (ADR-14). */
@@ -5,7 +6,7 @@ export const DISMISS_KEY = 'gc.update.dismissed';
 
 export function readDismissed(): string | null {
   try {
-    return window.localStorage.getItem(DISMISS_KEY);
+    return window.localStorage.getItem(preference(DISMISS_KEY));
   } catch {
     return null; // private mode / storage disabled
   }
@@ -13,7 +14,7 @@ export function readDismissed(): string | null {
 
 export function writeDismissed(version: string): void {
   try {
-    window.localStorage.setItem(DISMISS_KEY, version);
+    window.localStorage.setItem(preference(DISMISS_KEY), version);
   } catch {
     // Not persisted: the badge stays hidden for this page load only.
   }

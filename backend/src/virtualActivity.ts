@@ -1,3 +1,4 @@
+import { actor } from './context.js';
 import type { DB } from './db.js';
 import { HttpError } from './errors.js';
 
@@ -18,7 +19,7 @@ export function cachedReport<Args extends unknown[], Result>(db: DB, compute: (.
       recent.clear();
       version = current;
     }
-    const key = JSON.stringify(args);
+    const key = JSON.stringify([actor().collectionId,...args]);
     const previous = recent.get(key);
     if (previous !== undefined) return previous;
     const value = compute(...args);
@@ -32,26 +33,26 @@ export function cachedReport<Args extends unknown[], Result>(db: DB, compute: (.
 export function activityReader(db: DB) {
   // Start each indexed scan with the preceding reading, even if it is outside the window.
   const samples = db.prepare(`SELECT g.provider, g.appId, s.observedAt, s.minutes
-    FROM virtual_games g CROSS JOIN virtual_playtime_samples s
+    FROM my_virtual_games g CROSS JOIN my_virtual_playtime_samples s
     WHERE (@store IS NULL OR g.provider=@store) AND s.provider=g.provider AND s.appId=g.appId
       AND s.observedAt < @to AND s.observedAt >= COALESCE((
-        SELECT MAX(p.observedAt) FROM virtual_playtime_samples p
+        SELECT MAX(p.observedAt) FROM my_virtual_playtime_samples p
         WHERE p.provider=g.provider AND p.appId=g.appId AND p.observedAt < @from
       ), @from)
     ORDER BY g.provider, g.appId, s.observedAt, s.observationId`);
   // Resolve all positive gains in one query, even for a full-library sync.
   const leaders = db.prepare(`SELECT g.provider, g.appId, g.title, json_extract(g.metadata, '$.cover') AS coverUrl,
       json_extract(j.value, '$.minutes') AS minutes
-    FROM json_each(?) j CROSS JOIN virtual_games g
+    FROM json_each(?) j CROSS JOIN my_virtual_games g
     WHERE g.provider=json_extract(j.value, '$.provider') AND g.appId=json_extract(j.value, '$.appId')
     ORDER BY minutes DESC, g.title COLLATE NOCASE, g.appId, g.provider LIMIT 5`);
   const changes = db.prepare(`SELECT at, SUM(initial) AS initial, SUM(added) AS added, SUM(removed) AS removed
-    FROM virtual_library_changes WHERE (@store IS NULL OR provider=@store) AND at < @to
+    FROM my_virtual_library_changes WHERE (@store IS NULL OR provider=@store) AND at < @to
     GROUP BY at ORDER BY at`);
-  const first = db.prepare(`SELECT MIN((SELECT MIN(s.observedAt) FROM virtual_playtime_samples s
-    WHERE s.provider=g.provider AND s.appId=g.appId)) FROM virtual_games g
+  const first = db.prepare(`SELECT MIN((SELECT MIN(s.observedAt) FROM my_virtual_playtime_samples s
+    WHERE s.provider=g.provider AND s.appId=g.appId)) FROM my_virtual_games g
     WHERE (@store IS NULL OR g.provider=@store)`).pluck();
-  const coverage = db.prepare(`SELECT MIN(at) FROM virtual_library_changes WHERE @store IS NULL OR provider=@store`).pluck();
+  const coverage = db.prepare(`SELECT MIN(at) FROM my_virtual_library_changes WHERE @store IS NULL OR provider=@store`).pluck();
 
   const read = cachedReport(db, calculate);
 

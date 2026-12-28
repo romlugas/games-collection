@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest';
 import { BootScreen, Login } from '../components/Login';
 import App from '../App';
+import { announceChange } from '../identity';
 
 afterEach(() => {
   cleanup();
@@ -12,9 +13,44 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
+it('ignores a delayed session broadcast from this tab and locks on a different tab’s message', async () => {
+  const deliver: Array<() => void> = [];
+  const channels = new Set<TestChannel>();
+  class TestChannel {
+    onmessage?: (message: MessageEvent) => void;
+    constructor(public name: string) { channels.add(this); }
+    postMessage(data: unknown) {
+      for (const other of channels) {
+        if (other !== this && other.name === this.name)
+          deliver.push(() => other.onmessage?.(new MessageEvent('message', { data })));
+      }
+    }
+    close() { channels.delete(this); }
+  }
+  vi.stubGlobal('BroadcastChannel', TestChannel);
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/session') return Response.json({
+      protocol: 20, authenticated: true, user: { id: 'member', name: 'Bea', role: 'member' },
+      collectionId: 'private', contextId: 'new-session', csrfToken: 'test', validation: false,
+    });
+    return new Promise<Response>(() => {});
+  }));
+  render(<App />);
+  announceChange();
+  expect(await screen.findByRole('heading', { name: 'Collection' })).toBeTruthy();
+  act(() => deliver.splice(0).forEach(send => send()));
+  expect(screen.queryByLabelText('Password')).toBeNull();
+  const other = new TestChannel('atlas.session.change');
+  other.postMessage('changed');
+  act(() => deliver.splice(0).forEach(send => send()));
+  expect(await screen.findByLabelText('Password')).toBeTruthy();
+  other.close();
+});
+
 function mountLogin() {
   const signedIn = vi.fn();
   render(<Login theme="system" notice={null} onCycleTheme={() => {}} onSignedIn={signedIn} />);
+  fireEvent.change(screen.getByLabelText('Username'),{target:{value:'Alex'}});
   const field = screen.getByLabelText('Password') as HTMLInputElement;
   const submit = screen.getByRole('button', { name: 'Sign in' });
   return { field, submit, signedIn };
@@ -67,7 +103,7 @@ it('recovers from a stalled session check and retries on request', async () => {
   vi.useFakeTimers();
   const fetch = vi.fn().mockImplementationOnce((_url, init) => new Promise((_, reject) => {
     init.signal.addEventListener('abort', () => reject(new Error('timeout')));
-  })).mockResolvedValueOnce(Response.json({authRequired:true,authenticated:false}));
+  })).mockResolvedValueOnce(Response.json({protocol:20,authenticated:false}));
   vi.stubGlobal('fetch', fetch);
   render(<App />);
   expect(screen.getByRole('status').textContent).toContain('Checking');
@@ -78,8 +114,8 @@ it('recovers from a stalled session check and retries on request', async () => {
   expect(fetch).toHaveBeenCalledTimes(2);
 });
 
-it.each([{authRequired:false,authenticated:false},{authRequired:true,authenticated:true}])(
-  'opens directly when a password is not needed (%o)', async session => {
+it.each([{protocol:20,authenticated:true,user:{id:'owner',name:'Alex',role:'admin'},collectionId:'demo',contextId:'sample',csrfToken:'test',validation:false}])(
+  'opens the active account (%o)', async session => {
     vi.stubGlobal('fetch', vi.fn(async (url:string) => {
       if (url === '/api/session') return Response.json(session);
       return new Promise<Response>(()=>{});
@@ -90,7 +126,7 @@ it.each([{authRequired:false,authenticated:false},{authRequired:true,authenticat
     expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
     fireEvent.click(document.querySelector('.sidebar nav a[href="/settings"]')!);
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy();
-    expect(Boolean(screen.queryByRole('button',{name:'Sign out'}))).toBe(session.authRequired);
+    expect(Boolean(screen.queryByRole('button',{name:'Sign out'}))).toBe(true);
   },
 );
 
@@ -107,4 +143,15 @@ it('uses the same decorative mark on startup, retry and sign-in', () => {
   expect(paths()).toEqual(startup);
   expect(container.querySelector('.login-brand .product-mark ~ .atlas-wordmark[aria-hidden="true"]')).toBeTruthy();
   expect(screen.getByText('Atlas')).toBeTruthy();
+});
+
+it('blocks access before fetching a session when local storage is unavailable',async()=>{
+  const fetch=vi.fn();
+  vi.stubGlobal('fetch',fetch);
+  const blocked=vi.spyOn(Storage.prototype,'getItem').mockImplementation(()=>{throw new Error('denied');});
+  try {
+    render(<App/>);
+    expect(await screen.findByText('Device storage locked')).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+  } finally {blocked.mockRestore();}
 });

@@ -1,3 +1,4 @@
+import { preference } from './identity';
 // Motion helper (ROM-75 / ROM-81): level(), play(), flip() on the Web Animations API. No library.
 // Only transform and opacity are animated. The level is a per-device setting (localStorage `gc.motion`)
 // applied as <html data-motion="reduced|off">; Full is the default and means "no attribute".
@@ -20,7 +21,7 @@ const isLevel = (v: unknown): v is MotionLevel => v === 'full' || v === 'reduced
 /** The stored choice, or Full when nothing (valid) is stored. */
 export function readMotion(): MotionLevel {
   try {
-    const v = localStorage.getItem(MOTION_KEY);
+    const v = localStorage.getItem(preference(MOTION_KEY));
     return isLevel(v) ? v : 'full';
   } catch {
     return 'full';
@@ -36,7 +37,7 @@ export function applyMotion(l: MotionLevel) {
 
 export function storeMotion(l: MotionLevel) {
   try {
-    localStorage.setItem(MOTION_KEY, l);
+    localStorage.setItem(preference(MOTION_KEY), l);
   } catch {
     /* storage unavailable: the choice lasts for this page view only */
   }

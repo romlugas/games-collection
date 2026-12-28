@@ -34,9 +34,9 @@ function genreTotals(rows: Iterable<GenreSource>) {
 export function registerVirtualStats(app: FastifyInstance, db: DB) {
   // virtual_games has exactly one row per (provider, appId), including across pages.
   const activity = activityReader(db);
-  const stores = db.prepare(`SELECT provider FROM virtual_games UNION
-    SELECT provider FROM virtual_library_changes WHERE initial > 0 OR added > 0 ORDER BY provider`).pluck();
-  const scope = 'FROM virtual_games WHERE (@store IS NULL OR provider = @store)';
+  const stores = db.prepare(`SELECT provider FROM my_virtual_games UNION
+    SELECT provider FROM my_virtual_library_changes WHERE initial > 0 OR added > 0 ORDER BY provider`).pluck();
+  const scope = 'FROM my_virtual_games WHERE (@store IS NULL OR provider = @store)';
   const totals = db.prepare(`SELECT COUNT(*) AS owned, SUM(minutes) AS minutes,
     COUNT(minutes) AS known, COUNT(*) FILTER (WHERE minutes = 0) AS unplayed,
     COUNT(*) FILTER (WHERE progress IN ('completed','completed-100','replaying')) AS completed

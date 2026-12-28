@@ -3,8 +3,9 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildApp, type AppOptions } from '../src/app.js';
-import { openDatabase } from '../src/db.js';
+import { testApp as buildApp } from './helpers.js';
+import { type AppOptions } from '../src/app.js';
+import Database from 'better-sqlite3';
 import { RAWG_KEY_FILE } from '../src/rawgSettings.js';
 import { createGame, FakeMetadata, PNG_1PX, setup, type TestContext } from './helpers.js';
 
@@ -31,7 +32,7 @@ async function make(opts: { envKey?: string; fetchFn?: typeof fetch; ocrUrl?: st
   ctx = await setup();
   const dataDir = ctx.dataDir;
   const start = async () => {
-    const db = openDatabase(':memory:');
+    const db = new Database(':memory:');
     const app = await buildApp({
       db,
       dataDir,
@@ -351,9 +352,9 @@ describe('RAWG key settings', () => {
     expect((await app.inject('/api/%73ettings/rawg')).statusCode).toBe(401);
     expect(fs.existsSync(file)).toBe(false);
 
-    const login = await app.inject({ method: 'POST', url: '/api/login', payload: { password: 'test-password' } });
+    const login = await app.inject({ method: 'POST', url: '/api/login', payload: { login: 'owner', password: 'test-password' } });
     const cookie = String(login.headers['set-cookie']).split(';')[0];
-    expect((await app.inject({ url: '/api/settings/rawg', headers: { cookie } })).statusCode).toBe(200);
+    expect((await app.inject({ url: '/api/settings/rawg', headers: { cookie, 'x-atlas-context':login.json().contextId } })).statusCode).toBe(200);
   });
 
   it('an injected metadata provider still counts as configured', async () => {

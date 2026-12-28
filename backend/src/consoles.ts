@@ -1,3 +1,4 @@
+import { stillActive } from './context.js';
 import { getModel, suggestModel } from './consoleModels.js';
 import type { DB } from './db.js';
 
@@ -92,8 +93,8 @@ const COLUMNS: Record<keyof ConsoleFields, string> = {
 /** One query: games with exactly the same platform in the Collection (not wishlist), ADR-16. */
 const SELECT = `
   SELECT c.*, COUNT(g.id) AS game_count
-  FROM consoles c
-  LEFT JOIN games g ON g.platform = c.platform AND g.status = 'owned'
+  FROM my_consoles c
+  LEFT JOIN my_games g ON g.platform = c.platform AND g.status = 'owned'
 `;
 
 function toConsole(row: Row): Console {
@@ -161,39 +162,44 @@ export class ConsoleRepository {
   }
 
   create(fields: Partial<ConsoleFields> & Pick<ConsoleFields, 'platform' | 'status'>): Console {
+    stillActive();
     const now = new Date().toISOString();
     const keys = (Object.keys(COLUMNS) as (keyof ConsoleFields)[]).filter((k) => fields[k] !== undefined);
     const cols = [...keys.map((k) => COLUMNS[k]), 'created_at', 'updated_at'];
     const values = [...keys.map((k) => toDbValue(k, fields[k])), now, now];
     const info = this.db
-      .prepare(`INSERT INTO consoles (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`)
+      .prepare(`INSERT INTO consoles (collection_id, ${cols.join(', ')}) VALUES (atlas_collection(), ${cols.map(() => '?').join(', ')})`)
       .run(...values);
     return this.get(Number(info.lastInsertRowid))!;
   }
 
   update(id: number, fields: Partial<ConsoleFields>): Console | undefined {
+    stillActive();
     const keys = (Object.keys(COLUMNS) as (keyof ConsoleFields)[]).filter((k) => fields[k] !== undefined);
     const sets = [...keys.map((k) => `${COLUMNS[k]} = ?`), 'updated_at = ?'];
     const values = [...keys.map((k) => toDbValue(k, fields[k])), new Date().toISOString(), id];
-    const info = this.db.prepare(`UPDATE consoles SET ${sets.join(', ')} WHERE id = ?`).run(...values);
+    const info = this.db.prepare(`UPDATE consoles SET ${sets.join(', ')} WHERE collection_id=atlas_collection() AND id = ?`).run(...values);
     return info.changes ? this.get(id) : undefined;
   }
 
   /** Sets the IGDB logo, or clears it with null. */
   setImage(id: number, imageUrl: string | null): Console | undefined {
+    stillActive();
     const info = this.db
-      .prepare('UPDATE consoles SET image_url = ?, image_source = ?, updated_at = ? WHERE id = ?')
+      .prepare('UPDATE consoles SET image_url = ?, image_source = ?, updated_at = ? WHERE collection_id=atlas_collection() AND id = ?')
       .run(imageUrl, imageUrl === null ? null : 'igdb', new Date().toISOString(), id);
     return info.changes ? this.get(id) : undefined;
   }
 
   setPhoto(id: number, url: string | null): Console | undefined {
-    const info = this.db.prepare('UPDATE consoles SET photo_url = ?, updated_at = ? WHERE id = ?')
+    stillActive();
+    const info = this.db.prepare('UPDATE consoles SET photo_url = ?, updated_at = ? WHERE collection_id=atlas_collection() AND id = ?')
       .run(url, new Date().toISOString(), id);
     return info.changes ? this.get(id) : undefined;
   }
 
   delete(id: number): boolean {
-    return this.db.prepare('DELETE FROM consoles WHERE id = ?').run(id).changes > 0;
+    stillActive();
+    return this.db.prepare('DELETE FROM consoles WHERE collection_id=atlas_collection() AND id = ?').run(id).changes > 0;
   }
 }

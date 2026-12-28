@@ -1,3 +1,6 @@
+import { SteamCredentials } from '../steamCredentials.js';
+import { actor, actors, stillActive } from '../context.js';
+import { registerLink } from '../steamLink.js';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '../db.js';
@@ -45,48 +48,86 @@ interface Selection {
 }
 
 function validateList(ids: number[], p: Preview) {
-  if (!Array.isArray(ids) || ids.some((id) => !p.games.has(id))) throw new HttpError(400, 'Unknown Steam game.');
+  if (!Array.isArray(ids) || ids.some((id) => !p.games.has(id)))
+    throw new HttpError(400, 'Unknown Steam game.');
   return new Set(ids);
 }
 
 export function registerSteam(
   app: FastifyInstance,
   db: DB,
+  directory: string,
   igdb: () => IgdbClient | undefined,
-  options: { key?: string; provider?: LibraryProvider } = {},
+  options: {
+    libraryFetch?: typeof fetch;
+    provider?: LibraryProvider;
+    origin?: string;
+    fetchFn?: typeof fetch;
+    validation?: boolean;
+  } = {},
 ) {
-  const provider = options.provider ?? new SteamClient(options.key);
-  const configured = !!(options.provider || options.key);
-  const settings = () => db.prepare('SELECT * FROM steam_settings').get() as Settings;
+  const credentials = new SteamCredentials(db, directory);
+  const configured = () => credentials.has(actor().collectionId);
+  const clientFor = (id: string, replacement?: string) => {
+    const key = replacement ?? credentials.read(actor().collectionId, id);
+    return options.provider ?? new SteamClient(key, options.libraryFetch);
+  };
+  const settings = () =>
+    db.prepare('SELECT steamId,free,hours,lastSuccess,nextRun FROM my_steam_settings').get() as Settings;
   const config = { config: { rateLimit: rateLimitConfig(12) } };
-  let preview: Preview | undefined;
-  let progress: { stage: 'AppID' | 'PC title'; checked: number; total: number } | null = null;
-  let busy = false;
+  const link = registerLink(app, options);
+  type State = {
+    context?: string;
+    preview?: Preview;
+    busy: boolean;
+    progress: { stage: 'AppID' | 'PC title'; checked: number; total: number } | null;
+  };
+  const jobs = new Map<string, State>();
+  function job(): State {
+    const key = actor().collectionId;
+    let state = jobs.get(key);
+    if (!state) jobs.set(key, (state = { busy: false, progress: null }));
+    return state;
+  }
   let closed = false;
 
   function checkIdle() {
-    if (busy) throw new HttpError(409, 'Steam is busy. Please try again later.');
+    if (job().busy) throw new HttpError(409, 'Steam is busy. Please try again later.');
   }
   function current(token: string) {
-    if (!preview || preview.expires < Date.now() || token !== preview.token)
+    const { preview, context } = job();
+    if (context !== actor().contextId || !preview || preview.expires < Date.now() || token !== preview.token)
       throw new HttpError(409, 'Preview expired or replaced. Reload your Steam library.');
     return preview;
   }
-  function history(trigger: string, added: number, updated: number, skipped: number, errors: number, message: string) {
+  function history(
+    trigger: string,
+    added: number,
+    updated: number,
+    skipped: number,
+    errors: number,
+    message: string,
+  ) {
+    stillActive();
     db.prepare(
-      'INSERT INTO steam_history(at, triggerType, added, updated, skipped, errors, message) VALUES (?,?,?,?,?,?,?)',
+      'INSERT INTO steam_history(collection_id,at, triggerType, added, updated, skipped, errors, message) VALUES (atlas_collection(),?,?,?,?,?,?,?)',
     ).run(Date.now(), trigger, added, updated, skipped, errors, message);
-    db.exec('DELETE FROM steam_history WHERE id NOT IN (SELECT id FROM steam_history ORDER BY id DESC LIMIT 50)');
+    db.exec(
+      'DELETE FROM steam_history WHERE collection_id=atlas_collection() AND id NOT IN (SELECT id FROM my_steam_history ORDER BY id DESC LIMIT 50)',
+    );
     return { added, updated, skipped, errors, message };
   }
 
   async function prepare(free: boolean, sync: boolean) {
-    const { games, invalid, duplicates } = await provider.library(settings().steamId, free);
+    const id = settings().steamId;
+    if (!id) throw new HttpError(409, 'Link a Steam account first.');
+    const { games, invalid, duplicates } = await clientFor(id).library(id, free);
+    stillActive();
     // Measure at source read, before optional IGDB work and user confirmation.
     const observedAt = Date.now();
     const ids = (sql: string) => new Set(db.prepare(sql).pluck().all());
-    const owned = ids("SELECT appId FROM virtual_games WHERE provider='Steam'");
-    const excluded = ids('SELECT appId FROM steam_exclusions');
+    const owned = ids("SELECT appId FROM my_virtual_games WHERE provider='Steam'");
+    const excluded = ids('SELECT appId FROM my_steam_exclusions');
     if (!games.length && invalid) throw new HttpError(422, 'Steam returned no usable rows. Try again later.');
     const entries = new Map<number, Entry>();
     for (const game of games) {
@@ -112,7 +153,7 @@ export function registerSteam(
           break;
         }
         try {
-          progress = { stage: 'AppID', checked: i, total: pending.length };
+          job().progress = { stage: 'AppID', checked: i, total: pending.length };
           const batch = await client.steamMatches(pending.slice(i, i + 200).map((g) => g.appId));
           for (const [id, matches] of batch) {
             const entry = entries.get(id)!;
@@ -132,7 +173,7 @@ export function registerSteam(
           break;
         }
         try {
-          progress = { stage: 'PC title', checked: i, total: unmatched.length };
+          job().progress = { stage: 'PC title', checked: i, total: unmatched.length };
           const batch = unmatched.slice(i, i + 100);
           const results = await client.steamTitles(batch.map((g) => g.title));
           for (const g of batch) {
@@ -143,6 +184,7 @@ export function registerSteam(
         }
       }
     }
+    stillActive();
     return {
       token: randomUUID(),
       observationId: randomUUID(),
@@ -169,7 +211,11 @@ export function registerSteam(
       throw new HttpError(400, 'Invalid Steam selection.');
     for (const [id, choice] of Object.entries(selection.matches ?? {})) {
       const entry = p.games.get(Number(id));
-      if (!entry || String(entry.appId) !== id || (choice !== 0 && !entry.matches.some((m) => m.igdbId === choice)))
+      if (
+        !entry ||
+        String(entry.appId) !== id ||
+        (choice !== 0 && !entry.matches.some((m) => m.igdbId === choice))
+      )
         throw new HttpError(400, 'Invalid IGDB match.');
     }
     for (const id of [...include, ...exclude]) {
@@ -178,13 +224,15 @@ export function registerSteam(
         throw new HttpError(400, 'Selection contains an unavailable game.');
     }
     const now = Date.now();
-    const add = db.prepare(`INSERT INTO virtual_games(provider, appId, title, minutes, imported, synced, metadata)
-      VALUES ('Steam',?,?,?,?,?,?) ON CONFLICT(provider,appId) DO NOTHING`);
+    const add =
+      db.prepare(`INSERT INTO virtual_games(collection_id,provider, appId, title, minutes, imported, synced, metadata)
+      VALUES (atlas_collection(),'Steam',?,?,?,?,?,?) ON CONFLICT(collection_id,provider,appId) DO NOTHING`);
     const update = db.prepare(`UPDATE virtual_games SET minutes=COALESCE(?,minutes), synced=?
-      WHERE provider='Steam' AND appId=?`);
-    const record = db.prepare(`INSERT INTO virtual_playtime_samples(provider, appId, observationId, observedAt, minutes)
-      VALUES ('Steam',?,?,?,?) ON CONFLICT(provider,appId,observationId) DO NOTHING`);
-    const ignore = db.prepare('INSERT OR IGNORE INTO steam_exclusions VALUES (?,?)');
+      WHERE collection_id=atlas_collection() AND provider='Steam' AND appId=?`);
+    const record =
+      db.prepare(`INSERT INTO virtual_playtime_samples(collection_id,provider, appId, observationId, observedAt, minutes)
+      VALUES (atlas_collection(),'Steam',?,?,?,?) ON CONFLICT(collection_id,provider,appId,observationId) DO NOTHING`);
+    const ignore = db.prepare('INSERT OR IGNORE INTO steam_exclusions VALUES (atlas_collection(),?,?)');
     let added = 0,
       updated = 0,
       skipped = p.duplicates,
@@ -230,11 +278,9 @@ export function registerSteam(
       if (written && minutes != null) record.run(appId, p.observationId, p.observedAt, minutes);
     }
     const errors = p.invalid + failed.length;
-    db.prepare('UPDATE steam_settings SET free=?, lastSuccess=CASE WHEN ? THEN ? ELSE lastSuccess END').run(
-      Number(p.free),
-      Number(!errors && !p.incomplete && (p.sync || !settings().lastSuccess)),
-      now,
-    );
+    db.prepare(
+      'UPDATE steam_settings SET free=?, lastSuccess=CASE WHEN ? THEN ? ELSE lastSuccess END WHERE collection_id=atlas_collection()',
+    ).run(Number(p.free), Number(!errors && !p.incomplete && (p.sync || !settings().lastSuccess)), now);
     const message = [
       duplicates + ' duplicates ignored.',
       excluded + ' excluded.',
@@ -265,9 +311,15 @@ export function registerSteam(
     };
   });
 
-  app.get('/api/steam/progress', async () => ({ progress }));
-  app.get('/api/steam/settings', async () => ({ ...settings(), configured }));
-  app.put<{ Body: { steamId: string; free: boolean; hours: number } }>(
+  app.get('/api/steam/progress', async () => ({
+    progress: job().context === actor().contextId ? job().progress : null,
+  }));
+  app.get('/api/steam/settings', async () => ({
+    ...settings(),
+    configured: configured(),
+    linkEnabled: link.enabled,
+  }));
+  app.put<{ Body: { steamId: string; apiKey?: string; free: boolean; hours: number } }>(
     '/api/steam/settings',
     config,
     async ({ body }) => {
@@ -281,72 +333,118 @@ export function registerSteam(
         old.steamId !== body.steamId &&
         db
           .prepare(
-            "SELECT 1 FROM virtual_games WHERE provider='Steam' UNION ALL SELECT 1 FROM steam_exclusions LIMIT 1",
+            "SELECT 1 FROM my_virtual_games WHERE provider='Steam' UNION ALL SELECT 1 FROM my_steam_exclusions LIMIT 1",
           )
           .get()
       )
         throw new HttpError(409, 'This library is already linked to a different Steam account.');
-      busy = true;
+      const changed = body.steamId !== old.steamId;
+      const consume = changed ? link.authorize(body.steamId) : undefined;
+      if (
+        body.apiKey !== undefined &&
+        (typeof body.apiKey !== 'string' || !/^[0-9a-f]{32}$/i.test(body.apiKey))
+      )
+        throw new HttpError(400, 'Enter a valid personal Steam Web API key.');
+      if ((changed || !configured()) && !body.apiKey)
+        throw new HttpError(400, 'Enter your personal Steam Web API key.');
+      const provider = clientFor(body.steamId, body.apiKey);
+      job().preview = undefined;
+      job().context = actor().contextId;
+      job().busy = true;
       try {
         const result = await provider.library(body.steamId, body.free);
+        stillActive();
         if (!result.games.length && result.invalid)
           throw new HttpError(422, 'Steam returned no usable rows. Try again later.');
-        db.prepare('UPDATE steam_settings SET steamId=?,free=?,hours=?,nextRun=?').run(
-          body.steamId,
-          Number(body.free),
-          body.hours,
-          body.hours ? Date.now() + body.hours * 3600000 : null,
-        );
-        preview = undefined;
+        db.transaction(() => {
+          if (body.apiKey) credentials.save(actor().collectionId, body.steamId, body.apiKey);
+          db.prepare(
+            'UPDATE steam_settings SET steamId=?,free=?,hours=?,nextRun=? WHERE collection_id=atlas_collection()',
+          ).run(
+            body.steamId,
+            Number(body.free),
+            body.hours,
+            body.hours ? Date.now() + body.hours * 3600000 : null,
+          );
+        }).immediate();
+        consume?.();
+        job().preview = undefined;
         return { count: result.games.length };
       } finally {
-        busy = false;
+        job().busy = false;
       }
     },
   );
+  app.delete('/api/steam/key', async (_req, reply) => {
+    checkIdle();
+    db.transaction(() => {
+      db.prepare('DELETE FROM steam_credentials WHERE collection_id=?').run(stillActive().collectionId);
+      db.exec('UPDATE steam_settings SET hours=0,nextRun=NULL WHERE collection_id=atlas_collection()');
+    })();
+    job().preview = undefined;
+    return reply.status(204).send();
+  });
   app.post('/api/steam/pause', async () => {
     checkIdle();
-    db.exec('UPDATE steam_settings SET hours=0,nextRun=NULL');
+    db.exec('UPDATE steam_settings SET hours=0,nextRun=NULL WHERE collection_id=atlas_collection()');
     return { ok: true };
   });
   // Steam tools retain their own scope. The virtual shelf also needs the
   // other licensed copies counted by the all-store report.
   const library = (store: string | null) => ({
     ...settings(),
-    configured,
+    configured: configured(),
     igdb: !!igdb(),
     games: db
-      .prepare("SELECT * FROM virtual_games WHERE @store IS NULL OR provider=@store ORDER BY title,provider,appId")
+      .prepare(
+        'SELECT provider,appId,title,platform,format,minutes,imported,synced,metadata,progress,rating,notes,favorite FROM my_virtual_games WHERE @store IS NULL OR provider=@store ORDER BY title,provider,appId',
+      )
       .all({ store })
       .map((row) => {
         const g = row as { metadata: string | null };
         return { ...g, metadata: g.metadata ? JSON.parse(g.metadata) : null };
       }),
-    exclusions: db.prepare('SELECT * FROM steam_exclusions ORDER BY title').all(),
-    history: db.prepare('SELECT * FROM steam_history ORDER BY id DESC LIMIT 50').all(),
+    exclusions: db.prepare('SELECT appId,title FROM my_steam_exclusions ORDER BY title').all(),
+    history: db
+      .prepare(
+        'SELECT id,at,triggerType,added,updated,skipped,errors,message FROM my_steam_history ORDER BY id DESC LIMIT 50',
+      )
+      .all(),
   });
   app.get('/api/steam/library', async () => library('Steam'));
   app.get('/api/virtual/library', async () => library(null));
 
   app.post<{ Body: { free: boolean; sync: boolean } }>('/api/steam/preview', config, async ({ body }) => {
     checkIdle();
-    if (typeof body?.free !== 'boolean' || typeof body.sync !== 'boolean') throw new HttpError(400, 'Invalid options.');
-    busy = true;
+    if (typeof body?.free !== 'boolean' || typeof body.sync !== 'boolean')
+      throw new HttpError(400, 'Invalid options.');
+    job().context = actor().contextId;
+    job().busy = true;
     try {
-      const p = (preview = await prepare(body.free, body.sync));
+      job().preview = undefined;
+      const p = await prepare(body.free, body.sync);
+      job().preview = p;
       const { token, expires, games, invalid, duplicates, free, sync, warning } = p;
       return { token, expires, games: [...games.values()], invalid, duplicates, free, sync, warning };
     } catch (e) {
-      history(body.sync ? 'Sync' : 'Import', 0, 0, 0, 1, e instanceof HttpError ? e.message : 'Steam unavailable.');
+      history(
+        body.sync ? 'Sync' : 'Import',
+        0,
+        0,
+        0,
+        1,
+        e instanceof HttpError ? e.message : 'Steam unavailable.',
+      );
       throw e;
     } finally {
-      progress = null;
-      busy = false;
+      job().progress = null;
+      job().busy = false;
     }
   });
 
   app.delete<{ Params: { token: string } }>('/api/steam/preview/:token', async ({ params }) => {
-    if (preview?.token === params.token) preview = undefined;
+    if (job().context === actor().contextId && job().preview?.token === params.token)
+      job().preview = undefined;
     return { ok: true };
   });
 
@@ -355,6 +453,7 @@ export function registerSteam(
     if (!client || typeof query !== 'string' || !query.trim() || query.length > 180)
       throw new HttpError(400, 'Check title and IGDB connection.');
     const matches = await client.searchGames(query, 6, true);
+    stillActive();
     return matches.map((g) => ({
       igdbId: g.igdbId,
       title: g.title,
@@ -370,16 +469,17 @@ export function registerSteam(
     '/api/steam/games/:id/matches',
     config,
     async ({ params, body }) => {
-      const game = db.prepare("SELECT title FROM virtual_games WHERE provider='Steam' AND appId=?").get(params.id);
+      const game = db
+        .prepare("SELECT title FROM my_virtual_games WHERE provider='Steam' AND appId=?")
+        .get(params.id);
       if (!game) throw new HttpError(404, 'Virtual game not found.');
       const matches = await searchPC(body?.query);
       if (body.igdbId !== undefined) {
         const match = matches.find((m) => m.igdbId === body.igdbId);
         if (!match) throw new HttpError(409, 'Search again to confirm this match.');
-        db.prepare("UPDATE virtual_games SET metadata=? WHERE provider='Steam' AND appId=?").run(
-          JSON.stringify(match),
-          params.id,
-        );
+        db.prepare(
+          "UPDATE virtual_games SET metadata=? WHERE collection_id=atlas_collection() AND provider='Steam' AND appId=?",
+        ).run(JSON.stringify(match), params.id);
       }
       return matches;
     },
@@ -401,7 +501,7 @@ export function registerSteam(
   );
   function importSelection(p: Preview, selection: Selection) {
     const result = apply(p, selection);
-    preview = undefined;
+    job().preview = undefined;
     if (!result.failed.length) return result;
     // Keep only failed AppIDs and their original choices. A retry cannot replay successful writes.
     const token = randomUUID();
@@ -410,9 +510,19 @@ export function registerSteam(
       token,
       include: selection.include.filter((id) => games.has(id)),
       exclude: selection.exclude.filter((id) => games.has(id)),
-      matches: Object.fromEntries(Object.entries(selection.matches ?? {}).filter(([id]) => games.has(Number(id)))),
+      matches: Object.fromEntries(
+        Object.entries(selection.matches ?? {}).filter(([id]) => games.has(Number(id))),
+      ),
     };
-    preview = { ...p, token, games, retry, duplicates: 0, invalid: 0, incomplete: p.incomplete || !!p.invalid };
+    job().preview = {
+      ...p,
+      token,
+      games,
+      retry,
+      duplicates: 0,
+      invalid: 0,
+      incomplete: p.incomplete || !!p.invalid,
+    };
     return { ...result, retryToken: token };
   }
   app.post<{ Body: Selection }>('/api/steam/import', async ({ body }) => {
@@ -429,8 +539,10 @@ export function registerSteam(
   });
   app.delete<{ Params: { id: string } }>('/api/steam/exclusions/:id', async ({ params }) => {
     checkIdle();
-    db.prepare('DELETE FROM steam_exclusions WHERE appId=?').run(params.id);
-    preview = undefined;
+    db.prepare('DELETE FROM steam_exclusions WHERE collection_id=atlas_collection() AND appId=?').run(
+      params.id,
+    );
+    job().preview = undefined;
     return { ok: true };
   });
   app.patch<{
@@ -448,9 +560,15 @@ export function registerSteam(
       throw new HttpError(400, 'Invalid personal details.');
     const result = db
       .prepare(
-        "UPDATE virtual_games SET rating=?,progress=?,notes=?,favorite=COALESCE(?,favorite) WHERE provider='Steam' AND appId=?",
+        "UPDATE virtual_games SET rating=?,progress=?,notes=?,favorite=COALESCE(?,favorite) WHERE collection_id=atlas_collection() AND provider='Steam' AND appId=?",
       )
-      .run(body.rating, body.progress, body.notes, body.favorite == null ? null : Number(body.favorite), params.id);
+      .run(
+        body.rating,
+        body.progress,
+        body.notes,
+        body.favorite == null ? null : Number(body.favorite),
+        params.id,
+      );
     if (!result.changes) throw new HttpError(404, 'Virtual game not found.');
     return { ok: true };
   });
@@ -458,41 +576,75 @@ export function registerSteam(
     checkIdle();
     db.transaction(() => {
       db.prepare(
-        `INSERT OR IGNORE INTO steam_exclusions SELECT appId,title FROM virtual_games
+        `INSERT OR IGNORE INTO steam_exclusions SELECT collection_id,appId,title FROM my_virtual_games
         WHERE provider='Steam' AND appId=?`,
       ).run(params.id);
-      db.prepare("DELETE FROM virtual_games WHERE provider='Steam' AND appId=?").run(params.id);
+      db.prepare(
+        "DELETE FROM virtual_games WHERE collection_id=atlas_collection() AND provider='Steam' AND appId=?",
+      ).run(params.id);
     })();
-    preview = undefined;
+    job().preview = undefined;
     return { ok: true };
   });
 
   async function tick() {
-    if (closed || busy) return;
-    if (preview && preview.expires <= Date.now()) preview = undefined;
+    if (closed || job().busy) return;
+    const { preview } = job();
+    if (preview && preview.expires <= Date.now()) job().preview = undefined;
     const s = settings();
-    if (!s.hours || !s.nextRun || s.nextRun > Date.now() || preview) return;
-    busy = true;
+    if (!s.steamId || !s.hours || !s.nextRun || s.nextRun > Date.now() || job().preview) return;
+    job().context = actor().contextId;
+    job().busy = true;
     try {
-      db.prepare('UPDATE steam_settings SET nextRun=?').run(Date.now() + s.hours * 3600000);
+      db.prepare('UPDATE steam_settings SET nextRun=? WHERE collection_id=atlas_collection()').run(
+        Date.now() + s.hours * 3600000,
+      );
       const p = await prepare(!!s.free, true);
       if (closed) return;
       const include = [...p.games.values()].filter((g) => !g.owned && !g.excluded).map((g) => g.appId);
       apply(p, { token: p.token, include, exclude: [], matches: {} }, true);
     } catch (e) {
-      if (!closed) history('Scheduled', 0, 0, 0, 1, e instanceof HttpError ? e.message : 'Sync failed.');
+      if (!closed && actor().valid())
+        history('Scheduled', 0, 0, 0, 1, e instanceof HttpError ? e.message : 'Sync failed.');
     } finally {
-      progress = null;
-      busy = false;
+      job().progress = null;
+      job().busy = false;
+    }
+  }
+  let scanning = false;
+  async function dueCollections() {
+    if (scanning || options.validation || closed) return;
+    scanning = true;
+    try {
+      const active = db.prepare("SELECT 1 FROM users WHERE id=? AND status='active' AND updated_at=?");
+      const users = db
+        .prepare(
+          `SELECT u.id userId,u.role,c.id collectionId,u.updated_at stamp
+        FROM users u JOIN collections c ON c.owner_user_id=u.id JOIN steam_settings s ON s.collection_id=c.id
+        JOIN steam_credentials k ON k.collection_id=c.id
+        WHERE u.status='active' AND s.hours>0 AND s.nextRun<=?`,
+        )
+        .all(Date.now()) as {
+        userId: string;
+        collectionId: string;
+        role: 'admin' | 'member';
+        stamp: number;
+      }[];
+      for (const user of users) {
+        const valid = () => !closed && !!active.get(user.userId, user.stamp);
+        if (valid()) await actors.run({ ...user, valid, contextId: 'schedule' }, tick);
+      }
+    } finally {
+      scanning = false;
     }
   }
   const timer = setInterval(() => {
-    void tick().catch(() => app.log.warn('Steam sync failed'));
+    void dueCollections().catch(() => app.log.warn('Steam sync failed'));
   }, 60000);
   timer.unref();
   app.addHook('onClose', async () => {
     closed = true;
     clearInterval(timer);
-    preview = undefined;
+    jobs.clear();
   });
 }

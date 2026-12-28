@@ -10,13 +10,11 @@
 #
 # Before deploying:
 #   1. IMAGE defaults to the official image. Pin a version by setting the IMAGE
-#      variable in Portainer (e.g. ghcr.io/romlugas/games-collection:0.12.0).
+#      variable in Portainer using a tag that supports schema 13.
 #      The package is private: run `docker login ghcr.io` on the NAS first
 #      (README -> section 7).
-#   2. Create the data folder on the NAS (File Station or SSH) and make it
-#      writable by PUID:PGID, e.g.:
-#         sudo mkdir -p /volume1/docker/games-collection/data
-#         sudo chown -R 1026:100 /volume1/docker/games-collection
+#   2. Prepare and activate a private schema 13 volume using the offline CLI.
+#      See docs/proposals/atlas-v20.0/recette.md. Give PUID:PGID write access.
 #   3. In Portainer, add these environment variables (all optional):
 #         RAWG_API_KEY   your RAWG key (secret: never put it in this file)
 #         IGDB_CLIENT_ID      Twitch Client ID for IGDB images (README -> IGDB images)
@@ -24,7 +22,7 @@
 #         PUID / PGID    NAS user and group (Synology admin is usually 1026 / 100)
 #         HOST_PORT      port of the web UI (default 8080)
 #         TZ             e.g. Europe/Paris
-#         APP_PASSWORD   login password (secret: never put it in this file)
+#         ATLAS_PUBLIC_ORIGIN   e.g. https://atlas.example.org
 #         UPDATE_CHECK   false to disable the update check (default true)
 #         UPDATE_CHECK_TOKEN  GitHub token for it (secret; README -> Update check)
 #         OCR_URL        empty = photo import off
@@ -46,14 +44,13 @@ services:
       TZ: ${TZ:-UTC}
       # Empty or unset = metadata/cover lookup disabled; manual entry still works.
       RAWG_API_KEY: ${RAWG_API_KEY:-}
-      # Optional Steam Web API credential, server only.
-      STEAM_API_KEY: ${STEAM_API_KEY:-}
+      # Exact public HTTPS origin used to verify personal Steam accounts.
+      ATLAS_PUBLIC_ORIGIN: ${ATLAS_PUBLIC_ORIGIN:-}
+      ATLAS_VALIDATION: "${ATLAS_VALIDATION:-0}"
       # Optional IGDB images (README -> IGDB images). Used only when both are set;
       # credentials saved in the app's Settings win. The secret is a secret.
       IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
       IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
-      # Empty or unset = no login. Set it before exposing the app outside the LAN.
-      APP_PASSWORD: ${APP_PASSWORD:-}
       # true only behind a reverse proxy that sends X-Forwarded-For (see README).
       TRUST_PROXY: ${TRUST_PROXY:-false}
       # Once per 24 h the app checks GitHub Releases for a newer version. false = off.
@@ -65,7 +62,7 @@ services:
       OCR_URL: ${OCR_URL-http://ocr:8000}
     volumes:
       # games.db + covers/ live here.
-      - ${DATA_PATH:-/volume1/docker/games-collection/data}:/data
+      - ${DATA_PATH:-/volume1/docker/games-collection/data-v20}:/data
     networks:
       - default
       - ocr-net

@@ -135,10 +135,16 @@ export interface RawgGamePreview {
   coverUrl: string | null;
 }
 
-export interface Session {
-  authRequired: boolean;
-  authenticated: boolean;
+export interface Identity {
+  protocol: 20;
+  authenticated: true;
+  user: { id: string; name: string; role: 'member' | 'admin' };
+  collectionId: string;
+  contextId: string;
+  csrfToken: string;
+  validation: boolean;
 }
+export type Session = Identity | {protocol:20; authenticated:false};
 
 export interface Health {
   ok: boolean;

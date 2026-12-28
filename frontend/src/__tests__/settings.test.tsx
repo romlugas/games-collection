@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bindIdentity } from '../identity';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SettingsPage } from '../components/Settings';
 import { Shell } from '../components/Shell';
@@ -21,7 +22,7 @@ function api(replies: Partial<Record<'GET' | 'PUT' | 'DELETE', Reply>>) {
     return new Response(JSON.stringify(r.body), { status: r.status ?? 200 });
   });
   // The page also holds the IGDB and Steam cards. Their reads stay pending here, so `fetch` counts RAWG calls only.
-  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === '/api/settings/igdb' || url === '/api/steam/settings' ? new Promise<Response>(() => {}) : fetch(url, init)));
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === '/api/admin/users' || url === '/api/settings/igdb' || url === '/api/steam/settings' ? new Promise<Response>(() => {}) : fetch(url, init)));
   return fetch;
 }
 
@@ -36,7 +37,9 @@ const removeButton = () => screen.queryByRole('button', { name: 'Remove saved ke
 const type = (value: string) => fireEvent.change(field(), { target: { value } });
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save key' }));
 
+beforeEach(()=>bindIdentity({protocol:20,authenticated:true,user:{id:'owner',name:'Alex',role:'admin'},collectionId:'demo',contextId:'sample',csrfToken:'test',validation:false}));
 afterEach(() => {
+  bindIdentity();
   cleanup();
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -78,13 +81,13 @@ describe('Settings: appearance (ROM-143)', () => {
     expect(compact.checked).toBe(true);
     expect(document.querySelector('.sidebar .ss-compact')).not.toBeNull();
     expect(document.querySelector('.bottom-nav.compact')).not.toBeNull();
-    expect(localStorage.getItem('gc.sidebar')).toBe('compact');
+    expect(localStorage.getItem('atlas.demo.gc.sidebar')).toBe('compact');
     fireEvent.click(halo);
     expect(halo.checked).toBe(true);
     expect(document.querySelector('.sidebar .ss-dock.ss-vertical')).not.toBeNull();
     expect(document.querySelector('.bottom-nav.halo')).not.toBeNull();
     expect(document.querySelectorAll('.halo i')).toHaveLength(2);
-    expect(localStorage.getItem('gc.sidebar')).toBe('halo');
+    expect(localStorage.getItem('atlas.demo.gc.sidebar')).toBe('halo');
     expect(field().value).toBe('unsaved draft');
     expect(onNavigate).not.toHaveBeenCalled();
   });
@@ -219,4 +222,15 @@ describe('Settings: navigation (ROM-143)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Signing out…' }));
     expect(onSignOut).not.toHaveBeenCalled();
   });
+});
+
+it('keeps global services and administrative queries out of member settings',async()=>{
+  bindIdentity({...{protocol:20,authenticated:true,user:{id:'owner',name:'Alex',role:'admin'},collectionId:'demo',contextId:'sample',csrfToken:'test',validation:false},protocol:20,authenticated:true,user:{name:'Bea',id:'b',role:'member'}});
+  const fetch=vi.fn(()=>new Promise<Response>(()=>{}));
+  vi.stubGlobal('fetch',fetch);
+  render(settings());
+  expect(screen.getByText('My account')).toBeTruthy();
+  expect(screen.queryByText('Manage users')).toBeNull();
+  expect(screen.queryByText('Server services')).toBeNull();
+  expect(fetch.mock.calls.map(args=>(args as unknown[])[0])).toEqual(['/api/steam/settings']);
 });

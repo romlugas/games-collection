@@ -2,7 +2,7 @@ import { Button } from '@shradsoft/ui';
 import { AppMark, AtlasWordmark } from './Brand';
 import { Publisher } from './Publisher';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ApiError, login } from '../api';
+import { ApiError, login, request } from '../api';
 import { Icon } from '../icons';
 import type { ThemeMode } from '../theme';
 import { Banner } from './States';
@@ -24,7 +24,6 @@ const DEFAULT_WAIT = 60;
 
 type Problem = 'wrong' | 'limited' | 'offline' | 'failed' | null;
 
-/** Sign-in screen (ADR-5): one password, no user name. */
 export function Login({
   notice,
   theme,
@@ -36,6 +35,11 @@ export function Login({
   onCycleTheme: () => void;
   onSignedIn: () => void;
 }) {
+  const [mode, setMode] = useState<'login' | 'invite' | 'recover'>('login');
+  const [name, setName] = useState('');
+  const [code, setCode] = useState('');
+  const [backup, setBackup] = useState('');
+  const [issued, setIssued] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -75,14 +79,29 @@ export function Login({
     setBusy(true);
     setProblem(null);
     try {
-      await login(password);
+      if (mode !== 'login') {
+        const result = await request<{ backup: string }>(
+          mode === 'invite' ? '/api/invitations/accept' : '/api/recovery/complete',
+          {
+            method: 'POST',
+            body: JSON.stringify({ login: name, code: code.trim(), backup: backup.trim(), password }),
+          },
+        );
+        setIssued(result.backup);
+        setPassword('');
+        setCode('');
+        setBackup('');
+        setBusy(false);
+        return;
+      }
+      await login(name, password);
       onSignedIn();
       return;
     } catch (err) {
       const status = err instanceof ApiError ? err.status : -1;
       if (status === 401) {
         setProblem('wrong');
-        setDetail('Wrong password. Try again.');
+        setDetail('Invalid username or password.');
       } else if (status === 429) {
         setProblem('limited');
         const seconds = err instanceof ApiError && err.retryAfter ? err.retryAfter : DEFAULT_WAIT;
@@ -92,7 +111,7 @@ export function Login({
         setProblem('offline');
       } else {
         setProblem('failed');
-        setDetail('Sign-in failed. Please try again.');
+        setDetail(err instanceof ApiError ? err.message : 'Please try again.');
       }
     }
     setBusy(false);
@@ -105,9 +124,17 @@ export function Login({
 
   const fieldError = problem === 'wrong' ? detail : '';
   const bannerText =
-    problem === 'limited' ? 'Too many attempts. Try again shortly.' : problem === 'offline' ? 'Can’t reach the server. Check that the container is running on the NAS, then try again.' : '';
+    problem === 'limited'
+      ? 'Too many attempts. Try again shortly.'
+      : problem === 'offline'
+        ? 'Can’t reach the server. Check that the container is running on the NAS, then try again.'
+        : '';
   const note = notice && !problem && !busy ? NOTICES[notice] : null;
-  const announce = busy ? 'Signing in…' : problem === 'failed' ? detail : fieldError || bannerText || note?.text || '';
+  const announce = busy
+    ? 'Signing in…'
+    : problem === 'failed'
+      ? detail
+      : fieldError || bannerText || note?.text || '';
 
   return (
     <div className="login">
@@ -130,14 +157,33 @@ export function Login({
         <section className="login-card" aria-labelledby="login-h">
           <div>
             <h1 className="login-h" id="login-h">
-              Sign in
+              {issued
+                ? 'Save your backup code'
+                : mode === 'login'
+                  ? 'Sign in'
+                  : mode === 'invite'
+                    ? 'Join Atlas'
+                    : 'Reset password'}
             </h1>
-            <p className="login-sub">Enter the password for this collection.</p>
+            <p className="login-sub">
+              {issued
+                ? 'Keep this code somewhere private. You’ll need it to recover your account.'
+                : mode === 'login'
+                  ? 'Open your personal collection.'
+                  : mode === 'invite'
+                    ? 'Enter your invitation and choose a username.'
+                    : 'Use the recovery code from your administrator and your backup code.'}
+            </p>
           </div>
-          {problem === 'failed' && <Banner icon="alert" warn className="login-banner">{detail}</Banner>}
+          {problem === 'failed' && (
+            <Banner icon="alert" warn className="login-banner">
+              {detail}
+            </Banner>
+          )}
           {problem === 'limited' && (
             <Banner icon="clock" warn className="login-banner">
-              <b>Too many attempts.</b> Try again in <span className="tnum">{wait > 0 ? `${wait} s` : 'a moment'}</span>.
+              <b>Too many attempts.</b> Try again in{' '}
+              <span className="tnum">{wait > 0 ? `${wait} s` : 'a moment'}</span>.
             </Banner>
           )}
           {problem === 'offline' && (
@@ -154,64 +200,154 @@ export function Login({
           <div className="sr-only" role="alert">
             {announce}
           </div>
-          <form className="login-form" onSubmit={(e) => void submit(e)} aria-busy={busy} noValidate>
-            <div className="field">
-              <label htmlFor="login-pw">Password</label>
-              <div className="pw">
-                <Icon name="lock" />
-                <input
-                  ref={input}
-                  className="input"
-                  id="login-pw"
-                  name="password"
-                  type={show ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  spellCheck={false}
-                  autoCapitalize="off"
-                  autoFocus
-                  value={password}
-                  readOnly={busy}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (problem === 'wrong' || problem === 'failed') setProblem(null);
-                  }}
-                  aria-invalid={fieldError ? true : undefined}
-                  aria-describedby={fieldError ? 'login-err' : undefined}
-                />
-                <button
-                  type="button"
-                  className="icon-btn pw-toggle"
-                  disabled={busy}
-                  aria-controls="login-pw"
-                  aria-label={show ? 'Hide password' : 'Show password'}
-                  onClick={() => setShow((s) => !s)}
-                >
-                  <Icon name={show ? 'eye-off' : 'eye'} />
-                </button>
-              </div>
-              <p className="field-error" id="login-err">
-                {fieldError && (
-                  <>
-                    <Icon name="alert" className="icon-sm" />
-                    <span>{fieldError}</span>
-                  </>
-                )}
-              </p>
+          {issued ? (
+            <div className="account-stack">
+              <code className="account-code">{issued}</code>
+              <Button
+                onClick={() => {
+                  setIssued('');
+                  setMode('login');
+                }}
+              >
+                I saved my code
+              </Button>
             </div>
-            <Button type="submit" loading={busy} aria-disabled={locked} className="login-submit"
-              icon={problem === 'offline' || problem === 'failed' ? 'refresh' : undefined}>
-              {busy ? 'Signing in…' : locked ? (
-                <span>Try again in <span className="tnum">{mmss(wait)}</span></span>
-              ) : problem === 'offline' || problem === 'failed' ? 'Try again' : (
-                <>Sign in <Icon name="arrow-right" /></>
-              )}
-            </Button>
-          </form>
-          <details className="login-hint">
-            <summary><Icon name="info" className="icon-sm" />Forgot the password?<Icon name="chevron-down" className="icon-sm" /></summary>
-            <p>Ask the NAS owner to check <code>APP_PASSWORD</code> in the container settings. You can’t reset it here.</p>
-          </details>
+          ) : (
+            <>
+              <form className="login-form" onSubmit={(e) => void submit(e)} aria-busy={busy} noValidate>
+                {mode !== 'login' && (
+                  <label className="field">
+                    {mode === 'invite' ? 'Invitation code' : 'Recovery code'}
+                    <input
+                      className="input"
+                      autoComplete="off"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                      required
+                    />
+                  </label>
+                )}
+                {mode === 'recover' ? (
+                  <label className="field">
+                    Backup code
+                    <input
+                      className="input"
+                      autoComplete="off"
+                      value={backup}
+                      onChange={(e) => setBackup(e.target.value)}
+                      required
+                    />
+                  </label>
+                ) : (
+                  <label className="field">
+                    Username
+                    <input
+                      className="input"
+                      autoFocus
+                      autoComplete="username"
+                      name="username"
+                      readOnly={busy}
+                      autoCapitalize="off"
+                      spellCheck={false}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                    />
+                  </label>
+                )}
+                <div className="field">
+                  <label htmlFor="login-pw">{mode === 'login' ? 'Password' : 'New password'}</label>
+                  <div className="pw">
+                    <Icon name="lock" />
+                    <input
+                      ref={input}
+                      className="input"
+                      id="login-pw"
+                      name="password"
+                      type={show ? 'text' : 'password'}
+                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                      required
+                      spellCheck={false}
+                      autoCapitalize="off"
+                      value={password}
+                      readOnly={busy}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (problem === 'wrong' || problem === 'failed') setProblem(null);
+                      }}
+                      aria-invalid={fieldError ? true : undefined}
+                      aria-describedby={fieldError ? 'login-err' : undefined}
+                    />
+                    <button
+                      type="button"
+                      className="icon-btn pw-toggle"
+                      disabled={busy}
+                      aria-controls="login-pw"
+                      aria-label={show ? 'Hide password' : 'Show password'}
+                      onClick={() => setShow((s) => !s)}
+                    >
+                      <Icon name={show ? 'eye-off' : 'eye'} />
+                    </button>
+                  </div>
+                  <p className="field-error" id="login-err">
+                    {fieldError && (
+                      <>
+                        <Icon name="alert" className="icon-sm" />
+                        <span>{fieldError}</span>
+                      </>
+                    )}
+                  </p>
+                </div>
+                <Button
+                  type="submit"
+                  loading={busy}
+                  aria-disabled={locked}
+                  className="login-submit"
+                  icon={problem === 'offline' || problem === 'failed' ? 'refresh' : undefined}
+                >
+                  {busy ? (
+                    'Please wait…'
+                  ) : locked ? (
+                    <span>
+                      Try again in <span className="tnum">{mmss(wait)}</span>
+                    </span>
+                  ) : problem === 'offline' || problem === 'failed' ? (
+                    'Try again'
+                  ) : (
+                    <>
+                      {mode === 'login' ? 'Sign in' : mode === 'invite' ? 'Create account' : 'Reset password'}{' '}
+                      <Icon name="arrow-right" />
+                    </>
+                  )}
+                </Button>
+              </form>
+              <div className="login-options">
+                {(['login', 'invite', 'recover'] as const)
+                  .filter((m) => m !== mode)
+                  .map((m) => (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      key={m}
+                      onClick={() => {
+                        setMode(m);
+                        setPassword('');
+                        setShow(false);
+                        setProblem(null);
+                        setCode('');
+                        setBackup('');
+                      }}
+                    >
+                      {m === 'login'
+                        ? 'Back to sign in'
+                        : m === 'invite'
+                          ? 'Use invitation'
+                          : 'Recover account'}
+                    </button>
+                  ))}
+              </div>
+            </>
+          )}
         </section>
       </main>
       <Publisher />
@@ -220,22 +356,54 @@ export function Login({
 }
 
 /** Session check only. Never delay a ready collection for branding. */
-export function BootScreen({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+export function BootScreen({
+  failed,
+  onRetry,
+  reason,
+}: {
+  reason?: 'blocked' | 'upgrade';
+  failed: boolean;
+  onRetry: () => void;
+}) {
   return (
     <div className="login boot">
       <main className="boot-main">
-        <div className="boot-emblem"><AppMark size={84} /></div>
-        <h1><AtlasWordmark height={28} /></h1>
+        <div className="boot-emblem">
+          <AppMark size={84} />
+        </div>
+        <h1>
+          <AtlasWordmark height={28} />
+        </h1>
         {failed ? (
           <section className="boot-error">
             <div role="alert">
-              <h2>Can’t reach the server</h2>
-              <p>Check your connection and make sure the container is running on the NAS.</p>
+              <h2>
+                {reason === 'blocked'
+                  ? 'Device storage locked'
+                  : reason === 'upgrade'
+                    ? 'Update Atlas'
+                    : 'Can’t reach the server'}
+              </h2>
+              <p>
+                {reason === 'blocked'
+                  ? 'Close older tabs, allow site storage and retry. If needed, clear Atlas site data.'
+                  : reason === 'upgrade'
+                    ? 'Reload Atlas to use the current server version.'
+                    : 'Check your connection and make sure the container is running on the NAS.'}
+              </p>
             </div>
-            <Button icon="refresh" onClick={onRetry} autoFocus>Try again</Button>
+            <Button
+              icon="refresh"
+              onClick={reason === 'upgrade' ? () => location.reload() : onRetry}
+              autoFocus
+            >
+              Try again
+            </Button>
           </section>
         ) : (
-          <p role="status" className="boot-status">Checking your session…</p>
+          <p role="status" className="boot-status">
+            Checking your session…
+          </p>
         )}
       </main>
       <Publisher />

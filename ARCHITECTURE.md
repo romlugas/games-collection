@@ -1,5 +1,10 @@
 # Atlas — Architecture & Task Breakdown
 
+> **v20 development**. For accounts, Steam ownership, media, offline access and startup,
+> the [v20 access model](docs/proposals/atlas-v20.0/conception.md) and
+> [validation guide](docs/proposals/atlas-v20.0/recette.md) supersede earlier single-user decisions below.
+> A personal Steam Web API key belongs to one collection. Legacy server credentials are ignored.
+
 Self-hosted video game collection manager running on a Synology NAS (DSM 7, Container Manager) via Docker Compose. Runs on x86_64 and ARM64.
 
 ## Stack

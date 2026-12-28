@@ -3,6 +3,11 @@
 .env.*
 !.env.example
 data/
+data-v20/
+qa/
+**/steam-vault.key
+**/rawg-key
+**/igdb-credentials
 *.db
 *.db-*
 

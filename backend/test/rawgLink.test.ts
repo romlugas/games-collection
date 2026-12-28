@@ -92,7 +92,7 @@ describe('RAWG preview and link', () => {
       description: 'Los Santos.', coverSource: 'rawg', platform: 'PS5', status: 'owned', progress: 'playing', rating: 9,
       notes: 'mine', createdAt: g.createdAt,
     });
-    expect(res.json().coverUrl).toMatch(/^\/covers\//);
+    expect(res.json().coverUrl).toMatch(/^\/media\/test-context\//);
   });
 
   it('keepTitle true keeps the title, false replaces it', async () => {
@@ -104,7 +104,7 @@ describe('RAWG preview and link', () => {
   it('relink with a failed cover download removes the old RAWG cover, link still saved', async () => {
     meta.games.set(2, { ...gta, rawgId: 2, title: 'Second' });
     const g = await createGame(ctx.app, { title: 'G', platform: 'PC', status: 'owned', rawgId: 3498 });
-    expect(g.coverUrl).toMatch(/^\/covers\//);
+    expect(g.coverUrl).toMatch(/^\/media\/test-context\//);
     failImages = true;
     const res = await link(g.id, { rawgId: 2 });
     expect(res.statusCode).toBe(200);

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { bindIdentity } from '../identity';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Statistics } from '../components/Statistics';
@@ -8,6 +9,7 @@ import { game, consoleFx } from './helpers';
 
 const noop = () => {};
 afterEach(() => {
+  bindIdentity();
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -65,6 +67,7 @@ it('distinguishes console units, game counts, missing prices and zero in table a
 
 it('masks both secret drafts again when the tab loses visibility', () => {
   vi.stubGlobal('fetch', () => new Promise(()=>{}));
+  bindIdentity({protocol:20,authenticated:true,user:{id:'owner',name:'Alex',role:'admin'},collectionId:'demo',contextId:'sample',csrfToken:'test',validation:false});
   render(<SettingsPage theme="system" motion="full" onTheme={noop} onMotion={noop}
     onRawgChange={noop} igdbEnabled={false} onIgdbChange={noop}
     library={{ready:true,games:[],consoles:[],onGame:noop,onConsole:noop,onDone:noop}} />);

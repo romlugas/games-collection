@@ -1,10 +1,14 @@
 # games-collection backend
 
+> **v20 development**. See the [operator guide](../docs/proposals/atlas-v20.0/recette.md).
+> A missing, old or unapproved data directory stops startup with exit code 78.
+> Use a new validation candidate on an isolated volume for rehearsal.
+
 Fastify + TypeScript API backed by SQLite (`better-sqlite3`). Implements the v1 API contract in
 [`../ARCHITECTURE.md`](../ARCHITECTURE.md), caches RAWG covers locally and serves the built SPA.
 
-Requires Node.js 22+. `better-sqlite3` ships prebuilt binaries for linux amd64/arm64 (glibc and musl),
-so no compiler toolchain is needed in the image.
+Requires Node.js 22+, the native build toolchain for `better-sqlite3` and the
+OpenSSL CLI for the disposable HTTPS test certificate.
 
 ## Scripts
 
@@ -13,18 +17,26 @@ so no compiler toolchain is needed in the image.
 | `npm run dev` | Run `src/server.ts` with `tsx watch` (auto-reload) |
 | `npm run build` | Compile TypeScript to `dist/` |
 | `npm start` | Run the compiled server (`node dist/server.js`) |
-| `npm test` | Run the Vitest suite (in-memory DB, RAWG mocked, no network) |
+| `npm test` | Run Vitest using disposable SQLite stores, mocked services and loopback TLS |
+| `npm run test:maintenance` | Build and test both entry points on six temporary legacy configurations |
+| `npm run maintenance -- --help` | Show offline operations. Includes inspect, verify, migrate, init, activate and recover |
 | `npm run typecheck` | Type-check sources and tests |
 
-For local dev, point the data dir somewhere writable, e.g. `DATA_DIR=../data npm run dev`.
+Use `npm test` for the HTTP API. The CLI has no default data path.
+Use only stopped test copies. Migration requires an existing inventory, an independent
+new destination and a local terminal for masked credential entry. Schema 13 is explicit
+and never runs from the legacy migrator. Activation requires the schema 13 inspection manifest. Local recovery is for the administrator.
 
 ## Environment variables
 
 | Var | Default | Purpose |
 |---|---|---|
 | `PORT` | `8080` | HTTP port |
+| `ATLAS_PUBLIC_ORIGIN` | unset | Public HTTPS origin for Steam verification |
+| `ATLAS_DEVELOP_SHA` | unset | Set by the preview image build to isolate its session cookie |
+| `ATLAS_VALIDATION` | 0 | Set to 1 only for restricted validation |
 | `HOST` | `0.0.0.0` | Bind address |
-| `DATA_DIR` | `/data` | Holds `games.db` and `covers/`; created if missing |
+| `DATA_DIR` | `/data` | Server data directory. Missing storage blocks startup |
 | `STATIC_DIR` | `../frontend/dist` (relative to the backend) | Built SPA; if `index.html` is missing the server runs API-only |
 | `RAWG_API_KEY` | (none) | Enables `/api/metadata/*` and metadata fill. Without it those return `503` and everything else works |
 | `LOG_LEVEL` | `info` | Pino log level (`debug`, `info`, `warn`, …) |
@@ -34,9 +46,9 @@ The RAWG key is only used for outbound requests from the server. It is never log
 
 ## Behaviour notes
 
-- **Migrations**: versioned via SQLite `PRAGMA user_version`, applied automatically at startup (`src/db.ts`).
+- **Migrations**: versioned via SQLite `PRAGMA user_version`. Only in-memory tests migrate automatically.
   Add new migrations by appending to the list; never edit existing ones.
-- **Routing**: `/api/*` is the REST API (unknown routes give a JSON 404), `/covers/*` serves cached covers, and any
+- **Routing**: `/api/*` is the REST API (unknown routes give a JSON 404), `/media/:context/:name` serves authenticated collection images, and any
   other `GET` serves files from `STATIC_DIR`, falling back to `index.html` for client-side routes.
 - **Errors**: always `{ "error": "message" }`. 400 for validation (status enum, rating 1–10 integer, `YYYY-MM-DD`
   dates, unknown sort/order), 404 for unknown games, 503 when metadata is disabled, 502 when RAWG fails.

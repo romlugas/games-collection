@@ -10,7 +10,7 @@ services:
     image: games-collection:local
     container_name: games-collection
     restart: unless-stopped
-    # Run as your NAS user so files in ./data are owned by you (see README → PUID/PGID).
+    # Run as your NAS user so files in ./data-v20 are owned by you (see README → PUID/PGID).
     user: "${PUID:-1026}:${PGID:-100}"
     ports:
       - "${HOST_PORT:-8080}:8080"
@@ -19,14 +19,13 @@ services:
     environment:
       PORT: "8080"
       DATA_DIR: /data
-      # Optional Steam Web API credential, server only.
-      STEAM_API_KEY: ${STEAM_API_KEY:-}
+      # Exact public HTTPS origin used to verify personal Steam accounts.
+      ATLAS_PUBLIC_ORIGIN: ${ATLAS_PUBLIC_ORIGIN:-}
+      ATLAS_VALIDATION: "${ATLAS_VALIDATION:-0}"
       # Optional IGDB images (README -> IGDB images). Used only when both are set;
       # credentials saved in the app's Settings win. The secret is a secret.
       IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
       IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
-      # Empty or unset = no login. Set it before exposing the app outside the LAN.
-      APP_PASSWORD: ${APP_PASSWORD:-}
       # true only behind a reverse proxy that sends X-Forwarded-For (see README).
       TRUST_PROXY: ${TRUST_PROXY:-false}
       # Once per 24 h the app checks GitHub Releases for a newer version. false = off.
@@ -38,7 +37,7 @@ services:
       OCR_URL: ${OCR_URL-http://ocr:8000}
     volumes:
       # games.db + covers/ live here. Create the folder before first start.
-      - ./data:/data
+      - ${DATA_PATH:-./data-v20}:/data
     networks:
       - default
       - ocr-net

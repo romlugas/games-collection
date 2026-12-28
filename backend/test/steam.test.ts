@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildApp } from '../src/app.js';
+import { testApp as buildApp } from './helpers.js';
 import { migrate, openDatabase } from '../src/db.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { setup, PNG_1PX, createGame, type TestContext } from './helpers.js';
@@ -57,7 +57,7 @@ it('records the actual read time, ignores missing times and rolls back a failed 
   expect(samples()).toEqual([]);
   expect((await post('import', selection)).statusCode).toBe(200);
   expect((await post('import', selection)).statusCode).toBe(409);
-  expect(samples()).toEqual([{ provider: 'Steam', appId: 1, minutes: 90, observedAt, observationId: expect.any(String) }]);
+  expect(samples()).toEqual([{ collection_id: 'test', provider: 'Steam', appId: 1, minutes: 90, observedAt, observationId: expect.any(String) }]);
   provider.library.mockResolvedValueOnce({ games: [{ ...game, minutes: 190 }], invalid: 0, duplicates: 0 });
   ctx.db.exec("CREATE TRIGGER broken BEFORE INSERT ON virtual_playtime_samples BEGIN SELECT RAISE(ABORT,'fail'); END");
   const sync = { token: (await preview(true)).token, include: [], exclude: [] };
@@ -102,7 +102,7 @@ it('distinguishes confirmed empty libraries from private profiles', async () => 
   expect((await client.library(steamId, false)).games).toEqual([]);
 });
 it('gates Steam data behind the app login', async () => {
-  ctx = await setup({ appPassword: 'password', steam: { key: 'secret' } });
+  ctx = await setup({ appPassword: 'password' });
   for (const url of ['/api/steam/settings', '/api/steam/library', '/api/virtual/library', '/api/virtual/stats'])
     expect((await ctx.app.inject(url)).statusCode).toBe(401);
 });
@@ -220,7 +220,7 @@ it('preserves independent statistics for identical IDs across syncs, physical ed
     expect((await post('import', { token: sync, include: [], exclude: [] })).statusCode).toBe(200);
     expect((await ctx.app.inject('/api/games')).json()).toEqual(reference);
   }
-  ctx.db.prepare("INSERT INTO virtual_games(provider,appId,title,minutes,imported,synced) VALUES('Other',1,?,999,?,?)")
+  ctx.db.prepare("INSERT INTO virtual_games(collection_id,provider,appId,title,minutes,imported,synced) VALUES('test','Other',1,?,999,?,?)")
     .run(game.title, first, first);
   expect((await library()).games).toHaveLength(3);
   expect((await stats(ctx.app, '/api/virtual/library')).games).toHaveLength(4);
@@ -242,7 +242,7 @@ it('preserves independent statistics for identical IDs across syncs, physical ed
 
   const file = join(ctx.dataDir, 'restart.db');
   await ctx.db.backup(file);
-  const db = openDatabase(file);
+  const db = new Database(file);
   const restarted = await buildApp({ db, dataDir: ctx.dataDir });
   try {
     expect(await stats(restarted)).toEqual(steam);
@@ -291,8 +291,8 @@ it('scopes stats by provider and appId, including fresh imports, edits and syncs
   const { token } = await preview();
   expect((await stats()).totals).toEqual({ owned: 0, known: 0, minutes: null, unplayed: 0, completed: 0 });
   await post('import', { token, include: [1], exclude: [2] });
-  ctx.db.prepare(`INSERT INTO virtual_games(provider, appId, title, minutes, imported, synced, metadata, progress)
-    VALUES('Test Store',1,'Summit',0,1,1,?, 'replaying')`).run(JSON.stringify({ cover: '/test.png' }));
+  ctx.db.prepare(`INSERT INTO virtual_games(collection_id,provider, appId, title, minutes, imported, synced, metadata, progress)
+    VALUES('test','Test Store',1,'Summit',0,1,1,?, 'replaying')`).run(JSON.stringify({ cover: '/test.png' }));
   expect(await stats()).toMatchObject({
     stores: ['Steam', 'Test Store'],
     totals: { owned: 2, known: 2, minutes: 90, unplayed: 1, completed: 1 },
@@ -417,8 +417,8 @@ it('isolates personal ratings, record holders and genre totals by store after ed
   await start([game, { ...game, appId: 2, title: 'Aurora' }, { ...game, appId: 3 }]);
   const physical = await createGame(ctx.app, { title: game.title, platform: 'PC', status: 'owned', rating: 10 });
   await post('import', { token: (await preview()).token, include: [1, 2, 3], exclude: [] });
-  ctx.db.prepare(`INSERT INTO virtual_games(provider,appId,title,minutes,imported,synced,metadata,rating)
-    VALUES ('Other',1,'Summit',8000,1,1,?,9)`).run(JSON.stringify({ genres: ['Other genre'] }));
+  ctx.db.prepare(`INSERT INTO virtual_games(collection_id,provider,appId,title,minutes,imported,synced,metadata,rating)
+    VALUES ('test','Other',1,'Summit',8000,1,1,?,9)`).run(JSON.stringify({ genres: ['Other genre'] }));
   const steamStats = async () => (await ctx.app.inject('/api/virtual/stats?store=Steam')).json();
   const rate = async (id: number, rating: number) => {
     const reply = await ctx.app.inject({
@@ -519,9 +519,9 @@ it('attributes deltas to the ending reading, skips baselines and corrections and
     method: 'PATCH', url: '/api/games/' + physical.id, payload: { playthrough: { minutes: 9000 } },
   });
   expect(updated.statusCode).toBe(200);
-  ctx.db.exec(`INSERT INTO virtual_games(provider,appId,title,imported,synced) VALUES
-    ('Steam',1,'Summit',1,1),('Other',1,'Summit',1,1),('Steam',2,'Aurora',1,1)`);
-  const add = ctx.db.prepare('INSERT OR IGNORE INTO virtual_playtime_samples VALUES (?,?,?,?,?)');
+  ctx.db.exec(`INSERT INTO virtual_games(collection_id,provider,appId,title,imported,synced) VALUES
+    ('test','Steam',1,'Summit',1,1),('test','Other',1,'Summit',1,1),('test','Steam',2,'Aurora',1,1)`);
+  const add = ctx.db.prepare('INSERT OR IGNORE INTO virtual_playtime_samples VALUES (\'test\',?,?,?,?,?)');
   for (const [i, minutes] of [120,165,165,30,50].entries()) {
     const at = jan + (i === 0 ? -3 : i - 1) * day;
     for (let retry = 0; retry < 2; retry++) add.run('Steam', 1, 'read-' + i, at, minutes);
@@ -714,9 +714,10 @@ it('keeps preferences, exclusions and copies across restart without a Steam key'
   const file = join(ctx.dataDir, 'restart.sqlite');
   await ctx.db.backup(file);
   await ctx.app.close();
-  const db = openDatabase(file);
+  const db = new Database(file);
   try {
-    const app = await buildApp({ db, dataDir: ctx.dataDir, steam: { key: '' } });
+    db.exec('DELETE FROM steam_credentials');
+    const app = await buildApp({ db, dataDir: ctx.dataDir });
     try {
       expect(db.prepare('SELECT * FROM virtual_playtime_samples').all()).toEqual(samples());
       expect((await app.inject('/api/steam/library')).json()).toMatchObject({
@@ -796,7 +797,8 @@ it('does not save unusable settings or advance last success on invalid Steam row
   ctx = await setup({ steam: { provider } });
   const save = () => ctx.app.inject({ method: 'PUT', url: '/api/steam/settings', payload: settings });
   expect((await save()).statusCode).toBe(422);
-  expect((await library()).steamId).toBe('');
+  expect((await library()).steamId).toBe(steamId);
+  expect((await library()).lastSuccess).toBeNull();
   expect((await save()).statusCode).toBe(200);
   expect((await library()).games).toEqual([]);
   const p = await preview();

@@ -1,3 +1,4 @@
+import { currentIdentity } from '../identity';
 import { OfflineStatus } from './OfflineSettings';
 import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { NavigationContext, useNavigationSetting } from '../navigation';
@@ -324,6 +325,10 @@ export function Shell({
             value={onSubmitSearch ? '' : q} onChange={onSearch} onSubmit={onSubmitSearch}
             noun={onSubmitSearch ? 'games' : searchNoun} />
           <span className="spacer" />
+          {currentIdentity() && <button className="account-link" onClick={()=>onNavigate('/settings')}
+            aria-label={'My account · '+currentIdentity()?.user.name} title={currentIdentity()?.user.name}>
+            <b aria-hidden="true">{currentIdentity()?.user.name.slice(0,1).toUpperCase()}</b>
+            <span>{currentIdentity()?.user.name}</span></button>}
           <OfflineStatus onOpen={() => {
             if (path !== '/settings') onNavigate('/settings');
             requestAnimationFrame(() => document.getElementById('offline-heading')?.focus());

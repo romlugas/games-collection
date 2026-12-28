@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import Database from 'better-sqlite3';
 
 export type DB = Database.Database;
@@ -188,6 +186,9 @@ const migrations: string[] = [
 /** Applies the pending migrations. `target` stops earlier (tests build old databases with it). */
 export function migrate(db: DB, target = migrations.length): number {
   const current = db.pragma('user_version', { simple: true }) as number;
+  if (!Number.isInteger(target) || current < 0 || current > target || target > migrations.length) {
+    throw new Error('Unsupported schema transition');
+  }
   for (let v = current; v < target; v++) {
     db.transaction(() => {
       db.exec(migrations[v]);
@@ -197,12 +198,20 @@ export function migrate(db: DB, target = migrations.length): number {
   return target;
 }
 
-/** Opens (creating if needed) the database. Pass ':memory:' for tests. */
+/** Only in-memory test databases may be created here. On disk, require a
+ * prepared database. Startup and offline inspection have their own gates. */
 export function openDatabase(file: string): DB {
-  if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
-  const db = new Database(file);
-  if (file !== ':memory:') db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
-  migrate(db);
-  return db;
+  const memory = file === ':memory:';
+  const db = new Database(file, { fileMustExist: !memory });
+  try {
+    db.pragma('foreign_keys = ON');
+    if (memory) migrate(db);
+    else if (db.pragma('user_version', { simple: true }) !== migrations.length) {
+      throw new Error('Offline migration required');
+    }
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
+  }
 }

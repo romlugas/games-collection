@@ -1,3 +1,4 @@
+import { preference } from './identity';
 import { createContext, useEffect, useState } from 'react';
 
 export type NavigationMode = 'halo' | 'compact' | 'expanded';
@@ -5,7 +6,7 @@ const KEY = 'gc.sidebar';
 
 function readNavigation(): NavigationMode {
   try {
-    const saved = localStorage.getItem(KEY);
+    const saved = localStorage.getItem(preference(KEY));
     return saved === 'expanded' || saved === 'compact' ? saved : 'halo';
   } catch { return 'halo'; }
 }
@@ -26,7 +27,7 @@ export function useNavigationSetting() {
 
   useEffect(() => {
     const sync = (event: StorageEvent) => {
-      if (event.key === KEY || event.key === null) setMode(readNavigation());
+      if (event.key === preference(KEY) || event.key === null) setMode(readNavigation());
     };
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
@@ -34,7 +35,7 @@ export function useNavigationSetting() {
 
   function set(next: NavigationMode) {
     setMode(next);
-    try { localStorage.setItem(KEY, next); } catch { /* session only */ }
+    try { localStorage.setItem(preference(KEY), next); } catch { /* session only */ }
   }
 
   return { mode, set, hasSidebar };

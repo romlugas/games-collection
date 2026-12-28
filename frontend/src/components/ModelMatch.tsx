@@ -1,3 +1,4 @@
+import { preference } from '../identity';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getModelSuggestions, updateConsole } from '../api';
 import { consoleName, findModel } from '../consoleModel';
@@ -15,7 +16,7 @@ const signature = (s: ModelSuggestion[]) => s.map((x) => x.consoleId).sort((a, b
 /** "Hide this message" is remembered for exactly this set of consoles: a console that can newly be matched brings it back. */
 function readDismissed(): string | null {
   try {
-    return window.localStorage.getItem(DISMISS_KEY);
+    return window.localStorage.getItem(preference(DISMISS_KEY));
   } catch {
     return null;
   }
@@ -49,7 +50,7 @@ export function useModelSuggestions(enabled: boolean, consoles: Console[]) {
     notNow: () => setSession(true),
     hide: () => {
       try {
-        window.localStorage.setItem(DISMISS_KEY, sig);
+        window.localStorage.setItem(preference(DISMISS_KEY), sig);
       } catch {
         /* storage is optional */
       }

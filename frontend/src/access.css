@@ -105,3 +105,40 @@
   .login-cover { background: Canvas; color: CanvasText; }
   .login-main, .login .ss-btn { border: 1px solid ButtonText; }
 }
+
+.login-options, .account-row, .account-actions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+}
+.login-options, .account-row { justify-content:space-between; }
+.login-options button, .account-link {
+  border:0;
+  background:transparent;
+  font:inherit;
+  color:var(--muted);
+  cursor:pointer;
+  min-height:40px;
+  font-size:14px;
+}
+.login-options button:hover, .account-link:hover { color:inherit; text-decoration:underline; }
+.login-form .field { display:grid; gap:6px; min-width:0; }
+.login-form { gap:14px; }
+.account-stack { display:grid; gap:16px; overflow-wrap:anywhere; min-width:0; }
+.account-stack details > summary { cursor:pointer; padding:10px 0; font-weight:600; }
+.account-stack details > .account-stack { margin-top:12px; }
+.account-stack .field { display:grid; gap:6px; }
+.account-stack code { font-size:15px; }
+.account-code {
+  user-select:all; padding:14px; background:color-mix(in srgb,currentColor 7%,transparent);
+  border-radius:10px; white-space:normal; overflow-wrap:anywhere;
+}
+.account-link { display:inline-flex; align-items:center; gap:8px; max-width:155px; }
+.account-link span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.account-link b {
+  display:grid; place-items:center; border-radius:50%; width:30px; height:30px; flex:none;
+  background:color-mix(in srgb,currentColor 11%,transparent);
+}
+.validation-note { padding:8px; text-align:center; background:#fff0c8; color:#473200; }
+@media (max-width:900px) { .account-link span { display:none; } .account-link { padding:0; } }

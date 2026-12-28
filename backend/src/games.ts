@@ -1,3 +1,4 @@
+import { stillActive } from './context.js';
 import type { DB } from './db.js';
 
 export const STATUSES = ['owned', 'wishlist'] as const;
@@ -230,7 +231,7 @@ export class GameRepository {
     // NULLs always last regardless of direction; ties broken by title, then id.
     const sortExpr = sort.split(' ')[0];
     const sql =
-      `SELECT * FROM games` +
+      `SELECT * FROM my_games games` +
       (where.length ? ` WHERE ${where.join(' AND ')}` : '') +
       ` ORDER BY (${sortExpr} IS NULL) ASC, ${sort} ${order}, title COLLATE NOCASE ASC, id ASC`;
 
@@ -239,25 +240,27 @@ export class GameRepository {
   }
 
   get(id: number): Game | undefined {
-    const row = this.db.prepare('SELECT * FROM games WHERE id = ?').get(id) as Row | undefined;
+    const row = this.db.prepare('SELECT * FROM my_games WHERE id = ?').get(id) as Row | undefined;
     return row ? toGame(row) : undefined;
   }
 
   create(fields: Partial<GameFields> & Pick<GameFields, 'title' | 'platform' | 'status'>): Game {
+    stillActive();
     const ts = this.now();
     const keys = Object.keys(COLUMNS) as (keyof GameFields)[];
     const cols = keys.map((k) => COLUMNS[k]);
     const values = keys.map((k) => toDbValue(k, fields[k]));
     const info = this.db
       .prepare(
-        `INSERT INTO games (${cols.join(', ')}, created_at, updated_at)
-         VALUES (${cols.map(() => '?').join(', ')}, ?, ?)`,
+        `INSERT INTO games (collection_id, ${cols.join(', ')}, created_at, updated_at)
+         VALUES (atlas_collection(), ${cols.map(() => '?').join(', ')}, ?, ?)`,
       )
       .run(...values, ts, ts);
     return this.get(Number(info.lastInsertRowid))!;
   }
 
   update(id: number, fields: Partial<GameFields>): Game | undefined {
+    stillActive();
     const keys = (Object.keys(fields) as (keyof GameFields)[]).filter(
       (k) => k in COLUMNS && fields[k] !== undefined,
     );
@@ -266,19 +269,20 @@ export class GameRepository {
     const sets = keys.map((k) => `${COLUMNS[k]} = ?`);
     const values = keys.map((k) => toDbValue(k, fields[k]));
     this.db
-      .prepare(`UPDATE games SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`)
+      .prepare(`UPDATE games SET ${sets.join(', ')}, updated_at = ? WHERE collection_id=atlas_collection() AND id = ?`)
       .run(...values, this.now(), id);
     return this.get(id);
   }
 
   delete(id: number): boolean {
-    return this.db.prepare('DELETE FROM games WHERE id = ?').run(id).changes > 0;
+    stillActive();
+    return this.db.prepare('DELETE FROM games WHERE collection_id=atlas_collection() AND id = ?').run(id).changes > 0;
   }
 
   platforms(): string[] {
     return (
       this.db
-        .prepare('SELECT DISTINCT platform FROM games ORDER BY platform COLLATE NOCASE')
+        .prepare('SELECT DISTINCT platform FROM my_games ORDER BY platform COLLATE NOCASE')
         .all() as { platform: string }[]
     ).map((r) => r.platform);
   }

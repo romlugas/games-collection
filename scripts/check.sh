@@ -189,6 +189,7 @@ has_script() { # <dir> <npm script name>
 step "backend: npm ci"        backend npm ci
 step "backend: typecheck"     backend npm run typecheck
 step "backend: tests"         backend npm test
+step "backend: maintenance"   backend npm run test:maintenance
 
 step "frontend: npm ci"       frontend npm ci
 step "frontend: typecheck"    frontend npm run typecheck

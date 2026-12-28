@@ -18,7 +18,7 @@ beforeEach(() => {
     vi.fn((url: string) => {
       requests.push(url);
       const [path, query] = url.split('?');
-      if (path === '/api/session') return Promise.resolve(json({ authRequired: false, authenticated: true }));
+      if (path === '/api/session') return Promise.resolve(json({protocol:20,authenticated:true,user:{id:'owner',name:'Alex',role:'admin'},collectionId:'demo',contextId:'sample',csrfToken:'test',validation:false}));
       if (path === '/api/health') return Promise.resolve(json({ ok: true, metadataEnabled: false }));
       if (path === '/api/version') return Promise.resolve(json({ version: '0.0.0', updateCheck: false, updateAvailable: false, latest: null, url: null }));
       if (path === '/api/import/status') return Promise.resolve(json({ enabled: false }));

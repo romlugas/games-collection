@@ -52,7 +52,9 @@ RUN apt-get update \
  && mkdir -p /data \
  && chown node:node /data
 
-ENV NODE_ENV=production \
+ARG VITE_DEVELOP_SHA=""
+ENV ATLAS_DEVELOP_SHA=$VITE_DEVELOP_SHA \
+    NODE_ENV=production \
     PORT=8080 \
     DATA_DIR=/data \
     STATIC_DIR=/app/public \
@@ -69,11 +71,13 @@ COPY --from=frontend-build /src/frontend/dist /app/public
 # Default non-root user (uid 1000). docker-compose.yml overrides this with
 # PUID:PGID so files in the bind-mounted /data belong to your NAS user.
 USER node
+# Exercise both native modules on each target architecture before shipping.
+RUN node --input-type=module -e "import Database from 'better-sqlite3'; import { hashPassword, verifyPassword } from './dist/password.js'; const db = new Database(':memory:'); db.close(); const p='build-fixture'; if (!await verifyPassword(await hashPassword(p),p)) process.exit(1)"
 VOLUME ["/data"]
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/api/health').then(async r=>process.exit(r.ok&&(await r.json()).ready!==false?0:1)).catch(()=>process.exit(1))"
 
 # tini = PID 1: forwards SIGTERM so `docker stop` shuts down cleanly (SQLite).
 ENTRYPOINT ["/usr/bin/tini", "--"]

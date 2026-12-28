@@ -32,6 +32,7 @@ export type Preview = {
   sync: boolean;
 };
 export type Settings = {
+  linkEnabled?: boolean;
   steamId: string;
   configured: boolean;
   hours: number;
