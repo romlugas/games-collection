@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, getSession, logout, setReadOnly, setUnauthorizedHandler } from '../api';
-import { announceChange, bindIdentity, changeKey, currentIdentity, pendingKey } from '../identity';
+import { announceChange, bindIdentity, changeKey, currentIdentity, pendingKey, watchSessionChanges } from '../identity';
 import type { LoginNotice } from '../components/Login';
 import type { Identity } from '../types';
 import {
@@ -166,8 +166,7 @@ export function useAccess(onClearError: () => void) {
         void checkSession();
       }
     };
-    const bus = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(changeKey) : null;
-    if (bus) bus.onmessage = changed;
+    const bus = watchSessionChanges(changed);
     window.addEventListener('storage', storage);
     return () => {
       bus?.close();
