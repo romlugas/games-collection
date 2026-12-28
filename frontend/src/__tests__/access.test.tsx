@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest';
 import { BootScreen, Login } from '../components/Login';
 import App from '../App';
+import { announceChange } from '../identity';
 
 afterEach(() => {
   cleanup();
@@ -10,6 +11,40 @@ afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
   window.history.replaceState(null, '', '/');
+});
+
+it('ignores a delayed session broadcast from this tab and locks on a different tab’s message', async () => {
+  const deliver: Array<() => void> = [];
+  const channels = new Set<TestChannel>();
+  class TestChannel {
+    onmessage?: (message: MessageEvent) => void;
+    constructor(public name: string) { channels.add(this); }
+    postMessage(data: unknown) {
+      for (const other of channels) {
+        if (other !== this && other.name === this.name)
+          deliver.push(() => other.onmessage?.(new MessageEvent('message', { data })));
+      }
+    }
+    close() { channels.delete(this); }
+  }
+  vi.stubGlobal('BroadcastChannel', TestChannel);
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/session') return Response.json({
+      protocol: 20, authenticated: true, user: { id: 'member', name: 'Bea', role: 'member' },
+      collectionId: 'private', contextId: 'new-session', csrfToken: 'test', validation: false,
+    });
+    return new Promise<Response>(() => {});
+  }));
+  render(<App />);
+  announceChange();
+  expect(await screen.findByRole('heading', { name: 'Collection' })).toBeTruthy();
+  act(() => deliver.splice(0).forEach(send => send()));
+  expect(screen.queryByLabelText('Password')).toBeNull();
+  const other = new TestChannel('atlas.session.change');
+  other.postMessage('changed');
+  act(() => deliver.splice(0).forEach(send => send()));
+  expect(await screen.findByLabelText('Password')).toBeTruthy();
+  other.close();
 });
 
 function mountLogin() {
